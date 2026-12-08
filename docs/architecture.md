@@ -18,3 +18,5 @@ Claude Code and Codex to install from a clean, network-isolated container
 and inspect the installed package. The container is removed on exit.
 Behavioral verification uses a real brief, a reviewed spec, a second version
 and a comparison of requirement coverage and source bytes.
+
+For an installed-host trial on existing code, follow the [authoring exercise](guides/host-authoring.md).
