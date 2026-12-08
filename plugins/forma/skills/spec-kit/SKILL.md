@@ -1,0 +1,12 @@
+---
+name: spec-kit
+description: Use Forma’s Spec Kit shape for work governed by project principles, progressing from specification to plan and ordered tasks.
+---
+
+# Spec Kit
+
+Follow the shared [authoring, review and version rules](../../references/authoring.md).
+
+Identify existing project principles or elicit the ones that govern this change in `constitution.md`. Specify user scenarios, acceptance and scope in `spec.md` before choosing the implementation. Resolve material ambiguities. In `plan.md`, explain the design, public contracts and how each principle constrains a choice. Derive ordered, independently verifiable work in `tasks.md`. Cite requirements and plan sections in each task. Check for an unaddressed scenario or a plan choice that conflicts with a principle. This Markdown adaptation follows the GitHub Spec Kit method; it needs no Spec Kit CLI.
+
+Start from [constitution.md](templates/constitution.md), [spec.md](templates/spec.md), [plan.md](templates/plan.md), [tasks.md](templates/tasks.md). Adapt headings to the feature while preserving the stages and traceability.
