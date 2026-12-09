@@ -10,3 +10,22 @@ the [amended Baseline checks](specs/shopping-list-export/v3/testing-spec.md)
 and the [finished Lightweight version](specs/shopping-list-export/v4/spec.md).
 The amendment uses an input whose insertion order differs from bytewise sort
 order. All earlier versions remain available for comparison.
+
+## Which wrong outputs do the checks catch?
+
+From the Forma checkout, run `python3 tests/test_shopping_list.py`. It reads
+the insertions and expected bytes from the Baseline v1 and v3 acceptance
+tables and reports the check IDs that reject each alternative exporter.
+The control emits the entries in order as UTF-8 with an LF after each entry.
+
+Five of the six faulty exporters fail at least one v1 check. The one that
+passes sorts entries by their UTF-8 bytes. In v1, `Tea` already sorts before
+`apples`, so TEST-2 accepts both insertion order and sorted order. In v3,
+`tea` sorts after `apples`. TEST-2 now rejects the sorted output, and the
+control still passes every row. Reversing the entries fails in both versions.
+
+When reviewing a check, name the plausible fault, run it on the fixture,
+and record which observation distinguishes it from the intended behavior.
+Here that observation is the complete byte sequence. Command availability
+and exit status need a separate check against a real CLI. The six faults
+exercise this example and give no overall score for a shape.
