@@ -15,7 +15,8 @@ ledger services.
 | Build choices | [ADRs](docs/adr/README.md) |
 | Shared checks and amendments | [Authoring](plugins/forma/references/authoring.md) |
 | Requirements and incoming work | [PRD](https://github.com/locusipse/products/blob/main/forma/prd.md), [inbox](https://github.com/locusipse/products/tree/main/forma/inbox) |
-| Writing, git and plugin packaging | [Project standards](https://github.com/locusipse/project-standards) |
+| Writing and plugin packaging | [Project standards](https://github.com/locusipse/project-standards) |
+| Branches, commits and pull requests | [Git rules](https://github.com/locusipse/project-standards/blob/main/general/git.md) |
 
 Keep each shape’s method and templates together under its skill directory.
 Before reporting done, run `make test` and `git diff --check`. For packaging
