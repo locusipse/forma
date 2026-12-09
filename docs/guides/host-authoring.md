@@ -6,7 +6,7 @@ host with model capacity. Use a disposable checkout of the
 [workspace snapshot](https://github.com/locusipse/workspace/tree/1eb3aec076718b790c0ac3a61e0da5bc4cc54ab9)
 for each host so one host cannot read the other's result.
 
-Install Forma using the [checkout instructions](../../README.md#install-from-a-local-checkout)
+Install Forma using the [checkout instructions](../../README.md#getting-started)
 and start a new session in the disposable workspace. Select the Lightweight
 skill and give it this brief:
 

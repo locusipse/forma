@@ -1,6 +1,6 @@
 # First specification
 
-Install the plugin using the [checkout instructions](../README.md#install-from-a-local-checkout).
+Install the plugin using the [checkout instructions](../README.md#getting-started).
 Select Lightweight in a project and give it the shopping-list brief from
 the [example](../examples/shopping-list/README.md). Ask for the spec under
 `specs/shopping-list-export/`. Inspect its sources, IDs and expected bytes.
