@@ -1,5 +1,6 @@
-"""Replay two Baseline acceptance tables against alternative byte outputs."""
+"""Replay the shopping-list acceptance tables against alternative byte outputs."""
 from pathlib import Path
+import re
 import unittest
 
 
@@ -7,21 +8,50 @@ SPECS = Path(__file__).resolve().parents[1] / "examples/shopping-list/specs/shop
 
 
 def fixtures(version):
-    """Read the four-column tables used by this particular worked example."""
-    path = SPECS / version / "testing-spec.md"
+    """Read the two table formats used by the four published examples."""
+    baseline = version in ("v1", "v3")
+    path = SPECS / version / ("testing-spec.md" if baseline else "spec.md")
     rows = {}
+    prefix = "| TEST-" if baseline else "| PRD-R"
     for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.startswith("| TEST-"):
+        if not line.startswith(prefix):
             continue
-        ident, _, insertions, expected = (part.strip() for part in line.strip("|").split("|"))
+        columns = [part.strip() for part in line.strip("|").split("|")]
+        if baseline:
+            ident, requirement, insertions, expected = columns
+            labels = [] if insertions == "no entries" else insertions.split(", ")
+            entries = [label.removesuffix(" (final character U+00E9)") for label in labels]
+        else:
+            requirement, _, check, _ = columns
+            ident, entries, expected = lightweight_example(check)
         if ident in rows:
             raise ValueError(f"{path}: duplicate {ident}")
-        labels = [] if insertions == "no entries" else insertions.split(", ")
-        entries = [label.removesuffix(" (final character U+00E9)") for label in labels]
-        rows[ident] = (entries, b"" if expected == "empty" else bytes.fromhex(expected))
+        rows[ident] = (requirement, entries, b"" if expected == "empty" else bytes.fromhex(expected))
     if set(rows) != {f"TEST-{n}" for n in range(1, 7)}:
         raise ValueError(f"{path}: expected TEST-1 through TEST-6")
     return rows
+
+
+def lightweight_example(check):
+    # Parse the phrases actually used in this worked example. Reject unfamiliar
+    # wording so a changed spec cannot silently reuse the old fixture.
+    match = re.fullmatch(
+        r"(TEST-[0-9]+) With (.+?), (?:that invocation exports|expect) (.+)\.", check
+    )
+    if not match:
+        raise ValueError(f"unrecognized shopping-list check: {check}")
+    ident, seed, result = match.groups()
+    if seed == "no entries":
+        entries = []
+    elif seed.endswith(" twice"):
+        entries = [seed.removesuffix(" twice")] * 2
+    else:
+        entries = seed.removesuffix(" ending in U+00E9").split(" then ")
+    if result == "zero exported bytes":
+        return ident, entries, "empty"
+    if not result.startswith("hex "):
+        raise ValueError(f"expected hex bytes: {result}")
+    return ident, entries, result.removeprefix("hex ")
 
 
 def export(entries, encoding="utf-8"):
@@ -42,12 +72,17 @@ EXPORTERS = {
 def mismatches(version):
     rows = fixtures(version)
     return {
-        name: [ident for ident, (entries, expected) in rows.items() if exporter(entries) != expected]
+        name: [ident for ident, (_, entries, expected) in rows.items() if exporter(entries) != expected]
         for name, exporter in EXPORTERS.items()
     }
 
 
 class AcceptanceChecks(unittest.TestCase):
+    def test_regeneration_preserves_each_check(self):
+        for source, regenerated in (("v1", "v2"), ("v3", "v4")):
+            with self.subTest(source=source, regenerated=regenerated):
+                self.assertEqual(fixtures(source), fixtures(regenerated))
+
     def test_wrong_outputs_detected_by_each_version(self):
         original = {
             "control": [],
@@ -63,7 +98,7 @@ class AcceptanceChecks(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    for version in ("v1", "v3"):
+    for version in ("v1", "v2", "v3", "v4"):
         print(version)
         for name, rejected in mismatches(version).items():
             print(f"  {name:17} {', '.join(rejected) if rejected else 'passes every byte check'}")
