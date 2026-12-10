@@ -55,9 +55,9 @@ operations produce a new version and preserve requirement IDs.
 
 | Document | What it covers |
 |---|---|
-| [Spec](docs/spec.md) | Artifact contracts and the version lifecycle |
-| [Architecture](docs/architecture.md) | Package layout and verification |
-| [Decisions](docs/adr/README.md) | Why choices were made |
+| [Spec](https://github.com/locusipse/products/blob/main/forma/specs/spec.md) | Artifact contracts and the version lifecycle |
+| [Architecture](https://github.com/locusipse/products/blob/main/forma/architecture/architecture.md) | Package layout and verification |
+| [Decisions](https://github.com/locusipse/products/blob/main/forma/adrs/README.md) | Why choices were made |
 | [Quickstart](docs/quickstart.md) | A first specification and a second version |
 | [Reviewing a changed specification](docs/guides/versions.md) | Comparing amended or regenerated versions |
 | [Verify authoring through a host](docs/guides/host-authoring.md) | An installed-host trial on existing code, and its recorded result |

@@ -10,9 +10,9 @@ ledger services.
 |---|---|
 | Installation and choosing a shape | [README](README.md) |
 | First spec and worked example | [Quickstart](docs/quickstart.md), [version guide](docs/guides/versions.md), [shopping list](examples/shopping-list/README.md) |
-| Artifact contracts and versioning | [Spec](docs/spec.md) |
-| Package layout and host verification | [Architecture](docs/architecture.md) |
-| Build choices | [ADRs](docs/adr/README.md) |
+| Artifact contracts and versioning | [Spec](https://github.com/locusipse/products/blob/main/forma/specs/spec.md) |
+| Package layout and host verification | [Architecture](https://github.com/locusipse/products/blob/main/forma/architecture/architecture.md) |
+| Build choices | [ADRs](https://github.com/locusipse/products/blob/main/forma/adrs/README.md) |
 | How the product is tested and verified | [forma/verification](https://github.com/locusipse/products/tree/main/forma/verification) |
 | Shared checks and amendments | [Authoring](plugins/forma/references/authoring.md) |
 | Requirements and incoming work | [PRD](https://github.com/locusipse/products/blob/main/forma/prd.md), [inbox](https://github.com/locusipse/products/tree/main/forma/inbox) |
@@ -30,3 +30,9 @@ a file under its `proposals/`. That pull request's number is the change ID
 `P-<number>`. Every branch and pull request of the change carries it: the branch
 description starts `p-<number>-` and the PR title starts `P-<number> `
 ([changes](https://github.com/locusipse/workspace/blob/main/docs/changes.md)).
+
+Forma's [spec](https://github.com/locusipse/products/blob/main/forma/specs/spec.md), [architecture](https://github.com/locusipse/products/blob/main/forma/architecture/architecture.md)
+and [ADRs](https://github.com/locusipse/products/blob/main/forma/adrs/README.md) moved to products in change P-53
+(2026-12-10); this repository keeps none of its own. A change to how
+Forma behaves or is built updates them there, as its own pull request with
+the same change ID; a lasting decision gets an ADR there.
