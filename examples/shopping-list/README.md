@@ -14,7 +14,7 @@ order. All earlier versions remain available for comparison.
 ## Which wrong outputs do the checks catch?
 
 From the Forma checkout, run `python3 tests/test_shopping_list.py`. It reads
-the insertions and expected bytes from the Baseline v1 and v3 acceptance
+the insertions and expected bytes from all four published acceptance
 tables and reports the check IDs that reject each alternative exporter.
 The control emits the entries in order as UTF-8 with an LF after each entry.
 
@@ -23,6 +23,11 @@ passes sorts entries by their UTF-8 bytes. In v1, `Tea` already sorts before
 `apples`, so TEST-2 accepts both insertion order and sorted order. In v3,
 `tea` sorts after `apples`. TEST-2 now rejects the sorted output, and the
 control still passes every row. Reversing the entries fails in both versions.
+
+The replay also reads the Lightweight checks from v2 and v4. For each
+regeneration, all six check IDs retain their requirement IDs, input sequence
+and expected bytes. Lightweight v2 therefore inherits the sorting blind
+spot from v1, and v4 preserves the amendment from v3.
 
 When reviewing a check, name the plausible fault, run it on the fixture,
 and record which observation distinguishes it from the intended behavior.
