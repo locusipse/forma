@@ -1,14 +1,26 @@
 # Forma
 
-Forma helps an engineer turn an idea into a reviewed Markdown specification.
-Choose a shape for the feature and invoke its skill in Claude Code or Codex.
-Each shape defines its own artifacts and acceptance checks. Finished versions
-stay in the project and can be read by any engineer or build tool.
+Forma is a plugin for Claude Code and Codex that turns an idea into a
+reviewed Markdown specification. The engineer chooses a shape for the
+feature and invokes its skill. Each shape defines its own artifacts and
+acceptance checks. Finished versions stay in the project and can be read by
+any engineer or build tool. Forma has no executable, database or service,
+and it does not run or track the work a spec describes.
 
-## Install from a local checkout
+## Status
 
-Access to the private repository is required. In a checkout of this repository,
-run the two commands for your host.
+Status (2026-12-09): version 0.1.0 ships six shapes as Markdown skills, with
+amendment and regeneration of finished versions. `make test` checks package
+integrity and artifact links. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),
+Codex CLI 0.174.0 loaded the installed plugin and authored a finished
+specification; Claude Code 2.1.339 installed the same package but produced
+no spec, because its model request hit the weekly usage limit. The
+repository is private; the documented installation is from a local checkout.
+
+## Getting started
+
+Access to the private repository is required. In a checkout of this
+repository, run the two commands for your host.
 
 ```sh
 # Claude Code
@@ -37,8 +49,19 @@ if the spec belongs in an established project.
 
 To amend a finished spec, name its version and the change. To try another
 shape, invoke the destination skill and give it the source version. Both
-operations produce a new version and preserve requirement IDs. See the
-[spec](docs/spec.md) and [package architecture](docs/architecture.md).
+operations produce a new version and preserve requirement IDs.
 
-Try the [quickstart](docs/quickstart.md) and [worked example](examples/shopping-list/README.md).
-The [Planar license notice](licenses/planar.txt) accompanies the adapted Baseline method.
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [Spec](docs/spec.md) | Artifact contracts and the version lifecycle |
+| [Architecture](docs/architecture.md) | Package layout and verification |
+| [Decisions](docs/adr/README.md) | Why choices were made |
+| [Quickstart](docs/quickstart.md) | A first specification and a second version |
+| [Reviewing a changed specification](docs/guides/versions.md) | Comparing amended or regenerated versions |
+| [Verify authoring through a host](docs/guides/host-authoring.md) | An installed-host trial on existing code, and its recorded result |
+| [Shopping-list example](examples/shopping-list/README.md) | A worked example across versions |
+
+The [Planar license notice](licenses/planar.txt) accompanies the adapted
+Baseline method.
