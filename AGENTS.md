@@ -29,4 +29,4 @@ Every change starts with a proposal in products: a pull request that adds
 a file under its `proposals/`. That pull request's number is the change ID
 `P-<number>`. Every branch and pull request of the change carries it: the branch
 description starts `p-<number>-` and the PR title starts `P-<number> `
-([changes](https://github.com/locusipse/project-standards/blob/main/general/changes.md)).
+([changes](https://github.com/locusipse/workspace/blob/main/docs/changes.md)).
