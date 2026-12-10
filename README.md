@@ -11,7 +11,8 @@ and it does not run or track the work a spec describes.
 
 Status (2026-12-09): version 0.1.0 ships six shapes as Markdown skills, with
 amendment and regeneration of finished versions. `make test` checks package
-integrity and artifact links. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),
+integrity and that each skill's links reach its templates and the authoring
+protocol; it does not check the links inside the artifacts a shape writes. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),
 Codex CLI 0.174.0 loaded the installed plugin and authored a finished
 specification; Claude Code 2.1.339 installed the same package but produced
 no spec, because its model request hit the weekly usage limit. The
