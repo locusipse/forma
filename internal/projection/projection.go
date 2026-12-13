@@ -437,6 +437,18 @@ func writePrompts(in Inputs, r *renderer, res *Result) error {
 			for _, k := range sortedKeys(c.binary) {
 				fmt.Fprintf(&b, "## %s (copied in by forma)\n\n%s\n\n", k, c.binary[k])
 			}
+		} else if in.Shape.Grain == "change" {
+			// prose for the whole change: every unit's binary parts, in
+			// build order
+			for i := range in.Partition.Units {
+				pu := in.Partition.Units[i]
+				c := &slotContext{in: in, r: r, unit: pu, unitKey: pu.Name, out: &unitOut{}, res: &Result{}}
+				c.binarySlots()
+				fmt.Fprintf(&b, "## Unit %d: %s (domain %s, `%s`)\n\n", i+1, pu.Name, pu.Domain, pu.Path)
+				for _, k := range sortedKeys(c.binary) {
+					fmt.Fprintf(&b, "### %s (copied in by forma)\n\n%s\n\n", k, c.binary[k])
+				}
+			}
 		}
 		fmt.Fprintf(&b, "## Target\n\n%s\n\n", r.target())
 		for _, p := range byUnit[unit] {
