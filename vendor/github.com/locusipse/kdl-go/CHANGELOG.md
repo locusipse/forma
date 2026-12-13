@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+
 ### Added
 
 - `Parse` and `ParseVersion`: a parser for KDL versions 1 and 2. `Parse`
@@ -26,3 +28,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   values in quotes, for files whose authors quote every string.
 - Numbers of any size, kept as decimal text, with `Int64`, `BigInt` and
   `Float64`.
+
+[Unreleased]: https://github.com/locusipse/kdl-go/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/locusipse/kdl-go/releases/tag/v0.1.0

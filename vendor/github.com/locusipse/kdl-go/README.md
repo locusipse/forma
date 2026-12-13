@@ -71,7 +71,8 @@ scripts/update-tests.sh   # then run the tests and review the diff
 ## Status
 
 The parser, the document model and the writer are in place for both
-versions. Not yet: a tagged release, and encoding to and from Go structs.
+versions; the first release is v0.1.0. Not yet: encoding to and from Go
+structs.
 
 ## Contributing
 
