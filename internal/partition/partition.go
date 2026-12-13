@@ -133,15 +133,14 @@ func Build(m *intent.Map, t *intent.Target) (*Partition, error) {
 		}
 	}
 
-	// A domain with an interface and no feature gets an interface unit.
+	// A domain with an interface and no feature in it gets an interface
+	// unit, which implements its operations. A feature that only touches
+	// the domain does not implement them.
 	hasFeature := map[string]bool{}
 	for _, f := range features {
 		hasFeature[f.In.Name] = true
-		for _, d := range f.Touches {
-			hasFeature[d.Name] = true
-		}
 	}
-	unitsOf := map[string][]*Unit{} // by domain
+	ifaceUnit := map[string]*Unit{} // by domain
 	unitsByFeature := map[string][]*Unit{}
 	var units []*Unit
 	for _, d := range s.Domains {
@@ -152,7 +151,7 @@ func Build(m *intent.Map, t *intent.Target) (*Partition, error) {
 		u.Covers = append(ids(d.Quality), policyIDs(s, d.Name)...)
 		u.Quality = ids(d.Quality)
 		units = append(units, u)
-		unitsOf[d.Name] = append(unitsOf[d.Name], u)
+		ifaceUnit[d.Name] = u
 	}
 	for _, f := range features {
 		domains := []string{f.In.Name}
@@ -185,14 +184,13 @@ func Build(m *intent.Map, t *intent.Target) (*Partition, error) {
 				u.Calls = strs(f.Calls)
 			}
 			units = append(units, u)
-			unitsOf[dn] = append(unitsOf[dn], u)
 			unitsByFeature[f.Name] = append(unitsByFeature[f.Name], u)
 		}
 	}
 
 	// needs: the units of each feature the feature needs; the interface
 	// unit of each domain it calls into; and, for a touched domain's unit,
-	// the owner's unit.
+	// the owner's unit and the touched domain's interface unit.
 	for _, f := range features {
 		fu := unitsByFeature[f.Name]
 		for i, u := range fu {
@@ -204,15 +202,16 @@ func Build(m *intent.Map, t *intent.Target) (*Partition, error) {
 			}
 			for _, c := range f.Calls {
 				dom, _, _ := intent.SplitCall(c.Name)
-				if dom == u.Domain || hasFeature[dom] {
-					continue
-				}
-				for _, dep := range unitsOf[dom] {
-					needs = append(needs, dep.Name)
+				if iu := ifaceUnit[dom]; iu != nil && dom != u.Domain {
+					needs = append(needs, iu.Name)
 				}
 			}
 			if i > 0 {
-				needs = append([]string{fu[0].Name}, needs...)
+				first := []string{fu[0].Name}
+				if iu := ifaceUnit[u.Domain]; iu != nil {
+					first = append(first, iu.Name)
+				}
+				needs = append(first, needs...)
 			}
 			u.Needs = unique(needs)
 		}
@@ -223,11 +222,8 @@ func Build(m *intent.Map, t *intent.Target) (*Partition, error) {
 		}
 		var needs []string
 		for _, used := range s.Domain(u.Domain).Uses {
-			if hasFeature[used.Name] {
-				continue
-			}
-			for _, dep := range unitsOf[used.Name] {
-				needs = append(needs, dep.Name)
+			if iu := ifaceUnit[used.Name]; iu != nil {
+				needs = append(needs, iu.Name)
 			}
 		}
 		u.Needs = unique(needs)

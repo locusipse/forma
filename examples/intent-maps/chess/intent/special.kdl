@@ -1,0 +1,35 @@
+// intent/special.kdl: the special moves. Each changes more than one square.
+
+feature "castling" {
+    in "special"
+    touches "board"
+    needs "piece-moves" "check"
+    calls "board.lift" "board.put" "movement.attacks"
+    intent "The king and a rook move together, once, if nothing stands or attacks between them."
+    accept "a king that has not moved castles with a rook that has not moved: the king moves two squares toward the rook, and the rook to the square the king crossed" id="castling.1"
+    accept "castling is rejected if any square between the king and the rook is occupied" id="castling.2"
+    accept "castling is rejected if the king is in check, crosses an attacked square, or lands on one" id="castling.3"
+    accept "after a king moves, its side may not castle again; after a rook moves, its side may not castle with that rook" id="castling.4"
+}
+
+feature "en-passant" {
+    in "special"
+    touches "board"
+    needs "piece-moves"
+    calls "board.lift"
+    intent "A pawn that moves two squares past an enemy pawn may be captured as if it had moved one."
+    accept "a pawn may capture an enemy pawn that has just moved two squares to stand beside it, moving to the square the enemy pawn crossed" id="en-passant.1"
+    accept "the capture is allowed only on the move right after the two-square move" id="en-passant.2"
+    accept "the captured pawn is removed from its square, which is not the square the capturing pawn lands on" id="en-passant.3"
+}
+
+feature "promotion" {
+    in "special"
+    touches "board"
+    needs "piece-moves"
+    calls "board.lift" "board.put"
+    intent "A pawn that reaches the far rank becomes another piece."
+    accept "a pawn reaching the last rank is replaced by a queen, rook, bishop or knight of its colour, as the move says" id="promotion.1"
+    accept "a move to the last rank that names no piece is rejected" id="promotion.2"
+    accept "a pawn may not be promoted to a king or a pawn" id="promotion.3"
+}

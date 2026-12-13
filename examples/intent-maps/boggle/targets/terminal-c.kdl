@@ -1,0 +1,28 @@
+// targets/terminal-c.kdl
+
+target "terminal-c" {
+    language "C" standard="C17"
+    runtime "one native binary, run in a terminal"
+    constraint "standard library only"
+
+    layout {
+        domain "board" path="src/board/"
+        domain "dictionary" path="src/dictionary/"
+        domain "round" path="src/round/"
+        domain "ui" path="src/ui/"
+        terms path="src/terms/"
+    }
+    bind "randomness" to="rand(), seeded once from time()"
+    bind "clock" to="time(), read between lines of input"
+    bind "word-list" to="a text file of one word per line, named by the first argument"
+    boundary-check "a file may include only headers its domain is allowed to use"
+
+    feature "type-word" {
+        in "ui"
+        needs "play"
+        calls "round.submit"
+        intent "A player types a word and presses Enter."
+        accept "letters are taken in any case and compared in lower case" id="type-word.1"
+        accept "an empty line submits nothing" id="type-word.2"
+    }
+}

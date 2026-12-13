@@ -1,0 +1,26 @@
+// targets/go.kdl
+
+target "go" {
+    language "Go" standard="Go 1.22"
+    runtime "one command-line program, run in a terminal"
+    constraint "standard library only"
+
+    layout {
+        domain "board" path="internal/board/"
+        domain "rules" path="internal/rules/"
+        domain "movement" path="internal/rules/movement/"
+        domain "special" path="internal/rules/special/"
+        domain "status" path="internal/rules/status/"
+        domain "notation" path="internal/notation/"
+        domain "ui" path="cmd/chess/"
+        terms path="internal/terms/"
+    }
+    boundary-check "a package may import only packages its domain is allowed to use"
+
+    feature "resign" {
+        in "ui"
+        needs "play"
+        intent "A player types resign to give up the game."
+        accept "typing resign ends the game as a win for the other player" id="resign.1"
+    }
+}
