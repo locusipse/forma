@@ -1,0 +1,9 @@
+target "terminal-c" {
+    language "C" standard="C17"
+    layout {
+        domain "board" path="src/board/"
+        domain "rules" path="src/rules/"
+        domain "ui" path="src/ui/"
+        domain "network" path="src/net/" // VIOLATION target-adds-domain
+    }
+}

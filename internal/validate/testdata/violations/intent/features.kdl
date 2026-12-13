@@ -1,0 +1,25 @@
+feature "place-mark" {
+    in "rules"
+    calls "board.put"
+    accept "a mark placed in an empty cell stays there" id="place-mark.1"
+    accept "picking an occupied cell is rejected" id="place-mark.1" // VIOLATION duplicate-id
+    accept "picking outside the grid is rejected" // VIOLATION missing-id
+}
+
+feature "peek" {
+    in "ui"
+    calls "board.read" // VIOLATION undeclared-uses
+    calls "rules.move" // VIOLATION unknown-operation
+    accept "the grid is shown" id="peek.1"
+}
+
+feature "replay" {
+    in "ui"
+    needs "share-link" // VIOLATION needs-parked
+    accept "a finished game can be replayed" id="replay.1"
+}
+
+/-feature "share-link" {
+    in "ui"
+    accept "opening the link shows the same game" id="share-link.1"
+}

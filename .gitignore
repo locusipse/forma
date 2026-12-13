@@ -1,6 +1,5 @@
 __pycache__/
 *.pyc
-
 # Operating system and editor files (git:no-generated-files)
 .DS_Store
 .idea/
@@ -20,3 +19,6 @@ venv/
 .coverage.*
 htmlcov/
 *.egg-info/
+
+# The forma binary (make build)
+bin/
