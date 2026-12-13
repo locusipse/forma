@@ -321,7 +321,7 @@ func drawn(s *shape.Shape) map[string]bool {
 }
 
 func renderUnit(in Inputs, r *renderer, u *partition.Unit, res *Result) (*unitOut, error) {
-	o := &unitOut{unit: u, files: map[string][]byte{}, inputs: u.Inputs}
+	o := &unitOut{unit: u, files: map[string][]byte{}, inputs: in.Partition.Digest(u)}
 	c := &slotContext{in: in, r: r, unit: u, unitKey: u.Name, out: o, res: res}
 	c.binarySlots()
 	data := templateData{Unit: u, Units: in.Partition.Units, Partition: in.Partition, Target: in.Target,

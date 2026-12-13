@@ -41,6 +41,14 @@ directly: `--map <folder>`, `--target <file>` (repeatable) and
 
 | `forma partition [dir] [--for <target>]` | Cuts one target into units of work, orders them by their `needs`, and writes `partition/<target>.kdl`. Writes a prompt bundle for each unit that still needs cases, and merges the cases the case writer wrote. `--check` writes nothing and exits 1 if the file is missing or out of date. |
 | `forma project [dir] --shape <name> [--for <target>]` | Writes one spec per unit in a spec shape, from a fresh partition: every binary slot filled by the program, every model slot from the prose cache or marked pending, a prompt bundle for the spec writer, and `forma.lock`. Refuses a draft map, a stale partition and a shape whose manifest is not valid. |
+| `forma check [dir] --code <folder> [--for <target>]` | Reads the source tree in the target's language (C and C++, TypeScript and JavaScript, Go), maps each file to a domain by the target's paths, and reports every import from one domain into another that has no `uses` line (`undeclared-import`), and any import made by the shared terms. Records the public surface of each frozen interface's domain in `partition/<target>.frozen.kdl` the first time, and from then on reports a change to it (`frozen-changed`); `--freeze` records it again. `--json`. |
+| `forma diagram [dir] [--of domains\|features] [--format mermaid\|dot]` | Draws the domains by level, highest first, with their `uses` lines, or the features with their `needs`, parked ones dashed. `--for <target>` adds its features; `--code <folder>` draws the imports found in code over the domain graph, undeclared ones in red. |
+| `forma status [dir]` | Lists what is out of date for each target: a missing or stale partition, units with missing or stale cases, units whose spec no longer matches their inputs, units added or removed since a projection, prose slots still pending, and generated files that were edited or deleted. Exits 1 if anything is out of date; cases and prose that only wait on a model do not count. `--json`. |
+| `forma graph [dir] [--out <file>]` | Writes the systems, their domains, interfaces, rules and features, each target's units in build order with `current`, `stale` or `new`, and the validation problems, as one JSON document (`"forma": "graph"`, `"version": 1`). The viewer reads only this. |
+| `forma diff [dir] (--from <folder> \| --rev <git revision> \| --empty)` | Compares the map with an earlier one, node by node (`added`, `removed`, `changed`, `parked`, `unparked`), classifies each change as a major, minor or patch bump by what the system exports, and lists the units of each target the change touches. `--json`. |
+| `forma trace [dir] <rule id>... [--code <folder>]` | Prints each rule, where it is written, the units that cover it, the lines of the generated specs that carry its id, and the lines of test files under `--code` that name it. `--missing` lists the rules no test names and exits 1 if there are any. |
+| `forma extract --code <folder> --language <lang> [--under <folder>] [--target <file>]` | Drafts a map from the import graph: one domain per folder under `--under` (or per placement of `--target`), `uses` lines from imports, and levels from the longest import chain, lowest first. Imports that form a cycle are written as findings. The draft starts with `draft`, so `forma project` refuses it until a person has written the features, terms and policies. |
+| `forma score [dir] --shape <name> --run code=<folder>,results=<junit.xml>[,tokens=N][,seconds=S]...` | Reports the six measures for each run of a build from one projection: the share of must rules that a passing test names, boundary violations and frozen changes in its code, the lines of the spec, the tokens and seconds the build loop reports, and, with more than one run, the spread of each. `--json`. |
 
 Exit codes: 0 success, 1 problems found or a check failed, 2 bad usage or a
 file that could not be read or written.
@@ -176,6 +184,48 @@ whether it was cached or pending, and the hash of every file written. A
 projection whose inputs have not changed writes the same bytes, and a file
 an earlier projection wrote that this one does not is removed.
 
+## Reading code
+
+`check`, `diagram --code`, `extract` and `score` read a source tree with
+one reader per language. A C or C++ file's quoted `#include`s are resolved
+beside the file, then from the tree's root; angle-bracket includes are the
+system's. A TypeScript or JavaScript file's relative imports are resolved
+with the usual extensions and `index` files; package imports are outside
+the tree. A Go file's imports under the module in `go.mod` are folders of
+the tree; a `_test.go` file's imports are not read. Files under hidden
+folders, `node_modules`, `vendor`, `build` and `dist` are skipped.
+
+The public surface of a domain, which the frozen check compares, is its
+header files with comments and spacing dropped for C, its lines that start
+with `export` for TypeScript, and its exported declarations for Go. A
+change to a comment, to spacing or to a body leaves it unchanged.
+
+A rule's id is found in a test by its own spelling, `place-mark.2`, or with
+every other character turned into an underscore and taken as whole words of
+a name, `test_place_mark_2_rejects`; `place-mark.21` does not count for
+`place-mark.2`. A file is a test by its name: `_test.go`, `.test.` and
+`.spec.`, `test_` and `_test`, or a `test/` or `tests/` folder. `score`
+reads test results as JUnit XML, which most test runners can write, and
+counts a must rule (every rule but an `accept` marked `should` and quality
+requirements) as passing when a passing test case names it and none
+failing does.
+
+### Not yet built
+
+- **Known debt.** The design records violations found in existing code as
+  a list that may shrink and never grow; where that list lives and how
+  `check` reads it is not settled, so `check` reports every violation.
+- **Change records.** `diff` compares two folders or a git revision;
+  there are no change records yet, so `graph` writes only the current
+  state, `validate` does not compare a version bump with `diff`'s
+  classification, and `status` does not report a newer major version of a
+  required system.
+- **Where the frozen surfaces live.** The design keeps them in the lock
+  file; `forma.lock` belongs to one projection in one shape, so `check`
+  keeps them per target in `partition/<target>.frozen.kdl`.
+- **The build loop's report.** `score` takes tokens and seconds on the
+  command line, since no format for the build loop's report is fixed.
+
 ## Fixtures
 
 - [examples/intent-maps/tic-tac-toe/](../../examples/intent-maps/tic-tac-toe/)
@@ -184,3 +234,7 @@ an earlier projection wrote that this one does not is removed.
 - `internal/validate/testdata/violations/` plants one of each violation
   that acceptance check C2 names, each on a line marked `VIOLATION <code>`;
   the test requires exactly those problems at exactly those lines.
+- `internal/boundary/testdata/ttt-c/` is a small C tree laid out as the
+  `terminal-c` target says, with one include across an undeclared
+  boundary marked `VIOLATION undeclared-import`; the check must report
+  exactly that.
