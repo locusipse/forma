@@ -1,0 +1,9 @@
+// atlas.kdl: the systems of the project and which may require which.
+// Topology only. What a system becomes (library, binary, service) is its
+// target's business.
+atlas "<project>" {
+    system "<system>" at="<system>/" {
+        requires "<other system>"
+    }
+    system "<other system>" at="<other system>/"
+}
