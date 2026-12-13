@@ -6,7 +6,7 @@ system "game" {
     actor "player" enters="ui"
 
     term "mark" means="an X or an O"
-    term "cell" means="one of the nine places on the grid, numbered 1 to 9"
+    term "cell" means="one of the nine places on the grid"
     term "grid" means="the nine cells and the mark in each, if any"
 
     domain "rules" level="core" {

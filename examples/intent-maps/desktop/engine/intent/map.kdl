@@ -3,30 +3,30 @@
 system "engine" {
     levels "platform" "drawing"
 
-    resource "gpu" kind="device"
-    resource "window-and-input" kind="device"
+    resource "drawing-device" kind="device"
+    resource "display-and-input" kind="device"
 
     term "frame" means="one picture, drawn and then shown whole"
-    term "shape" means="a line, a rectangle or a circle, in window coordinates"
-    term "event" means="a key press, a click with its window coordinates, or a request to close"
+    term "shape" means="a line, a rectangle or a circle, in the coordinates of the drawing surface"
+    term "event" means="a command, a pick at a position, or a request to close"
 
-    domain "window" level="platform" {
-        owns "the native window" "the input events it receives"
-        depends "window-and-input"
-        exposes "window.api" {
+    domain "display" level="platform" {
+        owns "the surface frames are shown on" "the input events it receives"
+        depends "display-and-input"
+        exposes "display.api" {
             op "open"
             op "poll" {
                 gives "event"
             }
-            op "swap" {
+            op "show" {
                 takes "frame"
             }
         }
     }
 
     domain "renderer" level="drawing" {
-        owns "the frame being drawn" "turning shapes into pixels"
-        depends "gpu"
+        owns "the frame being drawn" "turning shapes into the picture shown"
+        depends "drawing-device"
         invariant "a frame is shown only once it is complete" id="renderer.inv1"
         exposes "renderer.api" {
             op "draw" {
@@ -36,13 +36,13 @@ system "engine" {
                 gives "frame"
             }
         }
-        uses "window"
+        uses "display"
     }
 
     exports {
         op "renderer.draw" as="draw"
         op "renderer.present" as="present"
-        op "window.poll" as="poll"
+        op "display.poll" as="poll"
         term "frame"
         term "shape"
         term "event"

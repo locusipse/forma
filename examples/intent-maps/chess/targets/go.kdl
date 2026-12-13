@@ -17,6 +17,15 @@ target "go" {
     }
     boundary-check "a package may import only packages its domain is allowed to use"
 
+    feature "type-move" {
+        in "ui"
+        needs "play"
+        calls "notation.read" "rules.play"
+        intent "A player types a move in standard algebraic notation."
+        accept "a move typed in standard algebraic notation is played" id="type-move.1"
+        accept "a typed move that is not notation is rejected with why, and the same player is asked again" id="type-move.2"
+    }
+
     feature "resign" {
         in "ui"
         needs "play"

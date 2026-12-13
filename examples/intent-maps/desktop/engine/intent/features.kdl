@@ -2,15 +2,15 @@
 
 feature "draw-frame" {
     in "renderer"
-    calls "window.swap"
+    calls "display.show"
     intent "A caller draws shapes into a frame, then shows the frame in one step."
     accept "shapes drawn before present appear together in the shown frame" id="draw-frame.1"
     accept "nothing drawn after present appears until the next present" id="draw-frame.2"
 }
 
 feature "read-input" {
-    in "window"
+    in "display"
     intent "A caller asks for the next input event and gets it, or learns there is none."
-    accept "a click reports the window coordinates it happened at" id="read-input.1"
-    accept "closing the window reports a request to close" id="read-input.2"
+    accept "a pick reports the position it happened at" id="read-input.1"
+    accept "a request to close is reported as such" id="read-input.2"
 }

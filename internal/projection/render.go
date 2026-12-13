@@ -30,7 +30,7 @@ func (r *renderer) source(token string, u *partition.Unit, checks bool) string {
 	case "unit.implements":
 		return r.ops("Implements", "the operations this unit provides", u.Implements, u)
 	case "unit.calls":
-		return r.ops("Calls", "the operations this unit relies on, each already built and frozen by an earlier unit", u.Calls, u)
+		return r.ops("Calls", "the operations this unit relies on, each built before it, by an earlier unit or by a system this target requires", u.Calls, u)
 	case "unit.covers":
 		return r.covers(u)
 	case "unit.cases":
