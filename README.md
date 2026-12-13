@@ -1,5 +1,7 @@
 # Forma
 
+![An architect and an assistant compare a drawing with a model of the forum.](images/banner.png)
+
 Forma is a plugin for Claude Code and Codex that turns an idea into a
 reviewed Markdown specification. The engineer chooses a shape for the
 feature and invokes its skill. Each shape defines its own artifacts and
