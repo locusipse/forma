@@ -30,8 +30,9 @@ var commands map[string]command
 
 func init() {
 	commands = map[string]command{
-		"validate": {"Check the atlas, maps and targets; report every problem with file, line and column", runValidate},
-		"fmt":      {"Rewrite source files in one canonical layout and assign missing rule ids", runFmt},
+		"validate":  {"Check the atlas, maps and targets; report every problem with file, line and column", runValidate},
+		"fmt":       {"Rewrite source files in one canonical layout and assign missing rule ids", runFmt},
+		"partition": {"Cut one target into ordered units of work, and merge the case writer's cases", runPartition},
 	}
 }
 
