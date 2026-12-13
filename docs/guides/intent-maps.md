@@ -40,6 +40,7 @@ directly: `--map <folder>`, `--target <file>` (repeatable) and
 | `forma fmt [file-or-dir...]` | Rewrites source files in one layout (one node to a line, four-space indents) that keeps comments and parked nodes, and gives each rule with no id the next free one: `place-mark.4`, `rules.inv2`, `check-word.q1`. `--check` writes nothing and exits 1 if a file would change. |
 
 | `forma partition [dir] [--for <target>]` | Cuts one target into units of work, orders them by their `needs`, and writes `partition/<target>.kdl`. Writes a prompt bundle for each unit that still needs cases, and merges the cases the case writer wrote. `--check` writes nothing and exits 1 if the file is missing or out of date. |
+| `forma project [dir] --shape <name> [--for <target>]` | Writes one spec per unit in a spec shape, from a fresh partition: every binary slot filled by the program, every model slot from the prose cache or marked pending, a prompt bundle for the spec writer, and `forma.lock`. Refuses a draft map, a stale partition and a shape whose manifest is not valid. |
 
 Exit codes: 0 success, 1 problems found or a check failed, 2 bad usage or a
 file that could not be read or written.
@@ -113,6 +114,67 @@ merged.
 - **Policies on every unit.** A policy that applies to `all` is in the
   `covers` of every unit, including ones it has no bearing on, such as
   `board` for `rejections.1`. Also an open question.
+
+## Shapes and projection
+
+A shape is a folder: a manifest, `shape.kdl`, the Go templates it names,
+and `prose.md`, which says what a model writes for each model slot. A
+shipped shape keeps its projection in its skill folder
+(`plugins/forma/skills/spec-kit/projection/`); a shape that is only
+projected lives in `shapes/` (`shapes/openspec/`). Both are built into the
+program; `--shape <folder>` projects with any other.
+
+```kdl
+shape "spec-kit" version="1" {
+    grain "unit"
+    file "spec.md" template="spec.md.tmpl" {
+        slot "scope" from="unit.path" fill="binary"
+        slot "summary" fill="model"
+    }
+    // ...
+    overflow "appendix"
+}
+```
+
+- `grain "unit"` writes every file once per unit, in `<unit>/`.
+  `grain "change"` writes one change folder; a file with `each="unit"` and
+  `{unit}` in its path is written once per unit inside it. Until `forma
+  diff` exists, a change compares with the empty map, so every requirement
+  is added.
+- A `binary` slot is filled by the program from its `from=` sources:
+  `unit.path`, `unit.needs`, `unit.implements`, `unit.calls`, `unit.covers`,
+  `unit.cases`, `unit.requirements`, `unit.invariants`, `unit.quality`,
+  `target`, `system.terms`, `system.policies`. In the `checks` slot, cases
+  and invariants are written as the list of tests that end the work.
+- A `model` slot is prose the spec writer writes.
+- `overflow` names a last section that takes what no slot draws, such as
+  the units a unit is built after.
+
+The manifest is rejected if it lacks one of the five required slots,
+`scope`, `interfaces`, `rules`, `approach` and `checks`; if `rules` or
+`checks` is a model slot; if a template never places one of its slots; or
+if a model slot has no section in `prose.md`.
+
+Every slot in a generated file is wrapped in `<!-- forma:slot <name> -->`
+and `<!-- /forma:slot -->`, so its origin can be found. The default output
+folder is `<system>/specs/<target>/<shape>/`, with `system.md` for the
+terms and policies every unit shares.
+
+### Prose and the lock file
+
+For each model slot, `forma project` hashes what the prose is written
+from: the shape and slot, the slot's description, every binary slot of the
+unit, and the target. When `.forma/prose/<unit>/<slot>.md` starts with
+`<!-- forma:prose inputs=<that hash> -->`, its text fills the slot.
+Otherwise the slot says the prose is pending, and
+`.forma/prompts/<unit>.md` gives the spec writer the unit's binary parts,
+the target, what to write and the exact file and first line to write.
+
+`forma.lock` records the shape, its version and the digest of its folder,
+the partition's inputs, each unit's inputs, each prose slot's inputs and
+whether it was cached or pending, and the hash of every file written. A
+projection whose inputs have not changed writes the same bytes, and a file
+an earlier projection wrote that this one does not is removed.
 
 ## Fixtures
 

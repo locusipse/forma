@@ -15,12 +15,13 @@ ledger services.
 | Build choices | [ADRs](https://github.com/locusipse/products/blob/main/forma/adrs/README.md) |
 | How the product is tested and verified | [forma/verification](https://github.com/locusipse/products/tree/main/forma/verification) |
 | Shared checks and amendments | [Authoring](plugins/forma/references/authoring.md) |
-| The `forma` program: intent maps, its commands and their tests | [Intent maps](docs/guides/intent-maps.md), `cmd/forma/`, `internal/`, [examples/intent-maps/](examples/intent-maps/) |
+| The `forma` program: intent maps, its commands and their tests | [Intent maps](docs/guides/intent-maps.md), `cmd/forma/`, `internal/`, [examples/intent-maps/](examples/intent-maps/), [shapes/](shapes/) (shapes that are only projected) |
 | Requirements and incoming work | [PRD](https://github.com/locusipse/products/blob/main/forma/prd.md), [inbox](https://github.com/locusipse/products/tree/main/forma/inbox) |
 | Writing and plugin packaging | [Project standards](https://github.com/locusipse/project-standards) |
 | Branches, commits and pull requests | [Git rules](https://github.com/locusipse/project-standards/blob/main/general/git.md) |
 
-Keep each shape’s method and templates together under its skill directory.
+Keep each shape’s method and templates together under its skill directory;
+a shipped shape's projection files go in its `projection/` folder there.
 The `forma` program is Go with no cgo; its only module, kdl-go, is pinned
 in `go.mod` and vendored, so `make test` runs offline. To move the pin, run
 `go get github.com/locusipse/kdl-go@<commit or tag>` and `go mod vendor`

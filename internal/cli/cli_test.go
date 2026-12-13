@@ -104,3 +104,33 @@ func TestPartitionCommand(t *testing.T) {
 		t.Errorf("validate with a stale partition: exit %d\n%s", code, out)
 	}
 }
+
+func TestProjectCommand(t *testing.T) {
+	dir := t.TempDir()
+	for _, f := range []string{"intent/map.kdl", "intent/features.kdl", "targets/terminal-c.kdl"} {
+		b, _ := os.ReadFile(filepath.Join("../../examples/intent-maps/tic-tac-toe", f))
+		os.MkdirAll(filepath.Dir(filepath.Join(dir, f)), 0o755)
+		os.WriteFile(filepath.Join(dir, f), b, 0o644)
+	}
+	if code, _, errw := run("project", dir, "--shape", "spec-kit"); code != ExitUsage || !strings.Contains(errw, "forma partition") {
+		t.Errorf("no partition yet: exit %d %s", code, errw)
+	}
+	run("partition", dir)
+	code, out, errw := run("project", dir, "--shape", "spec-kit")
+	if code != ExitOK || !strings.Contains(out, "wrote 19 files") {
+		t.Fatalf("project: exit %d\n%s%s", code, out, errw)
+	}
+	if code, _, errw := run("project", dir, "--shape", "nope"); code != ExitUsage || !strings.Contains(errw, "spec-kit, openspec") {
+		t.Errorf("unknown shape: exit %d %s", code, errw)
+	}
+	features := filepath.Join(dir, "intent", "features.kdl")
+	b, _ := os.ReadFile(features)
+	os.WriteFile(features, []byte(strings.Replace(string(b), "turn passes", "turn moves on", 1)), 0o644)
+	if code, _, errw := run("project", dir, "--shape", "spec-kit"); code != ExitProblems || !strings.Contains(errw, "stale-partition") {
+		t.Errorf("stale partition: exit %d %s", code, errw)
+	}
+	os.WriteFile(features, append([]byte("draft\n"), b...), 0o644)
+	if code, _, errw := run("project", dir, "--shape", "spec-kit"); code != ExitProblems || !strings.Contains(errw, "draft") {
+		t.Errorf("draft map: exit %d %s", code, errw)
+	}
+}
