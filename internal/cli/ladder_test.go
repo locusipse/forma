@@ -22,7 +22,7 @@ func TestLadder(t *testing.T) {
 		{"tic-tac-toe", "terminal-c", 6, []string{"board", "place-mark", "keyboard-pick"}},
 		{"boggle", "terminal-c", 7, []string{"dictionary", "check-word", "type-word"}},
 		{"minesweeper", "web", 11, []string{"minefield", "lay-mines/minefield", "cascade/minefield", "right-click-flag"}},
-		{"chess", "go", 15, []string{"board", "piece-moves", "castling/board", "legal-moves", "resign"}},
+		{"chess", "go", 16, []string{"board", "piece-moves", "castling/board", "legal-moves", "resign"}},
 	}
 	for _, r := range rungs {
 		t.Run(r.name, func(t *testing.T) {

@@ -21,12 +21,33 @@ func frozenFile(s *project.System, target string) string {
 	return filepath.Join(systemRoot(s), "partition", target+".frozen.kdl")
 }
 
+// scanTarget reads the target's tree with a reader for its language, or,
+// for a target of several units, for each unit's language.
 func scanTarget(t *intent.Target, src string) (*code.Tree, error) {
-	lang, ok := code.ForLanguage(t.Language)
-	if !ok {
-		return nil, fmt.Errorf("no reader for target %s's language %q: forma reads C, TypeScript and Go", t.Name, t.Language)
+	type named struct{ who, language string }
+	var want []named
+	if t.Language != "" {
+		want = append(want, named{"target " + t.Name, t.Language})
 	}
-	return code.Scan(src, lang)
+	for _, u := range t.Units {
+		want = append(want, named{"unit " + u.Name + " of target " + t.Name, u.Language})
+	}
+	var langs []code.Lang
+	seen := map[code.Lang]bool{}
+	for _, w := range want {
+		lang, ok := code.ForLanguage(w.language)
+		if !ok {
+			return nil, fmt.Errorf("no reader for %s's language %q: forma reads C, C++, TypeScript and Go", w.who, w.language)
+		}
+		if !seen[lang] {
+			seen[lang] = true
+			langs = append(langs, lang)
+		}
+	}
+	if len(langs) == 0 {
+		return nil, fmt.Errorf("target %s names no language", t.Name)
+	}
+	return code.Scan(src, langs...)
 }
 
 func runCheck(args []string, out, errw io.Writer) int {

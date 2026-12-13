@@ -175,6 +175,19 @@ func TestOpenSpec(t *testing.T) {
 	if !bytes.Contains(spec, []byte("## ADDED Requirements")) || !bytes.Contains(spec, []byte("### Requirement: place-mark.3")) {
 		t.Errorf("spec delta:\n%s", spec)
 	}
+	// the change's prose bundle carries every unit's binary parts
+	bundle, err := os.ReadFile(filepath.Join(in.Out, ".forma", "prompts", "initial.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, u := range in.Partition.Units {
+		if !bytes.Contains(bundle, []byte(fmt.Sprintf("## Unit %d: %s ", i+1, u.Name))) {
+			t.Errorf("the change's prose bundle lacks unit %s", u.Name)
+		}
+	}
+	if !bytes.Contains(bundle, []byte("place-mark.3")) || !bytes.Contains(bundle, []byte("rules.inv2")) {
+		t.Errorf("the change's prose bundle lacks the rules and invariants")
+	}
 }
 
 func TestRemovesWhatItNoLongerWrites(t *testing.T) {

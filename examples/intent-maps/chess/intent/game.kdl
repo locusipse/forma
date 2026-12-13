@@ -34,8 +34,8 @@ feature "play" {
     calls "rules.play" "rules.position" "rules.history" "rules.legal-moves" "notation.read" "notation.write"
     intent "Two players at one board take turns until the game ends."
     accept "the board is shown from white's side, with the colour to move" id="play.1"
-    accept "a move is entered in standard algebraic notation" id="play.2"
-    accept "a rejected move says why and asks the same player again" id="play.3"
+    accept "a player chooses a move for the colour to move" id="play.2"
+    accept "a rejected move says why and the same player is still to move" id="play.3"
     accept "the moves so far are shown in notation, numbered by pairs" id="play.4"
     accept "the outcome and its reason are announced" id="play.5"
 }

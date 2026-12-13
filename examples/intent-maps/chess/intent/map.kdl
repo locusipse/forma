@@ -117,7 +117,7 @@ system "chess" {
     }
 
     domain "ui" level="edge" {
-        owns "how the board is drawn and how moves are entered"
+        owns "how the position is presented and how a player chooses a move"
         uses "rules" "notation"
     }
 }

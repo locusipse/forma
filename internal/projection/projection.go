@@ -30,6 +30,7 @@ import (
 // Inputs are what one projection reads.
 type Inputs struct {
 	Map       *intent.Map
+	Others    map[string]*intent.Map // other systems' maps, for calls into them
 	Target    *intent.Target
 	Partition *partition.Partition // built, with its cases merged
 	Shape     *shape.Shape
@@ -84,7 +85,7 @@ type lockProse struct {
 // file, and removes files an earlier projection wrote that this one no
 // longer does.
 func Project(in Inputs) (*Result, error) {
-	r := &renderer{m: in.Map, t: in.Target, p: in.Partition}
+	r := &renderer{m: in.Map, others: in.Others, t: in.Target, p: in.Partition}
 	res := &Result{}
 	var outs []*unitOut
 	var err error
@@ -435,6 +436,18 @@ func writePrompts(in Inputs, r *renderer, res *Result) error {
 			c.binarySlots()
 			for _, k := range sortedKeys(c.binary) {
 				fmt.Fprintf(&b, "## %s (copied in by forma)\n\n%s\n\n", k, c.binary[k])
+			}
+		} else if in.Shape.Grain == "change" {
+			// prose for the whole change: every unit's binary parts, in
+			// build order
+			for i := range in.Partition.Units {
+				pu := in.Partition.Units[i]
+				c := &slotContext{in: in, r: r, unit: pu, unitKey: pu.Name, out: &unitOut{}, res: &Result{}}
+				c.binarySlots()
+				fmt.Fprintf(&b, "## Unit %d: %s (domain %s, `%s`)\n\n", i+1, pu.Name, pu.Domain, pu.Path)
+				for _, k := range sortedKeys(c.binary) {
+					fmt.Fprintf(&b, "### %s (copied in by forma)\n\n%s\n\n", k, c.binary[k])
+				}
 			}
 		}
 		fmt.Fprintf(&b, "## Target\n\n%s\n\n", r.target())

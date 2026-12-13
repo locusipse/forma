@@ -1,0 +1,50 @@
+// engine/intent/map.kdl
+
+system "engine" {
+    levels "platform" "drawing"
+
+    resource "drawing-device" kind="device"
+    resource "display-and-input" kind="device"
+
+    term "frame" means="one picture, drawn and then shown whole"
+    term "shape" means="a line, a rectangle or a circle, in the coordinates of the drawing surface"
+    term "event" means="a command, a pick at a position, or a request to close"
+
+    domain "display" level="platform" {
+        owns "the surface frames are shown on" "the input events it receives"
+        depends "display-and-input"
+        exposes "display.api" {
+            op "open"
+            op "poll" {
+                gives "event"
+            }
+            op "show" {
+                takes "frame"
+            }
+        }
+    }
+
+    domain "renderer" level="drawing" {
+        owns "the frame being drawn" "turning shapes into the picture shown"
+        depends "drawing-device"
+        invariant "a frame is shown only once it is complete" id="renderer.inv1"
+        exposes "renderer.api" {
+            op "draw" {
+                takes "shape"
+            }
+            op "present" {
+                gives "frame"
+            }
+        }
+        uses "display"
+    }
+
+    exports {
+        op "renderer.draw" as="draw"
+        op "renderer.present" as="present"
+        op "display.poll" as="poll"
+        term "frame"
+        term "shape"
+        term "event"
+    }
+}

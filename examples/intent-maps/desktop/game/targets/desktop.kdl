@@ -1,0 +1,29 @@
+// game/targets/desktop.kdl
+
+target "desktop" {
+    language "C++" standard="C++23"
+    runtime "a native window"
+    requires "engine" target="vulkan-sdl3"
+
+    layout {
+        domain "rules" path="src/rules/"
+        domain "ui" path="src/ui/"
+        terms path="src/terms/"
+    }
+
+    feature "draw-board" {
+        in "ui"
+        needs "play"
+        calls "rules.view" "engine.draw" "engine.present"
+        intent "The grid and its marks are drawn in the window after every move."
+        accept "every mark on the grid is drawn in its cell" id="draw-board.1"
+    }
+
+    feature "click-pick" {
+        in "ui"
+        needs "play"
+        calls "engine.poll" "rules.place"
+        intent "A player picks a cell by clicking it."
+        accept "a click inside a cell picks that cell" id="click-pick.1"
+    }
+}

@@ -2,8 +2,10 @@
 // diagram's overlay and extract need: the files of each language, the
 // imports or includes in each, and each file's public surface.
 //
-// One reader per language: C and C++ (quoted includes), TypeScript and
-// JavaScript (relative imports), and Go (import paths under the module).
+// One reader per language: C and C++ (quoted includes and named modules),
+// TypeScript and JavaScript (relative imports), and Go (import paths under
+// the module). A tree may hold several languages, for a target of several
+// units; each file is read by the reader its extension names.
 package code
 
 import (
@@ -45,7 +47,7 @@ func ForLanguage(language string) (Lang, bool) {
 func (l Lang) owns(path string) bool {
 	switch l {
 	case C:
-		return hasExt(path, ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh")
+		return hasExt(path, ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".cppm", ".ixx", ".mpp")
 	case TS:
 		return hasExt(path, ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs") && !strings.HasSuffix(path, ".d.ts")
 	case Go:
@@ -76,16 +78,20 @@ type Import struct {
 // Tree is a scanned source tree.
 type Tree struct {
 	Root    string
-	Lang    Lang
+	Langs   []Lang
 	Files   []string // relative to Root, sorted
 	Imports []Import
 	module  string
+	// C++ named modules: the file that declares each module interface (or
+	// interface partition, as name:part), and the module each file is part of.
+	modules    map[string]string
+	fileModule map[string]string
 }
 
-// Scan reads every file of the language under root.
-func Scan(root string, lang Lang) (*Tree, error) {
-	t := &Tree{Root: root, Lang: lang}
-	if lang == Go {
+// Scan reads every file of the languages under root.
+func Scan(root string, langs ...Lang) (*Tree, error) {
+	t := &Tree{Root: root, Langs: langs}
+	if t.has(Go) {
 		if b, err := os.ReadFile(filepath.Join(root, "go.mod")); err == nil {
 			if m := regexp.MustCompile(`(?m)^module\s+(\S+)`).FindSubmatch(b); m != nil {
 				t.module = string(m[1])
@@ -103,7 +109,7 @@ func Scan(root string, lang Lang) (*Tree, error) {
 			}
 			return nil
 		}
-		if lang.owns(path) {
+		if t.langOf(path) != "" {
 			rel, _ := filepath.Rel(root, path)
 			t.Files = append(t.Files, filepath.ToSlash(rel))
 		}
@@ -117,6 +123,11 @@ func Scan(root string, lang Lang) (*Tree, error) {
 	for _, f := range t.Files {
 		files[f] = true
 	}
+	if t.has(C) {
+		if err := t.readModules(); err != nil {
+			return nil, err
+		}
+	}
 	for _, f := range t.Files {
 		imps, err := t.imports(f, files)
 		if err != nil {
@@ -129,13 +140,35 @@ func Scan(root string, lang Lang) (*Tree, error) {
 
 var (
 	cInclude  = regexp.MustCompile(`^\s*#\s*include\s*"([^"]+)"`)
+	cppModule = regexp.MustCompile(`^\s*(export\s+)?module\s+([A-Za-z_][\w.]*)(:[A-Za-z_][\w.]*)?\s*;`)
+	cppImport = regexp.MustCompile(`^\s*(?:export\s+)?import\s+([A-Za-z_][\w.]*(?::[A-Za-z_][\w.]*)?|:[A-Za-z_][\w.]*|"[^"]+")\s*;`)
 	tsImport  = regexp.MustCompile(`(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["']([^"']+)["']`)
 	tsExports = regexp.MustCompile(`^\s*export\s`)
 )
 
+func (t *Tree) has(l Lang) bool {
+	for _, x := range t.Langs {
+		if x == l {
+			return true
+		}
+	}
+	return false
+}
+
+// langOf names the language of the tree that owns a file, or "".
+func (t *Tree) langOf(path string) Lang {
+	for _, l := range t.Langs {
+		if l.owns(path) {
+			return l
+		}
+	}
+	return ""
+}
+
 func (t *Tree) imports(rel string, files map[string]bool) ([]Import, error) {
 	path := filepath.Join(t.Root, rel)
-	if t.Lang == Go {
+	lang := t.langOf(rel)
+	if lang == Go {
 		return t.goImports(rel)
 	}
 	f, err := os.Open(path)
@@ -148,11 +181,20 @@ func (t *Tree) imports(rel string, files map[string]bool) ([]Import, error) {
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
 	for line := 1; sc.Scan(); line++ {
 		text := sc.Text()
-		switch t.Lang {
+		switch lang {
 		case C:
 			if m := cInclude.FindStringSubmatchIndex(text); m != nil {
 				spec := text[m[2]:m[3]]
 				out = append(out, Import{File: rel, Line: line, Col: m[2] + 1, Spec: spec, Target: t.resolveC(rel, spec, files)})
+			} else if m := cppImport.FindStringSubmatchIndex(text); m != nil {
+				spec := text[m[2]:m[3]]
+				out = append(out, Import{File: rel, Line: line, Col: m[2] + 1, Spec: spec, Target: t.resolveModule(rel, spec, files)})
+			} else if m := cppModule.FindStringSubmatchIndex(text); m != nil && m[2] < 0 && m[6] < 0 {
+				// an implementation unit, module X;, imports its interface
+				spec := text[m[4]:m[5]]
+				if target := t.modules[spec]; target != "" && target != rel {
+					out = append(out, Import{File: rel, Line: line, Col: m[4] + 1, Spec: spec, Target: target})
+				}
 			}
 		case TS:
 			for _, m := range tsImport.FindAllStringSubmatchIndex(text, -1) {
@@ -165,6 +207,47 @@ func (t *Tree) imports(rel string, files map[string]bool) ([]Import, error) {
 		}
 	}
 	return out, sc.Err()
+}
+
+// readModules finds the C++ module each file declares.
+func (t *Tree) readModules() error {
+	t.modules, t.fileModule = map[string]string{}, map[string]string{}
+	for _, f := range t.Files {
+		file, err := os.Open(filepath.Join(t.Root, f))
+		if err != nil {
+			return err
+		}
+		sc := bufio.NewScanner(file)
+		sc.Buffer(make([]byte, 1<<20), 1<<20)
+		for sc.Scan() {
+			m := cppModule.FindStringSubmatch(sc.Text())
+			if m == nil {
+				continue
+			}
+			t.fileModule[f] = m[2]
+			if m[1] != "" || m[3] != "" { // an interface, or a partition
+				t.modules[m[2]+m[3]] = f
+			}
+			break
+		}
+		file.Close()
+		if err := sc.Err(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// resolveModule finds the file that declares an imported C++ module, a
+// partition of the importing file's own module (:part), or a header unit.
+func (t *Tree) resolveModule(from, spec string, files map[string]bool) string {
+	if strings.HasPrefix(spec, "\"") {
+		return t.resolveC(from, strings.Trim(spec, "\""), files)
+	}
+	if strings.HasPrefix(spec, ":") {
+		spec = t.fileModule[from] + spec
+	}
+	return t.modules[spec]
 }
 
 // resolveC finds a quoted include beside the including file, then from
@@ -231,11 +314,15 @@ func (t *Tree) Surface(dir string) string {
 			continue
 		}
 		path := filepath.Join(t.Root, f)
-		switch t.Lang {
+		switch t.langOf(f) {
 		case C:
 			if hasExt(f, ".h", ".hpp", ".hh") {
 				src, _ := os.ReadFile(path)
 				fmt.Fprintf(&b, "%s\n%s\n", f, normalizeC(string(src)))
+			} else if hasExt(f, ".cppm", ".ixx", ".mpp") {
+				// a module interface: what it exports
+				src, _ := os.ReadFile(path)
+				fmt.Fprintf(&b, "%s\n%s\n", f, moduleExports(normalizeLines(string(src))))
 			}
 		case TS:
 			src, _ := os.ReadFile(path)
@@ -258,6 +345,36 @@ var (
 	cBlockComment = regexp.MustCompile(`(?s)/\*.*?\*/`)
 	cLineComment  = regexp.MustCompile(`//[^\n]*`)
 )
+
+func normalizeLines(src string) string {
+	src = cBlockComment.ReplaceAllString(src, " ")
+	return cLineComment.ReplaceAllString(src, " ")
+}
+
+// moduleExports keeps the export declarations of a module interface,
+// from each export to the end of its statement or block.
+func moduleExports(src string) string {
+	var out []string
+	depth := -1 // brace depth inside an export block; -1 outside
+	var cur strings.Builder
+	for _, line := range strings.Split(src, "\n") {
+		f := strings.TrimSpace(line)
+		if depth < 0 {
+			if !strings.HasPrefix(f, "export") || strings.HasPrefix(f, "export module") {
+				continue
+			}
+			depth = 0
+		}
+		cur.WriteString(f + " ")
+		depth += strings.Count(f, "{") - strings.Count(f, "}")
+		if depth <= 0 && (strings.HasSuffix(f, ";") || strings.HasSuffix(f, "}")) {
+			out = append(out, strings.Join(strings.Fields(cur.String()), " "))
+			cur.Reset()
+			depth = -1
+		}
+	}
+	return strings.Join(out, "\n")
+}
 
 func normalizeC(src string) string {
 	src = cBlockComment.ReplaceAllString(src, " ")

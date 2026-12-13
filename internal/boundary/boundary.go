@@ -37,17 +37,28 @@ type Edge struct {
 	Count    int
 }
 
-// Layout maps files to domains by the target's paths.
+// Layout maps files to domains by the target's paths. A path ending in /,
+// or with no extension, is a folder; any other is one file.
 type Layout struct {
-	paths []struct{ path, domain string }
+	paths []layoutPath
+}
+
+type layoutPath struct {
+	path, domain string
+	folder       bool
 }
 
 // NewLayout reads the target's placements and terms path.
 func NewLayout(t *intent.Target) *Layout {
 	l := &Layout{}
-	add := func(path, domain string) {
-		path = strings.TrimSuffix(filepath.ToSlash(filepath.Clean(path)), "/") + "/"
-		l.paths = append(l.paths, struct{ path, domain string }{path, domain})
+	add := func(p, domain string) {
+		p = filepath.ToSlash(p)
+		clean := filepath.ToSlash(filepath.Clean(p))
+		if strings.HasSuffix(p, "/") || filepath.Ext(clean) == "" {
+			l.paths = append(l.paths, layoutPath{strings.TrimSuffix(clean, "/") + "/", domain, true})
+		} else {
+			l.paths = append(l.paths, layoutPath{clean, domain, false})
+		}
 	}
 	for _, p := range t.Placements {
 		if p.Path != "" {
@@ -65,7 +76,10 @@ func NewLayout(t *intent.Target) *Layout {
 func (l *Layout) Domain(file string) string {
 	file = filepath.ToSlash(file)
 	for _, p := range l.paths {
-		if strings.HasPrefix(file+"/", p.path) || strings.HasPrefix(file, p.path) {
+		if p.folder && (strings.HasPrefix(file+"/", p.path) || strings.HasPrefix(file, p.path)) {
+			return p.domain
+		}
+		if !p.folder && file == p.path {
 			return p.domain
 		}
 	}
@@ -85,6 +99,14 @@ type Result struct {
 func Check(m *intent.Map, t *intent.Target, tree *code.Tree, snapshot map[string]string) *Result {
 	s := m.System
 	l := NewLayout(t)
+	unitOf := map[string]string{}
+	for _, p := range t.Placements {
+		unitOf[p.Domain.Name] = p.Unit
+	}
+	transport := map[[2]string]string{}
+	for _, c := range t.Crossings {
+		transport[[2]string{c.From.Name, c.To.Name}] = c.Transport
+	}
 	res := &Result{Frozen: map[string]string{}}
 	edges := map[[2]string]*Edge{}
 	for _, imp := range tree.Imports {
@@ -102,6 +124,14 @@ func Check(m *intent.Map, t *intent.Target, tree *code.Tree, snapshot map[string
 		case from == TermsDomain:
 			declared = false
 			res.Findings = append(res.Findings, Finding{loc, "terms-use", fmt.Sprintf("the shared terms import %s from %s: terms use nothing", imp.Spec, to)})
+		case unitOf[from] != unitOf[to]:
+			// units meet over a crossing's transport, never by an import
+			declared = false
+			msg := fmt.Sprintf("%s in domain %s (unit %s) imports %s from domain %s (unit %s): units meet only over a crossing", imp.File, from, unitOf[from], imp.Spec, to, unitOf[to])
+			if tr := transport[[2]string{from, to}]; tr != "" {
+				msg += ", here " + tr
+			}
+			res.Findings = append(res.Findings, Finding{loc, "cross-unit-import", msg})
 		default:
 			d := s.Domain(from)
 			if d == nil || !d.UsesDomain(to) {
@@ -131,9 +161,14 @@ func Check(m *intent.Map, t *intent.Target, tree *code.Tree, snapshot map[string
 		if path == "" {
 			continue
 		}
-		sum := digest.Bytes([]byte(tree.Surface(path)))
+		surface := tree.Surface(path)
+		old, recorded := snapshot[iface.Name]
+		if surface == "" && !recorded {
+			continue // nothing built there yet: nothing to freeze
+		}
+		sum := digest.Bytes([]byte(surface))
 		res.Frozen[iface.Name] = sum
-		if old, ok := snapshot[iface.Name]; ok && old != sum {
+		if recorded && old != sum {
 			res.Findings = append(res.Findings, Finding{intent.Loc{File: filepath.ToSlash(filepath.Join(tree.Root, path)), Line: 1, Col: 1}, "frozen-changed",
 				fmt.Sprintf("the public surface of %s, in %s, changed, and %s is frozen", iface.Domain, path, iface.Name)})
 		}

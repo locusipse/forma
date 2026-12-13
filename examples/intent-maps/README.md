@@ -21,6 +21,15 @@ in `forma fmt`'s layout.
 The design's fifth rung, Centurion, a real system read with `forma
 extract`, is not here.
 
+[desktop](desktop/) is not a rung: it is the design's project of several
+systems, a graphical tic-tac-toe (`game`) that requires an engine of its
+own (`engine`), with an `atlas.kdl` at its root. `TestAtlas` validates
+it, partitions and projects each system with the atlas, and checks that a
+call into the engine carries the engine's signature;
+`TestAtlasViolations` breaks each rule the atlas adds once. Like the
+three later rungs, it was written for change P-94 and its rules are not
+reviewed requirements.
+
 In chess, `rules` has `uses` lines for the domains nested in it: the
 validator does not let a domain call into its own nested domains without
 one.

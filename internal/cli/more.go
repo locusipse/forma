@@ -81,6 +81,7 @@ func runTrace(args []string, out, errw io.Writer) int {
 	codeDir := fs.String("code", "", "search the test files under this folder for the rule ids")
 	missing := fs.Bool("missing", false, "list the rules no test names; exit 1 if there are any")
 	asJSON := fs.Bool("json", false, "print the traces as JSON")
+	forName := fs.String("for", "", "only the rules of this target: the map's and that target's own features")
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
@@ -101,7 +102,15 @@ func runTrace(args []string, out, errw io.Writer) int {
 	if s == nil {
 		return code
 	}
-	rules := trace.Rules(s.Map, s.Targets)
+	targets := s.Targets
+	if *forName != "" {
+		t, err := pickTarget(s, *forName)
+		if err != nil {
+			return fail(errw, err)
+		}
+		targets = []*intent.Target{t}
+	}
+	rules := trace.Rules(s.Map, targets)
 	var all []string
 	byID := map[string]intent.Rule{}
 	for _, r := range rules {
@@ -109,7 +118,7 @@ func runTrace(args []string, out, errw io.Writer) int {
 		byID[r.ID] = r
 	}
 	parts := map[string]*partition.Partition{}
-	for _, t := range s.Targets {
+	for _, t := range targets {
 		p, err := partition.Build(s.Map, t)
 		if err != nil {
 			return fail(errw, err)
@@ -345,6 +354,7 @@ func runExtract(args []string, out, errw io.Writer) int {
 	system := fs.String("system", "", "the system's name (default: the folder's name)")
 	under := fs.String("under", "", "the folder, inside the tree, whose subfolders are the domains (default: the tree's root)")
 	target := fs.String("target", "", "a target profile whose layout places the domains, instead of one domain per folder")
+	by := fs.String("by", "folder", "what a domain is: folder (each folder under --under) or file (each source file directly under it, for a flat tree)")
 	outFile := fs.String("out", "", "write the draft map here instead of standard output")
 	pos, rc, ok := parse(fs, args)
 	if !ok {
@@ -384,9 +394,22 @@ func runExtract(args []string, out, errw io.Writer) int {
 		abs, _ := filepath.Abs(*codeDir)
 		name = filepath.Base(abs)
 	}
-	d := extract.Run(name, tree, paths, *under)
+	var mode extract.By
+	switch *by {
+	case "folder":
+		mode = extract.ByFolder
+	case "file":
+		mode = extract.ByFile
+	default:
+		return fail(errw, fmt.Errorf("--by is folder or file, not %q", *by))
+	}
+	d := extract.Run(name, tree, paths, *under, mode)
 	if len(d.Domains) == 0 {
-		return fail(errw, fmt.Errorf("no domain found: no folder under %s holds %s files", filepath.Join(*codeDir, *under), *language))
+		hint := ""
+		if mode == extract.ByFolder {
+			hint = "; for a flat tree, try --by file"
+		}
+		return fail(errw, fmt.Errorf("no domain found: no %s under %s holds %s files%s", *by, filepath.Join(*codeDir, *under), *language, hint))
 	}
 	data := d.Encode(*codeDir)
 	if *outFile == "" {
@@ -400,7 +423,7 @@ func runExtract(args []string, out, errw io.Writer) int {
 	}
 	fmt.Fprintf(report, "drafted %d %s on %d %s from %d files", len(d.Domains), plural(len(d.Domains), "domain", "domains"), d.Levels, plural(d.Levels, "level", "levels"), len(tree.Files))
 	if d.Unplaced > 0 {
-		fmt.Fprintf(report, "; %d files are in no domain", d.Unplaced)
+		fmt.Fprintf(report, "; %d files under it are in no domain", d.Unplaced)
 	}
 	fmt.Fprintln(report)
 	for _, c := range d.Cycles {

@@ -74,3 +74,44 @@ func TestForLanguage(t *testing.T) {
 		t.Errorf("Rust has no reader")
 	}
 }
+
+func TestCppModules(t *testing.T) {
+	dir := t.TempDir()
+	testutil.Write(t, dir, map[string]string{
+		"src/store/store.cppm": "module;\n#include <string>\nexport module app.store;\nimport std;\n// export int hidden();\nexport int put(int k);\nexport namespace s {\n  int get(int k);\n}\nint local();\n",
+		"src/store/store.cpp":  "module app.store;\nint put(int k) { return k; }\n",
+		"src/store/part.cppm":  "export module app.store:part;\nexport int part();\n",
+		"src/store/inner.cppm": "module app.store;\nimport :part;\n",
+		"src/ui/ui.cpp":        "import app.store;\nimport \"../store/legacy.h\";\nimport other.lib;\n",
+		"src/store/legacy.h":   "int legacy();\n",
+	})
+	tr, err := code.Scan(dir, code.C)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, im := range tr.Imports {
+		got[im.File+" "+im.Spec] = im.Target
+	}
+	want := map[string]string{
+		"src/store/store.cpp app.store":       "src/store/store.cppm",
+		"src/store/inner.cppm :part":          "src/store/part.cppm",
+		"src/ui/ui.cpp app.store":             "src/store/store.cppm",
+		"src/ui/ui.cpp \"../store/legacy.h\"": "src/store/legacy.h",
+		"src/ui/ui.cpp other.lib":             "",
+	}
+	for k, v := range want {
+		if g, ok := got[k]; !ok || g != v {
+			t.Errorf("%s: got %q (present %v), want %q", k, g, ok, v)
+		}
+	}
+	surface := tr.Surface("src/store")
+	for _, s := range []string{"export int put(int k);", "export namespace s { int get(int k); }", "export int part();"} {
+		if !strings.Contains(surface, s) {
+			t.Errorf("surface lacks %q:\n%s", s, surface)
+		}
+	}
+	if strings.Contains(surface, "hidden") || strings.Contains(surface, "local") {
+		t.Errorf("surface holds non-exported lines:\n%s", surface)
+	}
+}

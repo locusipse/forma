@@ -216,6 +216,13 @@ func TestStatusGraphTrace(t *testing.T) {
 	if code != ExitProblems || strings.Contains(out, "place-mark.2 ") || !strings.Contains(out, "17 of 18 rules have no test") {
 		t.Errorf("trace --missing: exit %d\n%s", code, out)
 	}
+	code, out, _ = run("trace", dir, "--missing", "--code", src, "--for", "terminal-c")
+	if code != ExitProblems || strings.Contains(out, "click-pick") || !strings.Contains(out, "of 18 rules have no test") {
+		t.Errorf("trace --missing --for terminal-c: exit %d\n%s", code, out)
+	}
+	if code, _, errw := run("trace", dir, "--missing", "--for", "nope"); code == ExitOK {
+		t.Errorf("an unknown target: exit %d %s", code, errw)
+	}
 }
 
 func TestDiffCommand(t *testing.T) {
