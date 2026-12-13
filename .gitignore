@@ -22,3 +22,6 @@ htmlcov/
 
 # The forma binary (make build)
 bin/
+viewer/node_modules/
+viewer/dist/
+viewer/public/graph.json

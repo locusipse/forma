@@ -60,6 +60,9 @@ func TestGraph(t *testing.T) {
 	if len(sys.Domains) != 3 || sys.Domains[1].Name != "rules" || sys.Domains[1].Uses[0] != "board" || !sys.Domains[1].Interfaces[0].Frozen {
 		t.Errorf("domains: %+v", sys.Domains)
 	}
+	if len(d.Systems[0].Policies) != 1 || d.Systems[0].Policies[0].Applies[0] != "all" || d.Systems[0].Policies[0].Rules[0].ID != "rejections.1" {
+		t.Errorf("policies: %+v", d.Systems[0].Policies)
+	}
 	if len(sys.Targets) != 2 || len(sys.Targets[0].Units) != 6 {
 		t.Fatalf("targets: %+v", sys.Targets)
 	}
