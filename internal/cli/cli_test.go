@@ -70,3 +70,37 @@ func TestFmt(t *testing.T) {
 		t.Errorf("--check after fmt: exit %d", code)
 	}
 }
+
+func TestPartitionCommand(t *testing.T) {
+	dir := t.TempDir()
+	for _, f := range []string{"intent/map.kdl", "intent/features.kdl", "targets/terminal-c.kdl", "targets/web.kdl"} {
+		b, err := os.ReadFile(filepath.Join("../../examples/intent-maps/tic-tac-toe", f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.MkdirAll(filepath.Dir(filepath.Join(dir, f)), 0o755)
+		os.WriteFile(filepath.Join(dir, f), b, 0o644)
+	}
+	if code, _, errw := run("partition", dir); code != ExitUsage || !strings.Contains(errw, "--for") {
+		t.Errorf("two targets and no --for: exit %d %s", code, errw)
+	}
+	code, out, _ := run("partition", dir, "--for", "terminal-c")
+	if code != ExitOK || !strings.Contains(out, "6 units") || !strings.Contains(out, "6 units need cases") {
+		t.Fatalf("partition: exit %d\n%s", code, out)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "partition", "terminal-c.prompts", "place-mark.md")); err != nil {
+		t.Errorf("no prompt bundle: %v", err)
+	}
+	if code, _, _ := run("partition", dir, "--for", "terminal-c", "--check"); code != ExitOK {
+		t.Errorf("--check after partition: exit %d", code)
+	}
+	if code, out, _ := run("validate", dir); code != ExitOK {
+		t.Errorf("validate with a fresh partition: exit %d\n%s", code, out)
+	}
+	features := filepath.Join(dir, "intent", "features.kdl")
+	b, _ := os.ReadFile(features)
+	os.WriteFile(features, []byte(strings.Replace(string(b), "turn passes", "turn moves on", 1)), 0o644)
+	if code, out, _ := run("validate", dir); code != ExitProblems || !strings.Contains(out, "stale-partition") {
+		t.Errorf("validate with a stale partition: exit %d\n%s", code, out)
+	}
+}

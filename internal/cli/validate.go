@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/partition"
 	"github.com/locusipse/forma/internal/project"
 	"github.com/locusipse/forma/internal/validate"
 )
@@ -91,6 +93,12 @@ func validateOnce(src *sourceFlags, pos []string, asJSON bool, out, errw io.Writ
 	if err != nil {
 		return fail(errw, err)
 	}
+	fresh, err := checkPartitions(p)
+	if err != nil {
+		return fail(errw, err)
+	}
+	problems = append(problems, fresh...)
+	validate.Sort(problems)
 	var parked []*intent.Feature
 	for _, s := range p.Systems {
 		parked = append(parked, s.Parked()...)
@@ -171,4 +179,26 @@ func watchValidate(src *sourceFlags, pos []string, out, errw io.Writer) int {
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
+}
+
+// checkPartitions reports partition files whose inputs have changed.
+func checkPartitions(p *project.Project) ([]intent.Problem, error) {
+	var out []intent.Problem
+	for _, s := range p.Systems {
+		if s.Map == nil || s.Map.System == nil {
+			continue
+		}
+		files, err := intent.KDLFiles(filepath.Join(systemRoot(s), "partition"))
+		if err != nil {
+			continue // no partition folder
+		}
+		for _, f := range files {
+			ps, err := partition.CheckFresh(f, s.Map, s.Targets)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, ps...)
+		}
+	}
+	return out, nil
 }
