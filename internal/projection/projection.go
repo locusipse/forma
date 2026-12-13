@@ -30,6 +30,7 @@ import (
 // Inputs are what one projection reads.
 type Inputs struct {
 	Map       *intent.Map
+	Others    map[string]*intent.Map // other systems' maps, for calls into them
 	Target    *intent.Target
 	Partition *partition.Partition // built, with its cases merged
 	Shape     *shape.Shape
@@ -84,7 +85,7 @@ type lockProse struct {
 // file, and removes files an earlier projection wrote that this one no
 // longer does.
 func Project(in Inputs) (*Result, error) {
-	r := &renderer{m: in.Map, t: in.Target, p: in.Partition}
+	r := &renderer{m: in.Map, others: in.Others, t: in.Target, p: in.Partition}
 	res := &Result{}
 	var outs []*unitOut
 	var err error

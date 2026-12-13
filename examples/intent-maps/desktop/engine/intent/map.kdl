@@ -1,0 +1,50 @@
+// engine/intent/map.kdl
+
+system "engine" {
+    levels "platform" "drawing"
+
+    resource "gpu" kind="device"
+    resource "window-and-input" kind="device"
+
+    term "frame" means="one picture, drawn and then shown whole"
+    term "shape" means="a line, a rectangle or a circle, in window coordinates"
+    term "event" means="a key press, a click with its window coordinates, or a request to close"
+
+    domain "window" level="platform" {
+        owns "the native window" "the input events it receives"
+        depends "window-and-input"
+        exposes "window.api" {
+            op "open"
+            op "poll" {
+                gives "event"
+            }
+            op "swap" {
+                takes "frame"
+            }
+        }
+    }
+
+    domain "renderer" level="drawing" {
+        owns "the frame being drawn" "turning shapes into pixels"
+        depends "gpu"
+        invariant "a frame is shown only once it is complete" id="renderer.inv1"
+        exposes "renderer.api" {
+            op "draw" {
+                takes "shape"
+            }
+            op "present" {
+                gives "frame"
+            }
+        }
+        uses "window"
+    }
+
+    exports {
+        op "renderer.draw" as="draw"
+        op "renderer.present" as="present"
+        op "window.poll" as="poll"
+        term "frame"
+        term "shape"
+        term "event"
+    }
+}

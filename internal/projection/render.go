@@ -13,9 +13,10 @@ import (
 
 // renderer turns one source of a binary slot into Markdown for one unit.
 type renderer struct {
-	m *intent.Map
-	t *intent.Target
-	p *partition.Partition
+	m      *intent.Map
+	others map[string]*intent.Map
+	t      *intent.Target
+	p      *partition.Partition
 }
 
 // source renders one from= token. In a checks slot, cases and invariants
@@ -107,7 +108,21 @@ func (r *renderer) ops(label, what string, ops []string, u *partition.Unit) stri
 	for _, call := range ops {
 		dom, name, _ := intent.SplitCall(call)
 		fmt.Fprintf(&b, "- `%s`", call)
-		if d := r.m.System.Domain(dom); d != nil {
+		m := r.m
+		if r.m.System.Domain(dom) == nil {
+			// a call into another system, by the name it exports
+			if other := r.others[dom]; other != nil && other.System != nil {
+				for _, e := range other.System.Exports {
+					if e.Kind == "op" && exportName(e) == name {
+						fmt.Fprintf(&b, ", system %s's %s", dom, e.Name)
+						m = other
+						dom, name, _ = intent.SplitCall(e.Name)
+						break
+					}
+				}
+			}
+		}
+		if d := m.System.Domain(dom); d != nil {
 			for _, it := range d.Interfaces {
 				for _, op := range it.Ops {
 					if op.Name != name {
@@ -123,7 +138,7 @@ func (r *renderer) ops(label, what string, ops []string, u *partition.Unit) stri
 					if len(parts) > 0 {
 						fmt.Fprintf(&b, ": %s", strings.Join(parts, "; "))
 					}
-					if r.frozen(it.Name) {
+					if m == r.m && r.frozen(it.Name) {
 						fmt.Fprintf(&b, " (interface %s is frozen)", it.Name)
 					}
 				}
@@ -132,6 +147,15 @@ func (r *renderer) ops(label, what string, ops []string, u *partition.Unit) stri
 		b.WriteString("\n")
 	}
 	return strings.TrimRight(b.String(), "\n")
+}
+
+// exportName is the name another system calls an export by.
+func exportName(e intent.Export) string {
+	if e.As != "" {
+		return e.As
+	}
+	_, op, _ := intent.SplitCall(e.Name)
+	return op
 }
 
 func (r *renderer) frozen(iface string) bool {

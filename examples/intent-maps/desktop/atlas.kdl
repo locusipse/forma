@@ -1,0 +1,10 @@
+// atlas.kdl
+// The design's example of several systems: a graphical tic-tac-toe on an
+// engine of its own. The atlas holds topology only.
+
+atlas "tic-tac-toe-desktop" {
+    system "game" at="game/" {
+        requires "engine"
+    }
+    system "engine" at="engine/"
+}

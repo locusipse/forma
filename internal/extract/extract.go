@@ -34,37 +34,70 @@ type Draft struct {
 	Unplaced int
 }
 
-// Run drafts a map. paths maps each domain to its folder, relative to the
-// tree's root; when it is empty, each folder directly under under (or the
-// root) that holds source files is a domain named after it.
-func Run(system string, tree *code.Tree, paths map[string]string, under string) *Draft {
+// By says what a drafted domain is.
+type By int
+
+const (
+	// ByFolder makes each folder directly under the given one a domain.
+	ByFolder By = iota
+	// ByFile makes each source file directly under it a domain, for a flat
+	// tree whose modules are files.
+	ByFile
+)
+
+// Run drafts a map. paths maps each domain to its folder (ending in /) or
+// file, relative to the tree's root; when it is empty, the domains are the
+// folders, or with ByFile the files, directly under under (or the root).
+// Unplaced counts the files under under that no domain holds.
+func Run(system string, tree *code.Tree, paths map[string]string, under string, by By) *Draft {
 	d := &Draft{System: system}
+	under = strings.Trim(path.Clean("/"+under), "/")
+	inUnder := func(f string) (string, bool) {
+		if under == "" {
+			return f, true
+		}
+		if !strings.HasPrefix(f, under+"/") {
+			return "", false
+		}
+		return strings.TrimPrefix(f, under+"/"), true
+	}
 	if len(paths) == 0 {
 		paths = map[string]string{}
-		under = strings.Trim(path.Clean("/"+under), "/")
 		for _, f := range tree.Files {
-			rel := f
-			if under != "" {
-				if !strings.HasPrefix(f, under+"/") {
-					continue
-				}
-				rel = strings.TrimPrefix(f, under+"/")
+			rel, ok := inUnder(f)
+			if !ok {
+				continue
 			}
-			if i := strings.Index(rel, "/"); i > 0 {
+			i := strings.Index(rel, "/")
+			switch {
+			case by == ByFolder && i > 0:
 				name := rel[:i]
 				paths[name] = path.Join(under, name) + "/"
+			case by == ByFile && i < 0:
+				name := strings.TrimSuffix(rel, path.Ext(rel))
+				if _, taken := paths[name]; taken { // a.h and a.c: one domain
+					name = rel
+				}
+				paths[name] = f
 			}
 		}
 	}
-	type dp struct{ name, path string }
+	type dp struct {
+		name, path string
+		folder     bool
+	}
 	var order []dp
 	for n, p := range paths {
-		order = append(order, dp{n, strings.TrimSuffix(path.Clean(p), "/") + "/"})
+		if strings.HasSuffix(p, "/") || !strings.Contains(path.Base(p), ".") {
+			order = append(order, dp{n, strings.TrimSuffix(path.Clean(p), "/") + "/", true})
+		} else {
+			order = append(order, dp{n, path.Clean(p), false})
+		}
 	}
 	sort.Slice(order, func(i, j int) bool { return len(order[i].path) > len(order[j].path) })
 	domainOf := func(file string) string {
 		for _, o := range order {
-			if strings.HasPrefix(file, o.path) {
+			if (o.folder && strings.HasPrefix(file, o.path)) || (!o.folder && file == o.path) {
 				return o.name
 			}
 		}
@@ -80,7 +113,7 @@ func Run(system string, tree *code.Tree, paths map[string]string, under string) 
 	for _, f := range tree.Files {
 		if dn := domainOf(f); dn != "" {
 			byName[dn].Files++
-		} else {
+		} else if _, ok := inUnder(f); ok {
 			d.Unplaced++
 		}
 	}
@@ -204,7 +237,7 @@ func LevelName(i int) string { return fmt.Sprintf("level-%d", i) }
 func (d *Draft) Encode(from string) []byte {
 	var b strings.Builder
 	fmt.Fprintf(&b, "// Drafted by forma extract from %s\n", from)
-	b.WriteString("// Domains come from folders, uses lines from imports, and levels from\n// the longest import chain, lowest first.\n")
+	b.WriteString("// Domains come from the layout's folders or files, uses lines from\n// imports, and levels from the longest import chain, lowest first.\n")
 	b.WriteString("// Imports cannot tell features, terms, actors or policies: write them,\n")
 	b.WriteString("// name the levels, then delete the draft line.\n")
 	for _, c := range d.Cycles {

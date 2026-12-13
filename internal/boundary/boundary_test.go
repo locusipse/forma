@@ -12,6 +12,7 @@ import (
 
 	"github.com/locusipse/forma/internal/boundary"
 	"github.com/locusipse/forma/internal/code"
+	"github.com/locusipse/forma/internal/intent"
 	"github.com/locusipse/forma/internal/testutil"
 )
 
@@ -118,5 +119,73 @@ func TestFrozenSurface(t *testing.T) {
 	os.WriteFile(bh, []byte(strings.Replace(string(bb), "void board_clear(board *b);", "void board_clear(board *b);\nint board_full(const board *b);", 1)), 0o644)
 	if n := frozen(read); n != 0 {
 		t.Errorf("a change to a domain that is not frozen was reported")
+	}
+}
+
+func TestLayoutFiles(t *testing.T) {
+	tgt := &intent.Target{TermsPath: "src/types.ts"}
+	for d, p := range map[string]string{"app": "src/app.tsx", "data": "src/data.ts", "lib": "src/lib/", "deep": "src/lib/deep"} {
+		tgt.Placements = append(tgt.Placements, intent.Placement{Domain: intent.Ref{Name: d}, Path: p})
+	}
+	l := boundary.NewLayout(tgt)
+	for file, want := range map[string]string{
+		"src/app.tsx":       "app",
+		"src/app.tsx.bak":   "",
+		"src/data.ts":       "data",
+		"src/types.ts":      boundary.TermsDomain,
+		"src/lib/x.ts":      "lib",
+		"src/lib/deep/y.ts": "deep",
+		"src/library/z.ts":  "",
+		"src/other.ts":      "",
+	} {
+		if got := l.Domain(file); got != want {
+			t.Errorf("%s: %q, want %q", file, got, want)
+		}
+	}
+}
+
+func TestUnits(t *testing.T) {
+	dir := testutil.Copy(t, testutil.Example)
+	testutil.Write(t, dir, map[string]string{"targets/split.kdl": `target "split" {
+    unit "browser" language="TypeScript" {
+        runtime "a single page in the browser"
+        domain "ui" path="web/src/ui/"
+    }
+    unit "server" language="Go" {
+        runtime "one HTTP service"
+        domain "rules" path="internal/rules/"
+        domain "board" path="internal/board/"
+    }
+    crossing from="ui" to="rules" transport="HTTP with JSON"
+}
+`})
+	s := testutil.System(t, dir)
+	src := t.TempDir()
+	testutil.Write(t, src, map[string]string{
+		"go.mod":                   "module example.com/ttt\n",
+		"internal/board/board.go":  "package board\n\nfunc New() {}\n",
+		"internal/rules/rules.go":  "package rules\n\nimport _ \"example.com/ttt/internal/board\"\n",
+		"web/src/ui/ui.ts":         "import { view } from './view';\nimport { place } from '../../../internal/rules/client';\n",
+		"web/src/ui/view.ts":       "export const view = 1;\n",
+		"internal/rules/client.ts": "export const place = 1;\n",
+	})
+	tr, err := code.Scan(src, code.TS, code.Go)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := boundary.Check(s.Map, s.Target("split"), tr, nil)
+	var got []string
+	for _, f := range res.Findings {
+		got = append(got, fmt.Sprintf("%s:%d [%s] %s", filepath.Base(f.Loc.File), f.Loc.Line, f.Code, f.Msg))
+	}
+	if len(got) != 1 || !strings.HasPrefix(got[0], "ui.ts:2 [cross-unit-import]") || !strings.Contains(got[0], "HTTP with JSON") {
+		t.Errorf("findings:\n%s", strings.Join(got, "\n"))
+	}
+	edges := map[string]bool{}
+	for _, e := range res.Edges {
+		edges[fmt.Sprintf("%s->%s %v", e.From, e.To, e.Declared)] = true
+	}
+	if !edges["rules->board true"] || !edges["ui->rules false"] {
+		t.Errorf("edges: %v", res.Edges)
 	}
 }

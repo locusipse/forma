@@ -65,10 +65,11 @@ func loadOne(src *sourceFlags, pos []string, out, errw io.Writer) (*project.Syst
 		fmt.Fprintln(errw, "forma: the sources do not validate; fix them first")
 		return nil, ExitProblems
 	}
-	if len(p.Systems) != 1 {
-		return nil, fail(errw, fmt.Errorf("this command works on one system; give its folder"))
+	one, err := p.One()
+	if err != nil {
+		return nil, fail(errw, err)
 	}
-	return p.Systems[0], -1
+	return one, -1
 }
 
 func runPartition(args []string, out, errw io.Writer) int {

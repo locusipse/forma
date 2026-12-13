@@ -21,6 +21,9 @@ type System struct {
 	TargetFiles []string
 	Map         *intent.Map
 	Targets     []*intent.Target
+	// Others holds the maps of the project's other systems, by name, once
+	// loaded: what a call into another system resolves against.
+	Others map[string]*intent.Map
 }
 
 // Project is everything one command reads.
@@ -30,6 +33,7 @@ type Project struct {
 	Systems []*System
 
 	atlasFile string
+	focus     string // the system folder asked for, with --atlas
 }
 
 // Args are the places a command was pointed at.
@@ -66,6 +70,8 @@ func Find(a Args) (*Project, error) {
 	atlas := a.Atlas
 	if atlas == "" && exists(filepath.Join(dir, "atlas.kdl")) {
 		atlas = filepath.Join(dir, "atlas.kdl")
+	} else if atlas != "" && a.Dir != "" {
+		p.focus = a.Dir // one system of the atlas, read with the others
 	}
 	if atlas != "" {
 		return p, p.findAtlas(atlas, true)
@@ -131,6 +137,24 @@ func (p *Project) findAtlas(path string, systems bool) error {
 	return nil
 }
 
+// One returns the single system a command works on: the only one, or,
+// with --atlas and a folder, the system in that folder.
+func (p *Project) One() (*System, error) {
+	if len(p.Systems) == 1 {
+		return p.Systems[0], nil
+	}
+	if p.focus != "" {
+		want, _ := filepath.Abs(p.focus)
+		for _, s := range p.Systems {
+			if got, _ := filepath.Abs(s.Dir); s.Dir != "" && got == want {
+				return s, nil
+			}
+		}
+		return nil, fmt.Errorf("%s is not the folder of a system the atlas lists", p.focus)
+	}
+	return nil, fmt.Errorf("this command works on one system; give its folder, with --atlas to read the systems it requires")
+}
+
 // Load reads every file and validates each system. It returns the
 // problems found, syntax and vocabulary errors included.
 func (p *Project) Load() ([]intent.Problem, error) {
@@ -178,6 +202,12 @@ func (p *Project) Load() ([]intent.Problem, error) {
 		}
 	}
 	for _, s := range p.Systems {
+		s.Others = map[string]*intent.Map{}
+		for name, m := range others {
+			if s.Map == nil || s.Map.System == nil || name != s.Map.System.Name {
+				s.Others[name] = m
+			}
+		}
 		if s.Map == nil {
 			continue
 		}

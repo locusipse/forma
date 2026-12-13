@@ -1,0 +1,29 @@
+// game/intent/map.kdl
+
+system "game" {
+    levels "core" "edge"
+
+    actor "player" enters="ui"
+
+    term "mark" means="an X or an O"
+    term "cell" means="one of the nine places on the grid, numbered 1 to 9"
+    term "grid" means="the nine cells and the mark in each, if any"
+
+    domain "rules" level="core" {
+        owns "the grid" "turn order" "win and draw detection"
+        invariant "no move is accepted once the game is over" id="rules.inv1"
+        exposes "rules.api" {
+            op "place" {
+                takes "cell"
+            }
+            op "view" {
+                gives "grid"
+            }
+        }
+    }
+
+    domain "ui" level="edge" {
+        owns "showing the game" "taking a player's pick"
+        uses "rules"
+    }
+}

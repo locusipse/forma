@@ -101,7 +101,7 @@ func runProject(args []string, out, errw io.Writer) int {
 	if dir == "" {
 		dir = filepath.Join(systemRoot(s), "specs", t.Name, sh.Name)
 	}
-	res, err := projection.Project(projection.Inputs{Map: s.Map, Target: t, Partition: p, Shape: sh, Out: dir, Change: *change})
+	res, err := projection.Project(projection.Inputs{Map: s.Map, Others: s.Others, Target: t, Partition: p, Shape: sh, Out: dir, Change: *change})
 	if err != nil {
 		return fail(errw, err)
 	}
