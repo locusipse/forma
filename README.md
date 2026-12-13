@@ -4,8 +4,14 @@ Forma is a plugin for Claude Code and Codex that turns an idea into a
 reviewed Markdown specification. The engineer chooses a shape for the
 feature and invokes its skill. Each shape defines its own artifacts and
 acceptance checks. Finished versions stay in the project and can be read by
-any engineer or build tool. Forma has no executable, database or service,
-and it does not run or track the work a spec describes.
+any engineer or build tool. Forma has no database or service, and it does
+not run or track the work a spec describes.
+
+Forma is gaining a second way in, change P-94: an intent map, written in
+KDL, states what a system does and where its boundaries lie, and a `forma`
+program in Go checks it and generates specs from it. The program never
+calls a model. See [Intent maps](docs/guides/intent-maps.md) for what is
+built so far.
 
 ## Status
 
@@ -63,6 +69,8 @@ operations produce a new version and preserve requirement IDs.
 | [Reviewing a changed specification](docs/guides/versions.md) | Comparing amended or regenerated versions |
 | [Verify authoring through a host](docs/guides/host-authoring.md) | An installed-host trial on existing code, and its recorded result |
 | [Shopping-list example](examples/shopping-list/README.md) | A worked example across versions |
+| [Intent maps](docs/guides/intent-maps.md) | The `forma` program: checking a map and formatting it |
+| [Tic-tac-toe intent map](examples/intent-maps/tic-tac-toe/) | The design's worked example, used as the first fixture |
 
 The [Planar license notice](licenses/planar.txt) accompanies the adapted
 Baseline method.

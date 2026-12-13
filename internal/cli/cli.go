@@ -1,0 +1,119 @@
+// Package cli is the forma command line: a table of subcommands, each
+// parsed with the standard flag package.
+//
+// Exit codes: 0 success; 1 the command ran and found problems, or a check
+// failed; 2 bad usage or a file that could not be read or written.
+package cli
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"sort"
+	"strings"
+)
+
+// Exit codes.
+const (
+	ExitOK       = 0
+	ExitProblems = 1
+	ExitUsage    = 2
+)
+
+type command struct {
+	summary string
+	run     func(args []string, out, errw io.Writer) int
+}
+
+var commands map[string]command
+
+func init() {
+	commands = map[string]command{
+		"validate": {"Check the atlas, maps and targets; report every problem with file, line and column", runValidate},
+		"fmt":      {"Rewrite source files in one canonical layout and assign missing rule ids", runFmt},
+	}
+}
+
+// Version is set at build time with -ldflags "-X ...cli.Version=<tag>".
+var Version = "dev"
+
+// Run runs the program with the arguments after its name.
+func Run(args []string, out, errw io.Writer) int {
+	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
+		usage(out)
+		if len(args) == 0 {
+			return ExitUsage
+		}
+		return ExitOK
+	}
+	if args[0] == "--version" || args[0] == "version" {
+		fmt.Fprintln(out, "forma", Version)
+		return ExitOK
+	}
+	c, ok := commands[args[0]]
+	if !ok {
+		fmt.Fprintf(errw, "forma: unknown command %q\n\n", args[0])
+		usage(errw)
+		return ExitUsage
+	}
+	return c.run(args[1:], out, errw)
+}
+
+func usage(w io.Writer) {
+	fmt.Fprintln(w, "forma: intent maps to specs. It never calls a model.")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Usage: forma <command> [flags] [arguments]")
+	fmt.Fprintln(w)
+	var names []string
+	for n := range commands {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		fmt.Fprintf(w, "  %-10s %s\n", n, commands[n].summary)
+	}
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Run forma <command> -h for its flags. Exit codes: 0 ok, 1 problems found, 2 usage or I/O error.")
+}
+
+// newFlags returns a flag set that writes its usage to errw.
+func newFlags(name, args string, errw io.Writer) *flag.FlagSet {
+	fs := flag.NewFlagSet(name, flag.ContinueOnError)
+	fs.SetOutput(errw)
+	fs.Usage = func() {
+		fmt.Fprintf(errw, "Usage: forma %s [flags] %s\n", name, args)
+		fs.PrintDefaults()
+	}
+	return fs
+}
+
+// parse parses flags, letting them follow the positional arguments.
+func parse(fs *flag.FlagSet, args []string) ([]string, int, bool) {
+	var pos []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return nil, ExitOK, false
+			}
+			return nil, ExitUsage, false
+		}
+		args = fs.Args()
+		if len(args) == 0 {
+			return pos, 0, true
+		}
+		pos = append(pos, args[0])
+		args = args[1:]
+	}
+}
+
+// multi is a flag that may be given more than once.
+type multi []string
+
+func (m *multi) String() string     { return strings.Join(*m, ",") }
+func (m *multi) Set(s string) error { *m = append(*m, s); return nil }
+
+func fail(errw io.Writer, err error) int {
+	fmt.Fprintln(errw, "forma:", err)
+	return ExitUsage
+}

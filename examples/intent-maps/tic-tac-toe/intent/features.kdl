@@ -1,0 +1,48 @@
+// intent/features.kdl
+
+feature "place-mark" {
+    in "rules"
+    calls "board.put" "board.read"
+    intent """
+        The player whose turn it is picks a cell and their mark goes there.
+        A bad pick costs nothing: the same player tries again.
+        """
+    accept "a mark placed in an empty cell stays there and the turn passes" id="place-mark.1"
+    accept "picking an occupied cell is rejected and the turn does not pass" id="place-mark.2"
+    accept "picking a cell outside the grid is rejected and the turn does not pass" id="place-mark.3"
+}
+
+feature "detect-outcome" {
+    in "rules"
+    needs "place-mark"
+    calls "board.read"
+    intent "The game knows when it is over and who won, without the ui working it out."
+    accept "three matching marks in any row, column or diagonal wins for that player" id="detect-outcome.1"
+    accept "a full grid with no winning line is a draw" id="detect-outcome.2"
+    // no move after the game is over: invariant rules.inv1
+}
+
+feature "game-view" {
+    in "rules"
+    needs "detect-outcome"
+    calls "board.read"
+    intent """
+        Anyone outside rules can see the state of the game but cannot change it.
+        The only way to change the game is to ask rules to place a mark.
+        """
+    accept "the view reports every cell, whose turn it is, and the outcome if any" id="game-view.1"
+    // the view cannot alter the grid: invariant rules.inv2
+    accept "the view always reflects the latest accepted move" id="game-view.3"
+}
+
+feature "play" {
+    in "ui"
+    needs "place-mark" "detect-outcome" "game-view"
+    calls "rules.place" "rules.view" "rules.restart"
+    intent "Two players take turns until the game ends."
+    accept "the game is shown only from the game view" id="play.1"
+    accept "the game is shown again after every accepted move" id="play.2"
+    accept "a rejected move says why and asks the same player again" id="play.3"
+    accept "the outcome is announced and a new game is offered" id="play.4"
+    frozen "rules.api"
+}

@@ -1,0 +1,47 @@
+// intent/map.kdl
+// Rule: anything not declared here is forbidden.
+
+system "tic-tac-toe" {
+    levels "core" "domain" "edge"   // lower may never use higher
+
+    actor "player" enters="ui"      // the only front door
+
+    term "mark" means="an X or an O"
+    term "cell" means="one of the nine places on the grid, numbered 1 to 9"
+    term "grid" means="the nine cells and the mark in each, if any"
+    term "outcome" means="a win for one mark, a draw, or still in play"
+    term "game-view" means="the grid, whose turn it is, and the outcome"
+
+    policy "rejections" applies="all" {
+        must "every rejected request says why" id="rejections.1"
+    }
+
+    domain "board" level="core" {
+        owns "the 3x3 grid" "which mark is in each cell"
+        invariant "a cell holds at most one mark" id="board.inv1"
+        exposes "board.api" {
+            op "put" { takes "mark" "cell" }
+            op "read" { gives "grid" }
+            op "clear"
+        }
+    }
+
+    domain "rules" level="domain" {
+        owns "turn order" "legal moves" "win and draw detection"
+        owns "the read-only view of the game that outsiders see"
+        invariant "no move is accepted once the game is over" id="rules.inv1"
+        invariant "nothing obtained from the view can alter the grid" id="rules.inv2"
+        invariant "the marks on the grid differ in count by at most one" id="rules.inv3"
+        exposes "rules.api" {
+            op "place" { takes "cell"; gives "outcome" }
+            op "view" { gives "game-view" }
+            op "restart"
+        }
+        uses "board"
+    }
+
+    domain "ui" level="edge" {
+        owns "showing the game" "taking a player's pick" "messages"
+        uses "rules"
+    }
+}
