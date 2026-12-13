@@ -134,3 +134,146 @@ func TestProjectCommand(t *testing.T) {
 		t.Errorf("draft map: exit %d %s", code, errw)
 	}
 }
+
+func copyExample(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	for _, f := range []string{"intent/map.kdl", "intent/features.kdl", "targets/terminal-c.kdl"} {
+		b, err := os.ReadFile(filepath.Join("../../examples/intent-maps/tic-tac-toe", f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.MkdirAll(filepath.Dir(filepath.Join(dir, f)), 0o755)
+		os.WriteFile(filepath.Join(dir, f), b, 0o644)
+	}
+	return dir
+}
+
+const tree = "../boundary/testdata/ttt-c"
+
+func TestCheckCommand(t *testing.T) {
+	dir := copyExample(t)
+	if code, _, errw := run("check", dir); code != ExitUsage || !strings.Contains(errw, "--code") {
+		t.Errorf("no --code: exit %d %s", code, errw)
+	}
+	code, out, errw := run("check", dir, "--code", tree)
+	if code != ExitProblems || !strings.Contains(out, "[undeclared-import]") || !strings.Contains(out, "recorded the surface of 1 frozen interface") {
+		t.Errorf("check: exit %d\n%s%s", code, out, errw)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "partition", "terminal-c.frozen.kdl")); err != nil {
+		t.Errorf("no frozen snapshot: %v", err)
+	}
+	code, out, _ = run("check", dir, "--code", tree, "--json")
+	if code != ExitProblems || !strings.Contains(out, `"code": "undeclared-import"`) || strings.Contains(out, "recorded") {
+		t.Errorf("check --json: exit %d\n%s", code, out)
+	}
+}
+
+func TestDiagramCommand(t *testing.T) {
+	dir := copyExample(t)
+	code, out, _ := run("diagram", dir, "--code", tree)
+	if code != ExitOK || !strings.Contains(out, "undeclared") {
+		t.Errorf("diagram: exit %d\n%s", code, out)
+	}
+	code, out, _ = run("diagram", dir, "--of", "features", "--format", "dot")
+	if code != ExitOK || !strings.HasPrefix(out, "digraph features") || strings.Contains(out, "keyboard") {
+		t.Errorf("features without a target: exit %d\n%s", code, out)
+	}
+	if code, _, _ := run("diagram", dir, "--format", "svg"); code != ExitUsage {
+		t.Errorf("an unknown format: exit %d", code)
+	}
+}
+
+func TestStatusGraphTrace(t *testing.T) {
+	dir := copyExample(t)
+	if code, out, _ := run("status", dir); code != ExitProblems || !strings.Contains(out, "partition-missing") {
+		t.Errorf("status before partition: exit %d\n%s", code, out)
+	}
+	run("partition", dir)
+	run("project", dir, "--shape", "spec-kit")
+	if code, out, _ := run("status", dir); code != ExitOK || !strings.Contains(out, "prose-pending") {
+		t.Errorf("status after project: exit %d\n%s", code, out)
+	}
+	graphFile := filepath.Join(t.TempDir(), "graph.json")
+	if code, out, errw := run("graph", dir, "--out", graphFile); code != ExitOK {
+		t.Errorf("graph: exit %d %s%s", code, out, errw)
+	}
+	b, _ := os.ReadFile(graphFile)
+	if !strings.Contains(string(b), `"status": "current"`) {
+		t.Errorf("graph: no current unit:\n%.400s", b)
+	}
+	code, out, _ := run("trace", dir, "place-mark.2", "board.inv1")
+	if code != ExitOK || !strings.Contains(out, "unit  terminal-c: place-mark") || !strings.Contains(out, "place-mark/spec.md") || !strings.Contains(out, "unit  terminal-c: board") {
+		t.Errorf("trace: exit %d\n%s", code, out)
+	}
+	if code, _, errw := run("trace", dir, "nope.1"); code != ExitUsage || !strings.Contains(errw, "nope.1") {
+		t.Errorf("an unknown id: exit %d %s", code, errw)
+	}
+	src := t.TempDir()
+	os.MkdirAll(filepath.Join(src, "tests"), 0o755)
+	os.WriteFile(filepath.Join(src, "tests", "test_rules.c"), []byte("void test_place_mark_2(void) {}\n"), 0o644)
+	code, out, _ = run("trace", dir, "--missing", "--code", src)
+	if code != ExitProblems || strings.Contains(out, "place-mark.2 ") || !strings.Contains(out, "17 of 18 rules have no test") {
+		t.Errorf("trace --missing: exit %d\n%s", code, out)
+	}
+}
+
+func TestDiffCommand(t *testing.T) {
+	dir := copyExample(t)
+	old := filepath.Join(t.TempDir(), "intent")
+	os.MkdirAll(old, 0o755)
+	for _, f := range []string{"map.kdl", "features.kdl"} {
+		b, _ := os.ReadFile(filepath.Join(dir, "intent", f))
+		os.WriteFile(filepath.Join(old, f), b, 0o644)
+	}
+	if code, out, _ := run("diff", dir, "--from", old); code != ExitOK || !strings.Contains(out, "0 changes") {
+		t.Errorf("no change: exit %d\n%s", code, out)
+	}
+	f := filepath.Join(dir, "intent", "features.kdl")
+	b, _ := os.ReadFile(f)
+	os.WriteFile(f, []byte(strings.Replace(string(b), "the turn does not pass", "the turn stays", 1)), 0o644)
+	code, out, _ := run("diff", dir, "--from", old)
+	if code != ExitOK || !strings.Contains(out, "changed  rule      place-mark.2") || !strings.Contains(out, "units to regenerate for terminal-c: place-mark") {
+		t.Errorf("a changed rule: exit %d\n%s", code, out)
+	}
+	if code, _, _ := run("diff", dir); code != ExitUsage {
+		t.Errorf("no earlier version: exit %d", code)
+	}
+	if code, out, _ := run("diff", dir, "--empty", "--json"); code != ExitOK || !strings.Contains(out, `"kind": "added"`) {
+		t.Errorf("from empty: exit %d\n%.300s", code, out)
+	}
+}
+
+func TestExtractCommand(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "map.kdl")
+	code, stdout, errw := run("extract", "--code", tree, "--language", "C", "--under", "src", "--system", "ttt", "--out", out)
+	if code != ExitOK || !strings.Contains(stdout, "drafted 4 domains on 4 levels") {
+		t.Errorf("extract: exit %d\n%s%s", code, stdout, errw)
+	}
+	b, _ := os.ReadFile(out)
+	if !strings.Contains(string(b), "draft\nsystem \"ttt\"") {
+		t.Errorf("the draft:\n%s", b)
+	}
+	if code, _, _ := run("extract", "--code", tree, "--language", "Rust"); code != ExitUsage {
+		t.Errorf("an unknown language: exit %d", code)
+	}
+}
+
+func TestScoreCommand(t *testing.T) {
+	dir := copyExample(t)
+	run("partition", dir)
+	run("project", dir, "--shape", "spec-kit")
+	results := filepath.Join(t.TempDir(), "results.xml")
+	os.WriteFile(results, []byte(`<testsuite><testcase name="test_place_mark_1"/><testcase name="test_place_mark_2"><failure/></testcase></testsuite>`), 0o644)
+	code, out, errw := run("score", dir, "--shape", "spec-kit", "--run", "code="+tree+",results="+results+",tokens=1200,seconds=30", "--run", "code="+tree+",results="+results+",tokens=1800,seconds=50")
+	if code != ExitOK || !strings.Contains(out, "1/") || !strings.Contains(out, "spread across runs") || !strings.Contains(out, "tokens               min 1200") {
+		t.Errorf("score: exit %d\n%s%s", code, out, errw)
+	}
+	code, out, _ = run("score", dir, "--shape", "spec-kit", "--json", "--run", "code="+tree+",results="+results)
+	if code != ExitOK || !strings.Contains(out, `"boundary_violations": 1`) || !strings.Contains(out, `"tokens": -1`) {
+		t.Errorf("score --json: exit %d\n%s", code, out)
+	}
+	if code, _, _ := run("score", dir, "--shape", "openspec", "--run", "code=x,results=y"); code != ExitUsage {
+		t.Errorf("a shape never projected: exit %d", code)
+	}
+}

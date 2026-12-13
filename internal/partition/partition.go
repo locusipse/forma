@@ -369,3 +369,24 @@ func SortedIDs(m map[string]intent.Rule) []string {
 	sort.Strings(out)
 	return out
 }
+
+// Digest hashes everything a unit's spec is made from: its place, its
+// interfaces, its rules and invariants word for word, and its cases. Two
+// projections of a unit with the same digest have the same binary parts.
+func (p *Partition) Digest(u *Unit) string {
+	h := digest.New()
+	h.AddString("unit", strings.Join([]string{u.Name, u.Feature, u.Domain, u.Path}, "\x00"))
+	h.AddString("needs", strings.Join(u.Needs, "\x00"))
+	h.AddString("implements", strings.Join(u.Implements, "\x00"))
+	h.AddString("calls", strings.Join(u.Calls, "\x00"))
+	h.AddString("rules", u.Inputs)
+	for _, id := range u.Covers {
+		h.AddString("covers", ruleText(p.Rules[id]))
+	}
+	doc := &kdl.Document{Version: kdl.V2}
+	for _, c := range u.Cases {
+		doc.Nodes = append(doc.Nodes, clone(c))
+	}
+	h.Add("cases", doc.Format())
+	return h.Sum()
+}
