@@ -81,6 +81,7 @@ func runTrace(args []string, out, errw io.Writer) int {
 	codeDir := fs.String("code", "", "search the test files under this folder for the rule ids")
 	missing := fs.Bool("missing", false, "list the rules no test names; exit 1 if there are any")
 	asJSON := fs.Bool("json", false, "print the traces as JSON")
+	forName := fs.String("for", "", "only the rules of this target: the map's and that target's own features")
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
@@ -101,7 +102,15 @@ func runTrace(args []string, out, errw io.Writer) int {
 	if s == nil {
 		return code
 	}
-	rules := trace.Rules(s.Map, s.Targets)
+	targets := s.Targets
+	if *forName != "" {
+		t, err := pickTarget(s, *forName)
+		if err != nil {
+			return fail(errw, err)
+		}
+		targets = []*intent.Target{t}
+	}
+	rules := trace.Rules(s.Map, targets)
 	var all []string
 	byID := map[string]intent.Rule{}
 	for _, r := range rules {
@@ -109,7 +118,7 @@ func runTrace(args []string, out, errw io.Writer) int {
 		byID[r.ID] = r
 	}
 	parts := map[string]*partition.Partition{}
-	for _, t := range s.Targets {
+	for _, t := range targets {
 		p, err := partition.Build(s.Map, t)
 		if err != nil {
 			return fail(errw, err)
