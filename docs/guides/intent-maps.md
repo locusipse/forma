@@ -226,6 +226,39 @@ failing does.
 - **The build loop's report.** `score` takes tokens and seconds on the
   command line, since no format for the build loop's report is fixed.
 
+## Skills and agents
+
+The plugin carries five skills for intent maps beside the six shapes, and
+four agents the skills hand narrow jobs to. All follow
+[plugins/forma/references/intent-maps.md](../../plugins/forma/references/intent-maps.md):
+the `forma` program must be on `PATH`, every skill runs `forma validate`
+before it shows anything as done, and nothing is saved or committed
+without the person's approval.
+
+| Skill | The person gives | It produces |
+| --- | --- | --- |
+| `sort` | A brain dump about a whole project | A filing of every statement (intent, target, policy, atlas, question) and a draft atlas; then each system to `ingest` and `target` |
+| `ingest` | Prose about one system | A draft intent map marked `draft`, with every assumption listed as a question |
+| `target` | The platform for one system | A draft target profile, with the systems it requires flagged |
+| `steer` | A new feature, a note, or a fix made to a generated file | The change routed to the layer that owns it, drafted as a diff, with an impact report from `forma diff` and `forma status`, applied only on approval |
+| `shape` | An example or a description of a spec format | A shape folder: a manifest with the five required slots, templates and `prose.md` |
+
+| Agent | Job | Writes |
+| --- | --- | --- |
+| `sorter` | Files each statement of a brain dump and proposes the parts | `sorting.md`, a draft |
+| `case-writer` | Writes the cases for one unit from its prompt bundle | `partition/<target>.cases/<unit>.kdl` |
+| `spec-writer` | Writes the prose slots of one unit from its prompt bundle | `.forma/prose/<unit>/<slot>.md` |
+| `leak-critic` | Finds platform detail in a map | Nothing; it reports |
+
+Claude Code dispatches the agents from `plugins/forma/agents/`. Codex has
+no plugin agents, so there a skill reads the agent's file and does its job
+as a separate step.
+
+The design also names an Interview skill, which drafts a map from a
+person's answers to questions. A shape is already called Interview, so
+that skill is not built until its name is decided (an open question in
+Forma's open questions).
+
 ## Fixtures
 
 - [examples/intent-maps/tic-tac-toe/](../../examples/intent-maps/tic-tac-toe/)

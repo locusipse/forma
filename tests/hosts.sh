@@ -7,6 +7,6 @@ claude plugin marketplace add /src
 claude plugin install forma@forma
 claude plugin list | grep 'forma@forma'
 claude plugin validate /src/plugins/forma
-for name in baseline lightweight checks-first interview spec-kit regenerative; do
+for name in baseline lightweight checks-first interview spec-kit regenerative sort ingest target steer shape; do
     test -f "$HOME/.codex/plugins/cache/forma/forma/0.1.0/skills/$name/SKILL.md"
 done
