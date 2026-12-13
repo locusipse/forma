@@ -32,6 +32,7 @@ func init() {
 	commands = map[string]command{
 		"validate":  {"Check the atlas, maps and targets; report every problem with file, line and column", runValidate},
 		"fmt":       {"Rewrite source files in one canonical layout and assign missing rule ids", runFmt},
+		"project":   {"Write one spec per unit in a spec shape, a prompt bundle for the prose, and a lock file", runProject},
 		"partition": {"Cut one target into ordered units of work, and merge the case writer's cases", runPartition},
 	}
 }

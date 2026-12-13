@@ -1,0 +1,21 @@
+// The Spec Kit shape, projected from a partition map: one spec, plan and
+// tasks file for each unit. forma project reads this manifest.
+shape "spec-kit" version="1" {
+    grain "unit"
+
+    file "spec.md" template="spec.md.tmpl" {
+        slot "scope" from="unit.path" fill="binary"
+        slot "interfaces" from="unit.implements unit.calls" fill="binary"
+        slot "rules" from="unit.covers unit.cases unit.invariants" fill="binary"
+        slot "summary" fill="model"
+    }
+    file "plan.md" template="plan.md.tmpl" {
+        slot "approach" from="target" fill="model"
+    }
+    file "tasks.md" template="tasks.md.tmpl" {
+        slot "checks" from="unit.cases unit.invariants" fill="binary"
+        slot "steps" fill="model"
+    }
+
+    overflow "appendix"
+}
