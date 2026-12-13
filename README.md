@@ -10,8 +10,8 @@ not run or track the work a spec describes.
 Forma is gaining a second way in, change P-94: an intent map, written in
 KDL, states what a system does and where its boundaries lie, and a `forma`
 program in Go checks it and generates specs from it. The program never
-calls a model. The plugin's `sort`, `ingest`, `target`, `steer` and
-`shape` skills draft and correct maps with the person. See
+calls a model. The plugin's `sort`, `draft-map`, `ingest`, `target`, `steer`
+and `shape` skills draft and correct maps with the person. See
 [Intent maps](docs/guides/intent-maps.md) for what is built so far.
 
 ## Status

@@ -9,7 +9,7 @@ Follow the [intent map rules](../../references/intent-maps.md).
 
 The person gives the platform wanted for one system whose map exists:
 language, runtime, constraints, where the code lives, and any platform
-details the Sort and Ingest skills set aside. Target drafts one profile,
+details the Sort, Draft Map and Ingest skills set aside. Target drafts one profile,
 `targets/<name>.kdl`, starting from [target.kdl](templates/target.kdl).
 
 1. **Place every domain.** Give each domain of the map, and the shared

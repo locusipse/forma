@@ -252,7 +252,7 @@ failing does.
 
 ## Skills and agents
 
-The plugin carries five skills for intent maps beside the six shapes, and
+The plugin carries six skills for intent maps beside the six shapes, and
 four agents the skills hand narrow jobs to. All follow
 [plugins/forma/references/intent-maps.md](../../plugins/forma/references/intent-maps.md):
 the `forma` program must be on `PATH`, every skill runs `forma validate`
@@ -262,6 +262,7 @@ without the person's approval.
 | Skill | The person gives | It produces |
 | --- | --- | --- |
 | `sort` | A brain dump about a whole project | A filing of every statement (intent, target, policy, atlas, question) and a draft atlas; then each system to `ingest` and `target` |
+| `draft-map` | Answers to questions about one system, asked one area at a time | A draft intent map, written and validated area by area, with every deferred question listed |
 | `ingest` | Prose about one system | A draft intent map marked `draft`, with every assumption listed as a question |
 | `target` | The platform for one system | A draft target profile, with the systems it requires flagged |
 | `steer` | A new feature, a note, or a fix made to a generated file | The change routed to the layer that owns it, drafted as a diff, with an impact report from `forma diff` and `forma status`, applied only on approval |
@@ -278,10 +279,8 @@ Claude Code dispatches the agents from `plugins/forma/agents/`. Codex has
 no plugin agents, so there a skill reads the agent's file and does its job
 as a separate step.
 
-The design also names an Interview skill, which drafts a map from a
-person's answers to questions. A shape is already called Interview, so
-that skill is not built until its name is decided (an open question in
-Forma's open questions).
+The design names this skill Interview; a shape already has that name, so
+the owner named it `draft-map` (2026-12-13).
 
 ## Viewer
 
