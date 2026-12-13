@@ -1,0 +1,83 @@
+// intent/map.kdl
+// Rung 2 of the test ladder: a random board, a countdown timer and a
+// word list. It exercises resources and their bindings, a schedule actor
+// and quality limits.
+
+system "boggle" {
+    levels "core" "domain" "edge"
+
+    actor "player" enters="ui"
+    actor "round-timer" kind="schedule" enters="round"
+
+    term "die" means="one of the sixteen cubes, with a letter on each face"
+    term "grid" means="the four by four places and the face showing in each"
+    term "word" means="a string of letters a player submits"
+    term "path" means="a sequence of places in the grid, each next to the one before, none used twice"
+    term "verdict" means="whether a word was accepted, and if not, why"
+    term "score" means="the points a player has for the round so far"
+    term "round-view" means="the grid, the words accepted with their points, the score and the time left"
+
+    resource "randomness" kind="random"
+    resource "clock" kind="time"
+    resource "word-list" kind="file"
+
+    policy "rejections" applies="all" {
+        must "every rejected request says why" id="rejections.1"
+    }
+
+    domain "board" level="core" {
+        owns "the sixteen dice" "which face of each die shows, and where"
+        invariant "every place in the grid holds exactly one die, and every die is in one place" id="board.inv1"
+        exposes "board.api" {
+            op "shake" {
+                gives "grid"
+            }
+            op "read" {
+                gives "grid"
+            }
+            op "trace" {
+                takes "word"
+                gives "path"
+            }
+        }
+        depends "randomness"
+    }
+
+    domain "dictionary" level="core" {
+        owns "which words are allowed"
+        quality "the word list is ready before a round starts" id="dictionary.q1" measure="time to load the list" limit="1 s"
+        exposes "dictionary.api" {
+            op "contains" {
+                takes "word"
+                gives "verdict"
+            }
+        }
+        depends "word-list"
+    }
+
+    domain "round" level="domain" entry="serial" {
+        owns "the time left" "the words accepted so far" "the score"
+        invariant "no word is accepted once the time is up" id="round.inv1"
+        invariant "the score is the sum of the points of the accepted words" id="round.inv2"
+        exposes "round.api" {
+            op "start" {
+                gives "round-view"
+            }
+            op "submit" {
+                takes "word"
+                gives "verdict"
+            }
+            op "tick"
+            op "view" {
+                gives "round-view"
+            }
+        }
+        uses "board" "dictionary"
+        depends "clock"
+    }
+
+    domain "ui" level="edge" {
+        owns "how the round is shown and how words are typed"
+        uses "round"
+    }
+}

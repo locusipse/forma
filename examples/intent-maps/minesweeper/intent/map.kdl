@@ -1,0 +1,75 @@
+// intent/map.kdl
+// Rung 3 of the test ladder: hidden state the view must not reveal, and a
+// reveal that cascades. It exercises what an operation may give out, and
+// policies.
+
+system "minesweeper" {
+    levels "core" "domain" "edge"
+
+    actor "player" enters="ui"
+
+    term "cell" means="one place in the field, named by its row and column"
+    term "count" means="how many of a cell's up to eight neighbours hold a mine"
+    term "field-view" means="for each cell: hidden, flagged, or revealed with its count; and a mine only once the game is lost"
+    term "outcome" means="won, lost, or still in play"
+    term "difficulty" means="the field's width, height and number of mines"
+
+    resource "randomness" kind="random"
+
+    policy "rejections" applies="all" {
+        must "every rejected request says why" id="rejections.1"
+    }
+
+    policy "no-peeking" applies="minefield" "game" {
+        never "anything given out reveals where an unrevealed mine is while the game is in play" id="no-peeking.1"
+        must "a hidden cell and a flagged cell look the same whether or not they hold a mine" id="no-peeking.2"
+    }
+
+    domain "minefield" level="core" {
+        owns "where the mines are" "which cells are revealed or flagged"
+        invariant "the number of mines never changes during a game" id="minefield.inv1"
+        invariant "a revealed cell is never hidden again" id="minefield.inv2"
+        exposes "minefield.api" {
+            op "lay" {
+                takes "difficulty" "cell"
+            }
+            op "reveal" {
+                takes "cell"
+                gives "count"
+            }
+            op "flag" {
+                takes "cell"
+            }
+            op "view" {
+                gives "field-view"
+            }
+        }
+        depends "randomness"
+    }
+
+    domain "game" level="domain" {
+        owns "the outcome" "whether the mines have been laid"
+        invariant "no cell changes once the game is won or lost" id="game.inv1"
+        exposes "game.api" {
+            op "new" {
+                takes "difficulty"
+            }
+            op "open" {
+                takes "cell"
+                gives "outcome"
+            }
+            op "toggle-flag" {
+                takes "cell"
+            }
+            op "view" {
+                gives "field-view" "outcome"
+            }
+        }
+        uses "minefield"
+    }
+
+    domain "ui" level="edge" {
+        owns "how the field is drawn and how cells are picked"
+        uses "game"
+    }
+}

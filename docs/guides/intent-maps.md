@@ -80,13 +80,14 @@ Every node and property against the vocabulary, then the rules of the map:
 
 A unit is one feature in one domain. A feature that `touches` other
 domains gets one more unit per touched domain, named `<feature>/<domain>`.
-A domain with an interface and no feature gets an interface unit, named for
-the domain, that implements all its operations. Each unit:
+A domain with an interface and no feature `in` it gets an interface unit,
+named for the domain, that implements all its operations; a feature that
+only touches the domain does not implement them. Each unit:
 
 - `path`: the one folder it may change, from the target's layout;
 - `needs`: the units of the features its feature needs, the interface unit
   of each domain it calls into, and for a touched domain's unit the
-  owner's unit;
+  owner's unit and the touched domain's interface unit, if it has one;
 - `implements` (interface units only, see below) and `calls`;
 - `covers`: its feature's rules for its domain, the domain's quality
   requirements, and every policy line that applies to the domain;
@@ -261,9 +262,12 @@ Forma's open questions).
 
 ## Fixtures
 
-- [examples/intent-maps/tic-tac-toe/](../../examples/intent-maps/tic-tac-toe/)
-  is the design's worked example, unchanged: it validates with nothing to
-  report.
+- [examples/intent-maps/](../../examples/intent-maps/README.md) holds the
+  test ladder: tic-tac-toe, the design's worked example unchanged, then
+  Boggle, Minesweeper and chess. `TestLadder` validates each rung,
+  partitions it, checks that every unit's needs come before it and that
+  every operation a feature calls has a unit that implements it, and
+  projects it in both shipped shapes.
 - `internal/validate/testdata/violations/` plants one of each violation
   that acceptance check C2 names, each on a line marked `VIOLATION <code>`;
   the test requires exactly those problems at exactly those lines.
