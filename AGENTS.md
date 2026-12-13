@@ -15,6 +15,7 @@ ledger services.
 | Build choices | [ADRs](https://github.com/locusipse/products/blob/main/forma/adrs/README.md) |
 | How the product is tested and verified | [forma/verification](https://github.com/locusipse/products/tree/main/forma/verification) |
 | Shared checks and amendments | [Authoring](plugins/forma/references/authoring.md) |
+| The viewer: a TypeScript page that reads `forma graph` JSON | [viewer/README.md](viewer/README.md); verify with `make viewer-test` (needs Node) |
 | The intent-map skills and agents | [Intent map rules](plugins/forma/references/intent-maps.md), `plugins/forma/skills/{sort,ingest,target,steer,shape}/`, `plugins/forma/agents/` |
 | The `forma` program: intent maps, its commands and their tests | [Intent maps](docs/guides/intent-maps.md), `cmd/forma/`, `internal/`, [examples/intent-maps/](examples/intent-maps/), [shapes/](shapes/) (shapes that are only projected) |
 | Requirements and incoming work | [PRD](https://github.com/locusipse/products/blob/main/forma/prd.md), [inbox](https://github.com/locusipse/products/tree/main/forma/inbox) |

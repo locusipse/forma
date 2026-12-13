@@ -260,6 +260,14 @@ person's answers to questions. A shape is already called Interview, so
 that skill is not built until its name is decided (an open question in
 Forma's open questions).
 
+## Viewer
+
+[viewer/](../../viewer/README.md) is a separate TypeScript page on React
+Flow and ELK that reads only the JSON `forma graph` writes: the domain
+graph by level, the feature graph, and each target's units with their
+status. `make viewer DIR=<folder>` writes the graph and serves it on
+127.0.0.1; `make viewer-test` needs Node and is not part of `make test`.
+
 ## Fixtures
 
 - [examples/intent-maps/](../../examples/intent-maps/README.md) holds the

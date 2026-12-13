@@ -44,6 +44,7 @@ type System struct {
 	Levels   []string  `json:"levels"`
 	Draft    bool      `json:"draft"`
 	Domains  []Domain  `json:"domains"`
+	Policies []Policy  `json:"policies"`
 	Features []Feature `json:"features"`
 	Targets  []Target  `json:"targets"`
 	Loc      Loc       `json:"loc"`
@@ -59,6 +60,15 @@ type Domain struct {
 	Interfaces []Interface `json:"interfaces"`
 	Rules      []Rule      `json:"rules"`
 	Loc        Loc         `json:"loc"`
+}
+
+// Policy is a set of rules for several domains; Applies is the domains,
+// or "all".
+type Policy struct {
+	Name    string   `json:"name"`
+	Applies []string `json:"applies"`
+	Rules   []Rule   `json:"rules"`
+	Loc     Loc      `json:"loc"`
 }
 
 // Interface is a named list of operations.
@@ -154,7 +164,10 @@ func Build(maps []*intent.Map, targets [][]*intent.Target, status []map[string]m
 			}
 		}
 		sys := System{Name: s.Name, Version: s.Version, Levels: orEmpty(s.Levels), Draft: m.Draft != nil, Loc: loc(s.Loc),
-			Domains: []Domain{}, Features: []Feature{}, Targets: []Target{}}
+			Domains: []Domain{}, Policies: []Policy{}, Features: []Feature{}, Targets: []Target{}}
+		for _, p := range s.Policies {
+			sys.Policies = append(sys.Policies, Policy{p.Name, names(p.Applies), rules(p.Rules), loc(p.Loc)})
+		}
 		for _, dm := range s.Domains {
 			dd := Domain{Name: dm.Name, Parent: dm.Parent, Level: dm.Level, Entry: dm.Entry, Uses: names(dm.Uses),
 				Interfaces: []Interface{}, Rules: rules(append(append([]intent.Rule{}, dm.Invariants...), dm.Quality...)), Loc: loc(dm.Loc)}

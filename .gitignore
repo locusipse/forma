@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 bin/
+viewer/node_modules/
+viewer/dist/
+viewer/public/graph.json

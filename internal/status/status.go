@@ -30,7 +30,8 @@ type Item struct {
 // Report is the state of one system.
 type Report struct {
 	Items []Item `json:"items"`
-	// Units maps target to unit to "current" or "stale", for the viewer.
+	// Units maps target to unit to "current", "stale" or "new" (no
+	// partition yet, or a projection that lacks the unit), for the viewer.
 	Units map[string]map[string]string `json:"units"`
 }
 
@@ -49,7 +50,7 @@ func Check(root string, m *intent.Map, targets []*intent.Target) (*Report, error
 		if _, err := os.Stat(path); os.IsNotExist(err) {
 			r.Items = append(r.Items, Item{Target: t.Name, File: path, Kind: "partition-missing"})
 			for _, u := range want.Units {
-				units[u.Name] = "stale"
+				units[u.Name] = "new"
 			}
 			continue
 		}
@@ -145,7 +146,9 @@ func (r *Report) projection(target, lockPath string, want *partition.Partition, 
 			switch {
 			case !ok:
 				r.Items = append(r.Items, Item{Target: target, Shape: shape, Unit: u.Name, Kind: "unit-new"})
-				units[u.Name] = "stale"
+				if units[u.Name] != "stale" {
+					units[u.Name] = "new"
+				}
 			case old != want.Digest(u):
 				r.Items = append(r.Items, Item{Target: target, Shape: shape, Unit: u.Name, Kind: "unit-stale"})
 				units[u.Name] = "stale"
