@@ -6,7 +6,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins/forma"
 SHAPES = {"baseline", "lightweight", "checks-first", "interview", "spec-kit", "regenerative"}
-MAP_SKILLS = {"sort", "ingest", "target", "steer", "shape"}
+MAP_SKILLS = {"sort", "draft-map", "ingest", "target", "steer", "shape"}
 AGENTS = {"sorter", "case-writer", "spec-writer", "leak-critic"}
 
 

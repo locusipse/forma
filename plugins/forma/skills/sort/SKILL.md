@@ -30,7 +30,8 @@ target, and which parts exist goes to the atlas.
    atlas holds topology only: no terms, rules or interfaces. Run `forma
    validate` at the project's root.
 5. **Hand each system on.** Give each system's filed intent statements to
-   the Ingest skill, and its target statements to the Target skill, one
+   the Ingest skill (or, where they are thin, draft the map with the
+   Draft Map skill), and its target statements to the Target skill, one
    system at a time. Keep the filing, from
    [sorting.md](templates/sorting.md), beside the atlas until every system
    has an approved map.
