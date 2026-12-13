@@ -26,8 +26,8 @@ Keep each shape’s method and templates together under its skill directory;
 a shipped shape's projection files go in its `projection/` folder there.
 The `forma` program is Go with no cgo; its only module, kdl-go, is pinned
 in `go.mod` and vendored, so `make test` runs offline. To move the pin, run
-`go get github.com/locusipse/kdl-go@<commit or tag>` and `go mod vendor`
-with `GOPRIVATE=github.com/locusipse/*`.
+`go get github.com/locusipse/kdl-go@<tag>` and `go mod vendor`; kdl-go
+is public, so no `GOPRIVATE` is needed.
 Before reporting done, run `make test` (the package checks, then `gofmt`,
 `go vet` and `go test`) and `git diff --check`. For packaging
 changes also run the two-host smoke test described in the architecture.
