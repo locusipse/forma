@@ -1,3 +1,24 @@
 __pycache__/
 *.pyc
+# Operating system and editor files (git:no-generated-files)
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Python (python:gitignore)
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+
+# The forma binary (make build)
 bin/
