@@ -161,9 +161,14 @@ func Check(m *intent.Map, t *intent.Target, tree *code.Tree, snapshot map[string
 		if path == "" {
 			continue
 		}
-		sum := digest.Bytes([]byte(tree.Surface(path)))
+		surface := tree.Surface(path)
+		old, recorded := snapshot[iface.Name]
+		if surface == "" && !recorded {
+			continue // nothing built there yet: nothing to freeze
+		}
+		sum := digest.Bytes([]byte(surface))
 		res.Frozen[iface.Name] = sum
-		if old, ok := snapshot[iface.Name]; ok && old != sum {
+		if recorded && old != sum {
 			res.Findings = append(res.Findings, Finding{intent.Loc{File: filepath.ToSlash(filepath.Join(tree.Root, path)), Line: 1, Col: 1}, "frozen-changed",
 				fmt.Sprintf("the public surface of %s, in %s, changed, and %s is frozen", iface.Domain, path, iface.Name)})
 		}

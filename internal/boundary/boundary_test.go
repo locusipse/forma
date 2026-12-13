@@ -189,3 +189,31 @@ func TestUnits(t *testing.T) {
 		t.Errorf("edges: %v", res.Edges)
 	}
 }
+
+// A frozen interface whose domain has no code yet is not recorded, so the
+// first build into it is not reported as a change; once recorded, emptying
+// the domain is a change.
+func TestFrozenSurfaceNotYetBuilt(t *testing.T) {
+	s := testutil.System(t, testutil.Example)
+	target := s.Target("terminal-c")
+	dir := t.TempDir()
+	testutil.Write(t, dir, map[string]string{"src/board/board.h": "void board_clear(void);\n"})
+	tr, err := code.Scan(dir, code.C)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res := boundary.Check(s.Map, target, tr, nil); len(res.Frozen) != 0 {
+		t.Errorf("an empty domain's surface was recorded: %v", res.Frozen)
+	}
+	testutil.Write(t, dir, map[string]string{"src/rules/rules.h": "int rules_place(int cell);\n"})
+	tr, _ = code.Scan(dir, code.C)
+	res := boundary.Check(s.Map, target, tr, nil)
+	if res.Frozen["rules.api"] == "" || len(res.Findings) != 0 {
+		t.Fatalf("first build: frozen %v, findings %v", res.Frozen, res.Findings)
+	}
+	os.Remove(filepath.Join(dir, "src/rules/rules.h"))
+	tr, _ = code.Scan(dir, code.C)
+	if res := boundary.Check(s.Map, target, tr, res.Frozen); len(res.Findings) != 1 || res.Findings[0].Code != "frozen-changed" {
+		t.Errorf("emptying a recorded frozen domain: %v", res.Findings)
+	}
+}
