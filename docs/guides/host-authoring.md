@@ -51,5 +51,10 @@ its upstream. That repository's porcelain count was zero. A filter based on
 upstream divergence would keep the wrong row. Comparing the checkout before
 and after the turn found only the new spec.
 
-Claude Code 2.1.339 installed the same package. Its signed-in model request
-returned HTTP 429 for the weekly usage limit before it produced a spec.
+Claude Code 2.1.346 loaded Forma 0.1.0 from its installed plugin cache,
+read the Lightweight skill, the shared authoring rules, its template and the
+shell source, and authored a finished v1 specification from the brief. The
+spec passed the inspection steps above. Each requirement traces to a check,
+and the challenge fixture's expected two lines follow from its rule. Like the
+Codex spec, it omits a clean repository that is ahead of its upstream.
+Comparing the checkout before and after the turn found only the new spec.
