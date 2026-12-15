@@ -49,7 +49,7 @@ feature "new-game" {
 
 feature "play" {
     in "ui"
-    needs "place-mark" "detect-outcome" "game-view" "new-game"
+    needs "place-mark" "detect-outcome" "game-view"
     calls "rules.place" "rules.view" "rules.restart"
     intent "Two players take turns until the game ends."
     accept "the game is shown only from the game view" id="play.1"

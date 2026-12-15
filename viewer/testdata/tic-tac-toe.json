@@ -312,8 +312,7 @@
           "needs": [
             "place-mark",
             "detect-outcome",
-            "game-view",
-            "new-game"
+            "game-view"
           ],
           "calls": [
             "rules.place",
