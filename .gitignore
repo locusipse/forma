@@ -22,6 +22,84 @@ htmlcov/
 
 # The forma binary (make build)
 bin/
-viewer/node_modules/
-viewer/dist/
 viewer/public/graph.json
+
+# Go test outputs
+*.test
+*.out
+
+# Go distributions and TypeScript outputs
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Native build outputs for the C fixtures
+# Prerequisites
+*.d
+
+# Compiled Object files
+*.slo
+*.lo
+*.o
+*.obj
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Linker files
+*.ilk
+
+# Debugger Files
+*.pdb
+
+# Compiled Dynamic libraries
+*.so
+*.dylib
+*.dll
+*.so.*
+
+# Compiled modules, keeping Go module manifests visible
+*.mod
+!go.mod
+*.smod
+
+# Compiled Static libraries
+*.lai
+*.la
+*.a
+*.lib
+
+# Executables
+*.exe
+*.app
+
+# Build directories
+/build/
+/Build/
+/build-*/
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+CMakeUserPresets.json
+
+# Separately fetched first-party dependencies
+external/
+
+# Temporary files
+*.tmp
+*.log
+*.bak
+
+# debug information files
+*.dwo
+
+# test output & cache
+Testing/
+.cache/
+doxygen-lint-output/
