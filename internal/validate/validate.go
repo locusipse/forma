@@ -340,9 +340,9 @@ func (c *checker) feature(f *intent.Feature, t *intent.Target) {
 
 // implementers checks, for the map's features and one target's (none when t
 // is nil), that each operation has at most one implementer, and warns about
-// a call into a domain that has features when no feature implements the
-// operation: the partition then makes the caller need every feature unit of
-// that domain.
+// a call into a domain that has features, the caller's own included, when no
+// feature implements the operation: the partition then makes a caller in
+// another domain need every feature unit of that domain.
 func (c *checker) implementers(t *intent.Target) {
 	s := c.src.Map.System
 	active := c.activeFeatures(t)
@@ -382,7 +382,7 @@ func (c *checker) implementers(t *intent.Target) {
 		for _, call := range f.Calls {
 			dom, op, ok := intent.SplitCall(call.Name)
 			d := s.Domain(dom)
-			if !ok || d == nil || !d.HasOp(op) || dom == f.In.Name || !hasFeature[dom] {
+			if !ok || d == nil || !d.HasOp(op) || !hasFeature[dom] {
 				continue
 			}
 			if by[call.Name] == nil {

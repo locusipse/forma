@@ -188,6 +188,8 @@ func TestImplements(t *testing.T) {
 		{"duplicate implementer", `feature "f" { in "a"; implements "go"; }` + "\n" + `feature "g" { in "a"; implements "go" "stop"; }`, map[string]string{"duplicate-implementer": "a.go"}, nil},
 		{"unimplemented call", `feature "f" { in "a"; implements "stop"; }` + "\n" + `feature "g" { in "b"; calls "a.go"; }`, map[string]string{"unimplemented-operation": "a.go"}, []string{"duplicate-implementer", "unknown-operation"}},
 		{"implemented call", `feature "f" { in "a"; implements "go"; }` + "\n" + `feature "g" { in "b"; calls "a.go"; }`, nil, []string{"unimplemented-operation", "duplicate-implementer", "unknown-operation"}},
+		{"unimplemented call in the same domain", `feature "f" { in "a"; implements "stop"; }` + "\n" + `feature "g" { in "a"; calls "a.go"; }`, map[string]string{"unimplemented-operation": "a.go"}, []string{"duplicate-implementer", "unknown-operation"}},
+		{"implemented call in the same domain", `feature "f" { in "a"; implements "go"; }` + "\n" + `feature "g" { in "a"; calls "a.go"; }`, nil, []string{"unimplemented-operation", "duplicate-implementer", "unknown-operation"}},
 		{"domain with no feature", `feature "g" { in "b"; calls "a.go"; }`, nil, []string{"unimplemented-operation"}},
 		{"parked implementer", `/-feature "f" { in "a"; implements "go"; }` + "\n" + `feature "h" { in "a"; }` + "\n" + `feature "g" { in "b"; calls "a.go"; }`, map[string]string{"unimplemented-operation": "a.go"}, nil},
 	}

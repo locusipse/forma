@@ -81,7 +81,7 @@ Every node and property against the vocabulary, then the rules of the map:
 | `undeclared-requires`, `not-exported` | With an atlas: a `requires` line the atlas does not declare, or a call into another system that it does not export |
 | `draft` (warning) | The map still carries its `draft` marker |
 | `serial-entry` (warning) | A serial domain that more than one actor enters |
-| `unimplemented-operation` (warning) | A feature calls an operation of another domain that has features, and no feature of that domain `implements` it; naming `domain.operation` |
+| `unimplemented-operation` (warning) | A feature calls an operation of a domain that has features, its own included, and no feature of that domain `implements` it; naming `domain.operation` |
 
 ## The partition
 

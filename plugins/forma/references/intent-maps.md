@@ -92,7 +92,8 @@ feature "place-mark" {
   for the domains that have features: a unit that calls such an operation
   then comes after the implementer's unit. Without it the unit comes after
   every feature unit of that domain, and `forma validate` warns
-  `unimplemented-operation`. A domain with no features needs none.
+  `unimplemented-operation`, also for a call within the feature's own
+  domain (which adds no `needs`). A domain with no features needs none.
 - One plain sentence per rule. Cases are written later, per unit, by the
   case writer; never write scenarios in the map.
 - A lower level never uses a higher one, and `uses` lines form no cycle.
