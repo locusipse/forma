@@ -267,13 +267,53 @@
           }
         },
         {
+          "name": "new-game",
+          "in": "rules",
+          "touches": [],
+          "needs": [
+            "detect-outcome"
+          ],
+          "calls": [
+            "board.clear"
+          ],
+          "parked": false,
+          "rules": [
+            {
+              "id": "new-game.1",
+              "kind": "accept",
+              "text": "after a restart every cell is empty and the first player moves",
+              "loc": {
+                "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
+                "line": 46,
+                "column": 5
+              }
+            },
+            {
+              "id": "new-game.2",
+              "kind": "accept",
+              "text": "a restart is refused while the game is still being played",
+              "loc": {
+                "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
+                "line": 47,
+                "column": 5
+              }
+            }
+          ],
+          "loc": {
+            "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
+            "line": 40,
+            "column": 1
+          }
+        },
+        {
           "name": "play",
           "in": "ui",
           "touches": [],
           "needs": [
             "place-mark",
             "detect-outcome",
-            "game-view"
+            "game-view",
+            "new-game"
           ],
           "calls": [
             "rules.place",
@@ -288,7 +328,7 @@
               "text": "the game is shown only from the game view",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 45,
+                "line": 55,
                 "column": 5
               }
             },
@@ -298,7 +338,7 @@
               "text": "the game is shown again after every accepted move",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 46,
+                "line": 56,
                 "column": 5
               }
             },
@@ -308,7 +348,7 @@
               "text": "a rejected move says why and asks the same player again",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 47,
+                "line": 57,
                 "column": 5
               }
             },
@@ -318,14 +358,14 @@
               "text": "the outcome is announced and a new game is offered",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 48,
+                "line": 58,
                 "column": 5
               }
             }
           ],
           "loc": {
             "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-            "line": 40,
+            "line": 50,
             "column": 1
           }
         },
@@ -495,13 +535,29 @@
               "status": "new"
             },
             {
+              "name": "new-game",
+              "feature": "new-game",
+              "domain": "rules",
+              "needs": [
+                "detect-outcome",
+                "board"
+              ],
+              "covers": [
+                "new-game.1",
+                "new-game.2",
+                "rejections.1"
+              ],
+              "status": "new"
+            },
+            {
               "name": "play",
               "feature": "play",
               "domain": "ui",
               "needs": [
                 "place-mark",
                 "detect-outcome",
-                "game-view"
+                "game-view",
+                "new-game"
               ],
               "covers": [
                 "play.1",
@@ -593,13 +649,29 @@
               "status": "new"
             },
             {
+              "name": "new-game",
+              "feature": "new-game",
+              "domain": "rules",
+              "needs": [
+                "detect-outcome",
+                "board"
+              ],
+              "covers": [
+                "new-game.1",
+                "new-game.2",
+                "rejections.1"
+              ],
+              "status": "new"
+            },
+            {
               "name": "play",
               "feature": "play",
               "domain": "ui",
               "needs": [
                 "place-mark",
                 "detect-outcome",
-                "game-view"
+                "game-view",
+                "new-game"
               ],
               "covers": [
                 "play.1",
@@ -648,16 +720,5 @@
       }
     }
   ],
-  "problems": [
-    {
-      "loc": {
-        "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-        "line": 43,
-        "column": 38
-      },
-      "severity": "warning",
-      "code": "unimplemented-operation",
-      "message": "feature \"play\" calls rules.restart, and no feature implements it: a unit that calls it needs every feature unit of \"rules\" until one says implements \"restart\""
-    }
-  ]
+  "problems": []
 }

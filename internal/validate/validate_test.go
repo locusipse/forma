@@ -32,9 +32,6 @@ func load(t *testing.T, dir string) (*project.Project, []intent.Problem) {
 func TestTicTacToe(t *testing.T) {
 	_, problems := load(t, "../../examples/intent-maps/tic-tac-toe")
 	for _, p := range problems {
-		if p.Code == "unimplemented-operation" { // P-188: see TestTicTacToeImplementers
-			continue
-		}
 		t.Errorf("unexpected: %s", p)
 	}
 }
@@ -226,11 +223,38 @@ func TestImplements(t *testing.T) {
 	}
 }
 
-// TestTicTacToeImplementers is acceptance check 1 of P-188: the example's only
-// finding is that nothing implements rules.restart.
+// TestTicTacToeImplementers is acceptance check 1 of P-188: every operation of
+// the example has an implementer (new-game implements rules.restart), so it
+// has no unimplemented-operation warning; a copy without that line has one.
 func TestTicTacToeImplementers(t *testing.T) {
-	_, problems := load(t, "../../examples/intent-maps/tic-tac-toe")
-	if len(problems) != 1 || problems[0].Code != "unimplemented-operation" || !strings.Contains(problems[0].Msg, "rules.restart") {
-		t.Errorf("want one unimplemented-operation warning for rules.restart, got %v", problems)
+	const src = "../../examples/intent-maps/tic-tac-toe"
+	_, problems := load(t, src)
+	for _, p := range problems {
+		if p.Code == "unimplemented-operation" {
+			t.Errorf("unexpected: %s", p)
+		}
+	}
+
+	dir := t.TempDir()
+	for _, f := range []string{"intent/map.kdl", "intent/features.kdl", "targets/terminal-c.kdl", "targets/web.kdl"} {
+		b, err := os.ReadFile(filepath.Join(src, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f == "intent/features.kdl" {
+			const line = "    implements \"restart\"\n"
+			if !strings.Contains(string(b), line) {
+				t.Fatalf("%s has no %q line", f, line)
+			}
+			b = []byte(strings.Replace(string(b), line, "", 1))
+		}
+		os.MkdirAll(filepath.Dir(filepath.Join(dir, f)), 0o755)
+		if err := os.WriteFile(filepath.Join(dir, f), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, problems = load(t, dir)
+	if len(problems) != 1 || problems[0].Code != "unimplemented-operation" || problems[0].Severity != intent.Warning || !strings.Contains(problems[0].Msg, "rules.restart") {
+		t.Errorf("without the implementer, want one unimplemented-operation warning for rules.restart, got %v", problems)
 	}
 }

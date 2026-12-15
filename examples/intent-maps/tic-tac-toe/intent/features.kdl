@@ -37,9 +37,19 @@ feature "game-view" {
     accept "the view always reflects the latest accepted move" id="game-view.3"
 }
 
+feature "new-game" {
+    in "rules"
+    implements "restart"
+    needs "detect-outcome"
+    calls "board.clear"
+    intent "Once a game is over, the players can start another on an empty grid."
+    accept "after a restart every cell is empty and the first player moves" id="new-game.1"
+    accept "a restart is refused while the game is still being played" id="new-game.2"
+}
+
 feature "play" {
     in "ui"
-    needs "place-mark" "detect-outcome" "game-view"
+    needs "place-mark" "detect-outcome" "game-view" "new-game"
     calls "rules.place" "rules.view" "rules.restart"
     intent "Two players take turns until the game ends."
     accept "the game is shown only from the game view" id="play.1"

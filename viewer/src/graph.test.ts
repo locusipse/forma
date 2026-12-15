@@ -16,8 +16,8 @@ describe("parseGraph", () => {
   });
   it("reads the example", () => {
     expect(ttt.name).toBe("tic-tac-toe");
-    // nothing implements rules.restart yet (P-188): the one finding
-    expect(doc.problems.map((p) => [p.severity, p.code])).toEqual([["warning", "unimplemented-operation"]]);
+    // every operation has an implementer (P-188), so the example has no findings
+    expect(doc.problems).toEqual([]);
   });
 });
 
@@ -70,8 +70,9 @@ describe("unitGraph", () => {
       "2. place-mark",
       "3. detect-outcome",
       "4. game-view",
-      "5. play",
-      "6. keyboard-pick",
+      "5. new-game",
+      "6. play",
+      "7. keyboard-pick",
     ]);
     // no partition was written for the fixture, so every unit is new
     expect(g.nodes.every((n) => n.tags.includes("new"))).toBe(true);

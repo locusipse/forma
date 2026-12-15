@@ -41,7 +41,7 @@ func names(p *partition.Partition) string {
 	return strings.Join(out, " ")
 }
 
-// TestTicTacToe is acceptance check C3: six units in the order the
+// TestTicTacToe is acceptance check C3: seven units in the order the
 // proposal gives, written as valid KDL version 2.
 func TestTicTacToe(t *testing.T) {
 	s := system(t, example)
@@ -49,7 +49,7 @@ func TestTicTacToe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := names(p), "board place-mark detect-outcome game-view play keyboard-pick"; got != want {
+	if got, want := names(p), "board place-mark detect-outcome game-view new-game play keyboard-pick"; got != want {
 		t.Errorf("units: got %q, want %q", got, want)
 	}
 	out := p.Encode(partition.Header("../intent", "../targets/terminal-c.kdl"))
@@ -83,9 +83,10 @@ func TestTicTacToe(t *testing.T) {
 	if got := p.Unit("detect-outcome").Implements; len(got) != 0 {
 		t.Errorf("detect-outcome implements %v", got)
 	}
-	// play calls rules.place, rules.view and rules.restart: the first two
-	// have implementers, restart has none and so needs every rules unit.
-	if got := strings.Join(p.Unit("play").Needs, " "); got != "place-mark detect-outcome game-view" {
+	// play calls rules.place, rules.view and rules.restart, each with an
+	// implementer, and so needs place-mark, game-view and new-game, with
+	// detect-outcome ahead of them.
+	if got := strings.Join(p.Unit("play").Needs, " "); got != "place-mark detect-outcome game-view new-game" {
 		t.Errorf("play needs %q", got)
 	}
 	back, problems, err := partition.Read(writeTemp(t, out))
@@ -102,7 +103,7 @@ func TestWeb(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := names(p), "board place-mark detect-outcome game-view play click-pick share-link"; got != want {
+	if got, want := names(p), "board place-mark detect-outcome game-view new-game play click-pick share-link"; got != want {
 		t.Errorf("units: got %q, want %q", got, want)
 	}
 }

@@ -85,7 +85,7 @@ func TestPartitionCommand(t *testing.T) {
 		t.Errorf("two targets and no --for: exit %d %s", code, errw)
 	}
 	code, out, _ := run("partition", dir, "--for", "terminal-c")
-	if code != ExitOK || !strings.Contains(out, "6 units") || !strings.Contains(out, "6 units need cases") {
+	if code != ExitOK || !strings.Contains(out, "7 units") || !strings.Contains(out, "7 units need cases") {
 		t.Fatalf("partition: exit %d\n%s", code, out)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "partition", "terminal-c.prompts", "place-mark.md")); err != nil {
@@ -117,7 +117,7 @@ func TestProjectCommand(t *testing.T) {
 	}
 	run("partition", dir)
 	code, out, errw := run("project", dir, "--shape", "spec-kit")
-	if code != ExitOK || !strings.Contains(out, "wrote 19 files") {
+	if code != ExitOK || !strings.Contains(out, "wrote 22 files") {
 		t.Fatalf("project: exit %d\n%s%s", code, out, errw)
 	}
 	if code, _, errw := run("project", dir, "--shape", "nope"); code != ExitUsage || !strings.Contains(errw, "spec-kit, openspec") {
@@ -213,11 +213,11 @@ func TestStatusGraphTrace(t *testing.T) {
 	os.MkdirAll(filepath.Join(src, "tests"), 0o755)
 	os.WriteFile(filepath.Join(src, "tests", "test_rules.c"), []byte("void test_place_mark_2(void) {}\n"), 0o644)
 	code, out, _ = run("trace", dir, "--missing", "--code", src)
-	if code != ExitProblems || strings.Contains(out, "place-mark.2 ") || !strings.Contains(out, "17 of 18 rules have no test") {
+	if code != ExitProblems || strings.Contains(out, "place-mark.2 ") || !strings.Contains(out, "19 of 20 rules have no test") {
 		t.Errorf("trace --missing: exit %d\n%s", code, out)
 	}
 	code, out, _ = run("trace", dir, "--missing", "--code", src, "--for", "terminal-c")
-	if code != ExitProblems || strings.Contains(out, "click-pick") || !strings.Contains(out, "of 18 rules have no test") {
+	if code != ExitProblems || strings.Contains(out, "click-pick") || !strings.Contains(out, "of 20 rules have no test") {
 		t.Errorf("trace --missing --for terminal-c: exit %d\n%s", code, out)
 	}
 	if code, _, errw := run("trace", dir, "--missing", "--for", "nope"); code == ExitOK {
