@@ -28,7 +28,8 @@ area before moving on.
 ## 5. Features
 
 - What must the system do? For each: which one domain owns it, what it needs
-  done first, which operations it calls.
+  done first, which operations it calls and which operations of its own
+  domain it implements.
 - How would you know it works? One plain sentence per rule, including what
   is rejected and why.
 

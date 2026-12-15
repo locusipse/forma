@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/locusipse/forma"
+	"github.com/locusipse/forma/internal/intent"
 	"github.com/locusipse/forma/internal/partition"
 	"github.com/locusipse/forma/internal/project"
 	"github.com/locusipse/forma/internal/projection"
@@ -23,8 +24,14 @@ func setup(t *testing.T, shapeName string) projection.Inputs {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if problems, err := p.Load(); err != nil || len(problems) > 0 {
-		t.Fatalf("%v %v", err, problems)
+	problems, err := p.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pr := range problems {
+		if pr.Severity == intent.Error {
+			t.Fatalf("%v", problems)
+		}
 	}
 	s := p.Systems[0]
 	tc := s.Target("terminal-c")
@@ -65,7 +72,7 @@ func TestSpecKit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(in.Partition.Units) != 6 {
+	if len(in.Partition.Units) != 7 {
 		t.Fatalf("units: %d", len(in.Partition.Units))
 	}
 	for _, u := range in.Partition.Units {
@@ -77,7 +84,7 @@ func TestSpecKit(t *testing.T) {
 			}
 		}
 	}
-	if len(res.Files) != 6*3+1 {
+	if len(res.Files) != 7*3+1 {
 		t.Errorf("files: %v", res.Files)
 	}
 	spec, _ := os.ReadFile(filepath.Join(in.Out, "place-mark", "spec.md"))
@@ -86,8 +93,8 @@ func TestSpecKit(t *testing.T) {
 			t.Errorf("place-mark/spec.md lacks %q", want)
 		}
 	}
-	if len(res.Pending) != 18 {
-		t.Errorf("pending prose: %d, want 3 slots for each of 6 units", len(res.Pending))
+	if len(res.Pending) != 21 {
+		t.Errorf("pending prose: %d, want 3 slots for each of 7 units", len(res.Pending))
 	}
 }
 

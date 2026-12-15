@@ -141,6 +141,10 @@ func Build(m *intent.Map, t *intent.Target) (*Partition, error) {
 		hasFeature[f.In.Name] = true
 	}
 	ifaceUnit := map[string]*Unit{} // by domain
+	// The unit of each feature that implements an operation, by
+	// domain.op, and every feature unit of a domain, in source order.
+	implementer := map[string]*Unit{}
+	domainUnits := map[string][]*Unit{}
 	unitsByFeature := map[string][]*Unit{}
 	var units []*Unit
 	for _, d := range s.Domains {
@@ -182,15 +186,25 @@ func Build(m *intent.Map, t *intent.Target) (*Partition, error) {
 			u.Covers = append(u.Covers, policyIDs(s, dn)...)
 			if i == 0 {
 				u.Calls = strs(f.Calls)
+				u.Implements = f.ImplementedOps()
 			}
 			units = append(units, u)
 			unitsByFeature[f.Name] = append(unitsByFeature[f.Name], u)
+			if i == 0 {
+				for _, op := range u.Implements {
+					implementer[op] = u
+				}
+				domainUnits[dn] = append(domainUnits[dn], u)
+			}
 		}
 	}
 
-	// needs: the units of each feature the feature needs; the interface
-	// unit of each domain it calls into; and, for a touched domain's unit,
-	// the owner's unit and the touched domain's interface unit.
+	// needs: the units of each feature the feature needs; for each
+	// operation it calls in another domain, that domain's interface unit,
+	// or in a domain with features the unit of the feature that implements
+	// the operation, or every feature unit of the domain when none does;
+	// and, for a touched domain's unit, the owner's unit and the touched
+	// domain's interface unit.
 	for _, f := range features {
 		fu := unitsByFeature[f.Name]
 		for i, u := range fu {
@@ -202,8 +216,17 @@ func Build(m *intent.Map, t *intent.Target) (*Partition, error) {
 			}
 			for _, c := range f.Calls {
 				dom, _, _ := intent.SplitCall(c.Name)
-				if iu := ifaceUnit[dom]; iu != nil && dom != u.Domain {
+				if dom == u.Domain {
+					continue
+				}
+				if iu := ifaceUnit[dom]; iu != nil {
 					needs = append(needs, iu.Name)
+				} else if iu := implementer[c.Name]; iu != nil {
+					needs = append(needs, iu.Name)
+				} else {
+					for _, du := range domainUnits[dom] {
+						needs = append(needs, du.Name)
+					}
 				}
 			}
 			if i > 0 {
@@ -342,6 +365,12 @@ func (p *Partition) casedRules(u *Unit) []intent.Rule {
 func (p *Partition) unitInputs(u *Unit) string {
 	h := digest.New()
 	h.AddString("unit", u.Name+"\x00"+u.Domain)
+	// A feature unit's implements line is part of what its cases are
+	// written from. An interface unit's is its domain's whole interface,
+	// which the rules do not change, and is left out as before.
+	if u.Feature != "" && len(u.Implements) > 0 {
+		h.AddString("implements", strings.Join(u.Implements, "\x00"))
+	}
 	for _, r := range p.casedRules(u) {
 		h.AddString("rule", ruleText(r))
 	}

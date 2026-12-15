@@ -63,7 +63,7 @@ func TestGraph(t *testing.T) {
 	if len(d.Systems[0].Policies) != 1 || d.Systems[0].Policies[0].Applies[0] != "all" || d.Systems[0].Policies[0].Rules[0].ID != "rejections.1" {
 		t.Errorf("policies: %+v", d.Systems[0].Policies)
 	}
-	if len(sys.Targets) != 2 || len(sys.Targets[0].Units) != 6 {
+	if len(sys.Targets) != 2 || len(sys.Targets[0].Units) != 7 {
 		t.Fatalf("targets: %+v", sys.Targets)
 	}
 	status := map[string]string{}

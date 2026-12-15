@@ -236,13 +236,26 @@ type Feature struct {
 	Touches []Ref
 	Needs   []Ref
 	Calls   []Ref
-	Intent  string
-	Accepts []Rule
-	Quality []Rule
-	Frozen  []Ref
-	Parked  bool   // commented out with a slashdash
-	Target  string // the target that adds it, or "" for the map
-	Loc     Loc
+	// Implements names operations of the feature's own domain, written
+	// without the domain: "place" for rules.place.
+	Implements []Ref
+	Intent     string
+	Accepts    []Rule
+	Quality    []Rule
+	Frozen     []Ref
+	Parked     bool   // commented out with a slashdash
+	Target     string // the target that adds it, or "" for the map
+	Loc        Loc
+}
+
+// ImplementedOps returns the operations the feature implements as
+// domain.op, in the order written.
+func (f *Feature) ImplementedOps() []string {
+	var out []string
+	for _, r := range f.Implements {
+		out = append(out, f.In.Name+"."+r.Name)
+	}
+	return out
 }
 
 // Rules returns the feature's accept and quality rules.

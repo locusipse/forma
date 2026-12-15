@@ -24,6 +24,7 @@ type Sources struct {
 type checker struct {
 	src      Sources
 	problems []intent.Problem
+	reported map[string]bool // problems the implementer check made, by key
 }
 
 func (c *checker) add(loc intent.Loc, sev intent.Severity, code, format string, args ...any) {
@@ -42,6 +43,7 @@ func Check(src Sources) []intent.Problem {
 			c.feature(f, nil)
 		}
 		c.featureGraph(nil)
+		c.implementers(nil)
 		c.resources()
 		if m.Draft != nil {
 			c.add(*m.Draft, intent.Warning, "draft", "the map is a draft: forma project refuses it until a person removes this line")
@@ -318,6 +320,11 @@ func (c *checker) feature(f *intent.Feature, t *intent.Target) {
 	for _, call := range f.Calls {
 		c.call(f, owner, call, t)
 	}
+	for _, imp := range f.Implements {
+		if owner != nil && !owner.HasOp(imp.Name) {
+			c.add(imp.Loc, intent.Error, "unknown-operation", "feature %q implements %q, but its domain %q exposes no operation %q", f.Name, imp.Name, owner.Name, imp.Name)
+		}
+	}
 	for _, fr := range f.Frozen {
 		found := false
 		for _, d := range s.Domains {
@@ -327,6 +334,60 @@ func (c *checker) feature(f *intent.Feature, t *intent.Target) {
 		}
 		if !found {
 			c.add(fr.Loc, intent.Error, "unknown-interface", "feature %q freezes %q, which is not an interface a domain exposes", f.Name, fr.Name)
+		}
+	}
+}
+
+// implementers checks, for the map's features and one target's (none when t
+// is nil), that each operation has at most one implementer, and warns about
+// a call into a domain that has features, the caller's own included, when no
+// feature implements the operation: the partition then makes a caller in
+// another domain need every feature unit of that domain.
+func (c *checker) implementers(t *intent.Target) {
+	s := c.src.Map.System
+	active := c.activeFeatures(t)
+	hasFeature := map[string]bool{}
+	by := map[string]*intent.Feature{} // domain.op -> its implementer
+	report := func(loc intent.Loc, sev intent.Severity, code, format string, args ...any) {
+		msg := fmt.Sprintf(format, args...)
+		key := fmt.Sprintf("%s|%s|%s", loc, code, msg)
+		if c.reported == nil {
+			c.reported = map[string]bool{}
+		}
+		if c.reported[key] {
+			return
+		}
+		c.reported[key] = true
+		c.add(loc, sev, code, "%s", msg)
+	}
+	for _, f := range active {
+		hasFeature[f.In.Name] = true
+		owner := s.Domain(f.In.Name)
+		if owner == nil {
+			continue
+		}
+		for _, imp := range f.Implements {
+			if !owner.HasOp(imp.Name) {
+				continue // reported by feature
+			}
+			op := owner.Name + "." + imp.Name
+			if first := by[op]; first != nil && first != f {
+				report(imp.Loc, intent.Error, "duplicate-implementer", "feature %q implements %s, which feature %q already implements at %s", f.Name, op, first.Name, first.Loc)
+				continue
+			}
+			by[op] = f
+		}
+	}
+	for _, f := range active {
+		for _, call := range f.Calls {
+			dom, op, ok := intent.SplitCall(call.Name)
+			d := s.Domain(dom)
+			if !ok || d == nil || !d.HasOp(op) || !hasFeature[dom] {
+				continue
+			}
+			if by[call.Name] == nil {
+				report(call.Loc, intent.Warning, "unimplemented-operation", "feature %q calls %s, and no feature implements it: a unit that calls it needs every feature unit of %q until one says implements %q", f.Name, call.Name, dom, op)
+			}
 		}
 	}
 }
@@ -508,6 +569,7 @@ func (c *checker) target(t *intent.Target) {
 			c.feature(f, t)
 		}
 	}
+	c.implementers(t)
 	// needs lines inside the target, which may point at map features.
 	before := len(c.problems)
 	c.featureGraph(t)

@@ -242,7 +242,7 @@ func Compare(a, b *intent.Map) *Result {
 		case x.Parked && y.Parked:
 			continue
 		}
-		if x.In.Name != y.In.Name || refs(x.Touches) != refs(y.Touches) || refs(x.Needs) != refs(y.Needs) || refs(x.Calls) != refs(y.Calls) || refs(x.Frozen) != refs(y.Frozen) || x.Intent != y.Intent {
+		if x.In.Name != y.In.Name || refs(x.Touches) != refs(y.Touches) || refs(x.Needs) != refs(y.Needs) || refs(x.Calls) != refs(y.Calls) || refs(x.Implements) != refs(y.Implements) || refs(x.Frozen) != refs(y.Frozen) || x.Intent != y.Intent {
 			d.add(Change{Kind: "changed", Node: "feature", Name: name, Detail: featureDetail(x, y), Features: feat})
 		}
 		d.rules("feature "+name, x.Rules(), y.Rules(), "", name)
@@ -346,7 +346,7 @@ func featureDetail(x, y *intent.Feature) string {
 	for _, f := range []struct {
 		name string
 		a, b []intent.Ref
-	}{{"touches", x.Touches, y.Touches}, {"needs", x.Needs, y.Needs}, {"calls", x.Calls, y.Calls}, {"frozen", x.Frozen, y.Frozen}} {
+	}{{"touches", x.Touches, y.Touches}, {"needs", x.Needs, y.Needs}, {"calls", x.Calls, y.Calls}, {"implements", x.Implements, y.Implements}, {"frozen", x.Frozen, y.Frozen}} {
 		if refs(f.a) != refs(f.b) {
 			parts = append(parts, fmt.Sprintf("%s %q -> %q", f.name, refs(f.a), refs(f.b)))
 		}

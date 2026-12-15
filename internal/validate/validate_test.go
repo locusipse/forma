@@ -166,3 +166,97 @@ func TestDomainCycle(t *testing.T) {
 		t.Errorf("got %v", problems)
 	}
 }
+
+// TestImplements is acceptance check 4 of P-188, with the warning of
+// check 3 and its absence when an operation has an implementer.
+func TestImplements(t *testing.T) {
+	base := `system "s" {
+    levels "low" "high"
+    domain "a" level="low" {
+        exposes "a.api" { op "go"; op "stop"; }
+    }
+    domain "b" level="high" { uses "a"; }
+}
+`
+	cases := []struct {
+		name, features string
+		want           map[string]string // code -> text its message must hold
+		none           []string          // codes that must not appear
+	}{
+		{"unknown operation", `feature "f" { in "a"; implements "nope"; }`, map[string]string{"unknown-operation": "nope"}, nil},
+		{"operation of another domain", `feature "f" { in "b"; implements "go"; }`, map[string]string{"unknown-operation": "go"}, nil},
+		{"duplicate implementer", `feature "f" { in "a"; implements "go"; }` + "\n" + `feature "g" { in "a"; implements "go" "stop"; }`, map[string]string{"duplicate-implementer": "a.go"}, nil},
+		{"unimplemented call", `feature "f" { in "a"; implements "stop"; }` + "\n" + `feature "g" { in "b"; calls "a.go"; }`, map[string]string{"unimplemented-operation": "a.go"}, []string{"duplicate-implementer", "unknown-operation"}},
+		{"implemented call", `feature "f" { in "a"; implements "go"; }` + "\n" + `feature "g" { in "b"; calls "a.go"; }`, nil, []string{"unimplemented-operation", "duplicate-implementer", "unknown-operation"}},
+		{"unimplemented call in the same domain", `feature "f" { in "a"; implements "stop"; }` + "\n" + `feature "g" { in "a"; calls "a.go"; }`, map[string]string{"unimplemented-operation": "a.go"}, []string{"duplicate-implementer", "unknown-operation"}},
+		{"implemented call in the same domain", `feature "f" { in "a"; implements "go"; }` + "\n" + `feature "g" { in "a"; calls "a.go"; }`, nil, []string{"unimplemented-operation", "duplicate-implementer", "unknown-operation"}},
+		{"domain with no feature", `feature "g" { in "b"; calls "a.go"; }`, nil, []string{"unimplemented-operation"}},
+		{"parked implementer", `/-feature "f" { in "a"; implements "go"; }` + "\n" + `feature "h" { in "a"; }` + "\n" + `feature "g" { in "b"; calls "a.go"; }`, map[string]string{"unimplemented-operation": "a.go"}, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			os.WriteFile(filepath.Join(dir, "map.kdl"), []byte(base), 0o644)
+			os.WriteFile(filepath.Join(dir, "features.kdl"), []byte(tc.features+"\n"), 0o644)
+			_, problems := load(t, dir)
+			for code, text := range tc.want {
+				found := false
+				for _, p := range problems {
+					found = found || (p.Code == code && strings.Contains(p.Msg, text))
+					if p.Code == code && p.Code == "unimplemented-operation" && p.Severity != intent.Warning {
+						t.Errorf("%s is a warning, got %s", code, p.Severity)
+					}
+					if p.Code == code && code != "unimplemented-operation" && p.Severity != intent.Error {
+						t.Errorf("%s is an error, got %s", code, p.Severity)
+					}
+				}
+				if !found {
+					t.Errorf("no %s problem naming %q; got %v", code, text, problems)
+				}
+			}
+			for _, code := range tc.none {
+				for _, p := range problems {
+					if p.Code == code {
+						t.Errorf("unexpected %s", p)
+					}
+				}
+			}
+		})
+	}
+}
+
+// TestTicTacToeImplementers is acceptance check 1 of P-188: every operation of
+// the example has an implementer (new-game implements rules.restart), so it
+// has no unimplemented-operation warning; a copy without that line has one.
+func TestTicTacToeImplementers(t *testing.T) {
+	const src = "../../examples/intent-maps/tic-tac-toe"
+	_, problems := load(t, src)
+	for _, p := range problems {
+		if p.Code == "unimplemented-operation" {
+			t.Errorf("unexpected: %s", p)
+		}
+	}
+
+	dir := t.TempDir()
+	for _, f := range []string{"intent/map.kdl", "intent/features.kdl", "targets/terminal-c.kdl", "targets/web.kdl"} {
+		b, err := os.ReadFile(filepath.Join(src, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f == "intent/features.kdl" {
+			const line = "    implements \"restart\"\n"
+			if !strings.Contains(string(b), line) {
+				t.Fatalf("%s has no %q line", f, line)
+			}
+			b = []byte(strings.Replace(string(b), line, "", 1))
+		}
+		os.MkdirAll(filepath.Dir(filepath.Join(dir, f)), 0o755)
+		if err := os.WriteFile(filepath.Join(dir, f), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, problems = load(t, dir)
+	if len(problems) != 1 || problems[0].Code != "unimplemented-operation" || problems[0].Severity != intent.Warning || !strings.Contains(problems[0].Msg, "rules.restart") {
+		t.Errorf("without the implementer, want one unimplemented-operation warning for rules.restart, got %v", problems)
+	}
+}

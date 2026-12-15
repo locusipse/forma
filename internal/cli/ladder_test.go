@@ -19,7 +19,7 @@ func TestLadder(t *testing.T) {
 		units        int
 		want         []string // units that must be in the partition
 	}{
-		{"tic-tac-toe", "terminal-c", 6, []string{"board", "place-mark", "keyboard-pick"}},
+		{"tic-tac-toe", "terminal-c", 7, []string{"board", "place-mark", "keyboard-pick"}},
 		{"boggle", "terminal-c", 7, []string{"dictionary", "check-word", "type-word"}},
 		{"minesweeper", "web", 11, []string{"minefield", "lay-mines/minefield", "cascade/minefield", "right-click-flag"}},
 		{"chess", "go", 16, []string{"board", "piece-moves", "castling/board", "legal-moves", "resign"}},
@@ -29,7 +29,7 @@ func TestLadder(t *testing.T) {
 			src := filepath.Join("../../examples/intent-maps", r.name)
 			dir := t.TempDir()
 			copyTree(t, src, dir)
-			if code, out, _ := run("validate", dir); code != ExitOK || !strings.Contains(out, "0 errors, 0 warnings") {
+			if code, out, _ := run("validate", dir); code != ExitOK || !strings.Contains(out, "0 errors, ") || hasOtherWarning(out) {
 				t.Fatalf("validate: exit %d\n%s", code, out)
 			}
 			if r.name != "tic-tac-toe" { // the design's example is kept as written
@@ -125,4 +125,16 @@ func copyTree(t *testing.T, src, dst string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// hasOtherWarning reports whether validate's output holds a warning other
+// than unimplemented-operation (P-188): the rungs that no feature of a
+// domain implements an operation for still warn about it, and nothing else.
+func hasOtherWarning(out string) bool {
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, ": warning: ") && !strings.Contains(line, "[unimplemented-operation]") {
+			return true
+		}
+	}
+	return false
 }

@@ -16,6 +16,7 @@ describe("parseGraph", () => {
   });
   it("reads the example", () => {
     expect(ttt.name).toBe("tic-tac-toe");
+    // every operation has an implementer (P-188), so the example has no findings
     expect(doc.problems).toEqual([]);
   });
 });
@@ -69,8 +70,9 @@ describe("unitGraph", () => {
       "2. place-mark",
       "3. detect-outcome",
       "4. game-view",
-      "5. play",
-      "6. keyboard-pick",
+      "5. new-game",
+      "6. play",
+      "7. keyboard-pick",
     ]);
     // no partition was written for the fixture, so every unit is new
     expect(g.nodes.every((n) => n.tags.includes("new"))).toBe(true);

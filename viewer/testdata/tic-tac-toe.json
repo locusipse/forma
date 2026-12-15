@@ -157,7 +157,7 @@
               "text": "a mark placed in an empty cell stays there and the turn passes",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 10,
+                "line": 11,
                 "column": 5
               }
             },
@@ -167,7 +167,7 @@
               "text": "picking an occupied cell is rejected and the turn does not pass",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 11,
+                "line": 12,
                 "column": 5
               }
             },
@@ -177,7 +177,7 @@
               "text": "picking a cell outside the grid is rejected and the turn does not pass",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 12,
+                "line": 13,
                 "column": 5
               }
             }
@@ -206,7 +206,7 @@
               "text": "three matching marks in any row, column or diagonal wins for that player",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 20,
+                "line": 21,
                 "column": 5
               }
             },
@@ -216,14 +216,14 @@
               "text": "a full grid with no winning line is a draw",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 21,
+                "line": 22,
                 "column": 5
               }
             }
           ],
           "loc": {
             "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-            "line": 15,
+            "line": 16,
             "column": 1
           }
         },
@@ -245,7 +245,7 @@
               "text": "the view reports every cell, whose turn it is, and the outcome if any",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 33,
+                "line": 35,
                 "column": 5
               }
             },
@@ -255,14 +255,53 @@
               "text": "the view always reflects the latest accepted move",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 35,
+                "line": 37,
                 "column": 5
               }
             }
           ],
           "loc": {
             "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-            "line": 25,
+            "line": 26,
+            "column": 1
+          }
+        },
+        {
+          "name": "new-game",
+          "in": "rules",
+          "touches": [],
+          "needs": [
+            "detect-outcome"
+          ],
+          "calls": [
+            "board.clear"
+          ],
+          "parked": false,
+          "rules": [
+            {
+              "id": "new-game.1",
+              "kind": "accept",
+              "text": "after a restart every cell is empty and the first player moves",
+              "loc": {
+                "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
+                "line": 46,
+                "column": 5
+              }
+            },
+            {
+              "id": "new-game.2",
+              "kind": "accept",
+              "text": "a restart is refused while the game is still being played",
+              "loc": {
+                "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
+                "line": 47,
+                "column": 5
+              }
+            }
+          ],
+          "loc": {
+            "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
+            "line": 40,
             "column": 1
           }
         },
@@ -288,7 +327,7 @@
               "text": "the game is shown only from the game view",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 43,
+                "line": 55,
                 "column": 5
               }
             },
@@ -298,7 +337,7 @@
               "text": "the game is shown again after every accepted move",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 44,
+                "line": 56,
                 "column": 5
               }
             },
@@ -308,7 +347,7 @@
               "text": "a rejected move says why and asks the same player again",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 45,
+                "line": 57,
                 "column": 5
               }
             },
@@ -318,14 +357,14 @@
               "text": "the outcome is announced and a new game is offered",
               "loc": {
                 "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-                "line": 46,
+                "line": 58,
                 "column": 5
               }
             }
           ],
           "loc": {
             "file": "examples/intent-maps/tic-tac-toe/intent/features.kdl",
-            "line": 38,
+            "line": 50,
             "column": 1
           }
         },
@@ -495,13 +534,29 @@
               "status": "new"
             },
             {
+              "name": "new-game",
+              "feature": "new-game",
+              "domain": "rules",
+              "needs": [
+                "detect-outcome",
+                "board"
+              ],
+              "covers": [
+                "new-game.1",
+                "new-game.2",
+                "rejections.1"
+              ],
+              "status": "new"
+            },
+            {
               "name": "play",
               "feature": "play",
               "domain": "ui",
               "needs": [
                 "place-mark",
                 "detect-outcome",
-                "game-view"
+                "game-view",
+                "new-game"
               ],
               "covers": [
                 "play.1",
@@ -517,7 +572,8 @@
               "feature": "keyboard-pick",
               "domain": "ui",
               "needs": [
-                "play"
+                "play",
+                "place-mark"
               ],
               "covers": [
                 "keyboard-pick.1",
@@ -592,13 +648,29 @@
               "status": "new"
             },
             {
+              "name": "new-game",
+              "feature": "new-game",
+              "domain": "rules",
+              "needs": [
+                "detect-outcome",
+                "board"
+              ],
+              "covers": [
+                "new-game.1",
+                "new-game.2",
+                "rejections.1"
+              ],
+              "status": "new"
+            },
+            {
               "name": "play",
               "feature": "play",
               "domain": "ui",
               "needs": [
                 "place-mark",
                 "detect-outcome",
-                "game-view"
+                "game-view",
+                "new-game"
               ],
               "covers": [
                 "play.1",
@@ -614,7 +686,8 @@
               "feature": "click-pick",
               "domain": "ui",
               "needs": [
-                "play"
+                "play",
+                "place-mark"
               ],
               "covers": [
                 "click-pick.1",
@@ -627,7 +700,8 @@
               "feature": "share-link",
               "domain": "ui",
               "needs": [
-                "play"
+                "play",
+                "game-view"
               ],
               "covers": [
                 "share-link.1",
