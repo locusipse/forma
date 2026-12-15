@@ -23,7 +23,8 @@ approved map, not the prose.
    from [map.kdl](templates/map.kdl).
 3. **Draft the features.** One feature per thing the system must do, in
    the one domain that owns it, with its intent, its needs, the operations
-   it calls and one plain sentence per rule. Put rules that hold for a
+   it calls, the operations of its own domain it implements, and one plain
+   sentence per rule. Put rules that hold for a
    domain's state as invariants, rules for several domains as policies, and
    measurable requirements as quality nodes with a measure and a limit.
    Leave ids off; `forma fmt` assigns them.

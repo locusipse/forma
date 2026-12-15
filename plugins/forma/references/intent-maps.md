@@ -68,6 +68,7 @@ feature "place-mark" {
     touches "board"                         // others it changes
     needs "other-feature"
     calls "board.put"
+    implements "place"                      // an operation of its own domain it provides
     intent "One sentence of why and what."
     accept "a mark placed in an empty cell stays there" id="place-mark.1"
     accept "..." id="place-mark.2" priority="should" {
@@ -84,6 +85,14 @@ feature "place-mark" {
 - Every `accept`, `invariant`, `quality`, `must` and `never` has an `id`:
   the owner's name and a number. Leave new ones without an id and run
   `forma fmt`, which assigns the next free id. An id is never reused.
+- `implements "<operation>"` names, without the domain, the operations of
+  the feature's own domain that it provides; one line may list several.
+  Each operation has at most one implementer (`duplicate-implementer`),
+  and a name the domain does not expose is `unknown-operation`. Give it
+  for the domains that have features: a unit that calls such an operation
+  then comes after the implementer's unit. Without it the unit comes after
+  every feature unit of that domain, and `forma validate` warns
+  `unimplemented-operation`. A domain with no features needs none.
 - One plain sentence per rule. Cases are written later, per unit, by the
   case writer; never write scenarios in the map.
 - A lower level never uses a higher one, and `uses` lines form no cycle.

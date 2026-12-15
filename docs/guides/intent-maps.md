@@ -70,7 +70,8 @@ Every node and property against the vocabulary, then the rules of the map:
 | `unknown-domain` | A `uses`, `in`, `touches`, `enters` or `applies` that names no declared domain |
 | `upward-uses`, `uses-cycle` | A domain that uses one on a higher level, or a cycle of uses lines on one level |
 | `undeclared-uses` | A call or a `touches` that crosses into a domain with no `uses` line for it, or a target crossing the map does not declare |
-| `unknown-operation`, `unknown-interface` | A call to an operation no domain exposes, or a `frozen` interface that does not exist |
+| `unknown-operation`, `unknown-interface` | A call to an operation no domain exposes, an `implements` line naming an operation the feature's own domain does not expose, or a `frozen` interface that does not exist |
+| `duplicate-implementer` | Two features that `implement` the same operation |
 | `undeclared-term` | An operation or an export that mentions a term the system does not declare |
 | `missing-feature`, `needs-parked`, `needs-cycle` | A `needs` line that points at nothing, at a parked feature, or round a cycle |
 | `target-adds-domain`, `unplaced-domain`, `missing-path` | A target that places or uses a domain the map lacks, or leaves one without a path |
@@ -80,6 +81,7 @@ Every node and property against the vocabulary, then the rules of the map:
 | `undeclared-requires`, `not-exported` | With an atlas: a `requires` line the atlas does not declare, or a call into another system that it does not export |
 | `draft` (warning) | The map still carries its `draft` marker |
 | `serial-entry` (warning) | A serial domain that more than one actor enters |
+| `unimplemented-operation` (warning) | A feature calls an operation of another domain that has features, and no feature of that domain `implements` it; naming `domain.operation` |
 
 ## The partition
 
@@ -87,19 +89,32 @@ A unit is one feature in one domain. A feature that `touches` other
 domains gets one more unit per touched domain, named `<feature>/<domain>`.
 A domain with an interface and no feature `in` it gets an interface unit,
 named for the domain, that implements all its operations; a feature that
-only touches the domain does not implement them. Each unit:
+only touches the domain does not implement them. A feature says which
+operations of its own domain it provides with `implements "<operation>"`;
+each operation has at most one implementer. Each unit:
 
 - `path`: the one folder it may change, from the target's layout;
-- `needs`: the units of the features its feature needs, the interface unit
-  of each domain it calls into, and for a touched domain's unit the
-  owner's unit and the touched domain's interface unit, if it has one;
-- `implements` (interface units only, see below) and `calls`;
+- `needs`: the units of the features its feature needs; for each operation
+  its feature calls in another domain, that domain's interface unit if it
+  has one, else the unit of the feature that `implements` the operation,
+  else every feature unit of that domain; and for a touched domain's unit
+  the owner's unit and the touched domain's interface unit, if it has one.
+  Each name is listed once;
+- `implements`: for an interface unit, every operation of its domain; for
+  a feature's unit, the operations its feature implements, written
+  `domain.operation`; and `calls`;
 - `covers`: its feature's rules for its domain, the domain's quality
   requirements, and every policy line that applies to the domain;
 - `invariant`: every invariant of its domain;
 - `inputs`: the hash of the rules and invariants its cases are written
-  from;
+  from and, for a feature's unit, its `implements` line;
 - `case` nodes, from the case writer.
+
+The fallback to every feature unit of the called domain keeps the order
+valid but coarse: when the features of two domains call each other's
+operations in opposite directions, `forma partition` reports a cycle among
+the units' needs, and an `implements` line on the feature that provides
+the operation resolves it.
 
 Units come out in source order (interface units first, then the map's
 features, then the target's), moved only as far as their `needs` require.
@@ -122,9 +137,6 @@ merged.
 
 ### Not yet decided
 
-- **Which feature implements an operation.** The map does not say, so a
-  feature's unit has no `implements` line. This is an open question in
-  Forma's open questions.
 - **Policies on every unit.** A policy that applies to `all` is in the
   `covers` of every unit, including ones it has no bearing on, such as
   `board` for `rejections.1`. Also an open question.
