@@ -404,6 +404,8 @@ func (l *loader) feature(n *kdl.Node) *Feature {
 			f.Needs = append(f.Needs, l.refs(c, 0)...)
 		case "calls":
 			f.Calls = append(f.Calls, l.refs(c, 0)...)
+		case "implements":
+			f.Implements = append(f.Implements, l.refs(c, 0)...)
 		case "intent":
 			f.Intent = strings.Join(strs(l.refs(c, 0)), "\n")
 		case "accept":

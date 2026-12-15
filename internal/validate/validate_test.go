@@ -32,6 +32,9 @@ func load(t *testing.T, dir string) (*project.Project, []intent.Problem) {
 func TestTicTacToe(t *testing.T) {
 	_, problems := load(t, "../../examples/intent-maps/tic-tac-toe")
 	for _, p := range problems {
+		if p.Code == "unimplemented-operation" { // P-188: see TestTicTacToeImplementers
+			continue
+		}
 		t.Errorf("unexpected: %s", p)
 	}
 }
@@ -164,5 +167,70 @@ func TestDomainCycle(t *testing.T) {
 	_, problems := load(t, dir)
 	if len(problems) != 1 || problems[0].Code != "uses-cycle" {
 		t.Errorf("got %v", problems)
+	}
+}
+
+// TestImplements is acceptance check 4 of P-188, with the warning of
+// check 3 and its absence when an operation has an implementer.
+func TestImplements(t *testing.T) {
+	base := `system "s" {
+    levels "low" "high"
+    domain "a" level="low" {
+        exposes "a.api" { op "go"; op "stop"; }
+    }
+    domain "b" level="high" { uses "a"; }
+}
+`
+	cases := []struct {
+		name, features string
+		want           map[string]string // code -> text its message must hold
+		none           []string          // codes that must not appear
+	}{
+		{"unknown operation", `feature "f" { in "a"; implements "nope"; }`, map[string]string{"unknown-operation": "nope"}, nil},
+		{"operation of another domain", `feature "f" { in "b"; implements "go"; }`, map[string]string{"unknown-operation": "go"}, nil},
+		{"duplicate implementer", `feature "f" { in "a"; implements "go"; }` + "\n" + `feature "g" { in "a"; implements "go" "stop"; }`, map[string]string{"duplicate-implementer": "a.go"}, nil},
+		{"unimplemented call", `feature "f" { in "a"; implements "stop"; }` + "\n" + `feature "g" { in "b"; calls "a.go"; }`, map[string]string{"unimplemented-operation": "a.go"}, []string{"duplicate-implementer", "unknown-operation"}},
+		{"implemented call", `feature "f" { in "a"; implements "go"; }` + "\n" + `feature "g" { in "b"; calls "a.go"; }`, nil, []string{"unimplemented-operation", "duplicate-implementer", "unknown-operation"}},
+		{"domain with no feature", `feature "g" { in "b"; calls "a.go"; }`, nil, []string{"unimplemented-operation"}},
+		{"parked implementer", `/-feature "f" { in "a"; implements "go"; }` + "\n" + `feature "h" { in "a"; }` + "\n" + `feature "g" { in "b"; calls "a.go"; }`, map[string]string{"unimplemented-operation": "a.go"}, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			os.WriteFile(filepath.Join(dir, "map.kdl"), []byte(base), 0o644)
+			os.WriteFile(filepath.Join(dir, "features.kdl"), []byte(tc.features+"\n"), 0o644)
+			_, problems := load(t, dir)
+			for code, text := range tc.want {
+				found := false
+				for _, p := range problems {
+					found = found || (p.Code == code && strings.Contains(p.Msg, text))
+					if p.Code == code && p.Code == "unimplemented-operation" && p.Severity != intent.Warning {
+						t.Errorf("%s is a warning, got %s", code, p.Severity)
+					}
+					if p.Code == code && code != "unimplemented-operation" && p.Severity != intent.Error {
+						t.Errorf("%s is an error, got %s", code, p.Severity)
+					}
+				}
+				if !found {
+					t.Errorf("no %s problem naming %q; got %v", code, text, problems)
+				}
+			}
+			for _, code := range tc.none {
+				for _, p := range problems {
+					if p.Code == code {
+						t.Errorf("unexpected %s", p)
+					}
+				}
+			}
+		})
+	}
+}
+
+// TestTicTacToeImplementers is acceptance check 1 of P-188: the example's only
+// finding is that nothing implements rules.restart.
+func TestTicTacToeImplementers(t *testing.T) {
+	_, problems := load(t, "../../examples/intent-maps/tic-tac-toe")
+	if len(problems) != 1 || problems[0].Code != "unimplemented-operation" || !strings.Contains(problems[0].Msg, "rules.restart") {
+		t.Errorf("want one unimplemented-operation warning for rules.restart, got %v", problems)
 	}
 }

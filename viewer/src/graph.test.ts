@@ -16,7 +16,8 @@ describe("parseGraph", () => {
   });
   it("reads the example", () => {
     expect(ttt.name).toBe("tic-tac-toe");
-    expect(doc.problems).toEqual([]);
+    // nothing implements rules.restart yet (P-188): the one finding
+    expect(doc.problems.map((p) => [p.severity, p.code])).toEqual([["warning", "unimplemented-operation"]]);
   });
 });
 

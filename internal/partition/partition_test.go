@@ -25,8 +25,10 @@ func system(t *testing.T, dir string) *project.System {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(problems) > 0 {
-		t.Fatalf("the fixture does not validate: %v", problems)
+	for _, pr := range problems {
+		if pr.Severity == intent.Error {
+			t.Fatalf("the fixture does not validate: %v", problems)
+		}
 	}
 	return p.Systems[0]
 }
@@ -71,10 +73,20 @@ func TestTicTacToe(t *testing.T) {
 	if got := strings.Join(place.Invariants, " "); got != "rules.inv1 rules.inv2 rules.inv3" {
 		t.Errorf("place-mark inherits %q", got)
 	}
-	// What the prototype found: the map does not say which feature
-	// implements an operation, so a feature unit implements nothing yet.
-	if len(place.Implements) != 0 {
-		t.Errorf("place-mark implements %v", place.Implements)
+	// A feature unit carries what its feature implements (P-188).
+	if got := strings.Join(place.Implements, " "); got != "rules.place" {
+		t.Errorf("place-mark implements %q", got)
+	}
+	if got := strings.Join(p.Unit("game-view").Implements, " "); got != "rules.view" {
+		t.Errorf("game-view implements %q", got)
+	}
+	if got := p.Unit("detect-outcome").Implements; len(got) != 0 {
+		t.Errorf("detect-outcome implements %v", got)
+	}
+	// play calls rules.place, rules.view and rules.restart: the first two
+	// have implementers, restart has none and so needs every rules unit.
+	if got := strings.Join(p.Unit("play").Needs, " "); got != "place-mark detect-outcome game-view" {
+		t.Errorf("play needs %q", got)
 	}
 	back, problems, err := partition.Read(writeTemp(t, out))
 	if err != nil || len(problems) > 0 || names(back) != names(p) {
@@ -206,5 +218,137 @@ func copyDir(t *testing.T, from, to string) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// implMap is a small map for the implementer checks: domain a exposes go,
+// domain b calls it. slow comes before fast in source order, so a caller
+// that needs every feature unit of a differs from one that needs fast.
+const implMap = `system "s" {
+    levels "low" "high"
+    domain "a" level="low" {
+        exposes "a.api" { op "go"; }
+    }
+    domain "b" level="high" { uses "a"; }
+}
+`
+
+const implTarget = `target "t" {
+    language "Go"
+    layout {
+        domain "a" path="a/"
+        domain "b" path="b/"
+    }
+}
+`
+
+func implFeatures(implements string) string {
+	return `feature "slow" { in "a"; accept "x" id="slow.1"; }
+feature "fast" { in "a"; ` + implements + ` accept "y" id="fast.1"; }
+feature "caller" { in "b"; calls "a.go"; accept "z" id="caller.1"; }
+`
+}
+
+func implSystem(t *testing.T, implements string) (*project.System, []intent.Problem) {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{
+		"intent/map.kdl":      implMap,
+		"intent/features.kdl": implFeatures(implements),
+		"targets/t.kdl":       implTarget,
+	}
+	for name, data := range files {
+		path := filepath.Join(dir, name)
+		os.MkdirAll(filepath.Dir(path), 0o755)
+		if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, err := project.Find(project.Args{Dir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	problems, err := p.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pr := range problems {
+		if pr.Severity == intent.Error {
+			t.Fatalf("the fixture does not validate: %v", problems)
+		}
+	}
+	return p.Systems[0], problems
+}
+
+// TestImplementerNeeds is acceptance check 2 of P-188: a unit that calls an
+// operation of a domain with features needs the implementer's unit and
+// comes after it.
+func TestImplementerNeeds(t *testing.T) {
+	s, _ := implSystem(t, `implements "go";`)
+	p, err := partition.Build(s.Map, s.Target("t"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(p.Unit("caller").Needs, " "); got != "fast" {
+		t.Errorf("caller needs %q, want fast", got)
+	}
+	if got, want := names(p), "slow fast caller"; got != want {
+		t.Errorf("units: got %q, want %q", got, want)
+	}
+	if got := strings.Join(p.Unit("fast").Implements, " "); got != "a.go" {
+		t.Errorf("fast implements %q", got)
+	}
+}
+
+// TestUnimplementedNeedsAll is check 3: with no implementer the caller
+// needs every feature unit of the domain, and validate warns.
+func TestUnimplementedNeedsAll(t *testing.T) {
+	s, problems := implSystem(t, "")
+	p, err := partition.Build(s.Map, s.Target("t"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(p.Unit("caller").Needs, " "); got != "slow fast" {
+		t.Errorf("caller needs %q, want every unit of a", got)
+	}
+	found := false
+	for _, pr := range problems {
+		if pr.Code == "unimplemented-operation" && pr.Severity == intent.Warning && strings.Contains(pr.Msg, "a.go") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("no unimplemented-operation warning naming a.go: %v", problems)
+	}
+}
+
+// TestImplementsInUnit is check 5: the unit's implements line is written
+// to the partition KDL, and the unit's inputs hash covers it.
+func TestImplementsInUnit(t *testing.T) {
+	with, _ := implSystem(t, `implements "go";`)
+	without, _ := implSystem(t, "")
+	pw, err := partition.Build(with.Map, with.Target("t"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pn, err := partition.Build(without.Map, without.Target("t"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(pw.Encode("")), `implements "a.go"`) {
+		t.Errorf("the partition does not carry the implements line:\n%s", pw.Encode(""))
+	}
+	if pw.Unit("fast").Inputs == pn.Unit("fast").Inputs {
+		t.Error("the unit's inputs hash does not cover its implements line")
+	}
+	if pw.Unit("slow").Inputs != pn.Unit("slow").Inputs {
+		t.Error("a unit that implements nothing changed its inputs hash")
+	}
+	back, problems, err := partition.Read(writeTemp(t, pw.Encode("")))
+	if err != nil || len(problems) > 0 {
+		t.Fatal(err, problems)
+	}
+	if got := strings.Join(back.Unit("fast").Implements, " "); got != "a.go" {
+		t.Errorf("read back: fast implements %q", got)
 	}
 }

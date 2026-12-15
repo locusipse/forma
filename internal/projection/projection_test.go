@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/locusipse/forma"
+	"github.com/locusipse/forma/internal/intent"
 	"github.com/locusipse/forma/internal/partition"
 	"github.com/locusipse/forma/internal/project"
 	"github.com/locusipse/forma/internal/projection"
@@ -23,8 +24,14 @@ func setup(t *testing.T, shapeName string) projection.Inputs {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if problems, err := p.Load(); err != nil || len(problems) > 0 {
-		t.Fatalf("%v %v", err, problems)
+	problems, err := p.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pr := range problems {
+		if pr.Severity == intent.Error {
+			t.Fatalf("%v", problems)
+		}
 	}
 	s := p.Systems[0]
 	tc := s.Target("terminal-c")

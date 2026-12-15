@@ -13,6 +13,7 @@ feature "game-end" {
 
 feature "read-san" {
     in "notation"
+    implements "read"
     intent "Moves are entered the way players write them."
     accept "a move written in standard algebraic notation is read as the move it names in the given position" id="read-san.1"
     accept "notation that names no legal move, or more than one, is rejected" id="read-san.2"
@@ -22,6 +23,7 @@ feature "read-san" {
 
 feature "write-san" {
     in "notation"
+    implements "write"
     intent "Moves are shown the way players write them."
     accept "a move is written with the shortest notation that names it alone" id="write-san.1"
     accept "a move that gives check ends in + and one that mates in #" id="write-san.2"

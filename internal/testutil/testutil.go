@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/locusipse/forma/internal/intent"
 	"github.com/locusipse/forma/internal/project"
 )
 
@@ -13,7 +14,7 @@ import (
 const Example = "../../examples/intent-maps/tic-tac-toe"
 
 // System loads a system's folder and fails the test if it does not
-// validate.
+// validate; warnings do not fail it.
 func System(t *testing.T, dir string) *project.System {
 	t.Helper()
 	p, err := project.Find(project.Args{Dir: dir})
@@ -24,8 +25,10 @@ func System(t *testing.T, dir string) *project.System {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(problems) > 0 {
-		t.Fatalf("the fixture does not validate: %v", problems)
+	for _, pr := range problems {
+		if pr.Severity == intent.Error {
+			t.Fatalf("the fixture does not validate: %v", problems)
+		}
 	}
 	return p.Systems[0]
 }

@@ -13,7 +13,7 @@ import (
 func TestAtlas(t *testing.T) {
 	dir := t.TempDir()
 	copyTree(t, "../../examples/intent-maps/desktop", dir)
-	if code, out, _ := run("validate", dir); code != ExitOK || !strings.Contains(out, "0 errors, 0 warnings, 0 parked features in 7 files") {
+	if code, out, _ := run("validate", dir); code != ExitOK || !strings.Contains(out, "0 errors, 5 warnings, 0 parked features in 7 files") || hasOtherWarning(out) {
 		t.Fatalf("validate: exit %d\n%s", code, out)
 	}
 	if code, out, _ := run("fmt", "--check", dir); code != ExitOK {

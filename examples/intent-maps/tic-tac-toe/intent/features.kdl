@@ -2,6 +2,7 @@
 
 feature "place-mark" {
     in "rules"
+    implements "place"
     calls "board.put" "board.read"
     intent """
         The player whose turn it is picks a cell and their mark goes there.
@@ -24,6 +25,7 @@ feature "detect-outcome" {
 
 feature "game-view" {
     in "rules"
+    implements "view"
     needs "detect-outcome"
     calls "board.read"
     intent """
