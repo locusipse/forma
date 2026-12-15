@@ -1,4 +1,6 @@
 #!/bin/sh
+# Install and check the Forma plugin in both hosts inside a disposable container.
+# Run make host-test HOST_IMAGE=<local-image> from the repository root.
 set -eu
 codex plugin marketplace add /src
 codex plugin add forma@forma
