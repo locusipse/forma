@@ -51,9 +51,18 @@ func (p graphProject) notesPath() string {
 	return filepath.Join(p.root, store.Folder, store.NotesFile)
 }
 
-// buildView reads the graph and writes the view from it. A graph with lint
-// errors is not built: its problems are written to errw and ok is false.
-func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, ok bool) {
+func (p graphProject) resultsPath() string {
+	return filepath.Join(p.root, store.Folder, store.ResultsFile)
+}
+
+func (p graphProject) evalsPath() string {
+	return filepath.Join(p.root, filepath.FromSlash(store.EvalsPath))
+}
+
+// load reads the graph into the rows of the view. A graph with lint errors
+// is not read: its problems are written to errw, followed by what then does
+// not happen (such as "the view is not built"), and ok is false.
+func (p graphProject) load(errw io.Writer, refusal string) (snap store.Snapshot, code int, ok bool) {
 	hash, err := store.GraphHash(p.dir)
 	if err != nil {
 		return snap, fail(errw, err), false
@@ -74,11 +83,30 @@ func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, 
 		for _, pr := range problems {
 			fmt.Fprintln(errw, pr)
 		}
-		fmt.Fprintf(errw, "%d errors, %d warnings\nforma: the graph has errors, so the view is not built\n", errors, warnings)
+		fmt.Fprintf(errw, "%d errors, %d warnings\nforma: the graph has errors, so %s\n", errors, warnings, refusal)
 		return snap, ExitProblems, false
 	}
-	snap = store.Derive(g, problems, hash)
-	if err := store.BuildView(p.viewPath(), snap); err != nil {
+	return store.Derive(g, problems, hash), ExitOK, true
+}
+
+// buildView reads the graph and writes the view from it, with the last
+// results file that was loaded, if there is one. A graph with lint errors is
+// not built: its problems are written to errw and ok is false.
+func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, ok bool) {
+	snap, code, ok = p.load(errw, "the view is not built")
+	if !ok {
+		return snap, code, false
+	}
+	var results *store.Results
+	if data, err := os.ReadFile(p.resultsPath()); err == nil {
+		var bad []string
+		if results, bad = store.ParseResults(data); results == nil {
+			return snap, fail(errw, fmt.Errorf("%s: %s; load a results file again", p.resultsPath(), strings.Join(bad, "; "))), false
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return snap, fail(errw, err), false
+	}
+	if err := store.BuildViewWith(p.viewPath(), snap, results); err != nil {
 		return snap, fail(errw, err), false
 	}
 	return snap, ExitOK, true

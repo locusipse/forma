@@ -177,7 +177,7 @@ func TestCheck4RebuildAtTheCommandLine(t *testing.T) {
 	queries := [][]string{
 		{"node", "lending"}, {"neighbours", "lending.loans"}, {"closure", "lending.desk"},
 		{"thread", "lending.borrow-a-book"}, {"dependents", "catalog.search"}, {"evals", "catalog.search"},
-		{"queue"}, {"gaps"},
+		{"evals", "lending.loans"}, {"status"}, {"status", "lending.loans"}, {"queue"}, {"gaps"},
 	}
 	ask := func() []string {
 		var out []string
@@ -189,6 +189,11 @@ func TestCheck4RebuildAtTheCommandLine(t *testing.T) {
 			out = append(out, o)
 		}
 		return out
+	}
+	// the answers include a runner's results, which the rebuild loads again
+	evalsFile := writeEvalsAndResults(t, dir, "")
+	if code, _, errw := run("results", dir, evalsFile); code != ExitOK {
+		t.Fatalf("results: exit %d %s", code, errw)
 	}
 	before := ask()
 	if err := os.Remove(viewFile(dir)); err != nil {
@@ -348,7 +353,7 @@ func TestNotesNotFlaggedWhileTheGraphHasErrors(t *testing.T) {
 
 func TestUsageListsTheViewCommands(t *testing.T) {
 	_, out, _ := run("help")
-	for _, name := range []string{"view", "query", "note"} {
+	for _, name := range []string{"view", "query", "note", "evals", "results"} {
 		if !strings.Contains(out, "  "+name+" ") {
 			t.Errorf("usage does not list %s", name)
 		}

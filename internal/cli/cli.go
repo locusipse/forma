@@ -44,7 +44,9 @@ func init() {
 		"lint":      {"Check the architecture graph in graph/: kinds, ids, references and records; report every problem", runLint},
 		"id":        {"Print the node whose id ends with the given text, with or without its prefix", runID},
 		"view":      {"Build the SQLite view of the architecture graph in .forma/view.sqlite; it refuses a graph with lint errors", runView},
-		"query":     {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, queue, gaps", runQuery},
+		"query":     {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, status, queue, gaps", runQuery},
+		"evals":     {"Write the eval data file generated/evals.json for a workflow runner: every accept line, invariant, promise, budget and contract", runEvals},
+		"results":   {"Load the results file a workflow runner wrote into the view, so a node's eval status can be queried", runResults},
 		"note":      {"Add, list and export the notes on the graph's nodes, kept in .forma/notes.sqlite", runNote},
 		"score":     {"Report the six measures of one or more builds from a projection", runScore},
 	}
