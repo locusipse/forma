@@ -1,0 +1,653 @@
+package store
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	kdl "github.com/locusipse/kdl-go"
+
+	"github.com/locusipse/forma/internal/arch"
+	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/testutil"
+)
+
+const example = "../../examples/graph/lending-desk"
+
+// buildFrom reads the graph in dir and builds its view at view.
+func buildFrom(t *testing.T, dir, view string) Snapshot {
+	t.Helper()
+	gdir, err := arch.Dir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash, err := GraphHash(gdir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, problems, err := arch.Load(gdir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range problems {
+		if p.Severity == intent.Error {
+			t.Fatalf("the graph has an error: %v", p)
+		}
+	}
+	snap := Derive(g, problems, hash)
+	if err := BuildView(view, snap); err != nil {
+		t.Fatal(err)
+	}
+	return snap
+}
+
+// exampleView builds the view of the lending desk in a new folder.
+func exampleView(t *testing.T) View {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), Folder, ViewFile)
+	buildFrom(t, example, path)
+	v, err := OpenView(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { v.Close() })
+	return v
+}
+
+// ask runs a query and decodes its answer into a generic value.
+func ask(t *testing.T, v View, name string, args ...string) map[string]any {
+	t.Helper()
+	b, err := v.Query(name, args...)
+	if err != nil {
+		t.Fatalf("%s %v: %v", name, args, err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatalf("%s %v: %v\n%s", name, args, err, b)
+	}
+	return m
+}
+
+// names lists the "name" of each object in a list of the answer.
+func names(m map[string]any, key string) []string {
+	out := []string{}
+	for _, x := range m[key].([]any) {
+		out = append(out, x.(map[string]any)["name"].(string))
+	}
+	return out
+}
+
+func depths(m map[string]any, key string) map[string]int {
+	out := map[string]int{}
+	for _, x := range m[key].([]any) {
+		o := x.(map[string]any)
+		out[o["name"].(string)] = int(o["depth"].(float64))
+	}
+	return out
+}
+
+func wantList(t *testing.T, what string, got, want []string) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("%s:\n got %q\nwant %q", what, got, want)
+	}
+}
+
+// every named query, with arguments that name nodes of the lending desk.
+var exampleQueries = [][]string{
+	{"node", "lending"}, {"node", "lending.loans"}, {"node", "catalog.search"}, {"node", "lending.borrow-a-book"},
+	{"node", "use-sqlite"}, {"node", "mailer"},
+	{"neighbours", "lending.loans"}, {"neighbours", "catalog.model"}, {"neighbours", "lending"},
+	{"closure", "lending.desk"}, {"closure", "lending"}, {"closure", "catalog.model"},
+	{"thread", "lending.borrow-a-book"}, {"thread", "lending.loan-audit-trail"},
+	{"dependents", "catalog.search"}, {"dependents", "lending.loans"}, {"dependents", "mailer"},
+	{"evals", "lending.loans"}, {"evals", "lending.borrow-a-book"}, {"evals", "catalog.search"}, {"evals", "mailer"},
+	{"queue"}, {"queue", "lending"}, {"queue", "catalog"},
+	{"gaps"},
+}
+
+func answers(t *testing.T, v View) []string {
+	t.Helper()
+	var out []string
+	for _, q := range exampleQueries {
+		b, err := v.Query(q[0], q[1:]...)
+		if err != nil {
+			t.Fatalf("%v: %v", q, err)
+		}
+		out = append(out, string(b))
+	}
+	return out
+}
+
+// Acceptance check 4: deleting the view and building it again from the same
+// files gives the same answers to the same queries, byte for byte.
+func TestCheck4RebuildSameAnswers(t *testing.T) {
+	for _, q := range Queries {
+		found := false
+		for _, e := range exampleQueries {
+			found = found || e[0] == q.Name
+		}
+		if !found {
+			t.Errorf("the check asks no %s query", q.Name)
+		}
+	}
+	// Copy the graph so the rebuild reads files at another place: the
+	// answers must not depend on where the folder is.
+	first := testutil.Copy(t, example)
+	path := filepath.Join(t.TempDir(), "one", ViewFile)
+	snap := buildFrom(t, first, path)
+	v, err := OpenView(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := answers(t, v)
+	hashBefore, _ := v.Meta("graph_hash")
+	v.Close()
+
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenView(path); !errors.Is(err, ErrNoSuchView) {
+		t.Fatalf("the deleted view opens: %v", err)
+	}
+	second := testutil.Copy(t, example)
+	path2 := filepath.Join(t.TempDir(), "two", ViewFile)
+	snap2 := buildFrom(t, second, path2)
+	v2, err := OpenView(path2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v2.Close()
+	after := answers(t, v2)
+	if hashAfter, _ := v2.Meta("graph_hash"); hashAfter != hashBefore || hashBefore != snap.Hash || snap.Hash != snap2.Hash {
+		t.Errorf("the hash of the same files differs: %s %s", hashBefore, hashAfter)
+	}
+	for i := range before {
+		if before[i] != after[i] {
+			t.Errorf("%v differs after a rebuild:\n%s\n%s", exampleQueries[i], before[i], after[i])
+		}
+	}
+	// and again over the same file
+	buildFrom(t, second, path2)
+	v3, err := OpenView(path2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v3.Close()
+	for i, a := range answers(t, v3) {
+		if before[i] != a {
+			t.Errorf("%v differs after a second rebuild", exampleQueries[i])
+		}
+	}
+}
+
+func TestCurrentFollowsTheFiles(t *testing.T) {
+	dir := testutil.Copy(t, example)
+	path := filepath.Join(t.TempDir(), ViewFile)
+	snap := buildFrom(t, dir, path)
+	if !Current(path, snap.Hash) {
+		t.Error("a fresh view is not current")
+	}
+	if Current(path, "other") || Current(filepath.Join(t.TempDir(), "none"), snap.Hash) {
+		t.Error("a view is current for another hash, or a missing view is")
+	}
+	file := filepath.Join(dir, "graph", "lending.kdl")
+	b, _ := os.ReadFile(file)
+	os.WriteFile(file, append(b, "\n"...), 0o644)
+	hash, err := GraphHash(filepath.Join(dir, "graph"))
+	if err != nil || hash == snap.Hash || Current(path, hash) {
+		t.Errorf("a changed file leaves the hash %s (was %s) err %v", hash, snap.Hash, err)
+	}
+}
+
+func TestQueryNode(t *testing.T) {
+	v := exampleView(t)
+	m := ask(t, v, "node", "lending.loans")
+	if m["kind"] != "service" || m["system"] != "lending" || m["class"] != "budget" || m["pattern"] != "service" ||
+		m["pattern_version"] != "1" || m["file"] != "lending.kdl" || m["intent"] != "Records a loan and its due date." {
+		t.Errorf("fields: %v", m)
+	}
+	if p := m["parent"].(map[string]any); p["name"] != "lending" {
+		t.Errorf("parent: %v", p)
+	}
+	if m["requires"].(float64) != 1 || m["required_by"].(float64) != 3 {
+		t.Errorf("edge counts: %v %v", m["requires"], m["required_by"])
+	}
+	if e := m["evals"].(map[string]any); e["unknown"].(float64) != 2 {
+		t.Errorf("evals: %v", e)
+	}
+	// an ending of the ID finds the same node, with or without the prefix
+	for _, ending := range []string{"07be85e8", "SVC-07be85e8", "svc-07be85e8"} {
+		if got := ask(t, v, "node", ending); got["id"] != m["id"] {
+			t.Errorf("%s found %v", ending, got["id"])
+		}
+	}
+	// children: nested nodes, and the top-level nodes of a system's file
+	sys := ask(t, v, "node", "catalog")
+	wantList(t, "children of catalog", names(sys, "children"), []string{"catalog.model", "catalog.search"})
+	if sys["parent"] != nil || sys["system"] != "catalog" {
+		t.Errorf("catalog: parent %v system %v", sys["parent"], sys["system"])
+	}
+	wantList(t, "children of search", names(ask(t, v, "node", "catalog.search"), "children"), []string{"catalog.search.ranking"})
+	if rec := ask(t, v, "node", "use-sqlite"); rec["status"] != "accepted" || rec["system"] != nil && rec["system"] != "" || !strings.Contains(rec["text"].(string), "SQLite") {
+		t.Errorf("record: %v", rec)
+	}
+	if q := ask(t, v, "node", "reminder-timing"); q["undo"] != "cheap" || q["minted_at"] != "2026-12-16T14:49:58.965Z" {
+		t.Errorf("question: %v", q)
+	}
+	if f := ask(t, v, "node", "lending.borrow-a-book"); f["audience"] != "product" {
+		t.Errorf("feature: %v", f)
+	}
+	if _, err := v.Query("node", "no-such-node"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("a missing node: %v", err)
+	}
+	if _, err := v.Query("node", "5"); !errors.Is(err, ErrNotFound) || !strings.Contains(err.Error(), "ends") {
+		t.Errorf("an ending of many IDs: %v", err)
+	}
+}
+
+func TestQueryNeighbours(t *testing.T) {
+	v := exampleView(t)
+	m := ask(t, v, "neighbours", "lending.loans")
+	wantList(t, "requires", names(m, "requires"), []string{"catalog.search"})
+	wantList(t, "required by", names(m, "required_by"), []string{"lending.borrow-a-book", "lending.desk", "lending.loan-audit-trail"})
+	uses := m["requires"].([]any)[0].(map[string]any)["uses"].([]any)
+	if len(uses) != 1 || uses[0].(map[string]any)["name"] != "find-book" {
+		t.Errorf("uses: %v", uses)
+	}
+	m = ask(t, v, "neighbours", "lending")
+	wantList(t, "system requires", names(m, "requires"), []string{"catalog", "mailer"})
+	wantList(t, "system required by", names(m, "required_by"), []string{})
+}
+
+func TestQueryClosure(t *testing.T) {
+	v := exampleView(t)
+	m := ask(t, v, "closure", "lending.desk")
+	wantList(t, "closure", names(m, "requires"), []string{"lending.loans", "catalog.search", "catalog.model"})
+	if d := depths(m, "requires"); d["lending.loans"] != 1 || d["catalog.search"] != 2 || d["catalog.model"] != 3 {
+		t.Errorf("depths: %v", d)
+	}
+	wantList(t, "closure of a leaf", names(ask(t, v, "closure", "catalog.model"), "requires"), []string{})
+}
+
+func TestQueryClosureStopsOnACycle(t *testing.T) {
+	dir := t.TempDir()
+	writeGraph(t, dir, map[string]string{"atlas.kdl": `
+node "a" kind="library" { requires "b" { uses "x" }
+    exposes "x" }
+node "b" kind="library" { requires "a" { uses "x" }
+    exposes "x" }
+`})
+	path := filepath.Join(dir, ViewFile)
+	buildFrom(t, dir, path)
+	v, err := OpenView(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Close()
+	wantList(t, "closure of a", names(ask(t, v, "closure", "a"), "requires"), []string{"b"})
+}
+
+func TestQueryThread(t *testing.T) {
+	v := exampleView(t)
+	m := ask(t, v, "thread", "lending.borrow-a-book")
+	wantList(t, "thread", names(m, "components"), []string{"lending.loans", "catalog.search", "catalog.model"})
+	if d := depths(m, "components"); d["lending.loans"] != 1 || d["catalog.model"] != 3 {
+		t.Errorf("depths: %v", d)
+	}
+	if m["feature"].(map[string]any)["name"] != "lending.borrow-a-book" {
+		t.Errorf("feature: %v", m["feature"])
+	}
+	if _, err := v.Query("thread", "lending.loans"); !errors.Is(err, ErrWrongKind) {
+		t.Errorf("the thread of a component: %v", err)
+	}
+}
+
+func TestQueryDependents(t *testing.T) {
+	v := exampleView(t)
+	m := ask(t, v, "dependents", "catalog.search")
+	wantList(t, "dependents of search", names(m, "features"), []string{"lending.borrow-a-book", "lending.loan-audit-trail"})
+	if d := depths(m, "features"); d["lending.borrow-a-book"] != 2 {
+		t.Errorf("depths: %v", d)
+	}
+	m = ask(t, v, "dependents", "lending.loans")
+	if d := depths(m, "features"); len(d) != 2 || d["lending.borrow-a-book"] != 1 {
+		t.Errorf("dependents of loans: %v", d)
+	}
+	wantList(t, "dependents of an outside node", names(ask(t, v, "dependents", "mailer"), "features"), []string{})
+	if _, err := v.Query("dependents", "lending.borrow-a-book"); !errors.Is(err, ErrWrongKind) {
+		t.Errorf("the dependents of a feature: %v", err)
+	}
+}
+
+func TestQueryEvals(t *testing.T) {
+	v := exampleView(t)
+	m := ask(t, v, "evals", "lending.borrow-a-book")
+	list := m["evals"].([]any)
+	if len(list) != 1 {
+		t.Fatalf("borrow-a-book: %v", list)
+	}
+	e := list[0].(map[string]any)
+	detail := e["detail"].(map[string]any)
+	if e["kind"] != "accept" || e["status"] != "unknown" || !strings.HasSuffix(e["id"].(string), ":accept:1") ||
+		!strings.HasPrefix(e["id"].(string), "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14:") ||
+		detail["when"].([]any)[0] != "a member borrows it" || detail["then"].([]any)[0] != "the loan has a due date" {
+		t.Errorf("accept: %v", e)
+	}
+	m = ask(t, v, "evals", "lending.loans")
+	var kinds []string
+	for _, x := range m["evals"].([]any) {
+		kinds = append(kinds, x.(map[string]any)["kind"].(string))
+	}
+	wantList(t, "kinds of loans", kinds, []string{"invariant", "promise"})
+	if p := m["evals"].([]any)[1].(map[string]any); p["subject"] != "lend, return-copy" {
+		t.Errorf("promise: %v", p)
+	}
+	var search []map[string]any
+	for _, x := range ask(t, v, "evals", "catalog.search")["evals"].([]any) {
+		search = append(search, x.(map[string]any))
+	}
+	if len(search) != 2 || search[0]["kind"] != "promise" || search[1]["kind"] != "budget" || search[1]["under"] != "20ms" ||
+		search[1]["text"] != "Search 10,000 books" || search[1]["subject"] != "find-book" {
+		t.Errorf("search: %v", search)
+	}
+	if evs := ask(t, v, "evals", "mailer")["evals"].([]any); len(evs) != 1 || evs[0].(map[string]any)["kind"] != "promise" {
+		t.Errorf("mailer: %v", evs)
+	}
+	if evs := ask(t, v, "evals", "use-sqlite")["evals"].([]any); len(evs) != 0 {
+		t.Errorf("a record has no evals: %v", evs)
+	}
+	// every eval of the graph has its own id
+	seen := map[string]bool{}
+	snap := buildFrom(t, example, filepath.Join(t.TempDir(), ViewFile))
+	for _, e := range snap.Evals {
+		if seen[e.ID] {
+			t.Errorf("the id %s is used twice", e.ID)
+		}
+		seen[e.ID] = true
+		if e.Status != StatusUnknown {
+			t.Errorf("%s has status %s", e.ID, e.Status)
+		}
+	}
+	if len(snap.Evals) != 13 {
+		t.Errorf("the lending desk has %d evals, want 13", len(snap.Evals))
+	}
+}
+
+func TestQueryQueue(t *testing.T) {
+	v := exampleView(t)
+	m := ask(t, v, "queue")
+	wantList(t, "queue", names(m, "queue"), []string{"add-reservations", "reminder-timing"})
+	wantList(t, "queue of lending", names(ask(t, v, "queue", "lending"), "queue"), []string{"add-reservations", "reminder-timing"})
+	wantList(t, "queue of catalog", names(ask(t, v, "queue", "catalog"), "queue"), []string{})
+	if _, err := v.Query("queue", "lending.loans"); !errors.Is(err, ErrWrongKind) {
+		t.Errorf("the queue of a component: %v", err)
+	}
+	if _, err := v.Query("queue", "lending", "catalog"); !errors.Is(err, ErrUsage) {
+		t.Errorf("two systems: %v", err)
+	}
+}
+
+// The queue is oldest first by the time in the ID, not by name or prefix,
+// and holds only what is open.
+func TestQueryQueueOrder(t *testing.T) {
+	dir := t.TempDir()
+	writeGraph(t, dir, map[string]string{
+		"atlas.kdl": `
+node "core" kind="system" { invariant "x" }
+node "newer-proposal" kind="proposal" status="open" id="PROP-01a27f60-0000-7000-8000-000000000001" { about "core" }
+node "older-question" kind="question" status="open" undo="cheap" id="Q-01a27f50-0000-7000-8000-000000000002" {
+    about "core"
+    option "yes"
+}
+node "oldest-closed" kind="question" status="answered" undo="cheap" id="Q-01a27f40-0000-7000-8000-000000000003" {
+    about "core"
+    option "yes"
+}
+node "middle-proposal" kind="proposal" status="open" id="PROP-01a27f55-0000-7000-8000-000000000004" { about "core" }
+node "taken-proposal" kind="proposal" status="accepted" id="PROP-01a27f45-0000-7000-8000-000000000005" { about "core" }
+`})
+	path := filepath.Join(dir, ViewFile)
+	buildFrom(t, dir, path)
+	v, err := OpenView(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Close()
+	wantList(t, "queue", names(ask(t, v, "queue"), "queue"), []string{"older-question", "middle-proposal", "newer-proposal"})
+	wantList(t, "queue of core", names(ask(t, v, "queue", "core"), "queue"), []string{"older-question", "middle-proposal", "newer-proposal"})
+}
+
+func TestQueryGaps(t *testing.T) {
+	v := exampleView(t)
+	if gaps := ask(t, v, "gaps")["gaps"].([]any); len(gaps) != 0 {
+		t.Errorf("the lending desk has gaps: %v", gaps)
+	}
+	dir := t.TempDir()
+	writeGraph(t, dir, map[string]string{"atlas.kdl": `
+node "core" kind="system" { exposes "run" }
+node "lib" kind="library" {
+    requires "core" { uses "missing" }
+}
+node "svc" kind="service" {
+    requires "core"
+}
+`})
+	path := filepath.Join(dir, ViewFile)
+	snap := buildFrom(t, dir, path)
+	gv, err := OpenView(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer gv.Close()
+	rows := ask(t, gv, "gaps")["gaps"].([]any)
+	var got []string
+	for _, r := range rows {
+		o := r.(map[string]any)
+		if !strings.HasPrefix(o["file"].(string), "atlas.kdl") || o["line"].(float64) < 1 || o["col"].(float64) < 1 || o["message"] == "" {
+			t.Errorf("a gap without its place: %v", o)
+		}
+		got = append(got, o["code"].(string))
+	}
+	_, problems, err := arch.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []string
+	for _, p := range problems {
+		if p.Severity == intent.Warning {
+			want = append(want, p.Code)
+		}
+	}
+	wantList(t, "gaps are the warnings of lint, in order", got, want)
+	for _, code := range []string{"no-evals", "no-pattern", "no-contract", "unexposed"} {
+		found := false
+		for _, c := range got {
+			found = found || c == code
+		}
+		if !found {
+			t.Errorf("no %s among %v", code, got)
+		}
+	}
+	if len(snap.Gaps) != len(want) {
+		t.Errorf("the snapshot has %d gaps, lint %d warnings", len(snap.Gaps), len(want))
+	}
+}
+
+func TestQueryUsage(t *testing.T) {
+	v := exampleView(t)
+	for _, q := range [][]string{{"nope"}, {"node"}, {"node", "a", "b"}, {"gaps", "x"}, {"queue", "a", "b"}} {
+		if _, err := v.Query(q[0], q[1:]...); !errors.Is(err, ErrUsage) {
+			t.Errorf("%v: %v", q, err)
+		}
+	}
+}
+
+func TestViewIsDerivedFromTheGraphOnly(t *testing.T) {
+	// the same files in two folders give the same snapshot
+	a := testutil.Copy(t, example)
+	b := testutil.Copy(t, example)
+	ga, _, _ := arch.Load(filepath.Join(a, "graph"))
+	gb, _, _ := arch.Load(filepath.Join(b, "graph"))
+	ha, _ := GraphHash(filepath.Join(a, "graph"))
+	hb, _ := GraphHash(filepath.Join(b, "graph"))
+	if !reflect.DeepEqual(Derive(ga, nil, ha), Derive(gb, nil, hb)) {
+		t.Error("the snapshot depends on where the graph is")
+	}
+}
+
+// writeGraph writes the files into dir after minting the ids they lack.
+func writeGraph(t *testing.T, dir string, files map[string]string) {
+	t.Helper()
+	raw := map[string]string{}
+	for name, src := range files {
+		doc, err := kdl.ParseVersion([]byte(src), kdl.V2)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		raw[name] = string(arch.Format(doc).Out)
+	}
+	testutil.Write(t, dir, raw)
+}
+
+func TestNotesSurviveRebuild(t *testing.T) {
+	dir := t.TempDir()
+	viewPath := filepath.Join(dir, Folder, ViewFile)
+	notesPath := filepath.Join(dir, Folder, NotesFile)
+	snap := buildFrom(t, example, viewPath)
+	id := snap.Nodes[2].ID
+	notes, err := OpenNotes(notesPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 12, 16, 9, 30, 0, 123e6, time.FixedZone("x", 3600))
+	added, err := notes.Add(id, "check the due date", at)
+	if err != nil || added.ID != 1 || added.At != "2026-12-16T08:30:00.123Z" {
+		t.Fatalf("add: %+v %v", added, err)
+	}
+	notes.Close()
+
+	if err := os.Remove(viewPath); err != nil {
+		t.Fatal(err)
+	}
+	buildFrom(t, example, viewPath)
+	buildFrom(t, example, viewPath)
+
+	notes, err = OpenNotes(notesPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer notes.Close()
+	got, err := notes.List(id)
+	if err != nil || len(got) != 1 || got[0] != (Note{ID: 1, Node: id, Text: "check the due date", At: "2026-12-16T08:30:00.123Z"}) {
+		t.Errorf("after a rebuild: %+v %v", got, err)
+	}
+}
+
+func TestNotesExportJSON(t *testing.T) {
+	notes, err := OpenNotes(filepath.Join(t.TempDir(), Folder, NotesFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer notes.Close()
+	base := time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC)
+	notes.Add("SVC-01a27f54-f150-72c7-b4e4-686007be85e8", "second <b>&", base.Add(time.Minute))
+	notes.Add("FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14", "first\nline two", base)
+	all, err := notes.List("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := EncodeJSON(all)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back []Note
+	if err := json.Unmarshal(b, &back); err != nil {
+		t.Fatalf("%v\n%s", err, b)
+	}
+	// in the order written in time, not the order added
+	if len(back) != 2 || back[0].Text != "first\nline two" || back[1].Text != "second <b>&" || back[0].Node != "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14" {
+		t.Errorf("export: %+v", back)
+	}
+	for _, key := range []string{`"id"`, `"node"`, `"text"`, `"at"`, `"orphaned"`} {
+		if !strings.Contains(string(b), key) {
+			t.Errorf("no %s in\n%s", key, b)
+		}
+	}
+	if strings.Contains(string(b), `\u003c`) {
+		t.Errorf("the export escapes HTML:\n%s", b)
+	}
+	if one, _ := notes.List("SVC-01a27f54-f150-72c7-b4e4-686007be85e8"); len(one) != 1 || one[0].Text != "second <b>&" {
+		t.Errorf("one node: %+v", one)
+	}
+}
+
+func TestNotesFlaggedWhenNodeDeleted(t *testing.T) {
+	notes, err := OpenNotes(filepath.Join(t.TempDir(), NotesFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer notes.Close()
+	kept, gone := "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14", "FEAT-01a27f54-f150-72c9-87e4-811d4a201200"
+	notes.Add(kept, "stays", time.Now())
+	notes.Add(gone, "its node is deleted", time.Now())
+	flags := func(live map[string]bool) []bool {
+		t.Helper()
+		if err := notes.Reconcile(live); err != nil {
+			t.Fatal(err)
+		}
+		all, err := notes.List("")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []bool
+		for _, n := range all {
+			out = append(out, n.Orphaned)
+		}
+		return out
+	}
+	if got := flags(map[string]bool{kept: true, gone: true}); !reflect.DeepEqual(got, []bool{false, false}) {
+		t.Errorf("both live: %v", got)
+	}
+	if got := flags(map[string]bool{kept: true}); !reflect.DeepEqual(got, []bool{false, true}) {
+		t.Errorf("one deleted: %v", got)
+	}
+	// nothing is deleted, and the flag clears when the node comes back
+	if got := flags(map[string]bool{}); !reflect.DeepEqual(got, []bool{true, true}) {
+		t.Errorf("none live: %v", got)
+	}
+	if got := flags(map[string]bool{kept: true, gone: true}); !reflect.DeepEqual(got, []bool{false, false}) {
+		t.Errorf("both back: %v", got)
+	}
+}
+
+// One storage layer: no package but this one imports the SQLite driver.
+func TestOnlyStoreImportsTheDriver(t *testing.T) {
+	err := filepath.WalkDir("../..", func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && (d.Name() == "vendor" || d.Name() == "node_modules" || path == "." || d.Name() == "store" && filepath.Base(filepath.Dir(path)) == "internal") {
+			return filepath.SkipDir
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if strings.Contains(string(b), "ncruces/go-sqlite3") || strings.Contains(string(b), `"database/sql"`) {
+			t.Errorf("%s reaches the database without the store", path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
