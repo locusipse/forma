@@ -16,7 +16,9 @@ import (
 
 // graphProjectRoot returns the project folder named by the arguments of
 // forma check when it holds graph/atlas.kdl, the mark of a project with a
-// graph. Without an argument it is the current folder.
+// graph, or when it is the graph folder itself (a folder called graph that
+// holds atlas.kdl), in which case the project folder is its parent. Without
+// an argument it is the current folder.
 func graphProjectRoot(pos []string) (string, bool) {
 	root := "."
 	switch len(pos) {
@@ -26,10 +28,26 @@ func graphProjectRoot(pos []string) (string, bool) {
 	default:
 		return "", false
 	}
-	if _, err := os.Stat(filepath.Join(root, "graph", arch.AtlasFile)); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "graph", arch.AtlasFile)); err == nil {
+		return root, true
+	}
+	if parent, ok := graphFolderParent(root); ok {
+		return parent, true
+	}
+	return "", false
+}
+
+// graphFolderParent returns the folder above named when named is a graph
+// folder: a folder called graph that holds atlas.kdl.
+func graphFolderParent(named string) (string, bool) {
+	if _, err := os.Stat(filepath.Join(named, arch.AtlasFile)); err != nil {
 		return "", false
 	}
-	return root, true
+	abs, err := filepath.Abs(named)
+	if err != nil || filepath.Base(abs) != "graph" {
+		return "", false
+	}
+	return filepath.Join(named, ".."), true
 }
 
 // intentOnlyFlags are the flags of forma check that read an intent map.
@@ -64,14 +82,22 @@ func runStructureCheck(fs *flag.FlagSet, root, codeDir string, asJSON bool, out,
 	if pl == nil {
 		return fail(errw, fmt.Errorf("no %s in %s: name the files of each node there (see docs/guides/graph.md)", arch.PlacementFile, g.Dir))
 	}
-	errs := 0
+	var errList []intent.Problem
 	for _, p := range append(problems, placeProblems...) {
 		if p.Severity == intent.Error {
-			fmt.Fprintln(out, p)
-			errs++
+			errList = append(errList, p)
 		}
 	}
-	if errs > 0 {
+	if errs := len(errList); errs > 0 {
+		if asJSON {
+			if err := writeStructureJSON(out, errList, nil); err != nil {
+				return fail(errw, err)
+			}
+		} else {
+			for _, p := range errList {
+				fmt.Fprintln(out, p)
+			}
+		}
 		fmt.Fprintf(errw, "forma: the graph has %d %s; fix them first (forma lint lists every problem)\n", errs, plural(errs, "error", "errors"))
 		return ExitProblems
 	}
@@ -79,13 +105,13 @@ func runStructureCheck(fs *flag.FlagSet, root, codeDir string, asJSON bool, out,
 	if err != nil {
 		return fail(errw, err)
 	}
-	tree, err := code.Scan(codeDir, pl.Langs()...)
+	tree, err := code.ScanWithin(codeDir, root, pl.Langs()...)
 	if err != nil {
 		return fail(errw, err)
 	}
 	for _, l := range pl.Langs() {
 		if l == code.Go && tree.Module() == "" {
-			fmt.Fprintf(errw, "forma: warning: no go.mod at the root of %s, so no Go import is resolved; name the folder that holds it with --code\n", codeDir)
+			fmt.Fprintf(errw, "forma: warning: no go.mod in %s or in the folders above it up to the project folder, so no Go import is resolved; name the folder that holds it with --code\n", codeDir)
 			break
 		}
 	}
@@ -103,22 +129,7 @@ func runStructureCheck(fs *flag.FlagSet, root, codeDir string, asJSON bool, out,
 	}
 	findings := arch.CheckStructure(g, pl, tree, base)
 	if asJSON {
-		type finding struct {
-			File string `json:"file"`
-			Line int    `json:"line"`
-			Col  int    `json:"column"`
-			Code string `json:"code"`
-			Msg  string `json:"message"`
-		}
-		list := []finding{}
-		for _, f := range findings {
-			list = append(list, finding{f.Loc.File, f.Loc.Line, f.Loc.Col, f.Code, f.Msg})
-		}
-		enc := json.NewEncoder(out)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(struct {
-			Findings []finding `json:"findings"`
-		}{list}); err != nil {
+		if err := writeStructureJSON(out, nil, findings); err != nil {
 			return fail(errw, err)
 		}
 	} else {
@@ -131,6 +142,32 @@ func runStructureCheck(fs *flag.FlagSet, root, codeDir string, asJSON bool, out,
 		return ExitProblems
 	}
 	return ExitOK
+}
+
+// writeStructureJSON writes the result of the structure check as one JSON
+// document: the errors of the graph and its placement, which stop the check,
+// and the findings. Both lists are always present.
+func writeStructureJSON(out io.Writer, problems []intent.Problem, findings []arch.Finding) error {
+	type item struct {
+		File string `json:"file"`
+		Line int    `json:"line"`
+		Col  int    `json:"column"`
+		Code string `json:"code"`
+		Msg  string `json:"message"`
+	}
+	doc := struct {
+		Problems []item `json:"problems"`
+		Findings []item `json:"findings"`
+	}{[]item{}, []item{}}
+	for _, p := range problems {
+		doc.Problems = append(doc.Problems, item{p.Loc.File, p.Loc.Line, p.Loc.Col, p.Code, p.Msg})
+	}
+	for _, f := range findings {
+		doc.Findings = append(doc.Findings, item{f.Loc.File, f.Loc.Line, f.Loc.Col, f.Code, f.Msg})
+	}
+	enc := json.NewEncoder(out)
+	enc.SetIndent("", "  ")
+	return enc.Encode(doc)
 }
 
 // codeBase returns the path of codeDir relative to the project folder, with

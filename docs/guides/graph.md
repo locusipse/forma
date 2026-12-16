@@ -223,7 +223,8 @@ One `place` line for each node that has code:
 ```kdl
 place "catalog.search" "src/catalog/search/" language="go"
 place "catalog.search.ranking" "src/catalog/search/ranking/" language="go"
-place "lending.desk" "src/lending/desk/main.go" language="go"
+place "lending.desk" "src/lending/desk/" language="go"
+place "web.page" "src/web/page.ts" language="ts"
 ```
 
 - The first argument is a reference to the node, as in
@@ -235,16 +236,17 @@ place "lending.desk" "src/lending/desk/main.go" language="go"
   finds the imports: one for C and C++ (quoted includes and named modules), one
   for TypeScript and JavaScript (relative imports) and one for Go (import paths
   under the module of `go.mod`). A file is read by the reader its extension
-  names. Go imports are resolved with the `go.mod` at the root of the folder
-  the check reads (`--code`, below); without one, no Go import is resolved and
-  the check prints a warning. A Go import reaches a package, which is a
-  folder, so for Go the folder is the unit: a single file placed apart from its
-  folder is never the target of an import, which goes to the node of the
-  folder.
+  names. Go imports are resolved with the nearest `go.mod` in the folder the
+  check reads (`--code`, below) or in the folders above it up to the project
+  folder; without one, no Go import is resolved and the check prints a
+  warning. A Go import names a package, which is a folder, so a Go node is
+  placed on a package folder: a Go `place` line whose path is a file
+  (`src/lending/desk/main.go`) is an error, `bad-path`. Other languages may
+  place a node on one file.
 - A file belongs to the node whose placed path is the longest prefix that holds
   it, so a nested node's folder inside its parent's folder belongs to the
-  nested node, and one file can be placed apart from its folder. A file that
-  no path holds belongs to no node.
+  nested node, and a TypeScript, JavaScript, C or C++ file can be placed apart
+  from its folder. A file that no path holds belongs to no node.
 
 `forma lint` checks the file together with the graph and prints its problems
 in the same form. These are errors: a line that is not `place`, a `place` that
@@ -253,7 +255,7 @@ does not have a node, a path and `language=`, a property other than
 names no node or several (`unknown-reference`); a node that is not an
 architecture node, or is an `outside` node, whose code is not the project's
 (`wrong-kind`); a language outside the five (`unknown-language`); a bad path
-(`bad-path`); a node placed twice (`duplicate-placement`); two nodes with the
+(`bad-path`; for Go, also a path that is a file); a node placed twice (`duplicate-placement`); two nodes with the
 same path (`duplicate-path`); and a file that is not KDL version 2
 (`syntax`). A node or a path is a duplicate of an earlier line even when that
 line has another error. The lint does not check that a placed path exists. A
@@ -271,7 +273,11 @@ runs the structure check; any other folder is read as an intent map, as the
 another the graph does not allow. The placed paths are always relative to the
 project folder, `dir`: `--code` only chooses which part of the project is read,
 and must lie inside it. With `--code dir/src`, the file `dir/src/a/b.go` is
-the path `src/a/b.go`, and Go imports are resolved with `dir/src/go.mod`. The
+the path `src/a/b.go`, and Go imports are resolved with `dir/src/go.mod`, or
+with the nearest `go.mod` above it, up to `dir`. An import that leaves the
+folder `--code` names but stays in the project is checked too. `dir` may also
+be the graph folder itself (a folder called `graph` that holds `atlas.kdl`):
+the project is then its parent. The
 command warns on the error stream when no file under `--code` belongs to a
 node, which means `--code` is aimed at the wrong folder, and when a Go node is
 placed and the folder has no `go.mod`. A finding names the file as `--code`
@@ -287,8 +293,11 @@ The position is that of the import in the importing file. The command exits 1
 if there is any finding, 0 if there is none, and 2 for bad usage, a missing
 `graph/placement.kdl` or a file it cannot read. If the graph or
 `placement.kdl` has an error, the check prints it, checks nothing and exits 1:
-run `forma lint`. With `--json` it writes `{"findings": [...]}`, each with
-`file`, `line`, `column`, `code` and `message`. In graph mode `--for`,
+run `forma lint`. With `--json` it writes one document on the output,
+`{"problems": [...], "findings": [...]}`, each entry with `file`, `line`,
+`column`, `code` and `message`; `problems` holds the errors of the graph and
+`placement.kdl` that stopped the check (and `findings` is then empty), and it
+is empty when the check ran. In graph mode `--for`,
 `--freeze`, `--map`, `--target` and `--atlas`, which read an intent map, are a
 usage error.
 

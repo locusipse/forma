@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -88,7 +89,9 @@ func TestCheck3StructureCodeFolder(t *testing.T) {
 	if code != ExitProblems || !strings.Contains(out, "alpha imports beta without a requires path") || !strings.Contains(out, "1 finding in 2 files") || errw != "" {
 		t.Errorf("--code a subfolder: exit %d\n%s%s", code, out, errw)
 	}
-	if code, out, _ := run("check", dir, "--code", filepath.Join(src, "alpha")); code != ExitOK || !strings.Contains(out, "0 findings in 1 file") {
+	// An import that leaves the folder read but stays in the project is checked:
+	// alpha imports beta, which the folder src/alpha does not hold.
+	if code, out, _ := run("check", dir, "--code", filepath.Join(src, "alpha")); code != ExitProblems || !strings.Contains(out, "alpha imports beta") || !strings.Contains(out, "1 finding in 1 file") {
 		t.Errorf("--code a package of the tree: exit %d\n%s", code, out)
 	}
 
@@ -154,5 +157,64 @@ func TestCheck3StructureExample(t *testing.T) {
 	code, out, _ = run("check", dir)
 	if code != ExitProblems || !strings.Contains(out, "catalog.model imports lending.loans without a requires path") {
 		t.Errorf("a planted import: exit %d\n%s", code, out)
+	}
+}
+
+// Naming the graph folder itself checks the project above it, as naming the
+// project does.
+func TestCheck3StructureGraphFolderNamed(t *testing.T) {
+	dir := structureProject(t, structureAtlas)
+	code, out, errw := run("check", filepath.Join(dir, "graph"))
+	if code != ExitProblems || !strings.Contains(out, "alpha imports beta without a requires path") || !strings.Contains(out, "1 finding in 2 files") {
+		t.Errorf("the graph folder: exit %d\n%s%s", code, out, errw)
+	}
+	// a folder called graph with no atlas.kdl is not one, and graph/ in a folder
+	// without atlas.kdl is read as an intent map
+	empty := filepath.Join(t.TempDir(), "graph")
+	testutil.Write(t, empty, map[string]string{"notes.txt": "x\n"})
+	if _, ok := graphProjectRoot([]string{empty}); ok {
+		t.Errorf("a folder called graph without atlas.kdl is a graph folder")
+	}
+}
+
+// With --json the output is one JSON document, whatever happens.
+func TestCheck3StructureJSONErrors(t *testing.T) {
+	dir := structureProject(t, structureAtlas)
+	testutil.Write(t, dir, map[string]string{"graph/placement.kdl": "place \"alpha\" \"alpha/\" language=\"go\"\nplace \"gamma\" \"beta/\" language=\"go\"\n"})
+	code, out, errw := run("check", dir, "--json")
+	var doc struct {
+		Problems []struct {
+			File string
+			Line int
+			Code string
+		}
+		Findings []any
+	}
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatalf("stdout is not JSON: %v\n%s", err, out)
+	}
+	if code != ExitProblems || len(doc.Problems) != 1 || doc.Problems[0].Code != "unknown-reference" || doc.Problems[0].Line != 2 || doc.Findings == nil || len(doc.Findings) != 0 || !strings.Contains(errw, "fix them first") {
+		t.Errorf("exit %d %+v\n%s%s", code, doc, out, errw)
+	}
+}
+
+// A go.mod at the project folder serves --code a subfolder: the imports of
+// the folder resolve, and a violation in it is found.
+func TestCheck3StructureModuleAboveCode(t *testing.T) {
+	dir := t.TempDir()
+	testutil.Write(t, dir, map[string]string{
+		"graph/atlas.kdl":     structureAtlas,
+		"graph/placement.kdl": "place \"alpha\" \"src/alpha/\" language=\"go\"\nplace \"beta\" \"src/beta/\" language=\"go\"\n",
+		"go.mod":              "module example.test/p\n\ngo 1.22\n",
+		"src/alpha/alpha.go":  "package alpha\n\nimport \"example.test/p/src/beta\"\n\nvar _ = beta.B\n",
+		"src/beta/beta.go":    "package beta\n\nvar B = 1\n",
+	})
+	code, out, errw := run("check", dir, "--code", filepath.Join(dir, "src"))
+	if code != ExitProblems || !strings.Contains(out, "alpha imports beta without a requires path") || !strings.Contains(out, "1 finding in 2 files") || strings.Contains(errw, "go.mod") {
+		t.Errorf("--code src: exit %d\n%s%s", code, out, errw)
+	}
+	testutil.Write(t, dir, map[string]string{"graph/atlas.kdl": structureRequires})
+	if code, out, errw := run("check", dir, "--code", filepath.Join(dir, "src")); code != ExitOK || !strings.Contains(out, "0 findings in 2 files") || errw != "" {
+		t.Errorf("--code src with the edge: exit %d\n%s%s", code, out, errw)
 	}
 }
