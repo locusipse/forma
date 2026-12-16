@@ -22,6 +22,38 @@ const example = "../../examples/graph/lending-desk"
 // buildFrom reads the graph in dir and builds its view at view.
 func buildFrom(t *testing.T, dir, view string) Snapshot {
 	t.Helper()
+	return buildWith(t, dir, view, nil)
+}
+
+// sampleResults is a runner's report on a snapshot: every fourth eval is not
+// reported, the others pass, fail and skip in turn, and a budget has a
+// measured value. It is of the graph the snapshot was derived from.
+func sampleResults(s Snapshot) *Results {
+	r := &Results{Forma: ResultsKind, Version: FormatVersion, Graph: s.Hash, Runner: "test runner", Results: []Result{}}
+	for i, e := range s.Evals {
+		x := Result{ID: e.ID}
+		switch i % 4 {
+		case 0:
+			x.Status = StatusPass
+		case 1:
+			x.Status, x.Detail = StatusFail, "it broke"
+		case 2:
+			x.Status = StatusSkip
+		default:
+			continue
+		}
+		if e.Kind == "budget" {
+			x.Measured = "14ms"
+		}
+		r.Results = append(r.Results, x)
+	}
+	return r
+}
+
+// buildWith is buildFrom with the results a runner reported on the graph:
+// results(snapshot) is called after the graph is read, or nil for none.
+func buildWith(t *testing.T, dir, view string, results func(Snapshot) *Results) Snapshot {
+	t.Helper()
 	gdir, err := arch.Dir(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -40,7 +72,11 @@ func buildFrom(t *testing.T, dir, view string) Snapshot {
 		}
 	}
 	snap := Derive(g, problems, hash)
-	if err := BuildView(view, snap); err != nil {
+	var r *Results
+	if results != nil {
+		r = results(snap)
+	}
+	if err := BuildViewWith(view, snap, r); err != nil {
 		t.Fatal(err)
 	}
 	return snap
@@ -107,6 +143,7 @@ var exampleQueries = [][]string{
 	{"thread", "lending.borrow-a-book"}, {"thread", "lending.loan-audit-trail"},
 	{"dependents", "catalog.search"}, {"dependents", "lending.loans"}, {"dependents", "mailer"},
 	{"evals", "lending.loans"}, {"evals", "lending.borrow-a-book"}, {"evals", "catalog.search"}, {"evals", "mailer"},
+	{"evals", "lending.desk"}, {"status"}, {"status", "lending.loans"}, {"status", "catalog.search"}, {"status", "mailer"},
 	{"queue"}, {"queue", "lending"}, {"queue", "catalog"},
 	{"gaps"},
 }
@@ -125,7 +162,8 @@ func answers(t *testing.T, v View) []string {
 }
 
 // Acceptance check 4: deleting the view and building it again from the same
-// files gives the same answers to the same queries, byte for byte.
+// files gives the same answers to the same queries, byte for byte. The
+// builds load the same results, so the answers about status are compared too.
 func TestCheck4RebuildSameAnswers(t *testing.T) {
 	for _, q := range Queries {
 		found := false
@@ -140,7 +178,7 @@ func TestCheck4RebuildSameAnswers(t *testing.T) {
 	// answers must not depend on where the folder is.
 	first := testutil.Copy(t, example)
 	path := filepath.Join(t.TempDir(), "one", ViewFile)
-	snap := buildFrom(t, first, path)
+	snap := buildWith(t, first, path, sampleResults)
 	v, err := OpenView(path)
 	if err != nil {
 		t.Fatal(err)
@@ -157,7 +195,7 @@ func TestCheck4RebuildSameAnswers(t *testing.T) {
 	}
 	second := testutil.Copy(t, example)
 	path2 := filepath.Join(t.TempDir(), "two", ViewFile)
-	snap2 := buildFrom(t, second, path2)
+	snap2 := buildWith(t, second, path2, sampleResults)
 	v2, err := OpenView(path2)
 	if err != nil {
 		t.Fatal(err)
@@ -177,7 +215,7 @@ func TestCheck4RebuildSameAnswers(t *testing.T) {
 	if _, err := os.Stat(path); err == nil {
 		t.Fatal("the deleted view is back")
 	}
-	buildFrom(t, first, path)
+	buildWith(t, first, path, sampleResults)
 	vSame, err := OpenView(path)
 	if err != nil {
 		t.Fatal(err)
@@ -192,7 +230,7 @@ func TestCheck4RebuildSameAnswers(t *testing.T) {
 		}
 	}
 	// and again over the same file
-	buildFrom(t, second, path2)
+	buildWith(t, second, path2, sampleResults)
 	v3, err := OpenView(path2)
 	if err != nil {
 		t.Fatal(err)
@@ -237,7 +275,7 @@ func TestQueryNode(t *testing.T) {
 	if m["requires"].(float64) != 1 || m["required_by"].(float64) != 3 {
 		t.Errorf("edge counts: %v %v", m["requires"], m["required_by"])
 	}
-	if e := m["evals"].(map[string]any); e["unknown"].(float64) != 2 {
+	if e := m["evals"].(map[string]any); e["unknown"].(float64) != 3 {
 		t.Errorf("evals: %v", e)
 	}
 	// an ending of the ID finds the same node, with or without the prefix
@@ -348,7 +386,7 @@ func TestQueryEvals(t *testing.T) {
 	v := exampleView(t)
 	m := ask(t, v, "evals", "lending.borrow-a-book")
 	list := m["evals"].([]any)
-	if len(list) != 1 {
+	if len(list) != 2 {
 		t.Fatalf("borrow-a-book: %v", list)
 	}
 	e := list[0].(map[string]any)
@@ -363,7 +401,7 @@ func TestQueryEvals(t *testing.T) {
 	for _, x := range m["evals"].([]any) {
 		kinds = append(kinds, x.(map[string]any)["kind"].(string))
 	}
-	wantList(t, "kinds of loans", kinds, []string{"invariant", "promise"})
+	wantList(t, "kinds of loans", kinds, []string{"invariant", "promise", "contract"})
 	if p := m["evals"].([]any)[1].(map[string]any); p["subject"] != "lend, return-copy" {
 		t.Errorf("promise: %v", p)
 	}
@@ -371,9 +409,17 @@ func TestQueryEvals(t *testing.T) {
 	for _, x := range ask(t, v, "evals", "catalog.search")["evals"].([]any) {
 		search = append(search, x.(map[string]any))
 	}
-	if len(search) != 2 || search[0]["kind"] != "promise" || search[1]["kind"] != "budget" || search[1]["under"] != "20ms" ||
+	if len(search) != 3 || search[0]["kind"] != "promise" || search[1]["kind"] != "budget" || search[2]["kind"] != "contract" || search[1]["under"] != "20ms" ||
 		search[1]["text"] != "Search 10,000 books" || search[1]["subject"] != "find-book" {
 		t.Errorf("search: %v", search)
+	}
+	// a contract hangs off the node that requires, and says what the provider
+	// promises of the names used
+	contract := search[2]
+	detail = contract["detail"].(map[string]any)
+	if contract["subject"] != "Book" || !strings.HasSuffix(contract["id"].(string), ":contract:"+detail["provider"].(string)) ||
+		detail["provider_name"] != "catalog.model" || len(detail["exposes"].([]any)) != 1 {
+		t.Errorf("contract: %v", contract)
 	}
 	if evs := ask(t, v, "evals", "mailer")["evals"].([]any); len(evs) != 1 || evs[0].(map[string]any)["kind"] != "promise" {
 		t.Errorf("mailer: %v", evs)
@@ -393,8 +439,8 @@ func TestQueryEvals(t *testing.T) {
 			t.Errorf("%s has status %s", e.ID, e.Status)
 		}
 	}
-	if len(snap.Evals) != 13 {
-		t.Errorf("the lending desk has %d evals, want 13", len(snap.Evals))
+	if len(snap.Evals) != 20 {
+		t.Errorf("the lending desk has %d evals, want 20", len(snap.Evals))
 	}
 }
 

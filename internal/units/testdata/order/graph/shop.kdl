@@ -1,0 +1,51 @@
+node "zeta" kind="library" id="LIB-01a27fc1-64d1-70ba-8eb6-60115206b555" {
+    pattern "p" version="1"
+    intent "Zeta."
+    invariant "Zeta holds."
+    exposes "z" { promise "Z works." }
+}
+node "alpha" kind="library" id="LIB-01a27fc1-64d1-70bb-b822-f4c06d7d8dea" {
+    pattern "p" version="1"
+    intent "Alpha."
+    invariant "Alpha holds."
+    exposes "a" { promise "A works." }
+}
+node "mid" kind="library" id="LIB-01a27fc1-64d1-70bc-b9da-b6dde75a4fd6" {
+    pattern "p" version="1"
+    intent "Mid."
+    invariant "Mid holds."
+    exposes "m" { promise "M works." }
+}
+node "top" kind="service" id="SVC-01a27fc1-64d1-70bd-9fe1-c8a5e03429e3" {
+    pattern "p" version="1"
+    intent "Top."
+    invariant "Top holds."
+    requires "shop.zeta" { uses "z" }
+    requires "shop.alpha" { uses "a" }
+    requires "supplier" { uses "order-stock" }
+}
+node "apex" kind="command-line" id="CLI-01a27fc1-64d1-70be-b79d-edad5cc95ea5" {
+    pattern "p" version="1"
+    intent "Apex."
+    invariant "Apex holds."
+    requires "shop.top"
+    requires "shop.mid" { uses "m" }
+}
+node "checkout" kind="feature" audience="product" id="FEAT-01a27fc1-64d1-70bf-8438-e8dc7df96e3d" {
+    intent "A customer checks out."
+    requires "shop.top"
+    requires "shop.mid" { uses "m" }
+    requires "shop.mid" { uses "m" }
+    requires "supplier" { uses "order-stock" }
+    requires "shop"
+    accept "A customer pays." {
+        given "a basket"
+        when "the customer pays"
+        then "an order exists"
+    }
+}
+node "audit" kind="feature" audience="internal" id="FEAT-01a27fc1-64d1-70c0-859c-dd79ce49b88d" {
+    intent "Staff audit."
+    requires "supplier" { uses "order-stock" }
+    invariant "Audit is complete."
+}

@@ -5,9 +5,11 @@
 // the program, and later the viewer through the program, use the interfaces
 // below, so another database could stand behind them.
 //
-// The view is built from the graph and holds nothing else: deleting it and
-// building it again from the same files gives the same answers to the same
-// queries. The notes are not derived and are never rebuilt.
+// The view is built from the graph and the last results file a runner wrote,
+// and holds nothing else: deleting it and building it again from the same
+// files gives the same answers to the same queries. The results are kept
+// beside it as a file (ResultsFile) so that a rebuild loads them again. The
+// notes are not derived and are never rebuilt.
 package store
 
 import (
@@ -18,7 +20,7 @@ import (
 
 // SchemaVersion changes whenever the tables of the view or the answers of a
 // query change shape. A view built under another version is rebuilt.
-const SchemaVersion = "1"
+const SchemaVersion = "2"
 
 // Folder is the name of the folder beside graph/ that holds both databases.
 const Folder = ".forma"
@@ -86,7 +88,8 @@ var Queries = []QuerySpec{
 	{"closure", "<ending>", "everything it requires, directly or not, with the depth", 1, 1},
 	{"thread", "<feature-ending>", "every component a feature lands on, with the depth", 1, 1},
 	{"dependents", "<component-ending>", "every feature that lands on a component, with the depth", 1, 1},
-	{"evals", "<ending>", "the accept lines, invariants, promises and budgets of a node and their status", 1, 1},
+	{"evals", "<ending>", "the accept lines, invariants, promises, budgets and contracts of a node and their status", 1, 1},
+	{"status", "[ending]", "a node's roll-up of its evals' results (pass, fail or unknown), or every node's", 0, 1},
 	{"queue", "[system]", "open questions and open proposals, oldest first", 0, 1},
 	{"gaps", "", "the warnings of lint as rows", 0, 0},
 }

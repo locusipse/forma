@@ -56,6 +56,8 @@ func (v *sqliteView) Query(name string, args ...string) ([]byte, error) {
 		out, err = v.dependents(args[0])
 	case "evals":
 		out, err = v.evals(args[0])
+	case "status":
+		out, err = v.status(args)
 	case "queue":
 		out, err = v.queue(args)
 	case "gaps":
@@ -167,7 +169,7 @@ type nodeAnswer struct {
 	Children   []Ref          `json:"children"`
 	Requires   int            `json:"requires"`
 	RequiredBy int            `json:"required_by"`
-	Evals      map[string]int `json:"evals"` // by status
+	Evals      map[string]int `json:"evals"` // by status; results of another graph than this one count as stale
 }
 
 func (v *sqliteView) node(ending string) (any, error) {
@@ -204,20 +206,14 @@ func (v *sqliteView) node(ending string) (any, error) {
 	if err := v.db.QueryRow(`SELECT COUNT(*) FROM edges WHERE dst = ? AND rel = 'requires'`, ref.ID).Scan(&a.RequiredBy); err != nil {
 		return nil, err
 	}
-	rows, err := v.db.Query(`SELECT status, COUNT(*) FROM evals WHERE node = ? GROUP BY status`, ref.ID)
+	counts, err := v.rollups(ref.ID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var status string
-		var n int
-		if err := rows.Scan(&status, &n); err != nil {
-			return nil, err
-		}
+	for status, n := range counts[ref.ID].byStatus() {
 		a.Evals[status] = n
 	}
-	return a, rows.Err()
+	return a, nil
 }
 
 func mintedAt(ms int64) string {
@@ -411,7 +407,26 @@ type evalAnswer struct {
 	Detail  json.RawMessage `json:"detail,omitempty"`
 	File    string          `json:"file"`
 	Line    int             `json:"line"`
-	Status  string          `json:"status"`
+	Status  string          `json:"status"` // unknown until a runner reports; then pass, fail or skip
+	Stale   bool            `json:"stale"`  // the result is of another graph than the one in the files now
+	Result  *resultAnswer   `json:"result,omitempty"`
+}
+
+// resultAnswer is what the runner added to its status.
+type resultAnswer struct {
+	Detail   string `json:"detail,omitempty"`
+	Measured string `json:"measured,omitempty"`
+}
+
+// resultsStale reports whether the loaded results are of another graph than
+// the one the view was built from. With no results it is false.
+func (v *sqliteView) resultsStale() (bool, error) {
+	of, err := v.Meta("results_graph")
+	if err != nil || of == "" {
+		return false, err
+	}
+	now, err := v.Meta("graph_hash")
+	return of != now, err
 }
 
 func (v *sqliteView) evals(ending string) (any, error) {
@@ -419,7 +434,13 @@ func (v *sqliteView) evals(ending string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := v.db.Query(`SELECT id, kind, text, subject, under, detail, file, line, status FROM evals WHERE node = ? ORDER BY ord`, ref.ID)
+	stale, err := v.resultsStale()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := v.db.Query(`SELECT e.id, e.kind, e.text, e.subject, e.under, e.detail, e.file, e.line,
+		COALESCE(r.status, ?), COALESCE(r.detail, ''), COALESCE(r.measured, ''), r.id IS NOT NULL
+		FROM evals e LEFT JOIN results r ON r.id = e.id WHERE e.node = ? ORDER BY e.ord`, StatusUnknown, ref.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -427,12 +448,17 @@ func (v *sqliteView) evals(ending string) (any, error) {
 	list := []evalAnswer{}
 	for rows.Next() {
 		var e evalAnswer
-		var detail string
-		if err := rows.Scan(&e.ID, &e.Kind, &e.Text, &e.Subject, &e.Under, &detail, &e.File, &e.Line, &e.Status); err != nil {
+		var detail, rdetail, measured string
+		var reported bool
+		if err := rows.Scan(&e.ID, &e.Kind, &e.Text, &e.Subject, &e.Under, &detail, &e.File, &e.Line, &e.Status, &rdetail, &measured, &reported); err != nil {
 			return nil, err
 		}
 		if detail != "" {
 			e.Detail = json.RawMessage(detail)
+		}
+		e.Stale = reported && stale
+		if rdetail != "" || measured != "" {
+			e.Result = &resultAnswer{rdetail, measured}
 		}
 		list = append(list, e)
 	}
@@ -443,6 +469,122 @@ func (v *sqliteView) evals(ending string) (any, error) {
 		Node  Ref          `json:"node"`
 		Evals []evalAnswer `json:"evals"`
 	}{ref, list}, nil
+}
+
+// Counts is how many of a node's evals are in each state. A result that is
+// stale counts as stale whatever it says, so it never makes a node pass.
+// StaleFail is how many of the stale results said fail; they are in Stale too,
+// and in no other count.
+type Counts struct {
+	Pass      int `json:"pass"`
+	Fail      int `json:"fail"`
+	Skip      int `json:"skip"`
+	Stale     int `json:"stale"`
+	StaleFail int `json:"stale_fail"`
+	Unknown   int `json:"unknown"`
+}
+
+func (c Counts) total() int { return c.Pass + c.Fail + c.Skip + c.Stale + c.Unknown }
+
+// byStatus lists the states that have any eval.
+func (c Counts) byStatus() map[string]int {
+	out := map[string]int{}
+	for k, n := range map[string]int{StatusPass: c.Pass, StatusFail: c.Fail, StatusSkip: c.Skip, "stale": c.Stale, StatusUnknown: c.Unknown} {
+		if n > 0 {
+			out[k] = n
+		}
+	}
+	return out
+}
+
+// rollups counts the evals of each node by state: of one node, or of every
+// node when the argument is "".
+func (v *sqliteView) rollups(node string) (map[string]Counts, error) {
+	stale, err := v.resultsStale()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := v.db.Query(`SELECT e.node, COALESCE(r.status, ?), r.id IS NOT NULL
+		FROM evals e LEFT JOIN results r ON r.id = e.id WHERE ? = '' OR e.node = ?`, StatusUnknown, node, node)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]Counts{}
+	for rows.Next() {
+		var id, status string
+		var reported bool
+		if err := rows.Scan(&id, &status, &reported); err != nil {
+			return nil, err
+		}
+		c := out[id]
+		switch {
+		case reported && stale:
+			c.Stale++
+			if status == StatusFail {
+				c.StaleFail++
+			}
+		case status == StatusPass:
+			c.Pass++
+		case status == StatusFail:
+			c.Fail++
+		case status == StatusSkip:
+			c.Skip++
+		default:
+			c.Unknown++
+		}
+		out[id] = c
+	}
+	return out, rows.Err()
+}
+
+// nodeStatus is a node's roll-up: fail when any eval failed, pass when it has
+// evals and every one passed, unknown otherwise.
+type nodeStatus struct {
+	Ref
+	Status string `json:"status"`
+	Total  int    `json:"total"`
+	Counts Counts `json:"counts"`
+}
+
+func newNodeStatus(ref Ref, c Counts) nodeStatus {
+	st := StatusUnknown
+	switch {
+	case c.Fail > 0:
+		st = StatusFail
+	case c.total() > 0 && c.Pass == c.total():
+		st = StatusPass
+	}
+	return nodeStatus{ref, st, c.total(), c}
+}
+
+func (v *sqliteView) status(args []string) (any, error) {
+	if len(args) == 1 {
+		ref, err := v.resolve(args[0])
+		if err != nil {
+			return nil, err
+		}
+		counts, err := v.rollups(ref.ID)
+		if err != nil {
+			return nil, err
+		}
+		return newNodeStatus(ref, counts[ref.ID]), nil
+	}
+	refs, err := v.refs()
+	if err != nil {
+		return nil, err
+	}
+	counts, err := v.rollups("")
+	if err != nil {
+		return nil, err
+	}
+	out := []nodeStatus{}
+	for _, r := range refs {
+		out = append(out, newNodeStatus(r, counts[r.ID]))
+	}
+	return struct {
+		Nodes []nodeStatus `json:"nodes"`
+	}{out}, nil
 }
 
 type queueItem struct {

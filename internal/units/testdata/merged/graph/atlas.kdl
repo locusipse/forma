@@ -1,0 +1,3 @@
+node "app" kind="system" id="SYS-01a27fd1-6438-76ec-a465-f71c78ba3440" {
+    intent "The application."
+}

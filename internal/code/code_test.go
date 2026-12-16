@@ -115,3 +115,28 @@ func TestCppModules(t *testing.T) {
 		t.Errorf("surface holds non-exported lines:\n%s", surface)
 	}
 }
+
+// A go.mod above the root, no higher than the limit, resolves Go imports to
+// paths relative to the root.
+func TestGoModuleAboveRoot(t *testing.T) {
+	dir := t.TempDir()
+	testutil.Write(t, dir, map[string]string{
+		"go.mod":         "module example.test/m\n",
+		"src/a/a.go":     "package a\n\nimport (\n\t\"example.test/m/src/b\"\n\t\"example.test/m/other\"\n\t\"fmt\"\n)\n",
+		"src/b/b.go":     "package b\n",
+		"other/other.go": "package other\n",
+	})
+	tr, err := code.ScanWithin(dir+"/src", dir, code.Go)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "a/a.go:4 example.test/m/src/b=b/\na/a.go:5 example.test/m/other=../other/\na/a.go:6 fmt="
+	if tr.Module() != "example.test/m" || imports(tr) != want {
+		t.Errorf("module %q, imports:\n%s", tr.Module(), imports(tr))
+	}
+	// the go.mod is out of reach when the limit is the root
+	tr, err = code.ScanWithin(dir+"/src", dir+"/src", code.Go)
+	if err != nil || tr.Module() != "" {
+		t.Errorf("limit at the root: %q %v", tr.Module(), err)
+	}
+}

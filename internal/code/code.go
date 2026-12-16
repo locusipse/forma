@@ -75,6 +75,40 @@ type Import struct {
 	Target string // relative to the root; "" when outside the tree
 }
 
+// findModule reads the module path from the nearest go.mod in the root or
+// the folders above it, no higher than limit.
+func (t *Tree) findModule(limit string) {
+	dir, err := filepath.Abs(t.Root)
+	if err != nil {
+		return
+	}
+	stop, err := filepath.Abs(limit)
+	if err != nil {
+		stop = dir
+	}
+	if rel, err := filepath.Rel(stop, dir); err != nil || rel == ".." || strings.HasPrefix(filepath.ToSlash(rel), "../") {
+		stop = dir // root is not inside limit: look in root only
+	}
+	for {
+		if b, err := os.ReadFile(filepath.Join(dir, "go.mod")); err == nil {
+			if m := regexp.MustCompile(`(?m)^module\s+(\S+)`).FindSubmatch(b); m != nil {
+				t.module, t.modDir = string(m[1]), dir
+				return
+			}
+		}
+		parent := filepath.Dir(dir)
+		if dir == stop || parent == dir {
+			return
+		}
+		dir = parent
+	}
+}
+
+// Module returns the module path read from the go.mod at the root of the
+// tree (or above it, for ScanWithin), or "" when there is none or Go was not
+// scanned.
+func (t *Tree) Module() string { return t.module }
+
 // Tree is a scanned source tree.
 type Tree struct {
 	Root    string
@@ -82,6 +116,7 @@ type Tree struct {
 	Files   []string // relative to Root, sorted
 	Imports []Import
 	module  string
+	modDir  string // the folder of the go.mod; Root, or a folder above it
 	// C++ named modules: the file that declares each module interface (or
 	// interface partition, as name:part), and the module each file is part of.
 	modules    map[string]string
@@ -90,13 +125,17 @@ type Tree struct {
 
 // Scan reads every file of the languages under root.
 func Scan(root string, langs ...Lang) (*Tree, error) {
-	t := &Tree{Root: root, Langs: langs}
+	return ScanWithin(root, root, langs...)
+}
+
+// ScanWithin is Scan for a root that may lie inside a Go module: the go.mod
+// is looked for in root and then in each folder above it, up to and
+// including limit. A Go import of the module then resolves to a path
+// relative to root, which begins with ../ when it leaves root.
+func ScanWithin(root, limit string, langs ...Lang) (*Tree, error) {
+	t := &Tree{Root: root, Langs: langs, modDir: root}
 	if t.has(Go) {
-		if b, err := os.ReadFile(filepath.Join(root, "go.mod")); err == nil {
-			if m := regexp.MustCompile(`(?m)^module\s+(\S+)`).FindSubmatch(b); m != nil {
-				t.module = string(m[1])
-			}
-		}
+		t.findModule(limit)
 	}
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
@@ -293,6 +332,13 @@ func (t *Tree) goImports(rel string) ([]Import, error) {
 		target := ""
 		if t.module != "" && (spec == t.module || strings.HasPrefix(spec, t.module+"/")) {
 			target = strings.TrimPrefix(strings.TrimPrefix(spec, t.module), "/")
+			if t.modDir != t.Root {
+				// the module folder is above the root: say where the package is from the root
+				abs, _ := filepath.Abs(t.Root)
+				if r, err := filepath.Rel(abs, filepath.Join(t.modDir, filepath.FromSlash(target))); err == nil {
+					target = filepath.ToSlash(r)
+				}
+			}
 			if target == "" {
 				target = "."
 			}

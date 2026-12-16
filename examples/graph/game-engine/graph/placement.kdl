@@ -1,0 +1,25 @@
+// Which Go package folder holds each component. None of these folders exist
+// yet: a runner generates the code, one package for each node, and
+// forma check then reads its imports against the requires lines. A nested
+// node's folder sits inside its parent's folder.
+
+place "engine.math" "src/engine/math/" language="go"
+place "engine.math.vector" "src/engine/math/vector/" language="go"
+place "engine.math.matrix" "src/engine/math/matrix/" language="go"
+place "engine.math.transform" "src/engine/math/transform/" language="go"
+
+place "engine.ecs" "src/engine/ecs/" language="go"
+place "engine.ecs.registry" "src/engine/ecs/registry/" language="go"
+place "engine.ecs.storage" "src/engine/ecs/storage/" language="go"
+place "engine.ecs.queries" "src/engine/ecs/queries/" language="go"
+place "engine.ecs.scheduler" "src/engine/ecs/scheduler/" language="go"
+
+place "engine.renderer" "src/engine/renderer/" language="go"
+place "engine.renderer.resource-cache" "src/engine/renderer/resourcecache/" language="go"
+place "engine.renderer.draw-queue" "src/engine/renderer/drawqueue/" language="go"
+place "engine.renderer.frame-graph" "src/engine/renderer/framegraph/" language="go"
+
+place "engine.game-state" "src/engine/gamestate/" language="go"
+place "engine.game-state.session" "src/engine/gamestate/session/" language="go"
+
+place "engine.controls" "src/engine/controls/" language="go"

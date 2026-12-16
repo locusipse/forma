@@ -4,8 +4,8 @@
 node "catalog" kind="system" id="SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf" {
     intent "Which books the library holds, and how to find one."
     exposes "find-book" {
-        takes "SearchText"
-        gives "BookList"
+        takes "text"
+        gives "list-of Book"
         promise "A book that is held is found by any word of its title."
     }
     invariant "A book has one entry however many copies the library holds."

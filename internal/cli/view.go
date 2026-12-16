@@ -32,12 +32,8 @@ func openGraphProject(named string) (graphProject, error) {
 	}
 	root := named
 	if dir == named {
-		abs, err := filepath.Abs(named)
-		if err != nil {
-			return graphProject{}, err
-		}
-		if filepath.Base(abs) == "graph" {
-			root = filepath.Join(named, "..")
+		if parent, ok := graphFolderParent(named); ok {
+			root = parent
 		}
 	}
 	return graphProject{root, dir}, nil
@@ -51,22 +47,195 @@ func (p graphProject) notesPath() string {
 	return filepath.Join(p.root, store.Folder, store.NotesFile)
 }
 
-// buildView reads the graph and writes the view from it. A graph with lint
-// errors is not built: its problems are written to errw and ok is false.
-func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, ok bool) {
+func (p graphProject) resultsPath() string {
+	return filepath.Join(p.root, store.Folder, store.ResultsFile)
+}
+
+func (p graphProject) evalsPath() string {
+	return filepath.Join(p.root, filepath.FromSlash(store.EvalsPath))
+}
+
+// load reads the graph into the rows of the view. A graph with lint errors
+// is not read: its problems are written to errw, followed by what then does
+// not happen (such as "the view is not built"), and ok is false.
+func (p graphProject) load(errw io.Writer, refusal string) (snap store.Snapshot, code int, ok bool) {
+	_, snap, code, ok = p.loadRefusing(refusal, errw)
+	return snap, code, ok
+}
+
+// loadClean is load for a command that also needs the graph itself: what
+// names what is not built (such as "the specs"), and the last line says it
+// is not built.
+func (p graphProject) loadClean(what string, errw io.Writer) (g *arch.Graph, snap store.Snapshot, code int, ok bool) {
+	return p.loadRefusing(what+" is not built", errw)
+}
+
+func (p graphProject) loadRefusing(refusal string, errw io.Writer) (g *arch.Graph, snap store.Snapshot, code int, ok bool) {
+	g, snap, err := p.readGraph()
+	var refused *lintErrors
+	switch {
+	case errors.As(err, &refused):
+		refused.report(errw, refusal)
+		return nil, snap, ExitProblems, false
+	case err != nil:
+		return nil, snap, fail(errw, err), false
+	}
+	return g, snap, ExitOK, true
+}
+
+// A lintErrors is the refusal of a graph that has lint errors: every problem
+// it has, warnings too, and how many of each.
+type lintErrors struct {
+	problems         []intent.Problem
+	errors, warnings int
+}
+
+func (e *lintErrors) Error() string {
+	return fmt.Sprintf("the graph has errors (%d errors, %d warnings)", e.errors, e.warnings)
+}
+
+// report writes the problems, one per line, the counts, and what then does
+// not happen, such as "the view is not built".
+func (e *lintErrors) report(errw io.Writer, refusal string) {
+	for _, pr := range e.problems {
+		fmt.Fprintln(errw, pr)
+	}
+	fmt.Fprintf(errw, "%d errors, %d warnings\nforma: the graph has errors, so %s\n", e.errors, e.warnings, refusal)
+}
+
+// readGraph reads the graph and derives the rows of the view from it. A graph
+// with lint errors is not derived: the error is a *lintErrors.
+func (p graphProject) readGraph() (*arch.Graph, store.Snapshot, error) {
 	hash, err := store.GraphHash(p.dir)
 	if err != nil {
-		return snap, fail(errw, err), false
+		return nil, store.Snapshot{}, err
 	}
-	g, problems, code, ok := loadChecked(p, errw, "the view is not built")
+	g, problems, err := arch.Load(p.dir)
+	if err != nil {
+		return nil, store.Snapshot{}, err
+	}
+	refused := &lintErrors{problems: problems}
+	for _, pr := range problems {
+		if pr.Severity == intent.Error {
+			refused.errors++
+		} else {
+			refused.warnings++
+		}
+	}
+	if refused.errors > 0 {
+		return nil, store.Snapshot{}, refused
+	}
+	return g, store.Derive(g, problems, hash), nil
+}
+
+// buildView reads the graph and writes the view from it, with the last
+// results file that was loaded, if there is one; a damaged copy is warned
+// about and left in place, and the view is built without results. A graph with lint errors is
+// not built: its problems are written to errw and ok is false.
+func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, ok bool) {
+	_, snap, code, ok = p.loadRefusing("the view is not built", errw)
 	if !ok {
 		return snap, code, false
 	}
-	snap = store.Derive(g, problems, hash)
-	if err := store.BuildView(p.viewPath(), snap); err != nil {
+	if err := p.writeView(snap, errw); err != nil {
 		return snap, fail(errw, err), false
 	}
 	return snap, ExitOK, true
+}
+
+// writeView writes the view from the rows of a graph and the last results
+// file that was loaded, if there is one. A damaged copy is warned about on
+// errw and left in place, and the view is built without results.
+func (p graphProject) writeView(snap store.Snapshot, errw io.Writer) error {
+	var results *store.Results
+	if data, err := os.ReadFile(p.resultsPath()); err == nil {
+		var bad []string
+		if results, bad = store.ParseResults(data); results == nil {
+			fmt.Fprintf(errw, "forma: warning: %s is damaged (%s), so the view is built without results and every eval is unknown; load a results file with forma results to replace it\n",
+				p.resultsPath(), strings.Join(bad, "; "))
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return store.BuildViewWith(p.viewPath(), snap, results)
+}
+
+// ensureView builds the view when there is none or the graph files have
+// changed since it was built, and gives the hash of the files it answers
+// for. When it built the view it also gives the rows it was built from.
+// A graph with lint errors is not built: the error is a *lintErrors.
+func (p graphProject) ensureView(errw io.Writer) (hash string, built *store.Snapshot, err error) {
+	hash, err = store.GraphHash(p.dir)
+	if err != nil {
+		return "", nil, err
+	}
+	if store.Current(p.viewPath(), hash) {
+		return hash, nil, nil
+	}
+	_, snap, err := p.readGraph()
+	if err != nil {
+		return "", nil, err
+	}
+	if err := p.writeView(snap, errw); err != nil {
+		return "", nil, err
+	}
+	return snap.Hash, &snap, nil
+}
+
+// ensureRows is ensureView for a caller that needs the rows as well: it gives
+// the rows of the graph that the view answers for. have, the rows of an
+// earlier call, is kept when the files are unchanged and the view is
+// current; otherwise the graph is read once and the view is built from that
+// reading, so the rows and the view have one hash. A graph with lint errors
+// is not built: the error is a *lintErrors.
+func (p graphProject) ensureRows(have *store.Snapshot, errw io.Writer) (store.Snapshot, error) {
+	hash, err := store.GraphHash(p.dir)
+	if err != nil {
+		return store.Snapshot{}, err
+	}
+	if have != nil && have.Hash == hash && store.Current(p.viewPath(), hash) {
+		return *have, nil
+	}
+	_, snap, err := p.readGraph()
+	if err != nil {
+		return store.Snapshot{}, err
+	}
+	if err := p.writeView(snap, errw); err != nil {
+		return store.Snapshot{}, err
+	}
+	return snap, nil
+}
+
+// errViewMoved says the view was built from other files than the ones a
+// query was made current for.
+var errViewMoved = errors.New("the view was built from other files")
+
+// queryViewOf is queryView on a view that must be the one built from the
+// graph with the hash given: errViewMoved when it is not.
+func (p graphProject) queryViewOf(hash, name string, args ...string) ([]byte, error) {
+	v, err := store.OpenView(p.viewPath())
+	if err != nil {
+		return nil, err
+	}
+	defer v.Close()
+	if built, err := v.Meta("graph_hash"); err != nil {
+		return nil, err
+	} else if built != hash {
+		return nil, errViewMoved
+	}
+	return v.Query(name, args...)
+}
+
+// queryView runs one named query on the view that ensureView has made
+// current, and returns its answer as JSON. The errors of the query are the
+// store's: ErrUsage, ErrNotFound and ErrWrongKind.
+func (p graphProject) queryView(name string, args ...string) ([]byte, error) {
+	v, err := store.OpenView(p.viewPath())
+	if err != nil {
+		return nil, err
+	}
+	defer v.Close()
+	return v.Query(name, args...)
 }
 
 // runView rebuilds the view from the graph files.
@@ -135,21 +304,16 @@ func runQuery(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	hash, err := store.GraphHash(p.dir)
+	_, _, err = p.ensureView(errw)
+	var refused *lintErrors
+	if errors.As(err, &refused) {
+		refused.report(errw, "the view is not built")
+		return ExitProblems
+	}
 	if err != nil {
 		return fail(errw, err)
 	}
-	if !store.Current(p.viewPath(), hash) {
-		if _, code, ok := p.buildView(errw); !ok {
-			return code
-		}
-	}
-	v, err := store.OpenView(p.viewPath())
-	if err != nil {
-		return fail(errw, err)
-	}
-	defer v.Close()
-	b, err := v.Query(name, qargs...)
+	b, err := p.queryView(name, qargs...)
 	switch {
 	case errors.Is(err, store.ErrUsage):
 		fmt.Fprintf(errw, "forma: %v\n\n", err)
@@ -206,21 +370,12 @@ func runNote(args []string, out, errw io.Writer) int {
 			noteUsage(errw)
 			return ExitUsage
 		}
-		n, err := g.Resolve(rest[0])
-		if err != nil {
+		note, n, err := addNote(p, g, rest[0], strings.Join(rest[1:], " "))
+		var bad *refError
+		if errors.As(err, &bad) {
 			fmt.Fprintf(errw, "forma: %v\n", err)
 			return ExitProblems
 		}
-		if n.ID == "" {
-			fmt.Fprintf(errw, "forma: %q has no id; run forma fmt first\n", n.Path)
-			return ExitProblems
-		}
-		notes, err := store.OpenNotes(p.notesPath())
-		if err != nil {
-			return fail(errw, err)
-		}
-		defer notes.Close()
-		note, err := notes.Add(n.ID, strings.Join(rest[1:], " "), time.Now())
 		if err != nil {
 			return fail(errw, err)
 		}
@@ -231,23 +386,18 @@ func runNote(args []string, out, errw io.Writer) int {
 			noteUsage(errw)
 			return ExitUsage
 		}
-		notes, code, ok := reconciledNotes(p, g, hasErrors, errw)
-		if !ok {
-			return code
-		}
-		filter := ""
+		ref := ""
 		if len(rest) == 1 {
-			var err error
-			if filter, err = noteNode(g, notes, rest[0]); err != nil {
-				fmt.Fprintf(errw, "forma: %v\n", err)
-				return ExitProblems
-			}
+			ref = rest[0]
 		}
-		var shown []store.Note
-		for _, n := range notes {
-			if filter == "" || n.Node == filter {
-				shown = append(shown, n)
-			}
+		all, err := readNotes(p, g, hasErrors, errw)
+		if err != nil {
+			return fail(errw, err)
+		}
+		shown, err := notesOf(g, all, ref)
+		if err != nil {
+			fmt.Fprintf(errw, "forma: %v\n", err)
+			return ExitProblems
 		}
 		if verb == "export" {
 			if shown == nil {
@@ -287,27 +437,66 @@ func nodeByID(g *arch.Graph, id string) *arch.Node {
 	return nil
 }
 
-// reconciledNotes flags the notes of nodes the graph no longer has, and
-// returns every note. With no notes file there are none, and none is made.
-// A graph with errors may have lost nodes (a file that does not parse
-// contributes none), so then nothing is flagged: the flags stay as they are
-// and a warning says the graph has errors.
-func reconciledNotes(p graphProject, g *arch.Graph, hasErrors bool, errw io.Writer) ([]store.Note, int, bool) {
-	if _, err := os.Stat(p.notesPath()); errors.Is(err, os.ErrNotExist) {
-		return nil, ExitOK, true
+// A refError is a reference that names no node, or one that cannot take a
+// note: a mistake of the caller, not a failure of the program.
+type refError struct{ msg string }
+
+func (e *refError) Error() string { return e.msg }
+
+// addNote writes a note on the node a reference names.
+func addNote(p graphProject, g *arch.Graph, ref, text string) (store.Note, *arch.Node, error) {
+	n, err := g.Resolve(ref)
+	if err != nil {
+		return store.Note{}, nil, &refError{err.Error()}
+	}
+	if n.ID == "" {
+		return store.Note{}, nil, &refError{fmt.Sprintf("%q has no id; run forma fmt first", n.Path)}
 	}
 	notes, err := store.OpenNotes(p.notesPath())
 	if err != nil {
-		return nil, fail(errw, err), false
+		return store.Note{}, nil, err
+	}
+	defer notes.Close()
+	note, err := notes.Add(n.ID, text, time.Now())
+	return note, n, err
+}
+
+// notesOf picks the notes of the node a reference names, or every note when
+// the reference is empty.
+func notesOf(g *arch.Graph, all []store.Note, ref string) ([]store.Note, error) {
+	if ref == "" {
+		return all, nil
+	}
+	id, err := noteNode(g, all, ref)
+	if err != nil {
+		return nil, &refError{err.Error()}
+	}
+	var shown []store.Note
+	for _, n := range all {
+		if n.Node == id {
+			shown = append(shown, n)
+		}
+	}
+	return shown, nil
+}
+
+// readNotes flags the notes of nodes the graph no longer has, and
+// returns every note. With no notes file there are none, and none is made.
+// A graph with errors may have lost nodes (a file that does not parse
+// contributes none), so then nothing is flagged: the flags stay as they are
+// and a warning on warn says the graph has errors.
+func readNotes(p graphProject, g *arch.Graph, hasErrors bool, warn io.Writer) ([]store.Note, error) {
+	if _, err := os.Stat(p.notesPath()); errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	notes, err := store.OpenNotes(p.notesPath())
+	if err != nil {
+		return nil, err
 	}
 	defer notes.Close()
 	if hasErrors {
-		fmt.Fprintln(errw, "forma: warning: the graph has errors, so the notes are not checked against it; run forma lint")
-		all, err := notes.List("")
-		if err != nil {
-			return nil, fail(errw, err), false
-		}
-		return all, ExitOK, true
+		fmt.Fprintln(warn, "forma: warning: the graph has errors, so the notes are not checked against it; run forma lint")
+		return notes.List("")
 	}
 	live := map[string]bool{}
 	for _, n := range g.Nodes {
@@ -316,13 +505,9 @@ func reconciledNotes(p graphProject, g *arch.Graph, hasErrors bool, errw io.Writ
 		}
 	}
 	if err := notes.Reconcile(live); err != nil {
-		return nil, fail(errw, err), false
+		return nil, err
 	}
-	all, err := notes.List("")
-	if err != nil {
-		return nil, fail(errw, err), false
-	}
-	return all, ExitOK, true
+	return notes.List("")
 }
 
 // noteNode finds the full ID a reference names for listing notes: a node of

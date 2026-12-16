@@ -72,6 +72,12 @@ CREATE TABLE evals (
 	status  TEXT NOT NULL
 );
 CREATE INDEX evals_node ON evals (node, ord);
+CREATE TABLE results (
+	id       TEXT PRIMARY KEY,
+	status   TEXT NOT NULL,
+	detail   TEXT NOT NULL,
+	measured TEXT NOT NULL
+);
 CREATE TABLE gaps (
 	ord  INTEGER PRIMARY KEY,
 	file TEXT NOT NULL,
@@ -85,7 +91,12 @@ CREATE TABLE gaps (
 // BuildView writes the view of a snapshot to path, replacing any file there.
 // It writes a new file beside path and renames it into place, so a reader
 // sees the old view or the new, never half of one.
-func BuildView(path string, s Snapshot) (err error) {
+func BuildView(path string, s Snapshot) error { return BuildViewWith(path, s, nil) }
+
+// BuildViewWith is BuildView with the results of a runner loaded into the
+// new view in the same step. Results that name no eval of the snapshot are
+// left out. With nil results, every eval is unknown.
+func BuildViewWith(path string, s Snapshot, r *Results) (err error) {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("create %s: %w", dir, err)
@@ -97,7 +108,7 @@ func BuildView(path string, s Snapshot) (err error) {
 	if err != nil {
 		return err
 	}
-	if err = fill(db, s); err != nil {
+	if err = fill(db, s, r); err != nil {
 		db.Close()
 		return fmt.Errorf("build the view: %w", err)
 	}
@@ -143,7 +154,7 @@ func list(s []string) []string {
 	return s
 }
 
-func fill(db *sql.DB, s Snapshot) error {
+func fill(db *sql.DB, s Snapshot, r *Results) error {
 	tx, err := db.Begin()
 	if err != nil {
 		return err
@@ -194,6 +205,25 @@ func fill(db *sql.DB, s Snapshot) error {
 	for _, g := range s.Gaps {
 		if _, err := tx.Exec(`INSERT INTO gaps VALUES (?,?,?,?,?,?)`, g.Ord, g.File, g.Line, g.Col, g.Code, g.Msg); err != nil {
 			return err
+		}
+	}
+	if r != nil {
+		known := map[string]bool{}
+		for _, e := range s.Evals {
+			known[e.ID] = true
+		}
+		for _, kv := range [][2]string{{"results_graph", r.Graph}, {"results_runner", r.Runner}} {
+			if _, err := tx.Exec(`INSERT INTO meta VALUES (?, ?)`, kv[0], kv[1]); err != nil {
+				return err
+			}
+		}
+		for _, x := range r.Results {
+			if !known[x.ID] {
+				continue
+			}
+			if _, err := tx.Exec(`INSERT INTO results VALUES (?,?,?,?)`, x.ID, x.Status, x.Detail, x.Measured); err != nil {
+				return fmt.Errorf("result %s: %w", x.ID, err)
+			}
 		}
 	}
 	return tx.Commit()

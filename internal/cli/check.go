@@ -52,23 +52,26 @@ func scanTarget(t *intent.Target, src string) (*code.Tree, error) {
 }
 
 func runCheck(args []string, out, errw io.Writer) int {
-	fs := newFlags("check", "[dir] --code <folder>", errw)
+	fs := newFlags("check", "[dir] [--code <folder>]", errw)
 	var src sourceFlags
 	addSourceFlags(fs, &src)
 	forName := fs.String("for", "", "the target, when the system has several")
-	codeDir := fs.String("code", "", "the root of the source tree the target's paths are relative to (required)")
+	codeDir := fs.String("code", "", "the root of the source tree the paths are relative to (an intent map: required; a graph: the project folder)")
 	freeze := fs.Bool("freeze", false, "record the current surface of every frozen interface, replacing what was recorded")
 	asJSON := fs.Bool("json", false, "print the findings and import edges as JSON")
-	pos, code, ok := parse(fs, args)
+	pos, rc, ok := parse(fs, args)
 	if !ok {
-		return code
+		return rc
+	}
+	if root, ok := graphProjectRoot(pos); ok {
+		return runStructureCheck(fs, root, *codeDir, *asJSON, out, errw)
 	}
 	if *codeDir == "" {
 		return fail(errw, fmt.Errorf("give the source tree with --code <folder>"))
 	}
-	s, code := loadOne(&src, pos, out, errw)
+	s, rc := loadOne(&src, pos, out, errw)
 	if s == nil {
-		return code
+		return rc
 	}
 	t, err := pickTarget(s, *forName)
 	if err != nil {
@@ -146,7 +149,7 @@ func runDiagram(args []string, out, errw io.Writer) int {
 		return code
 	}
 	if root, node, graph := graphDiagramArgs(pos); graph {
-		return runGraphDiagram(root, node, *format, *outFile, intentOnlyFlags(fs), out, errw)
+		return runGraphDiagram(root, node, *format, *outFile, diagramIntentFlags(fs), out, errw)
 	}
 	if *outFile != "" {
 		return fail(errw, fmt.Errorf("--out is for the architecture graph's diagram, not an intent map's"))
@@ -184,8 +187,8 @@ func runDiagram(args []string, out, errw io.Writer) int {
 	return ExitOK
 }
 
-// intentOnlyFlags lists the flags of the intent map's diagram that were set.
-func intentOnlyFlags(fs *flag.FlagSet) []string {
+// diagramIntentFlags lists the flags of the intent map's diagram that were set.
+func diagramIntentFlags(fs *flag.FlagSet) []string {
 	var set []string
 	fs.Visit(func(f *flag.Flag) {
 		switch f.Name {

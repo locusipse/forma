@@ -76,12 +76,13 @@ type Budget struct {
 
 // An EvalRow is one check the output must pass. Its ID is the node's ID, the
 // kind and the count of that kind in the node, in file order, such as
-// FEAT-...:accept:1. It is stable while the node's lines are.
+// FEAT-...:accept:1. It is stable while the node's lines are. A contract's ID
+// ends in the ID of the node it requires instead of a count.
 type EvalRow struct {
 	ID, Node, Kind, Text string
-	Subject              string // the names an exposes line exposes, for a promise or a budget
+	Subject              string // the names an exposes line exposes, for a promise or a budget; the names used, for a contract
 	Under                string // of a budget
-	Detail               string // JSON of an accept's given, when and then; "" for the others
+	Detail               string // JSON of an accept's given, when and then, or of a ContractDetail; "" for the others
 	Ord                  int
 	File                 string
 	Line, Col            int
@@ -199,7 +200,7 @@ func (d *deriver) node(n *arch.Node, ord int) {
 	d.snap.Nodes = append(d.snap.Nodes, row)
 	d.edges(n)
 	d.exposes(n)
-	d.evals(n)
+	d.contracts(n, d.evals(n))
 }
 
 // mintedMS reads the time out of a version 7 UUID: its first 48 bits.
@@ -267,6 +268,12 @@ func strs(line *kdl.Node) []string {
 }
 
 func (d *deriver) exposes(n *arch.Node) {
+	d.snap.Exposes = append(d.snap.Exposes, exposeRows(n)...)
+}
+
+// exposeRows reads the names a node exposes, in the order its lines give them.
+func exposeRows(n *arch.Node) []ExposeRow {
+	var rows []ExposeRow
 	ord := 0
 	for _, ex := range arch.Lines(n.KDL, "exposes") {
 		var r ExposeRow
@@ -289,15 +296,17 @@ func (d *deriver) exposes(n *arch.Node) {
 			row := r
 			row.Node, row.Name, row.Ord = n.ID, name, ord
 			ord++
-			d.snap.Exposes = append(d.snap.Exposes, row)
+			rows = append(rows, row)
 		}
 	}
+	return rows
 }
 
 // evals lists the checks of a node in the order the lines are written: an
 // accept or an invariant where it stands, and the promises and budgets of an
-// exposes line where that stands.
-func (d *deriver) evals(n *arch.Node) {
+// exposes line where that stands. It returns the order the next eval of the
+// node takes.
+func (d *deriver) evals(n *arch.Node) int {
 	count := map[string]int{}
 	ord := 0
 	add := func(kind string, line *kdl.Node, text, subject, under, detail string) {
@@ -338,5 +347,85 @@ func (d *deriver) evals(n *arch.Node) {
 				}
 			}
 		}
+	}
+	return ord
+}
+
+// A ContractExpose is what a provider says of one name a consumer uses: what
+// a runner needs to check that the consumer touches only what it declared.
+type ContractExpose struct {
+	Name     string   `json:"name"`
+	Takes    []string `json:"takes"`
+	Gives    []string `json:"gives"`
+	Fails    []string `json:"fails"`
+	Promises []string `json:"promises"`
+	Budgets  []Budget `json:"budgets"`
+}
+
+// A ContractDetail is the Detail of a contract eval.
+type ContractDetail struct {
+	Provider     string           `json:"provider"`      // the full ID of the required node
+	ProviderName string           `json:"provider_name"` // its dotted name
+	Uses         []Use            `json:"uses"`
+	Exposes      []ContractExpose `json:"exposes"` // the used names the provider exposes
+}
+
+// contracts adds one eval of kind contract for each node n requires with at
+// least one use, after the node's own evals. Its ID is the ID of n, the word
+// contract and the ID of the required node, so two requires lines of the
+// same node share one contract. It hangs off the edge: the node that
+// requires carries it.
+func (d *deriver) contracts(n *arch.Node, ord int) {
+	type group struct {
+		to   *arch.Node
+		line *kdl.Node
+		uses []Use
+	}
+	var order []*group
+	byID := map[string]*group{}
+	for _, req := range arch.Lines(n.KDL, "requires") {
+		t := d.target(arch.FirstArg(req))
+		if t == nil {
+			continue
+		}
+		var uses []Use
+		for _, u := range arch.Lines(req, "uses") {
+			uses = append(uses, Use{Name: arch.FirstArg(u), Access: arch.Prop(u, "access")})
+		}
+		if len(uses) == 0 {
+			continue
+		}
+		g := byID[t.ID]
+		if g == nil {
+			g = &group{to: t, line: req}
+			byID[t.ID] = g
+			order = append(order, g)
+		}
+		g.uses = append(g.uses, uses...)
+	}
+	for _, g := range order {
+		detail := ContractDetail{Provider: g.to.ID, ProviderName: g.to.Path, Uses: g.uses, Exposes: []ContractExpose{}}
+		var names []string
+		for _, u := range g.uses {
+			names = append(names, u.Name)
+			for _, x := range exposeRows(g.to) {
+				if x.Name != u.Name {
+					continue
+				}
+				budgets := x.Budgets
+				if budgets == nil {
+					budgets = []Budget{}
+				}
+				detail.Exposes = append(detail.Exposes, ContractExpose{x.Name, list(x.Takes), list(x.Gives), list(x.Fails), list(x.Promises), budgets})
+			}
+		}
+		b, _ := json.Marshal(detail)
+		d.snap.Evals = append(d.snap.Evals, EvalRow{
+			ID: n.ID + ":contract:" + g.to.ID, Node: n.ID, Kind: "contract",
+			Text:    fmt.Sprintf("%s uses %s of %s", n.Path, strings.Join(names, ", "), g.to.Path),
+			Subject: strings.Join(names, ", "), Detail: string(b), Ord: ord,
+			File: d.rel(n.Loc.File), Line: g.line.Pos.Line, Col: g.line.Pos.Column, Status: StatusUnknown,
+		})
+		ord++
 	}
 }

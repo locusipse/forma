@@ -1,6 +1,8 @@
 package arch
 
 import (
+	"strings"
+
 	kdl "github.com/locusipse/kdl-go"
 
 	"github.com/locusipse/forma/internal/intent"
@@ -9,6 +11,7 @@ import (
 // semantics checks what only the whole graph can say: the references, the
 // citations of superseded decisions, and the mechanical gaps.
 func (l *loader) semantics() {
+	terms := l.terms()
 	for _, n := range l.g.Nodes {
 		k, ok := kindOf(n.Kind)
 		if !ok {
@@ -19,7 +22,25 @@ func (l *loader) semantics() {
 		kids := kidsOf(n.Kind) // lines the node may not hold are already reported
 		if contains(kids, "requires") {
 			for _, req := range children(kn, "requires") {
-				l.requires(file, req)
+				l.requires(n, req)
+			}
+		}
+		if contains(kids, "exposes") {
+			for _, ex := range children(kn, "exposes") {
+				for _, name := range []string{"takes", "gives", "fails"} {
+					for _, ch := range children(ex, name) {
+						l.types(file, ch, terms)
+					}
+				}
+			}
+		}
+		if n.Kind == "data-model" {
+			for _, ent := range children(kn, "entity") {
+				for _, f := range children(ent, "field") {
+					if e := entry(f, "type"); e != nil {
+						l.typeExpr(file, e, terms)
+					}
+				}
 			}
 		}
 		for _, name := range []string{"about", "supersedes", "superseded-by"} {
@@ -70,7 +91,8 @@ func firstArgEntry(n *kdl.Node) *kdl.Entry {
 	return nil
 }
 
-func (l *loader) requires(file string, req *kdl.Node) {
+func (l *loader) requires(from *Node, req *kdl.Node) {
+	file := from.Loc.File
 	e := firstArgEntry(req)
 	if e == nil {
 		return
@@ -87,6 +109,10 @@ func (l *loader) requires(file string, req *kdl.Node) {
 		l.err(at(file, e.Pos), "wrong-kind", "requires names an architecture or outside node; %q is a %s", target.Path, target.Kind)
 		return
 	}
+	if outer := target.Parent; outer != nil && !within(from, outer) {
+		l.err(at(file, e.Pos), "nested-reach",
+			"%q is a part of %q, and %q is not inside it: require %q and use what it exposes", target.Path, outer.Path, from.Path, outer.Path)
+	}
 	exposed := map[string]bool{}
 	for _, ex := range children(target.KDL, "exposes") {
 		for _, v := range ex.Args() {
@@ -102,6 +128,72 @@ func (l *loader) requires(file string, req *kdl.Node) {
 			l.add(at(file, ue.Pos), intent.Warning, "unexposed", "%q does not expose %q", target.Path, ue.Value.Str())
 		}
 	}
+}
+
+// within reports whether n is outer or nested at any depth inside it.
+func within(n, outer *Node) bool {
+	for ; n != nil; n = n.Parent {
+		if n == outer {
+			return true
+		}
+	}
+	return false
+}
+
+// neutral are the types no node has to expose.
+var neutral = []string{"text", "whole", "number", "truth", "bytes"}
+
+// wrappers make a type of a type: list-of T and optional T.
+var wrappers = []string{"list-of", "optional"}
+
+// terms is every name a node of the graph exposes: the types of the graph
+// besides the neutral ones. An entity is a term only when its data model
+// exposes it.
+func (l *loader) terms() map[string]bool {
+	terms := map[string]bool{}
+	for _, n := range l.g.Nodes {
+		if _, ok := kindOf(n.Kind); !ok || !contains(kidsOf(n.Kind), "exposes") {
+			continue
+		}
+		for _, ex := range children(n.KDL, "exposes") {
+			for _, e := range ex.Entries {
+				if !e.IsProp && !e.CommentedOut && e.Value.Kind == kdl.String {
+					terms[e.Value.Str()] = true
+				}
+			}
+		}
+	}
+	return terms
+}
+
+// types checks each argument of a takes, gives or fails line.
+func (l *loader) types(file string, line *kdl.Node, terms map[string]bool) {
+	for _, e := range line.Entries {
+		if !e.IsProp && !e.CommentedOut {
+			l.typeExpr(file, e, terms)
+		}
+	}
+}
+
+// typeExpr checks that the text of e is a type: a neutral type or an exposed
+// term, alone or after list-of or optional.
+func (l *loader) typeExpr(file string, e *kdl.Entry, terms map[string]bool) {
+	if e.Value.Kind != kdl.String {
+		return // reported as a bad value
+	}
+	words := strings.Fields(e.Value.Str())
+	for len(words) > 0 && contains(wrappers, words[0]) {
+		words = words[1:]
+	}
+	if len(words) == 1 && (contains(neutral, words[0]) || terms[words[0]]) {
+		return
+	}
+	if len(words) == 1 {
+		l.err(at(file, e.Pos), "unknown-type", "%q is no type: it is neither one of %s nor a term some node exposes",
+			words[0], strings.Join(neutral, ", "))
+		return
+	}
+	l.err(at(file, e.Pos), "unknown-type", "%q is no type: write one type, alone or after list-of or optional", e.Value.Str())
 }
 
 // cites checks a citation: citing a superseded decision must say so.
