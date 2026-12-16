@@ -35,6 +35,8 @@ system's own node, as long as the atlas does not.
 
 A file holds only `node` lines. A line commented out with `/-` is ignored.
 A working example is in [examples/graph/lending-desk/](../../examples/graph/lending-desk/).
+A second, larger one with no code is [examples/graph/game-engine/](../../examples/graph/game-engine/):
+a small game engine whose components are fine-grained where the inside matters.
 
 ## A node
 
