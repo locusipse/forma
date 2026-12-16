@@ -47,7 +47,7 @@ signature. Without the atlas, such a call is a warning, `unchecked-call`.
 | `forma partition [dir] [--for <target>]` | Cuts one target into units of work, orders them by their `needs`, and writes `partition/<target>.kdl`. Writes a prompt bundle for each unit that still needs cases, and merges the cases the case writer wrote. `--check` writes nothing and exits 1 if the file is missing or out of date. |
 | `forma project [dir] --shape <name> [--for <target>]` | Writes one spec per unit in a spec shape, from a fresh partition: every binary slot filled by the program, every model slot from the prose cache or marked pending, a prompt bundle for the spec writer, and `forma.lock`. Refuses a draft map, a stale partition and a shape whose manifest is not valid. |
 | `forma check [dir] --code <folder> [--for <target>]` | Reads the source tree in the target's language, or for a target of several units in each unit's language (C and C++, TypeScript and JavaScript, Go), maps each file to a domain by the target's paths, and reports every import from one domain into another that has no `uses` line (`undeclared-import`), any import made by the shared terms, and any import from one unit into another (`cross-unit-import`): units meet over a crossing's transport, never by an import. Records the public surface of each frozen interface's domain in `partition/<target>.frozen.kdl` the first time, and from then on reports a change to it (`frozen-changed`); `--freeze` records it again. `--json`. |
-| `forma diagram [dir] [--of domains\|features] [--format mermaid\|dot]` | Draws the domains by level, highest first, with their `uses` lines, or the features with their `needs`, parked ones dashed. `--for <target>` adds its features; `--code <folder>` draws the imports found in code over the domain graph, undeclared ones in red. |
+| `forma diagram [dir] [--of domains\|features] [--format mermaid\|dot]` | Draws the domains by level, highest first, with their `uses` lines, or the features with their `needs`, parked ones dashed. `--for <target>` adds its features; `--code <folder>` draws the imports found in code over the domain graph, undeclared ones in red. When the folder holds `graph/atlas.kdl`, it draws the architecture graph instead: one node of it as a Mermaid flowchart, as the [graph guide](graph.md#views-and-diagrams) describes. |
 | `forma status [dir]` | Lists what is out of date for each target: a missing or stale partition, units with missing or stale cases, units whose spec no longer matches their inputs, units added or removed since a projection, prose slots still pending, and generated files that were edited or deleted. Exits 1 if anything is out of date; cases and prose that only wait on a model do not count. `--json`. |
 | `forma graph [dir] [--out <file>]` | Writes the systems, their domains, interfaces, rules and features, each target's units in build order with `current`, `stale` or `new`, and the validation problems, as one JSON document (`"forma": "graph"`, `"version": 1`). The viewer reads only this. |
 | `forma diff [dir] (--from <folder> \| --rev <git revision> \| --empty)` | Compares the map with an earlier one, node by node (`added`, `removed`, `changed`, `parked`, `unparked`), classifies each change as a major, minor or patch bump by what the system exports, and lists the units of each target the change touches. `--json`. |
@@ -58,8 +58,10 @@ signature. Without the atlas, such a call is a warning, `unchecked-call`.
 Exit codes: 0 success, 1 problems found or a check failed, 2 bad usage or a
 file that could not be read or written.
 
-`forma fmt` also formats the files of an architecture graph; see the
-[graph guide](graph.md), which also covers `forma lint`, `forma id`, `forma view`, `forma query` and `forma note`.
+`forma fmt` also formats the files of an architecture graph, and `forma
+diagram` draws the architecture graph when the folder holds `graph/atlas.kdl`;
+see the [graph guide](graph.md), which also covers `forma lint`, `forma id`,
+`forma view`, `forma query`, `forma note`, `forma render` and `forma diagram`.
 
 ## What validate checks
 

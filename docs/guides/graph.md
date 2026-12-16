@@ -321,6 +321,9 @@ Writes one quick view as a document in `generated/` in the project folder,
 beside `graph/` (the project folder is found as for `forma view`). Unlike
 `.forma/`, `generated/` is meant to be committed: it is what a reader opens.
 The only view so far is `product`, which writes `generated/product.md`.
+It has no preamble drawn from the atlas yet: `atlas.kdl` holds only node lines,
+so there is nowhere in it to write one, and where such a preamble would live is
+an open question about the format.
 
 The product view reads as a PRD. It holds every feature whose audience is
 `product` and no feature whose audience is `internal`, and it names no
@@ -343,9 +346,12 @@ When the folder holds an architecture graph, `forma diagram` draws one opened
 node as a Mermaid flowchart (`flowchart LR`) and prints it, or writes it to the
 file named by `--out`. The folder defaults to the current one; the node is a
 dotted name or any unique ending of an ID, as in [References](#references).
-With no node, or the node `atlas`, it opens the top level: the systems and the
-outside nodes. A folder that holds an intent map's `atlas.kdl` or `intent/`
-still gets the intent map's diagram, described in the
+With no node, or the node `atlas`, `forma diagram` draws the atlas: the top
+level, the systems and the outside nodes. The first argument is a folder only
+if it holds `graph/atlas.kdl` or is a graph folder; otherwise it is a node, even
+where a file or folder of that name exists. A folder that holds an intent
+map's `atlas.kdl` or `intent/` still gets the intent map's diagram, described
+in the
 [intent-map guide](intent-maps.md), and `--out` is only for the graph's.
 
 The node is drawn as a box that holds the nodes nested in it (for a system, the
@@ -354,8 +360,9 @@ are the nodes it requires and the nodes that require it, each as a dashed
 rounded box, whatever their depth. An edge is labelled with the names it uses
 that the required node exposes, and with nothing else, so a name that is not
 exposed is not shown. A node with nothing nested in it is one box with its
-neighbours. Features and records are not drawn. A diagram is of one level and
-never the whole graph.
+neighbours. Features and records are not drawn in a diagram: they are in the
+views and in `forma query`. A diagram is of one level and never the whole
+graph.
 
 The output is valid for GitHub, which draws a `mermaid` code block: every
 identifier is made of letters, digits and underscores, every label is quoted,
