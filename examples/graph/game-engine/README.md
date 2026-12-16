@@ -16,12 +16,15 @@ commands.
 
 The components are fine-grained where the inside matters and coarse elsewhere:
 
-- `engine.math`, with the vector, matrix and transform nested in it. None of
-  them requires another node.
+- `engine.math`, with the vector, matrix and transform nested in it. The three
+  parts require no node. The math requires them and passes along the types and
+  operations the rest of the engine uses, so a node outside the math requires
+  `engine.math` and never one of its parts.
 - `engine.ecs`, the entity component system, opened into the entity registry,
-  component storage, queries and the scheduler. Its edge is `Transform`, with
-  read access that is safe during a render and a budget of 10,000 transforms
-  in 1ms. The storage is flagged: the inside matters there.
+  component storage, queries and the scheduler. Its edge is `read-transform`,
+  with read access that is safe during a render and a budget of 10,000
+  transforms in 1ms. The storage is flagged: the inside matters there, and an
+  accepted decision records the choice, the reason and the budget.
 - `engine.renderer`, opened into the frame graph, the resource cache and the
   draw queue.
 - `engine.game-state`, with its session record, and `engine.controls`.
@@ -30,6 +33,19 @@ The components are fine-grained where the inside matters and coarse elsewhere:
 - Three records: an accepted decision (storage is archetype based), an open
   question that a variant race settles (which allocator backs the tables)
   and an open proposal (lift the ECS into a project of its own).
+
+Every opened parent (`math`, `ecs`, `renderer` and `game-state`) requires the
+parts it exposes through, and every other node requires the parent. Lint
+enforces the second half: a node outside a parent that requires a part of it
+is a `nested-reach` error.
+
+Every type an edge names is a neutral type (`text`, `whole`, `number`, `truth`
+or `bytes`, alone or after `list-of` or `optional`) or a term some node
+exposes: `EntityId` and `TransformView` are exposed by the ECS, `Mat4` by the
+matrix and passed along by the math, `Instant` and `Duration` by the clock.
+An entity of a data model is a term only when the model exposes it, as
+`session` exposes `Session`. A type no node exposes is an `unknown-type`
+error.
 
 Collapsing a region for the grain experiment means replacing the nodes nested
 in `engine.ecs` or `engine.renderer` with the lines of the parent node, and
@@ -60,8 +76,10 @@ bin/forma plan examples/graph/game-engine     # generated/plan.json, the units i
 bin/forma evals examples/graph/game-engine    # generated/evals.json, for a runner
 ```
 
-The first wave of the plan is the math and the other nodes that require no
-node; the ECS comes after its four parts, and the renderer after the ECS.
+The first wave of the plan is the nodes that require no node, among them the
+three parts of the math; the math is the second wave, and the ECS comes after
+its four parts and the math, and the renderer after the ECS. The plan has 16
+units in 9 waves.
 `.forma/` and `generated/` are written by the commands and are not kept in
 git ([.gitignore](.gitignore)).
 
@@ -76,8 +94,15 @@ bin/forma check examples/graph/game-engine    # the imports against the requires
 ```
 
 fails an import that crosses between two components the graph does not
-connect. Until the runner has written `src/`, `forma check` reads no file and
-reports no finding.
+connect. Until the runner has written `src/`, there is no `go.mod`, and
+`forma check` prints a warning and nothing else:
+
+```text
+forma: warning: no go.mod in examples/graph/game-engine or in the folders above it up to the project folder, so no Go import is resolved; name the folder that holds it with --code
+0 findings in 0 files
+```
+
+The warning names the folder it was given, and exit status is 0.
 
 The patterns the components name (`ecs-archetype`, `frame-graph` and the
 others) are only names and versions: the program does not read patterns yet.

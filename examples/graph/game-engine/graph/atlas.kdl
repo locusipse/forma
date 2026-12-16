@@ -10,7 +10,7 @@ node "engine" kind="system" id="SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e" {
         uses "poll-events"
     }
     exposes "run-frame" {
-        takes "DeltaTime"
+        takes "Duration"
         gives "Frame"
         promise "One call steps the world once and draws it once."
     }
@@ -20,6 +20,7 @@ node "engine" kind="system" id="SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e" {
 node "clock" kind="outside" id="OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e" {
     intent "The monotonic time the machine gives."
     from "the operating system"
+    exposes "Instant" "Duration"
     exposes "now" {
         gives "Instant"
         promise "A later call never gives an earlier instant."
@@ -29,6 +30,7 @@ node "clock" kind="outside" id="OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e" {
 node "input" kind="outside" id="OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb" {
     intent "The keyboard, pointer and pads the player holds."
     from "the operating system"
+    exposes "InputEvent"
     exposes "poll-events" {
         gives "InputEvent"
         promise "An event is given once, in the order it happened."

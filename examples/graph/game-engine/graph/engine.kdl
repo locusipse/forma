@@ -3,17 +3,39 @@
 // own nodes, the game state, the controls, the features that land on them and
 // the records about the storage.
 
-// Engine math. Nothing in it requires another node, so it is built first.
+// Engine math. Its parts require nothing, so they are built first; the math
+// requires its parts and passes along what the rest of the engine uses.
 node "math" kind="library" class="burn" id="LIB-01a27fdb-b6e4-71d7-a702-1b1484378766" {
     pattern "numeric-library" version="1"
     intent "The numbers every other part of the engine computes with."
+    requires "engine.math.vector" {
+        uses "Vec3"
+        uses "dot"
+        uses "cross"
+    }
+    requires "engine.math.matrix" {
+        uses "Mat4"
+        uses "multiply"
+        uses "inverse"
+    }
+    requires "engine.math.transform" {
+        uses "Transform"
+        uses "compose"
+        uses "to-matrix"
+    }
     exposes "Scalar" {
         promise "A scalar is a 32-bit float."
     }
     exposes "approx-equal" {
         takes "Scalar" "Scalar"
-        gives "Bool"
+        gives "truth"
         promise "Two scalars that differ by less than the epsilon compare equal."
+    }
+    exposes "Vec3" "Mat4" "Transform" {
+        promise "Each is the part's own type, passed along unchanged: copied by value, holding no pointer."
+    }
+    exposes "dot" "cross" "multiply" "inverse" "compose" "to-matrix" {
+        promise "Each is the part's own operation, passed along unchanged."
     }
 
     node "vector" kind="library" class="burn" id="LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab" {
@@ -56,6 +78,7 @@ node "math" kind="library" class="burn" id="LIB-01a27fdb-b6e4-71d7-a702-1b148437
             fails "Singular"
             promise "A matrix times its inverse is the identity within the epsilon."
         }
+        exposes "Singular"
         invariant "The identity matrix has ones on the diagonal and zeros elsewhere."
     }
 
@@ -98,7 +121,8 @@ node "ecs" kind="library" class="budget" id="LIB-01a27fdb-b6e4-71db-aa44-fd8b234
         uses "create"
         uses "destroy"
     }
-    exposes "Transform" {
+    exposes "EntityId" "ComponentSet" "TransformView" "OutOfCapacity" "SystemConflict"
+    exposes "read-transform" {
         takes "EntityId"
         gives "TransformView"
         promise "Read access to a transform is safe while a frame is rendered."
@@ -115,7 +139,7 @@ node "ecs" kind="library" class="budget" id="LIB-01a27fdb-b6e4-71db-aa44-fd8b234
         promise "A despawned entity is found by no query after the call."
     }
     exposes "step" {
-        takes "DeltaTime"
+        takes "Duration"
         fails "SystemConflict"
         promise "Every system runs once in a step."
     }
@@ -134,7 +158,7 @@ node "ecs" kind="library" class="budget" id="LIB-01a27fdb-b6e4-71db-aa44-fd8b234
         }
         exposes "is-alive" {
             takes "EntityId"
-            gives "Bool"
+            gives "truth"
         }
         invariant "An entity id is never given out twice while the first is alive."
         accept "A reused slot gives a new id." {
@@ -147,12 +171,13 @@ node "ecs" kind="library" class="budget" id="LIB-01a27fdb-b6e4-71db-aa44-fd8b234
     node "storage" kind="library" class="budget" flagged=#true id="LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b" {
         pattern "ecs-archetype" version="1"
         intent "Keeps the components of the entities of one archetype next to each other."
-        requires "engine.math.transform" {
+        requires "engine.math" {
             uses "Transform"
         }
         requires "engine.ecs.registry" {
             uses "is-alive"
         }
+        exposes "ComponentType" "ComponentView" "ComponentValue" "DeadEntity"
         exposes "read-component" {
             takes "EntityId" "ComponentType"
             gives "ComponentView"
@@ -180,7 +205,7 @@ node "ecs" kind="library" class="budget" id="LIB-01a27fdb-b6e4-71db-aa44-fd8b234
         }
         exposes "query" {
             takes "ComponentSet"
-            gives "EntityIterator"
+            gives "list-of EntityId"
             budget "Resolve a query over 100 archetypes" under="50us"
             promise "A query gives every live entity that has all its components, once."
         }
@@ -197,8 +222,9 @@ node "ecs" kind="library" class="budget" id="LIB-01a27fdb-b6e4-71db-aa44-fd8b234
         requires "engine.ecs.queries" {
             uses "query"
         }
+        exposes "SystemList"
         exposes "run-systems" {
-            takes "SystemList" "DeltaTime"
+            takes "SystemList" "Duration"
             fails "SystemConflict"
             promise "Two systems that write one component never run at the same time."
         }
@@ -214,6 +240,7 @@ node "renderer" kind="library" class="budget" id="LIB-01a27fdb-b6e4-71e0-95d7-0b
         uses "build-graph"
         uses "execute"
     }
+    exposes "Frame" "FrameRequest" "StageTimings"
     exposes "render-frame" {
         takes "FrameRequest"
         gives "Frame"
@@ -229,6 +256,7 @@ node "renderer" kind="library" class="budget" id="LIB-01a27fdb-b6e4-71e0-95d7-0b
     node "resource-cache" kind="library" class="budget" id="LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26" {
         pattern "resource-cache" version="1"
         intent "Keeps the meshes and textures a frame uses, and drops the ones nothing uses."
+        exposes "ResourceKey" "ResourceHandle" "MissingResource"
         exposes "acquire" {
             takes "ResourceKey"
             gives "ResourceHandle"
@@ -245,9 +273,9 @@ node "renderer" kind="library" class="budget" id="LIB-01a27fdb-b6e4-71e0-95d7-0b
         pattern "command-queue" version="1"
         intent "Collects the draws of a frame, one for each visible entity."
         requires "engine.ecs" {
-            uses "Transform" access="read"
+            uses "read-transform" access="read"
         }
-        requires "engine.math.matrix" {
+        requires "engine.math" {
             uses "Mat4"
             uses "multiply"
         }
@@ -285,7 +313,7 @@ node "game-state" kind="library" class="burn" id="LIB-01a27fdb-b6e4-71e4-bef6-d4
     intent "Holds the session and steps the world by the time that passed."
     requires "engine.ecs" {
         uses "step"
-        uses "Transform" access="read"
+        uses "read-transform" access="read"
     }
     requires "engine.game-state.session" {
         uses "Session"
@@ -306,7 +334,7 @@ node "game-state" kind="library" class="burn" id="LIB-01a27fdb-b6e4-71e4-bef6-d4
         pattern "state-record" version="1"
         intent "Whether the game is paused and how long it has run."
         entity "Session" {
-            field "paused" type="Bool"
+            field "paused" type="truth"
             field "elapsed" type="Duration"
         }
         exposes "Session"
@@ -320,6 +348,7 @@ node "controls" kind="library" class="burn" id="LIB-01a27fdb-b6e4-71e6-9d0b-1b6a
     requires "input" {
         uses "poll-events"
     }
+    exposes "Action"
     exposes "action-for" {
         takes "InputEvent"
         gives "Action"
@@ -341,7 +370,7 @@ node "move-entity" kind="feature" audience="product" id="FEAT-01a27fdb-b6e4-71e7
         uses "step-world"
     }
     requires "engine.ecs" {
-        uses "Transform" access="read"
+        uses "read-transform" access="read"
     }
     accept "An entity moves by its speed times the time that passed." {
         given "an entity at the origin that moves at 2 units a second"
@@ -356,7 +385,7 @@ node "render-frame" kind="feature" audience="product" id="FEAT-01a27fdb-b6e4-71e
         uses "render-frame"
     }
     requires "engine.ecs" {
-        uses "Transform" access="read"
+        uses "read-transform" access="read"
     }
     accept "Every live entity with a transform is drawn." {
         given "a world with 10,000 live entities that each have a transform"
@@ -395,10 +424,19 @@ node "frame-trace" kind="feature" audience="internal" id="FEAT-01a27fdb-b6e4-71e
 node "archetype-storage" kind="decision" status="accepted" id="ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28" {
     about "engine.ecs.storage"
     text #"""
-        Component storage is archetype based: the entities that have the same
-        set of components keep them in one contiguous block. It meets the
-        iteration budget of the ECS edge with the fewest cache misses, and an
+        Choice: component storage is archetype based. The entities that have
+        the same set of components keep them in one contiguous block, and an
         entity changes archetype when it gains or loses a component.
+
+        Reason: the hot path of a step is a pass over one kind of component
+        for every entity that has it. A contiguous block turns that pass into
+        a sequential read with the fewest cache misses; a table for each
+        component kind, or a box for each component, chases a pointer for
+        every entity.
+
+        Budget: it is meant to meet the edge budget of the ECS, iterating
+        10,000 transforms in 1ms, and its own, 0.5ms for the same pass on
+        read-component. The accept line of the storage node checks the 0.5ms.
         """#
 }
 
