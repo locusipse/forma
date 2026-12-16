@@ -104,6 +104,9 @@ func Load(dir string) (*Graph, []intent.Problem, error) {
 		if filepath.Base(path) == AtlasFile {
 			hasAtlas = true
 		}
+		if filepath.Base(path) == PlacementFile {
+			continue // no nodes: LoadPlacement reads it
+		}
 		src, err := os.ReadFile(path)
 		if err != nil {
 			return nil, nil, fmt.Errorf("read %s: %w", path, err)
@@ -127,8 +130,15 @@ func Load(dir string) (*Graph, []intent.Problem, error) {
 	}
 	l.build()
 	l.semantics()
-	sort.SliceStable(l.problems, func(i, j int) bool {
-		a, b := l.problems[i].Loc, l.problems[j].Loc
+	SortProblems(l.problems)
+	return l.g, l.problems, nil
+}
+
+// SortProblems orders problems by file, line and column, keeping the order
+// of those at one place.
+func SortProblems(problems []intent.Problem) {
+	sort.SliceStable(problems, func(i, j int) bool {
+		a, b := problems[i].Loc, problems[j].Loc
 		if a.File != b.File {
 			return a.File < b.File
 		}
@@ -137,7 +147,6 @@ func Load(dir string) (*Graph, []intent.Problem, error) {
 		}
 		return a.Col < b.Col
 	})
-	return l.g, l.problems, nil
 }
 
 // ByEnding returns the nodes whose ID ends with the text, in any case and
@@ -240,6 +249,10 @@ func (l *loader) build() {
 		for _, n := range kdl.Active(f.doc.Nodes) {
 			if n.Name == "node" && prop(n, "kind") == "system" && argCount(n) > 0 {
 				l.systems[firstArg(n)] = true
+				if firstArg(n) == strings.TrimSuffix(PlacementFile, ".kdl") {
+					l.err(at(f.path, n.Pos), "reserved-name", "a system cannot be named %q: its file would be %s, which holds the placement",
+						firstArg(n), PlacementFile)
+				}
 			}
 		}
 	}
