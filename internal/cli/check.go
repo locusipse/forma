@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -132,16 +133,23 @@ func runCheck(args []string, out, errw io.Writer) int {
 }
 
 func runDiagram(args []string, out, errw io.Writer) int {
-	fs := newFlags("diagram", "[dir]", errw)
+	fs := newFlags("diagram", "[dir] [node]", errw)
 	var src sourceFlags
 	addSourceFlags(fs, &src)
 	kind := fs.String("of", "domains", "domains or features")
 	format := fs.String("format", "mermaid", "mermaid or dot")
 	forName := fs.String("for", "", "the target: its features are drawn, and with --code its imports")
 	codeDir := fs.String("code", "", "overlay the imports found in this source tree on the domain graph")
+	outFile := fs.String("out", "", "write the architecture graph's diagram to this file instead of standard output")
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
+	}
+	if root, node, graph := graphDiagramArgs(pos); graph {
+		return runGraphDiagram(root, node, *format, *outFile, intentOnlyFlags(fs), out, errw)
+	}
+	if *outFile != "" {
+		return fail(errw, fmt.Errorf("--out is for the architecture graph's diagram, not an intent map's"))
 	}
 	if *format != "mermaid" && *format != "dot" {
 		return fail(errw, fmt.Errorf("--format is mermaid or dot, not %q", *format))
@@ -174,6 +182,18 @@ func runDiagram(args []string, out, errw io.Writer) int {
 		return fail(errw, fmt.Errorf("--of is domains or features, not %q", *kind))
 	}
 	return ExitOK
+}
+
+// intentOnlyFlags lists the flags of the intent map's diagram that were set.
+func intentOnlyFlags(fs *flag.FlagSet) []string {
+	var set []string
+	fs.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "of", "for", "code", "map", "target", "atlas":
+			set = append(set, f.Name)
+		}
+	})
+	return set
 }
 
 func runStatus(args []string, out, errw io.Writer) int {

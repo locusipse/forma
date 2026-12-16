@@ -35,7 +35,7 @@ func init() {
 		"project":   {"Write one spec per unit in a spec shape, a prompt bundle for the prose, and a lock file", runProject},
 		"partition": {"Cut one target into ordered units of work, and merge the case writer's cases", runPartition},
 		"check":     {"Check a source tree against a target: imports across undeclared boundaries, changed frozen interfaces", runCheck},
-		"diagram":   {"Draw the domain graph or the feature graph as Mermaid or Graphviz, with the imports found in code", runDiagram},
+		"diagram":   {"Draw the domain graph or the feature graph of an intent map, or one node of an architecture graph, as Mermaid", runDiagram},
 		"status":    {"List the partitions, units, prose and spec files that are out of date", runStatus},
 		"graph":     {"Write the systems, domains, features, units and their staleness as one JSON file for the viewer", runGraph},
 		"diff":      {"Compare a map with an earlier version node by node: the version bump and the units to regenerate", runDiff},
@@ -46,6 +46,7 @@ func init() {
 		"view":      {"Build the SQLite view of the architecture graph in .forma/view.sqlite; it refuses a graph with lint errors", runView},
 		"query":     {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, queue, gaps", runQuery},
 		"note":      {"Add, list and export the notes on the graph's nodes, kept in .forma/notes.sqlite", runNote},
+		"render":    {"Write a quick view of the architecture graph as a document in generated/: product, as a PRD", runRender},
 		"score":     {"Report the six measures of one or more builds from a projection", runScore},
 	}
 }

@@ -58,24 +58,9 @@ func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, 
 	if err != nil {
 		return snap, fail(errw, err), false
 	}
-	g, problems, err := arch.Load(p.dir)
-	if err != nil {
-		return snap, fail(errw, err), false
-	}
-	errors, warnings := 0, 0
-	for _, pr := range problems {
-		if pr.Severity == intent.Error {
-			errors++
-		} else {
-			warnings++
-		}
-	}
-	if errors > 0 {
-		for _, pr := range problems {
-			fmt.Fprintln(errw, pr)
-		}
-		fmt.Fprintf(errw, "%d errors, %d warnings\nforma: the graph has errors, so the view is not built\n", errors, warnings)
-		return snap, ExitProblems, false
+	g, problems, code, ok := loadChecked(p, errw, "the view is not built")
+	if !ok {
+		return snap, code, false
 	}
 	snap = store.Derive(g, problems, hash)
 	if err := store.BuildView(p.viewPath(), snap); err != nil {
