@@ -489,7 +489,10 @@ The page in `viewer/` is the one to give it: `make serve DIR=<project folder>`
 builds it into `viewer/dist` (Node is needed) and runs the command above. The
 page asks for `api/graph` beside itself and draws the architecture graph from
 that answer and from the queries and notes routes below; where there is no such
-route it shows the intent map instead. It holds no logic about graphs. It does
+route it shows the intent map instead. Its quick views are `all` (the default),
+`product`, `architecture` and `decisions`; the decisions view draws what each
+record is about as faded context. It holds no logic about graphs, with one
+known gap the viewer's README names. It does
 not show a proposed change as a diff, because the server has no route that
 answers one. See [the viewer's README](../../viewer/README.md).
 

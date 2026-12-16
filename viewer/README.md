@@ -13,10 +13,16 @@ what the colours are. Selecting a node opens a panel with what the program
 answers about it: its fields, evals, the records about it, the features that
 depend on it and its notes, with a box to add one. Selecting a feature
 lights every component its thread runs through, and selecting a component
-lights the features that depend on it. Three quick views filter by kind
-(product, architecture, decisions), a queue panel lists what waits on the
-author, oldest first and by system, and a graph with lint errors shows its
-problem list instead, with a button to ask again.
+lights the features that depend on it. Four quick views filter the level:
+`all`, the default, shows every node of it; `product` shows the product
+features and the systems they touch; `architecture` shows components only;
+`decisions` shows the records and what each is about, drawn as faded context.
+A queue panel lists what waits on the author, oldest first and by system. A
+graph with lint errors shows its problem list instead, with a button to ask
+again, and so does a 409 from any other call; a failure of the server on
+`api/graph` shows its message. The thread's lanes are the levels the program
+gives each node: the feature, the nodes outside the system (level 1), the
+systems (2) and the components (3).
 
 Served any other way (`make viewer`, a file server, a file dropped on the
 page), it shows what `forma graph` writes: the domain graph by level, the
@@ -27,7 +33,10 @@ written. This is the intent map's page and stays until that vocabulary is
 removed.
 
 The page holds no logic about graphs: the program decides everything it
-shows. It is TypeScript on React Flow, laid out with ELK, and reads two
+shows. One known gap: the product view's "systems a feature touches" and the
+record relations of the panel (the records about a node, what a record is
+about, supersedes and cites) are still computed in the page from the
+graph-view edges. They move into a program query later. It is TypeScript on React Flow, laid out with ELK, and reads two
 documents, the only contracts with the program: `"forma": "graph-view"`,
 `"version": 1` from `GET /api/graph`, and the answers of `/api/query/<name>`
 and `/api/notes`; or `"forma": "graph"`, `"version": 1` for the intent map.
