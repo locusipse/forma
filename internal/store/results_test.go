@@ -167,6 +167,45 @@ func TestResultsOfAnotherGraphAreStale(t *testing.T) {
 	}
 }
 
+// A stale result that said fail is counted in stale and in stale_fail, never
+// as fail, so the node does not fail and the failure is not lost.
+func TestStaleFailIsCounted(t *testing.T) {
+	v, _ := resultsView(t, func(s Snapshot) *Results {
+		r := &Results{Forma: ResultsKind, Version: FormatVersion, Graph: "an older hash", Results: []Result{}}
+		loans := ""
+		for _, n := range s.Nodes {
+			if n.Name == "lending.loans" {
+				loans = n.ID
+			}
+		}
+		failed := false
+		for _, e := range s.Evals {
+			st := StatusPass
+			if e.Node == loans && !failed {
+				st, failed = StatusFail, true
+			}
+			r.Results = append(r.Results, Result{ID: e.ID, Status: st})
+		}
+		return r
+	})
+	var failed int
+	for _, x := range ask(t, v, "evals", "lending.loans")["evals"].([]any) {
+		if e := x.(map[string]any); e["stale"] != true {
+			t.Errorf("%v", e)
+		} else if e["status"] == "fail" {
+			failed++
+		}
+	}
+	if failed != 1 {
+		t.Errorf("evals of lending.loans: %d failed results, want 1", failed)
+	}
+	c := ask(t, v, "status", "lending.loans")
+	counts := c["counts"].(map[string]any)
+	if c["status"] == "fail" || counts["fail"].(float64) != 0 || counts["stale"].(float64) != 3 || counts["stale_fail"].(float64) != 1 {
+		t.Errorf("loans: %v", c)
+	}
+}
+
 func TestParseResults(t *testing.T) {
 	ok := `{"forma":"results","version":1,"graph":"abc","runner":"x","results":[
 		{"id":"a","status":"pass"},{"id":"b","status":"fail","detail":"d"},{"id":"c","status":"skip"}],"extra":true}`

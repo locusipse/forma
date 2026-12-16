@@ -176,10 +176,11 @@ type graphAnswer struct {
 			Counts store.Counts
 		}
 		Inside *struct {
-			Status  string
-			Counts  store.Counts
-			Failing []string
-			Stale   []string
+			Status       string
+			Counts       store.Counts
+			Failing      []string
+			Stale        []string
+			StaleFailing []string `json:"stale_failing"`
 		}
 	} `json:"nodes"`
 	Edges []struct {
@@ -464,6 +465,18 @@ func TestServeGraphInside(t *testing.T) {
 	if in := g.Nodes[g.node("lending")].Inside; in == nil || in.Status != "stale" || len(in.Failing) != 0 || len(in.Stale) == 0 {
 		t.Errorf("stale lending inside: %+v", in)
 	}
+	// the stale result of an eval that failed is a stale fail: counted in
+	// stale and in stale_fail, not as fail, and listed under stale_failing
+	loans := g.Nodes[g.node("lending.loans")]
+	if c := loans.Evals.Counts; c.StaleFail != 1 || c.Stale < 1 || c.Fail != 0 || loans.Evals.Status == "fail" {
+		t.Errorf("lending.loans after a graph change: %+v status %s", c, loans.Evals.Status)
+	}
+	if in := g.Nodes[g.node("lending")].Inside; in.Counts.StaleFail != 1 || strings.Join(in.StaleFailing, ",") != "lending.loans" {
+		t.Errorf("stale lending inside: %+v", in)
+	}
+	if in := g.Nodes[g.node("catalog")].Inside; in == nil || len(in.StaleFailing) != 0 || in.Counts.StaleFail != 0 {
+		t.Errorf("catalog inside: %+v", in)
+	}
 }
 
 // Inside reaches every depth and the systems above: a failure three levels
@@ -484,7 +497,7 @@ func TestGraphViewInside(t *testing.T) {
 	evals := map[string]viewEvals{
 		"LIB-2":  {Status: "fail", Total: 2, Counts: store.Counts{Pass: 1, Fail: 1}},
 		"LIB-3":  {Status: "unknown", Total: 1, Counts: store.Counts{Stale: 1}},
-		"LIB-4":  {Status: "unknown", Total: 1, Counts: store.Counts{Stale: 1}},
+		"LIB-4":  {Status: "unknown", Total: 2, Counts: store.Counts{Stale: 2, StaleFail: 1}},
 		"ADR-1":  {Status: "fail", Total: 1, Counts: store.Counts{Fail: 1}},
 		"FEAT-1": {Status: "fail", Total: 1, Counts: store.Counts{Fail: 1}},
 		"SVC-1":  {Status: "pass", Total: 1, Counts: store.Counts{Pass: 1}},
@@ -493,12 +506,14 @@ func TestGraphViewInside(t *testing.T) {
 		status           string
 		failing, stale   string
 		fail, stalecount int
+		staleFailing     string
+		staleFail        int
 	}
 	for id, w := range map[string]want{
-		"SYS-1": {"fail", "s.a.b.c", "s.a.d,s.e.f", 1, 2},
-		"SVC-1": {"fail", "s.a.b.c", "s.a.d", 1, 1},
-		"LIB-1": {"fail", "s.a.b.c", "", 1, 0},
-		"SVC-2": {"stale", "", "s.e.f", 0, 1},
+		"SYS-1": {"fail", "s.a.b.c", "s.a.d,s.e.f", 1, 3, "s.e.f", 1},
+		"SVC-1": {"fail", "s.a.b.c", "s.a.d", 1, 1, "", 0},
+		"LIB-1": {"fail", "s.a.b.c", "", 1, 0, "", 0},
+		"SVC-2": {"stale", "", "s.e.f", 0, 2, "s.e.f", 1},
 	} {
 		var got *viewInside
 		for _, n := range newGraphView(snap, evals).Nodes {
@@ -510,7 +525,8 @@ func TestGraphViewInside(t *testing.T) {
 			t.Fatalf("%s has no inside", id)
 		}
 		if got.Status != w.status || strings.Join(got.Failing, ",") != w.failing || strings.Join(got.Stale, ",") != w.stale ||
-			got.Counts.Fail != w.fail || got.Counts.Stale != w.stalecount {
+			got.Counts.Fail != w.fail || got.Counts.Stale != w.stalecount ||
+			strings.Join(got.StaleFailing, ",") != w.staleFailing || got.Counts.StaleFail != w.staleFail {
 			t.Errorf("%s inside: %+v", id, got)
 		}
 	}
@@ -522,9 +538,9 @@ func TestGraphViewInside(t *testing.T) {
 			}
 		}
 	}
-	// failing and stale are lists, never null
+	// failing, stale and stale_failing are lists, never null
 	raw, _ := json.Marshal(newGraphView(snap, nil).Nodes[0])
-	if !strings.Contains(string(raw), `"failing":[]`) || !strings.Contains(string(raw), `"stale":[]`) || !strings.Contains(string(raw), `"status":"unknown"`) {
+	if !strings.Contains(string(raw), `"failing":[]`) || !strings.Contains(string(raw), `"stale":[]`) || !strings.Contains(string(raw), `"stale_failing":[]`) || !strings.Contains(string(raw), `"status":"unknown"`) {
 		t.Errorf("a node with nothing run inside: %s", raw)
 	}
 }

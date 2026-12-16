@@ -316,13 +316,15 @@ type viewEvals struct {
 
 // viewInside is what is inside a node: the evals of every node nested in it,
 // at any depth, counted together, and the descendants whose own roll-up is
-// fail or stale, in graph order. A system's components are inside the system.
-// Features and records are not inside anything.
+// fail or stale, in graph order (stale_failing: those with a stale result that
+// said fail, whatever their own roll-up). A system's components are inside the
+// system. Features and records are not inside anything.
 type viewInside struct {
-	Status  string       `json:"status"`
-	Counts  store.Counts `json:"counts"`
-	Failing []string     `json:"failing"`
-	Stale   []string     `json:"stale"`
+	Status       string       `json:"status"`
+	Counts       store.Counts `json:"counts"`
+	Failing      []string     `json:"failing"`
+	Stale        []string     `json:"stale"`
+	StaleFailing []string     `json:"stale_failing"`
 }
 
 // rollStatus is the status of a set of counts: fail when any eval failed,
@@ -450,19 +452,23 @@ func newGraphView(snap store.Snapshot, evals map[string]viewEvals) graphView {
 			}
 			in := insides[a.ID]
 			if in == nil {
-				in = &viewInside{Failing: []string{}, Stale: []string{}}
+				in = &viewInside{Failing: []string{}, Stale: []string{}, StaleFailing: []string{}}
 				insides[a.ID] = in
 			}
 			in.Counts.Pass += own.Pass
 			in.Counts.Fail += own.Fail
 			in.Counts.Skip += own.Skip
 			in.Counts.Stale += own.Stale
+			in.Counts.StaleFail += own.StaleFail
 			in.Counts.Unknown += own.Unknown
 			switch rollStatus(own) {
 			case store.StatusFail:
 				in.Failing = append(in.Failing, n.Name)
 			case "stale":
 				in.Stale = append(in.Stale, n.Name)
+			}
+			if own.StaleFail > 0 {
+				in.StaleFailing = append(in.StaleFailing, n.Name)
 			}
 		}
 	}

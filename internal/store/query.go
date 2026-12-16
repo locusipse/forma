@@ -473,12 +473,15 @@ func (v *sqliteView) evals(ending string) (any, error) {
 
 // Counts is how many of a node's evals are in each state. A result that is
 // stale counts as stale whatever it says, so it never makes a node pass.
+// StaleFail is how many of the stale results said fail; they are in Stale too,
+// and in no other count.
 type Counts struct {
-	Pass    int `json:"pass"`
-	Fail    int `json:"fail"`
-	Skip    int `json:"skip"`
-	Stale   int `json:"stale"`
-	Unknown int `json:"unknown"`
+	Pass      int `json:"pass"`
+	Fail      int `json:"fail"`
+	Skip      int `json:"skip"`
+	Stale     int `json:"stale"`
+	StaleFail int `json:"stale_fail"`
+	Unknown   int `json:"unknown"`
 }
 
 func (c Counts) total() int { return c.Pass + c.Fail + c.Skip + c.Stale + c.Unknown }
@@ -518,6 +521,9 @@ func (v *sqliteView) rollups(node string) (map[string]Counts, error) {
 		switch {
 		case reported && stale:
 			c.Stale++
+			if status == StatusFail {
+				c.StaleFail++
+			}
 		case status == StatusPass:
 			c.Pass++
 		case status == StatusFail:
