@@ -25,6 +25,7 @@ The command a librarian types to lend and take back a copy.
 ## Evals
 
 - `CLI-01a27f55-a805-76ac-86ce-922571c8e46b:invariant:1` invariant: A command that fails changes no loan.
+- `CLI-01a27f55-a805-76ac-86ce-922571c8e46b:contract:SVC-01a27f54-f150-72c7-b4e4-686007be85e8` contract (exposes lend, return-copy): lending.desk uses lend, return-copy of lending.loans
 
 ## Features landing here
 

@@ -31,6 +31,7 @@ Turns search text into a list of books.
 
 - `LIB-01a27f54-e1bd-7800-a951-b0111119df74:promise:1` promise (exposes find-book): Every word of a title finds the book.
 - `LIB-01a27f54-e1bd-7800-a951-b0111119df74:budget:1` budget (exposes find-book): Search 10,000 books, under 20ms
+- `LIB-01a27f54-e1bd-7800-a951-b0111119df74:contract:DM-01a27f54-e1bd-77ff-b96b-121e7753ee20` contract (exposes Book): catalog.search uses Book of catalog.model
 
 ## Features landing here
 

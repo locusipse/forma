@@ -598,7 +598,7 @@ A spec holds, in this order:
 | Node | Name, full ID, short ID, kind, system, the node it is nested in, class, state and whether it is flagged |
 | Intent, Pattern | The intent. The pattern's name and version as a reference only: patterns live in another repository and the program does not read them yet, which the spec says in one line |
 | Owns, Invariants, Exposes, Entities | The node's own lines. Each `exposes` with its promises, budgets, `takes`, `gives` and `fails`; entities only for a data model |
-| Evals | The eval rows of the node by their IDs (invariants, promises, budgets and accept lines), then the accept lines of each feature that lands on it, attributed to the feature. A feature's invariants are not the unit's evals |
+| Evals | The eval rows of the node by their IDs (invariants, promises, budgets, accept lines and contracts), then the accept lines of each feature that lands on it, attributed to the feature. A feature's invariants are not the unit's evals |
 | Features landing here | Each feature that requires the unit, with what it uses of it |
 | Decisions | The accepted decisions about the node, the nodes it is nested in and its system, with their prose, as binding. A superseded decision is not given |
 | Not decided | The open questions (with undo, options and recommendation) and the open proposals about the same nodes, marked as not binding. An answered question and an accepted or rejected proposal are not given |

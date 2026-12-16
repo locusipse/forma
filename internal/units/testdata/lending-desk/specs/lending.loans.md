@@ -33,6 +33,7 @@ Records a loan and its due date.
 
 - `SVC-01a27f54-f150-72c7-b4e4-686007be85e8:invariant:1` invariant: A copy is on loan to at most one member.
 - `SVC-01a27f54-f150-72c7-b4e4-686007be85e8:promise:1` promise (exposes lend, return-copy): A loan is recorded before the call returns.
+- `SVC-01a27f54-f150-72c7-b4e4-686007be85e8:contract:LIB-01a27f54-e1bd-7800-a951-b0111119df74` contract (exposes find-book): lending.loans uses find-book of catalog.search
 - `FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14:accept:1` accept (feature `lending.borrow-a-book`): A member who borrows a held book sees its due date.
   - Given: a book with one free copy
   - When: a member borrows it
