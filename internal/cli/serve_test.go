@@ -114,6 +114,53 @@ func TestServeGraphFixture(t *testing.T) {
 	}
 }
 
+// The answers of the queries the page asks, for the lending desk with the
+// same results loaded, are viewer/testdata/lending-desk.queries.json: one
+// object whose keys are the request paths. The page's tests read it the way
+// they read the graph document. Run go test ./internal/cli -run
+// TestServeQueryFixture -update after a change to a query or to the example.
+func TestServeQueryFixture(t *testing.T) {
+	t.Chdir("../..")
+	const fixture = "viewer/testdata/lending-desk.queries.json"
+	paths := []string{
+		"/api/query/node?ref=lending",
+		"/api/query/neighbours?ref=lending",
+		"/api/query/neighbours?ref=catalog.search",
+		"/api/query/thread?ref=lending.borrow-a-book",
+		"/api/query/dependents?ref=lending.loans",
+		"/api/query/evals?ref=lending.loans",
+		"/api/query/queue",
+		"/api/query/queue?ref=lending",
+	}
+	dir := testutil.Copy(t, "examples/graph/lending-desk")
+	if code, _, errw := run("results", dir, writeEvalsAndResults(t, dir, "")); code != ExitOK {
+		t.Fatalf("results: exit %d %s", code, errw)
+	}
+	h := serveOf(t, dir)
+	answers := map[string]json.RawMessage{}
+	for _, path := range paths {
+		w := ask(h, http.MethodGet, path, "")
+		wantStatus(t, w, http.StatusOK)
+		answers[path] = json.RawMessage(w.Body.Bytes())
+	}
+	got, err := store.EncodeJSON(answers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if *update {
+		if err := os.WriteFile(fixture, got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(want) != string(got) {
+		t.Errorf("%s is not what the queries answer now; run this test with -update and check the page's tests", fixture)
+	}
+}
+
 type graphAnswer struct {
 	Forma   string `json:"forma"`
 	Version int    `json:"version"`
