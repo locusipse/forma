@@ -75,35 +75,179 @@ func fixedID(t *testing.T, kind string, n int) string {
 }
 
 // Acceptance check 8: the product view, projected to Markdown, holds every
-// product feature and no internal one.
+// product feature and no internal one. The features are read from the graph,
+// not listed by hand, so a feature added to the example is checked too.
 func TestCheck8ProductView(t *testing.T) {
 	dir := testutil.Copy(t, graphExample)
+	// give the internal feature an accept line with steps, so that the
+	// view's refusal to name any part of it is exercised
+	file := filepath.Join(dir, "graph", "lending.kdl")
+	src, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const inv = `    invariant "Every change to a loan leaves one audit entry."` + "\n"
+	if !strings.Contains(string(src), inv) {
+		t.Fatal("the example's internal feature has changed; update this test")
+	}
+	withAccept := strings.Replace(string(src), inv, inv+`    accept "Staff see the entry for a change." {
+        given "a loan was returned"
+        when "staff open the loan history"
+        then "one entry names the return"
+    }
+`, 1)
+	if err := os.WriteFile(file, []byte(withAccept), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, _ := run("lint", dir); code != ExitOK {
+		t.Fatalf("lint: exit %d\n%s", code, out)
+	}
 	doc := renderProductOf(t, dir)
 	golden(t, "product.md", doc)
 
-	for _, want := range []string{
-		"### borrow-a-book", "A member borrows a book.",
-		"A member who borrows a held book sees its due date.",
-		"Given a book with one free copy", "When a member borrows it", "Then the loan has a due date",
-		"Who has which copy, and when it is due back.",
-	} {
+	g, _, err := arch.Load(filepath.Join(dir, "graph"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var product, internal int
+	for _, n := range g.Nodes {
+		if n.Kind != "feature" {
+			continue
+		}
+		var texts []string
+		if in := arch.Lines(n.KDL, "intent"); len(in) > 0 {
+			texts = append(texts, arch.FirstArg(in[0]))
+		}
+		for _, a := range arch.Lines(n.KDL, "accept") {
+			texts = append(texts, arch.FirstArg(a))
+			for _, word := range []string{"given", "when", "then"} {
+				for _, l := range arch.Lines(a, word) {
+					for _, v := range l.Args() {
+						texts = append(texts, v.Str())
+					}
+				}
+			}
+		}
+		if arch.Prop(n.KDL, "audience") == "product" {
+			product++
+			// the name, each accept line and each step, given its word
+			if !strings.Contains(doc, "### "+n.Name+"\n") {
+				t.Errorf("the product view lacks the feature %s:\n%s", n.Name, doc)
+			}
+			for _, text := range texts {
+				if !strings.Contains(doc, text) {
+					t.Errorf("the product view lacks %q of %s:\n%s", text, n.Name, doc)
+				}
+			}
+			if !strings.Contains(doc, shortID(n.ID)) {
+				t.Errorf("the feature %s has no short id:\n%s", n.Name, doc)
+			}
+			continue
+		}
+		internal++
+		// An internal feature leaves no trace: not its name, its intent, its
+		// accept lines and their steps, its invariant, nor its short id.
+		texts = append(texts, n.Name, shortID(n.ID))
+		for _, inv := range arch.Lines(n.KDL, "invariant") {
+			texts = append(texts, arch.FirstArg(inv))
+		}
+		for _, text := range texts {
+			if strings.Contains(doc, text) {
+				t.Errorf("the product view holds %q of the internal feature %s:\n%s", text, n.Name, doc)
+			}
+		}
+	}
+	if product == 0 || internal == 0 {
+		t.Fatalf("the example has %d product and %d internal features; both are needed", product, internal)
+	}
+	for _, want := range []string{"Given a book with one free copy", "When a member borrows it", "Then the loan has a due date"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the product view lacks %q:\n%s", want, doc)
 		}
 	}
-	// The internal feature leaves no trace: not its name, its intent, its
-	// invariant, nor its short id. Nor does a component.
-	for _, bad := range []string{
-		"loan-audit-trail", "Staff can see every change", "Every change to a loan leaves one audit entry",
-		"audit", shortID("FEAT-01a27f54-f150-72c9-87e4-811d4a201200"),
-		"loans", "desk", "return-copy", "01a27f54", "SVC-", "SYS-",
-	} {
-		if bad != "" && strings.Contains(doc, bad) {
+	// No component of the system shows either.
+	for _, bad := range []string{"loans", "desk", "return-copy", "01a27f54", "SVC-", "SYS-", "audit"} {
+		if strings.Contains(doc, bad) {
 			t.Errorf("the product view holds %q:\n%s", bad, doc)
 		}
 	}
-	if !strings.Contains(doc, shortID("FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14")) {
-		t.Errorf("the product feature has no short id:\n%s", doc)
+}
+
+// A text of the graph that holds Markdown, over several lines, does not
+// change the structure of the view: no heading, list, quote, fence, table,
+// link or comment of its own.
+func TestCheck8ProductViewTextCannotBreakTheDocument(t *testing.T) {
+	dir := testutil.Copy(t, graphExample)
+	// "~" stands for a backtick, which a Go raw string cannot hold
+	hostile := strings.ReplaceAll(`
+node "hostile" kind="feature" audience="product" id=%q {
+    intent #"""
+        First line.
+        # not a heading
+        > not a quote
+        - not a list
+        1. not numbered
+        ~~~
+        <!-- not a comment -->
+        """#
+    accept #"""
+        # accept heading
+        - accept list
+        """# {
+        given #"""
+            + given plus | a | table
+            2) given number
+            """#
+        when "*when* and _when_ and [a](http://x)"
+        then "~then~ and a \\\\ backslash"
+    }
+}
+`, "~", "`")
+	appendTo(t, filepath.Join(dir, "graph", "atlas.kdl"), fmt.Sprintf(hostile, fixedID(t, "feature", 7)))
+	if code, out, _ := run("lint", dir); code != ExitOK {
+		t.Fatalf("lint: exit %d\n%s", code, out)
+	}
+	doc := renderProductOf(t, dir)
+
+	heading := regexp.MustCompile(`^#{1,3} `)
+	var headings int
+	for _, line := range strings.Split(doc, "\n") {
+		switch {
+		case heading.MatchString(line):
+			headings++
+		case strings.HasPrefix(line, "```"), strings.HasPrefix(line, ">"), strings.HasPrefix(line, "<") && !strings.HasPrefix(line, "<!-- Generated by forma render"):
+			t.Errorf("a line of the view starts a block of its own: %q", line)
+		}
+		if strings.HasPrefix(strings.TrimLeft(line, " "), "- ") && strings.Contains(line, "not a list") {
+			t.Errorf("a text started a list item: %q", line)
+		}
+	}
+	// the title, the group of lending, the group on no system, and one
+	// heading for each of the product's features
+	g, _, err := arch.Load(filepath.Join(dir, "graph"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	features := 0
+	for _, n := range g.Nodes {
+		if n.Kind == "feature" && arch.Prop(n.KDL, "audience") == "product" {
+			features++
+		}
+	}
+	if want := 1 + 2 + features; headings != want {
+		t.Errorf("the view has %d headings, want %d:\n%s", headings, want, doc)
+	}
+	// every text is one escaped line, as a paragraph or a list item
+	for _, want := range []string{
+		"\nFirst line. # not a heading \\> not a quote - not a list 1. not numbered \\`\\`\\` \\<!-- not a comment --\\>\n",
+		"\n- \\# accept heading - accept list\n",
+		"\n  - Given + given plus \\| a \\| table 2) given number\n",
+		"\n  - When \\*when\\* and \\_when\\_ and \\[a\\](http://x)\n",
+		"\n  - Then \\`then\\` and a \\\\\\\\ backslash\n",
+	} {
+		if !strings.Contains(doc, want) {
+			t.Errorf("the view lacks %q:\n%s", want, doc)
+		}
 	}
 }
 

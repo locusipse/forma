@@ -44,7 +44,7 @@ func renderProduct(g *arch.Graph) Page {
 	for _, grp := range groups {
 		fmt.Fprintf(&b, "\n## %s\n", grp.name)
 		if grp.intent != "" {
-			fmt.Fprintf(&b, "\n%s\n", grp.intent)
+			fmt.Fprintf(&b, "\n%s\n", paragraphText(grp.intent))
 		}
 		for _, f := range grp.features {
 			writeFeature(&b, f, undecided[f])
@@ -107,13 +107,13 @@ func systemOf(g *arch.Graph, n *arch.Node) *arch.Node {
 func writeFeature(b *strings.Builder, f *arch.Node, records []*arch.Node) {
 	fmt.Fprintf(b, "\n### %s\n", f.Name)
 	if in := intentOf(f); in != "" {
-		fmt.Fprintf(b, "\n%s\n", in)
+		fmt.Fprintf(b, "\n%s\n", paragraphText(in))
 	}
 	fmt.Fprintf(b, "\nReference: `%s`\n", arch.Short(f.ID))
 	if acc := arch.Lines(f.KDL, "accept"); len(acc) > 0 {
 		b.WriteString("\nAccepted when:\n\n")
 		for _, a := range acc {
-			fmt.Fprintf(b, "- %s\n", arch.FirstArg(a))
+			fmt.Fprintf(b, "- %s\n", paragraphText(arch.FirstArg(a)))
 			steps(b, a)
 		}
 	}
@@ -132,7 +132,7 @@ func steps(b *strings.Builder, accept *kdl.Node) {
 		lead := strings.ToUpper(word[:1]) + word[1:]
 		for _, line := range arch.Lines(accept, word) {
 			for _, v := range line.Args() {
-				fmt.Fprintf(b, "  - %s %s\n", lead, v.Str())
+				fmt.Fprintf(b, "  - %s %s\n", lead, inlineText(v.Str()))
 				lead = "And"
 			}
 		}
@@ -150,20 +150,20 @@ func writeRecord(b *strings.Builder, r *arch.Node) {
 		return
 	}
 	for _, o := range arch.Lines(r.KDL, "option") {
-		fmt.Fprintf(b, "  - Option: %s\n", arch.FirstArg(o))
+		fmt.Fprintf(b, "  - Option: %s\n", inlineText(arch.FirstArg(o)))
 	}
 	for _, o := range arch.Lines(r.KDL, "recommend") {
-		fmt.Fprintf(b, "  - Recommended: %s\n", arch.FirstArg(o))
+		fmt.Fprintf(b, "  - Recommended: %s\n", inlineText(arch.FirstArg(o)))
 	}
 }
 
 // recordText is the intent of a record, or its text on one line.
 func recordText(r *arch.Node) string {
 	if in := intentOf(r); in != "" {
-		return in
+		return inlineText(in)
 	}
 	if t := arch.Lines(r.KDL, "text"); len(t) > 0 {
-		return strings.Join(strings.Fields(arch.FirstArg(t[0])), " ")
+		return inlineText(arch.FirstArg(t[0]))
 	}
 	return "(no text)"
 }
