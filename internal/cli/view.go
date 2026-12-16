@@ -90,7 +90,8 @@ func (p graphProject) load(errw io.Writer, refusal string) (snap store.Snapshot,
 }
 
 // buildView reads the graph and writes the view from it, with the last
-// results file that was loaded, if there is one. A graph with lint errors is
+// results file that was loaded, if there is one; a damaged copy is warned
+// about and left in place, and the view is built without results. A graph with lint errors is
 // not built: its problems are written to errw and ok is false.
 func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, ok bool) {
 	snap, code, ok = p.load(errw, "the view is not built")
@@ -101,7 +102,8 @@ func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, 
 	if data, err := os.ReadFile(p.resultsPath()); err == nil {
 		var bad []string
 		if results, bad = store.ParseResults(data); results == nil {
-			return snap, fail(errw, fmt.Errorf("%s: %s; load a results file again", p.resultsPath(), strings.Join(bad, "; "))), false
+			fmt.Fprintf(errw, "forma: warning: %s is damaged (%s), so the view is built without results and every eval is unknown; load a results file with forma results to replace it\n",
+				p.resultsPath(), strings.Join(bad, "; "))
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return snap, fail(errw, err), false

@@ -323,8 +323,11 @@ Forma does not run evals. It writes them to a file, a workflow runner outside
 Forma runs them, and the runner writes a results file that Forma loads. Both
 files are JSON, name their own kind and version, and name the graph they are
 of, so any runner that can read the first and write the second works with
-Forma. Both are written with two-space indent and a newline at the end; the
-same graph gives the same bytes.
+Forma. Forma writes only the eval data file, and its own normalised copy of
+the results file (`.forma/results.json`); both have two-space indent and a
+newline at the end, and the same graph gives the same bytes of the eval data
+file. The runner writes the results file it hands to Forma in whatever
+formatting it likes.
 
 ### `forma evals [dir]`
 
@@ -419,8 +422,11 @@ A runner may add fields of its own; Forma ignores them.
 The program keeps the file it loaded, normalised, as `.forma/results.json`,
 and every rebuild of the view (`forma view`, or a query that finds the view
 stale) loads it again, so the answers about status do not change when the view
-is deleted and built again. If that copy is damaged, the rebuild stops and
-says so; load a results file again.
+is deleted and built again. The load builds the view first and writes the
+copy only after the view is in place, so a load that fails changes nothing. If
+the copy is damaged, a rebuild prints a warning that names the file and the
+problem, builds the view without results (every eval is `unknown`) and leaves
+the damaged file in place; load a results file to replace it.
 
 A node is done when its evals pass: `forma query status <node>` is `pass` only
 when it has evals and every one passed and is current. A `skip` is not a pass.

@@ -117,10 +117,23 @@ func TestCheck6EvalsFile(t *testing.T) {
 	}
 	defer v.Close()
 	var ids []string
-	for _, n := range []string{"lending", "lending.loans", "lending.desk", "lending.borrow-a-book", "lending.loan-audit-trail", "mailer", "catalog", "catalog.model", "catalog.search", "catalog.search.ranking"} {
+	// the nodes are those of the view, not a list kept here
+	all, err := v.Query("status")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var nodes struct{ Nodes []struct{ ID, Name string } }
+	if err := json.Unmarshal(all, &nodes); err != nil {
+		t.Fatal(err)
+	}
+	if len(nodes.Nodes) != 14 {
+		t.Fatalf("the view has %d nodes, want 14", len(nodes.Nodes))
+	}
+	for _, node := range nodes.Nodes {
+		n := node.ID
 		b, err := v.Query("evals", n)
 		if err != nil {
-			t.Fatalf("%s: %v", n, err)
+			t.Fatalf("%s: %v", node.Name, err)
 		}
 		var m struct{ Evals []struct{ ID string } }
 		json.Unmarshal(b, &m)
@@ -420,10 +433,70 @@ func TestCheck6ResultsSurviveRebuild(t *testing.T) {
 	if got := queryJSON(t, dir, "status", "lending.loans"); got["counts"].(map[string]any)["fail"].(float64) != 0 {
 		t.Errorf("the first file's results are still loaded: %v", got)
 	}
-	// a damaged copy is reported, not ignored
-	os.WriteFile(filepath.Join(dir, store.Folder, store.ResultsFile), []byte("{"), 0o644)
-	if code, _, errw := run("view", dir); code != ExitUsage || !strings.Contains(errw, "results.json") {
+	// a damaged copy is warned about and left in place; the view is built
+	// without results, so every eval is unknown
+	damaged := filepath.Join(dir, store.Folder, store.ResultsFile)
+	os.WriteFile(damaged, []byte("{"), 0o644)
+	os.Remove(viewFile(dir))
+	code, _, errw := run("view", dir)
+	if code != ExitOK || !strings.Contains(errw, "warning") || !strings.Contains(errw, "results.json") || !strings.Contains(errw, "damaged") {
 		t.Errorf("damaged copy: exit %d %s", code, errw)
+	}
+	if b, _ := os.ReadFile(damaged); string(b) != "{" {
+		t.Errorf("the damaged copy was changed: %q", b)
+	}
+	if got := queryJSON(t, dir, "status", "lending.loans"); got["status"] != "unknown" || got["counts"].(map[string]any)["pass"].(float64) != 0 {
+		t.Errorf("with a damaged copy the evals are not unknown: %v", got)
+	}
+	// a query that finds the view stale builds it the same way
+	os.Remove(viewFile(dir))
+	if code, _, errw := run("query", dir, "status"); code != ExitOK || !strings.Contains(errw, "damaged") {
+		t.Errorf("query with a damaged copy: exit %d %s", code, errw)
+	}
+	// loading a results file replaces the damaged copy
+	if code, _, errw := run("results", dir, writeEvalsAndResults(t, dir, "")); code != ExitOK {
+		t.Fatal(errw)
+	}
+	if got := queryJSON(t, dir, "status", "lending.loans"); got["status"] != "fail" {
+		t.Errorf("after replacing the copy: %v", got)
+	}
+}
+
+// A load that cannot finish changes nothing: the view is built first, and
+// the copy of the results is replaced only after the view is in place.
+func TestResultsFailedRebuildLeavesOldCopy(t *testing.T) {
+	dir := testutil.Copy(t, graphExample)
+	first := writeEvalsAndResults(t, dir, "")
+	if code, _, errw := run("results", dir, first); code != ExitOK {
+		t.Fatal(errw)
+	}
+	copyPath := filepath.Join(dir, store.Folder, store.ResultsFile)
+	before, err := os.ReadFile(copyPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// a folder where the view should be makes the rename of the new view fail
+	os.Remove(viewFile(dir))
+	if err := os.MkdirAll(filepath.Join(viewFile(dir), "in-the-way"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	doc, _ := readEvals(t, dir)
+	second := saveJSON(t, filepath.Join(t.TempDir(), "r2.json"), map[string]any{
+		"forma": "results", "version": 1, "graph": doc.Graph, "runner": "second",
+		"results": []map[string]any{{"id": doc.Evals[0].ID, "status": "pass"}},
+	})
+	if code, out, errw := run("results", dir, second); code != ExitUsage || out != "" || errw == "" {
+		t.Errorf("a failed rebuild: exit %d\n%s%s", code, out, errw)
+	}
+	after, err := os.ReadFile(copyPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(before) != string(after) {
+		t.Error("the failed load replaced the copy of the results")
+	}
+	if left, _ := filepath.Glob(filepath.Join(dir, store.Folder, ".forma-*")); len(left) != 0 {
+		t.Errorf("temporary files left: %v", left)
 	}
 }
 

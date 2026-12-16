@@ -100,10 +100,13 @@ func runResults(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	if err := atomicfile.Write(p.resultsPath(), encoded); err != nil {
+	// The view is built with the new results first; only when it is in place
+	// is the copy that later rebuilds read replaced. A failure in either
+	// step leaves the old view and the old copy, so they never disagree.
+	if err := store.BuildViewWith(p.viewPath(), snap, results); err != nil {
 		return fail(errw, err)
 	}
-	if err := store.BuildViewWith(p.viewPath(), snap, results); err != nil {
+	if err := atomicfile.Write(p.resultsPath(), encoded); err != nil {
 		return fail(errw, err)
 	}
 	fmt.Fprintf(out, "loaded %d results of %q into %s", len(results.Results)-len(unknown), results.Runner, p.viewPath())
