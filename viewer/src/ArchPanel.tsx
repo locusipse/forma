@@ -3,6 +3,7 @@ import { addNote, listNotes, query, refusalOf } from "./api";
 import {
   evalClass,
   evalSummary,
+  insideLines,
   isComponent,
   isFeature,
   isRecord,
@@ -89,6 +90,26 @@ export function NodePanel({
         {n.flagged && <span className="fv-tag">flagged</span>}
         {n.audience && <span className="fv-tag">{n.audience}</span>}
       </p>
+      {insideLines(n).map((line) => (
+        <p key={line.class} className={`fv-inside-line fv-inside-line-${line.class}`}>
+          Inside: {line.label}:{" "}
+          {line.names.map((name, i) => {
+            const target = ix.byName.get(name);
+            return (
+              <span key={name}>
+                {i > 0 && ", "}
+                {target ? (
+                  <button className="fv-link" onClick={() => onSelect(target.id)}>
+                    {name}
+                  </button>
+                ) : (
+                  name
+                )}
+              </span>
+            );
+          })}
+        </p>
+      ))}
       <Failed error={node.error} />
       {a && (
         <>

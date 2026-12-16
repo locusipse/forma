@@ -3,6 +3,7 @@ import { Background, Controls, ReactFlow } from "@xyflow/react";
 import { query, refusalOf } from "./api";
 import {
   EVAL_LEGEND,
+  INSIDE_LEGEND,
   QUICK_VIEWS,
   breadcrumb,
   canvasMessage,
@@ -197,6 +198,11 @@ export function ArchApp({ doc, onReload, onRefused }: { doc: ArchDoc; onReload: 
             {EVAL_LEGEND.map((l) => (
               <li key={l.class}>
                 <span className={`fv-swatch fv-eval-${l.class}`} /> {l.text}
+              </li>
+            ))}
+            {INSIDE_LEGEND.map((l) => (
+              <li key={`inside-${l.class}`}>
+                <span className={`fv-swatch fv-inside-swatch-${l.class}`} /> {l.text}
               </li>
             ))}
           </ul>

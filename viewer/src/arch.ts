@@ -21,6 +21,15 @@ export interface EvalRollup {
   total: number;
   counts: EvalCounts;
 }
+/** What is inside a node: the roll-up of its descendants, as the program computes it. */
+export interface Inside {
+  status: "pass" | "fail" | "stale" | "unknown";
+  counts: EvalCounts;
+  /** Dotted names of the descendants whose own roll-up is fail, in graph order. */
+  failing: string[];
+  /** Same for stale. */
+  stale: string[];
+}
 export interface ArchNode {
   id: string;
   short: string;
@@ -36,6 +45,8 @@ export interface ArchNode {
   status?: string;
   flagged: boolean;
   evals: EvalRollup;
+  /** Present only on a node that has nodes nested in it. */
+  inside?: Inside;
 }
 export interface Use {
   name: string;
@@ -266,6 +277,54 @@ export const EVAL_LEGEND: { class: EvalClass; text: string }[] = [
   { class: "none", text: "no evals" },
 ];
 
+/** The mark a node wears for what fails or is stale inside it; its own colour is not touched. */
+export interface InsideMark {
+  class: "fail" | "stale";
+  /** The badge text. */
+  text: string;
+  /** The tooltip: the names. */
+  title: string;
+}
+
+/**
+ * The badge of a node whose inside fails or is stale, or undefined: the
+ * program's `inside.status` decides, the page only words it.
+ */
+export function insideMark(n: { inside?: Inside }): InsideMark | undefined {
+  const in_ = n.inside;
+  if (!in_) return undefined;
+  if (in_.status === "fail") {
+    const k = in_.failing.length || in_.counts.fail;
+    return { class: "fail", text: `${k} failing inside`, title: in_.failing.length ? `failing inside: ${in_.failing.join(", ")}` : "failing inside" };
+  }
+  if (in_.status === "stale") {
+    return { class: "stale", text: "stale inside", title: in_.stale.length ? `stale inside: ${in_.stale.join(", ")}` : "stale inside" };
+  }
+  return undefined;
+}
+
+export interface InsideLine {
+  class: "fail" | "stale";
+  /** For example "2 failing". */
+  label: string;
+  names: string[];
+}
+
+/** The lines of the side panel's "Inside" entry: the failing names, then the stale ones. */
+export function insideLines(n: { inside?: Inside }): InsideLine[] {
+  const in_ = n.inside;
+  if (!in_) return [];
+  const out: InsideLine[] = [];
+  if (in_.failing.length > 0) out.push({ class: "fail", label: `${in_.failing.length} failing`, names: in_.failing });
+  if (in_.stale.length > 0) out.push({ class: "stale", label: `${in_.stale.length} stale`, names: in_.stale });
+  return out;
+}
+
+export const INSIDE_LEGEND: { class: "fail" | "stale"; text: string }[] = [
+  { class: "fail", text: "red ring: something inside fails" },
+  { class: "stale", text: "amber badge: a result inside is stale" },
+];
+
 export function evalSummary(e: EvalRollup): string {
   if (e.total === 0) return "no evals";
   const parts = (["pass", "fail", "stale", "skip", "unknown"] as const).filter((k) => e.counts[k] > 0).map((k) => `${e.counts[k]} ${k}`);
@@ -293,6 +352,8 @@ export interface VNode {
   kind: string;
   system: string;
   evals: EvalClass;
+  /** The mark for what fails or is stale inside the node. */
+  inside?: InsideMark;
   shape: "box" | "circle" | "lane";
   w: number;
   h: number;
@@ -401,6 +462,7 @@ function vnode(ix: Index, n: ArchNode, quick: Quick, extra: Partial<VNode> = {})
     kind: n.kind,
     system: n.system,
     evals: evalClass(n.evals),
+    inside: insideMark(n),
     shape: "box",
     w: BOX_WIDTH,
     h: BOX_HEIGHT,
@@ -457,6 +519,7 @@ export function rimOf(ix: Index, focus: string, shown: Set<string>, nb: Neighbou
       kind: ref.kind,
       system: n?.system ?? "",
       evals: n ? evalClass(n.evals) : "none",
+      inside: n ? insideMark(n) : undefined,
       shape: "box" as const,
       w: BOX_WIDTH,
       h: BOX_HEIGHT,
@@ -693,6 +756,7 @@ export function toFlow(
   return {
     nodes: g.nodes.map((v) => {
       const classes = ["fv-node", `fv-shape-${v.shape}`, `fv-eval-${v.evals}`, `fv-kind-${v.kind}`];
+      if (v.inside) classes.push(`fv-inside-${v.inside.class}`);
       if (v.rim) classes.push("fv-rim");
       if (v.context) classes.push("fv-context");
       if (v.drillable) classes.push("fv-drill");

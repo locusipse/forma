@@ -9,6 +9,9 @@ import {
   edgesAmong,
   evalClass,
   indexOf,
+  insideLines,
+  insideMark,
+  INSIDE_LEGEND,
   laneLayout,
   laneOf,
   levelView,
@@ -307,6 +310,53 @@ describe("colours", () => {
     const colours = systemColours(doc);
     expect([...colours.keys()]).toEqual(["catalog", "lending"]);
     expect(colours.get("catalog")).not.toBe(colours.get("lending"));
+  });
+});
+
+describe("what is inside a node", () => {
+  const inside = (status: "pass" | "fail" | "stale" | "unknown", failing: string[], stale: string[], fail = failing.length) => ({
+    inside: { status, counts: { pass: 0, fail, skip: 0, stale: stale.length, unknown: 0 }, failing, stale },
+  });
+  it("is in the document for a node with nodes nested in it, and not for a leaf", () => {
+    expect(ix.byName.get("lending")!.inside?.status).toBe("fail");
+    expect(ix.byName.get("lending")!.inside?.failing).toEqual(["lending.loans"]);
+    expect(ix.byName.get("lending.loans")!.inside).toBeUndefined();
+  });
+  it("marks a failing inside with a count and the names, red", () => {
+    expect(insideMark(ix.byName.get("lending")!)).toEqual({ class: "fail", text: "1 failing inside", title: "failing inside: lending.loans" });
+    expect(insideMark(inside("fail", ["a.b", "a.c"], []))).toEqual({ class: "fail", text: "2 failing inside", title: "failing inside: a.b, a.c" });
+  });
+  it("marks a stale inside amber, and lets a failing one win", () => {
+    expect(insideMark(inside("stale", [], ["a.b"]))).toEqual({ class: "stale", text: "stale inside", title: "stale inside: a.b" });
+    expect(insideMark(inside("fail", ["a.c"], ["a.b"]))?.class).toBe("fail");
+  });
+  it("marks nothing for a pass, an unknown, a leaf or a node with nothing inside", () => {
+    expect(insideMark(ix.byName.get("catalog")!)).toBeUndefined();
+    expect(insideMark(ix.byName.get("lending.loans")!)).toBeUndefined();
+    expect(insideMark(inside("unknown", [], []))).toBeUndefined();
+    expect(insideMark({})).toBeUndefined();
+  });
+  it("lists the names for the side panel, failing before stale", () => {
+    expect(insideLines(ix.byName.get("lending")!)).toEqual([{ class: "fail", label: "1 failing", names: ["lending.loans"] }]);
+    expect(insideLines(inside("fail", ["a.c"], ["a.b", "a.d"]))).toEqual([
+      { class: "fail", label: "1 failing", names: ["a.c"] },
+      { class: "stale", label: "2 stale", names: ["a.b", "a.d"] },
+    ]);
+    expect(insideLines({})).toEqual([]);
+  });
+  it("is drawn on the nodes of every screen, beside their own colour", () => {
+    for (const g of [drillGraph(ix, "", "all"), networkGraph(ix, "", "all")]) {
+      const lending = g.nodes.find((n) => n.id === id("lending"))!;
+      expect(lending.inside?.text).toBe("1 failing inside");
+      const flow = toFlow(g, new Map(), {});
+      const cls = flow.nodes.find((n) => n.id === lending.id)!.className ?? "";
+      expect(cls).toContain("fv-inside-fail");
+      expect(cls).toContain(`fv-eval-${lending.evals}`);
+      expect(flow.nodes.find((n) => n.id === id("catalog"))!.className).not.toContain("fv-inside");
+    }
+  });
+  it("is in the legend", () => {
+    expect(INSIDE_LEGEND.map((l) => l.class)).toEqual(["fail", "stale"]);
   });
 });
 

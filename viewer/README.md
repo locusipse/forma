@@ -8,8 +8,13 @@ arrows, laid out in layers; selecting a node with children redraws the
 view as that node's graph, with a breadcrumb back and its neighbours as
 stubs on the rim), the network (circles and lines, coloured by system) and
 the thread (the levels as lanes, with only what one feature's thread
-touches). A node is coloured by the roll-up of its evals, and a legend says
-what the colours are. Selecting a node opens a panel with what the program
+touches). A node is coloured by the roll-up of its own evals. A node with
+nodes nested in it (a system's components, a component's nested components)
+also shows what is inside it, from the `inside` field the program computes: a
+red ring and a badge, "N failing inside", when a descendant fails, and an amber
+badge, "stale inside", when none fails and one is stale, with the names in a
+tooltip and, in the panel, links to them. A legend says what the colours and
+marks are. Selecting a node opens a panel with what the program
 answers about it: its fields, evals, the records about it, the features that
 depend on it and its notes, with a box to add one. Selecting a feature
 lights every component its thread runs through, and selecting a component
