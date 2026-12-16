@@ -437,7 +437,7 @@ gives the same bytes.
 | `thread <feature>` | The same for a feature: every component it lands on, with `depth` 1 for those it names itself |
 | `dependents <component>` | Every feature that lands on an architecture or outside node, directly (depth 1) or through the nodes between |
 | `evals <ending>` | The checks of one node in file order, its contracts last: ID, kind, text, subject, `under` of a budget, the given, when and then of an accept (or the provider and what it exposes, of a contract), file, line, `status`, `stale` and the runner's `result` (its `detail` and a budget's `measured`) when it gave any |
-| `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`. With no ending, every node, in file order, as `nodes` |
+| `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`, and `stale_fail`: how many of the stale results had status `fail` (they are counted in `stale` too, so `stale_fail` is not added to the `total`; a stale result is neither `pass` nor `fail`, so a node with only stale results is not `fail`). With no ending, every node, in file order, as `nodes` |
 | `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
 | `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
 
@@ -484,6 +484,21 @@ answers and the notes `forma note` keeps, and draws what comes back.
 forma serve examples/graph/lending-desk --page viewer/dist
 forma: serving at http://127.0.0.1:7457/ (Ctrl-C stops it)
 ```
+
+The page in `viewer/` is the one to give it: `make serve DIR=<project folder>`
+builds it into `viewer/dist` (Node is needed) and runs the command above. The
+page asks for `api/graph` beside itself and draws the architecture graph from
+that answer and from the queries and notes routes below; where there is no such
+route it shows the intent map instead. A node that has a failing or stale
+node nested in it wears a ring or a badge for it, besides its own colour. A
+stale result that was a fail is not hidden: the node stays amber and wears a
+red "failed before" mark, and a node with such a node inside it reads "stale
+fail inside". Its
+quick views are `all` (the default), `product`, `architecture` and
+`decisions`; the decisions view draws what each record is about as faded
+context. It holds no logic about graphs, with one known gap the viewer's README
+names. It does not show a proposed change as a diff, because the server has no route that
+answers one. See [the viewer's README](../../viewer/README.md).
 
 | Flag | Meaning |
 |---|---|
@@ -535,18 +550,21 @@ view the evals' roll-up comes from was built from that reading.
 | Field | Holds |
 |---|---|
 | `hash` | The hash of the graph files the answer is of, as the view records it |
-| `nodes` | Every node, in file order: `id`, `short`, `name` (the dotted name), `kind`, `parent` (an ID, or `""`), `system` (a name, or `""`), `level`, `depth`, `audience` (of a feature), `class`, `state`, `status` (of a record), `flagged` and `evals` |
+| `nodes` | Every node, in file order: `id`, `short`, `name` (the dotted name), `kind`, `parent` (an ID, or `""`), `system` (a name, or `""`), `level`, `depth`, `audience` (of a feature), `class`, `state`, `status` (of a record), `flagged`, `evals` and, on a node with nodes nested in it, `inside` |
 | `nodes[].level` | The level the node sits on: the atlas is level 1, a system level 2, the components in a system level 3. So 1 for an outside node and a record in the atlas, 2 for a system, 3 for a component of a system however deeply it is nested. A record inside a system or a component sits on the level of its parent. Level 4, the spec of a component, is written by the program and is not a node. A feature is not on a level, so its `level` is `null` |
 | `nodes[].depth` | The number of nodes from the top of the graph to it, itself included: 1 for a system, an outside node and a record in the atlas, 2 for a component directly in a system, 3 for one nested in that, and so on. `null` for a feature |
-| `nodes[].evals` | The roll-up of `forma query status`: `status` (`pass`, `fail` or `unknown`), `total` and `counts` of `pass`, `fail`, `skip`, `stale` and `unknown` |
+| `nodes[].evals` | The roll-up of `forma query status`: `status` (`pass`, `fail` or `unknown`), `total` and `counts` of `pass`, `fail`, `skip`, `stale`, `stale_fail` (the stale results that said `fail`, also counted in `stale`) and `unknown` |
+| `nodes[].inside` | What is inside the node, on a node that has nested nodes only and left out on every other: a system's components are inside the system, nested components inside their parent, at any depth. Features and records are not inside anything. `status` is the roll-up rule applied to the evals of all the descendants together: `fail` if any fails, else `stale` if any result is stale, else `pass` if there are evals and all pass, else `unknown`. `counts` (`pass`, `fail`, `skip`, `stale`, `stale_fail`, `unknown`) sums the evals of the descendants, not the node's own. `failing` and `stale` are the dotted names of the descendants whose own roll-up is fail or stale, in graph order (a descendant that is both is listed under `failing` only), `[]` when none. `stale_failing` is the dotted names of the descendants whose `stale_fail` is above 0, in graph order, whatever their own roll-up (so a name can be in `stale_failing` and in `failing` or `stale`), `[]` when none. The node's own `evals` and its colour do not change. Added to version 1 while it is a draft |
 | `edges` | Every reference, in file order: `from` and `to` (IDs), `kind` (`requires`, `about`, `supersedes`, `superseded-by` or `cites`), `uses` (a `requires` edge's names, each `{name, access}`) and `superseded` (of a `cites` edge that says so) |
 
-A node's `audience`, `class`, `state` and `status`, and an edge's `uses` and
-`superseded`, are left out when empty; every other field is always there.
+A node's `audience`, `class`, `state`, `status` and `inside`, and an edge's
+`uses` and `superseded`, are left out when empty; every other field is always there.
 `viewer/testdata/lending-desk.graph-view.json`
 is this answer for the lending desk example with a runner's results loaded;
 `go test ./internal/cli -run TestServeGraphFixture -update` rewrites it, and the
-test fails when it is not what the server answers.
+test fails when it is not what the server answers. The answers of the queries
+the page asks are kept the same way in `viewer/testdata/lending-desk.queries.json`
+(`TestServeQueryFixture`).
 
 #### `POST /api/notes`
 
@@ -672,7 +690,9 @@ A runner may add fields of its own; Forma ignores them.
 - **A file of another graph** (its `graph` is not the hash of the graph files
   now) loads, a warning says so, and each of its results is `stale` in
   `evals` and counted as `stale`, not as its status, in `status` and `node`.
-  A stale result never makes a node pass. The same happens when the graph
+  A stale result never makes a node pass, and one whose status was `fail` is
+  also counted in `stale_fail`, so a failure is not lost when the graph
+  changes; it still does not make the node `fail`. The same happens when the graph
   changes after the results were loaded: `stale` is decided when a query runs.
 - **A load replaces the last.** The results of an earlier file are dropped.
 - **A graph with lint errors** loads nothing, as for `forma view`.

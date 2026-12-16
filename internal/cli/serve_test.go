@@ -114,6 +114,53 @@ func TestServeGraphFixture(t *testing.T) {
 	}
 }
 
+// The answers of the queries the page asks, for the lending desk with the
+// same results loaded, are viewer/testdata/lending-desk.queries.json: one
+// object whose keys are the request paths. The page's tests read it the way
+// they read the graph document. Run go test ./internal/cli -run
+// TestServeQueryFixture -update after a change to a query or to the example.
+func TestServeQueryFixture(t *testing.T) {
+	t.Chdir("../..")
+	const fixture = "viewer/testdata/lending-desk.queries.json"
+	paths := []string{
+		"/api/query/node?ref=lending",
+		"/api/query/neighbours?ref=lending",
+		"/api/query/neighbours?ref=catalog.search",
+		"/api/query/thread?ref=lending.borrow-a-book",
+		"/api/query/dependents?ref=lending.loans",
+		"/api/query/evals?ref=lending.loans",
+		"/api/query/queue",
+		"/api/query/queue?ref=lending",
+	}
+	dir := testutil.Copy(t, "examples/graph/lending-desk")
+	if code, _, errw := run("results", dir, writeEvalsAndResults(t, dir, "")); code != ExitOK {
+		t.Fatalf("results: exit %d %s", code, errw)
+	}
+	h := serveOf(t, dir)
+	answers := map[string]json.RawMessage{}
+	for _, path := range paths {
+		w := ask(h, http.MethodGet, path, "")
+		wantStatus(t, w, http.StatusOK)
+		answers[path] = json.RawMessage(w.Body.Bytes())
+	}
+	got, err := store.EncodeJSON(answers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if *update {
+		if err := os.WriteFile(fixture, got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(want) != string(got) {
+		t.Errorf("%s is not what the queries answer now; run this test with -update and check the page's tests", fixture)
+	}
+}
+
 type graphAnswer struct {
 	Forma   string `json:"forma"`
 	Version int    `json:"version"`
@@ -127,6 +174,13 @@ type graphAnswer struct {
 			Status string
 			Total  int
 			Counts store.Counts
+		}
+		Inside *struct {
+			Status       string
+			Counts       store.Counts
+			Failing      []string
+			Stale        []string
+			StaleFailing []string `json:"stale_failing"`
 		}
 	} `json:"nodes"`
 	Edges []struct {
@@ -362,6 +416,132 @@ func TestServeGraphRollsUpResults(t *testing.T) {
 	}
 	if c := g.Nodes[g.node("lending.loans")].Evals.Counts; c.Fail != 1 || c.Skip != 1 || c.Pass != 1 {
 		t.Errorf("loans counts: %+v", c)
+	}
+}
+
+// A node with nodes nested in it says what is inside: the evals of every
+// descendant counted together, and the descendants that fail or are stale. The
+// node's own colour is unchanged by it.
+func TestServeGraphInside(t *testing.T) {
+	s, dir := lendingDesk(t)
+	if code, _, errw := run("results", dir, writeEvalsAndResults(t, dir, "")); code != ExitOK {
+		t.Fatalf("results: exit %d %s", code, errw)
+	}
+	var g graphAnswer
+	decode(t, ask(s, http.MethodGet, "/api/graph", ""), &g)
+	lending := g.Nodes[g.node("lending")]
+	if lending.Inside == nil || lending.Inside.Status != "fail" || strings.Join(lending.Inside.Failing, ",") != "lending.loans" {
+		t.Fatalf("lending inside: %+v", lending.Inside)
+	}
+	if c := lending.Inside.Counts; c.Fail != 1 || c.Skip != 1 || c.Pass < 1 || len(lending.Inside.Stale) != 0 {
+		t.Errorf("lending inside counts: %+v", lending.Inside)
+	}
+	if lending.Evals.Status == "fail" {
+		t.Errorf("lending's own status is %s: what is inside is not its own", lending.Evals.Status)
+	}
+	if in := g.Nodes[g.node("catalog")].Inside; in == nil || in.Status != "pass" || len(in.Failing) != 0 {
+		t.Errorf("catalog inside: %+v", in)
+	}
+	for _, name := range []string{"lending.loans", "lending.desk", "lending.borrow-a-book", "catalog.search.ranking"} {
+		if n := g.Nodes[g.node(name)]; n.Inside != nil {
+			t.Errorf("%s has no node inside it and carries inside %+v", name, n.Inside)
+		}
+	}
+	// a leaf has no inside field at all, not an empty one
+	var raw struct {
+		Nodes []map[string]json.RawMessage `json:"nodes"`
+	}
+	decode(t, ask(s, http.MethodGet, "/api/graph", ""), &raw)
+	for i, n := range raw.Nodes {
+		if _, has := n["inside"]; has != (g.Nodes[i].Inside != nil) {
+			t.Errorf("%s: inside present is %v", g.Nodes[i].Name, has)
+		}
+	}
+	// results of another graph are all stale, and stale shows inside too
+	if code, _, errw := run("results", dir, writeEvalsAndResults(t, dir, "0000")); code != ExitOK {
+		t.Fatalf("results: exit %d %s", code, errw)
+	}
+	decode(t, ask(s, http.MethodGet, "/api/graph", ""), &g)
+	if in := g.Nodes[g.node("lending")].Inside; in == nil || in.Status != "stale" || len(in.Failing) != 0 || len(in.Stale) == 0 {
+		t.Errorf("stale lending inside: %+v", in)
+	}
+	// the stale result of an eval that failed is a stale fail: counted in
+	// stale and in stale_fail, not as fail, and listed under stale_failing
+	loans := g.Nodes[g.node("lending.loans")]
+	if c := loans.Evals.Counts; c.StaleFail != 1 || c.Stale < 1 || c.Fail != 0 || loans.Evals.Status == "fail" {
+		t.Errorf("lending.loans after a graph change: %+v status %s", c, loans.Evals.Status)
+	}
+	if in := g.Nodes[g.node("lending")].Inside; in.Counts.StaleFail != 1 || strings.Join(in.StaleFailing, ",") != "lending.loans" {
+		t.Errorf("stale lending inside: %+v", in)
+	}
+	if in := g.Nodes[g.node("catalog")].Inside; in == nil || len(in.StaleFailing) != 0 || in.Counts.StaleFail != 0 {
+		t.Errorf("catalog inside: %+v", in)
+	}
+}
+
+// Inside reaches every depth and the systems above: a failure three levels
+// down shows on each node above it, stale shows when nothing fails, and
+// features and records are not inside anything.
+func TestGraphViewInside(t *testing.T) {
+	snap := store.Snapshot{Hash: "h", Nodes: []store.NodeRow{
+		{ID: "SYS-1", Kind: "system", Name: "s"},
+		{ID: "SVC-1", Kind: "service", Name: "s.a", Parent: "SYS-1"},
+		{ID: "LIB-1", Kind: "library", Name: "s.a.b", Parent: "SVC-1"},
+		{ID: "LIB-2", Kind: "library", Name: "s.a.b.c", Parent: "LIB-1"},
+		{ID: "LIB-3", Kind: "library", Name: "s.a.d", Parent: "SVC-1"},
+		{ID: "SVC-2", Kind: "service", Name: "s.e", Parent: "SYS-1"},
+		{ID: "LIB-4", Kind: "library", Name: "s.e.f", Parent: "SVC-2"},
+		{ID: "ADR-1", Kind: "decision", Name: "d", Parent: "SYS-1"},
+		{ID: "FEAT-1", Kind: "feature", Name: "f", Parent: "SYS-1"},
+	}}
+	evals := map[string]viewEvals{
+		"LIB-2":  {Status: "fail", Total: 2, Counts: store.Counts{Pass: 1, Fail: 1}},
+		"LIB-3":  {Status: "unknown", Total: 1, Counts: store.Counts{Stale: 1}},
+		"LIB-4":  {Status: "unknown", Total: 2, Counts: store.Counts{Stale: 2, StaleFail: 1}},
+		"ADR-1":  {Status: "fail", Total: 1, Counts: store.Counts{Fail: 1}},
+		"FEAT-1": {Status: "fail", Total: 1, Counts: store.Counts{Fail: 1}},
+		"SVC-1":  {Status: "pass", Total: 1, Counts: store.Counts{Pass: 1}},
+	}
+	type want struct {
+		status           string
+		failing, stale   string
+		fail, stalecount int
+		staleFailing     string
+		staleFail        int
+	}
+	for id, w := range map[string]want{
+		"SYS-1": {"fail", "s.a.b.c", "s.a.d,s.e.f", 1, 3, "s.e.f", 1},
+		"SVC-1": {"fail", "s.a.b.c", "s.a.d", 1, 1, "", 0},
+		"LIB-1": {"fail", "s.a.b.c", "", 1, 0, "", 0},
+		"SVC-2": {"stale", "", "s.e.f", 0, 2, "s.e.f", 1},
+	} {
+		var got *viewInside
+		for _, n := range newGraphView(snap, evals).Nodes {
+			if n.ID == id {
+				got = n.Inside
+			}
+		}
+		if got == nil {
+			t.Fatalf("%s has no inside", id)
+		}
+		if got.Status != w.status || strings.Join(got.Failing, ",") != w.failing || strings.Join(got.Stale, ",") != w.stale ||
+			got.Counts.Fail != w.fail || got.Counts.Stale != w.stalecount ||
+			strings.Join(got.StaleFailing, ",") != w.staleFailing || got.Counts.StaleFail != w.staleFail {
+			t.Errorf("%s inside: %+v", id, got)
+		}
+	}
+	for _, n := range newGraphView(snap, evals).Nodes {
+		switch n.ID {
+		case "LIB-2", "LIB-3", "LIB-4", "ADR-1", "FEAT-1":
+			if n.Inside != nil {
+				t.Errorf("%s carries inside %+v", n.ID, n.Inside)
+			}
+		}
+	}
+	// failing, stale and stale_failing are lists, never null
+	raw, _ := json.Marshal(newGraphView(snap, nil).Nodes[0])
+	if !strings.Contains(string(raw), `"failing":[]`) || !strings.Contains(string(raw), `"stale":[]`) || !strings.Contains(string(raw), `"stale_failing":[]`) || !strings.Contains(string(raw), `"status":"unknown"`) {
+		t.Errorf("a node with nothing run inside: %s", raw)
 	}
 }
 

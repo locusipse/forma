@@ -1,4 +1,4 @@
-.PHONY: test go-check build host-test viewer-test viewer
+.PHONY: test go-check build host-test viewer-test viewer serve
 
 GO_DIRS := cmd internal $(wildcard *.go)
 
@@ -32,3 +32,10 @@ viewer:
 	@test -n "$(DIR)" || { echo 'Set DIR to a system or project folder'; exit 2; }
 	go run ./cmd/forma graph "$(DIR)" --out viewer/public/graph.json
 	cd viewer && npm run dev
+
+# make serve DIR=<project folder>: build the page and serve it with the
+# project's architecture graph, on 127.0.0.1:7457. It needs Node.
+serve:
+	@test -n "$(DIR)" || { echo 'Set DIR to a project folder'; exit 2; }
+	cd viewer && npm ci --no-fund --no-audit && npm run build
+	go run ./cmd/forma serve "$(DIR)" --page viewer/dist

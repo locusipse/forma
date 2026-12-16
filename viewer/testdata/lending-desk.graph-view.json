@@ -21,8 +21,23 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
+      },
+      "inside": {
+        "status": "pass",
+        "counts": {
+          "pass": 5,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 0
+        },
+        "failing": [],
+        "stale": [],
+        "stale_failing": []
       }
     },
     {
@@ -43,8 +58,25 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
+      },
+      "inside": {
+        "status": "fail",
+        "counts": {
+          "pass": 3,
+          "fail": 1,
+          "skip": 1,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 0
+        },
+        "failing": [
+          "lending.loans"
+        ],
+        "stale": [],
+        "stale_failing": []
       }
     },
     {
@@ -65,6 +97,7 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
       }
@@ -88,6 +121,7 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
       }
@@ -111,6 +145,7 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
       }
@@ -134,6 +169,7 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
       }
@@ -157,6 +193,7 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
       }
@@ -179,6 +216,7 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
       }
@@ -201,8 +239,23 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
+      },
+      "inside": {
+        "status": "pass",
+        "counts": {
+          "pass": 1,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 0
+        },
+        "failing": [],
+        "stale": [],
+        "stale_failing": []
       }
     },
     {
@@ -223,6 +276,7 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
       }
@@ -246,6 +300,7 @@
           "fail": 1,
           "skip": 1,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
       }
@@ -268,6 +323,7 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
       }
@@ -291,6 +347,7 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
       }
@@ -314,6 +371,7 @@
           "fail": 0,
           "skip": 0,
           "stale": 0,
+          "stale_fail": 0,
           "unknown": 0
         }
       }
