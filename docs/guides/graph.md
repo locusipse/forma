@@ -519,7 +519,7 @@ newline at the end) and an error is `{"error": "<text>"}`.
 | 403 | A `Host` that is not this machine; a write from another origin; a `..` in a file's path, or a file that a link leads out of the page folder |
 | 404 | A query that does not exist, a route that does not exist, a file that is not in the page folder |
 | 405 | A method the route does not take; the `Allow` header lists those it does |
-| 409 | The graph has lint errors, so there is nothing to answer from. The body is `{"error", "errors", "warnings", "problems"}` and each problem is `{"file", "line", "col", "severity", "code", "message"}`, with the file relative to the graph folder, the problems `forma lint` would print. The server keeps running and answers again as soon as the graph is fixed |
+| 409 | The graph has lint errors, so there is nothing to answer from (the routes of `/api/notes` still answer, see below). The body is `{"error", "errors", "warnings", "problems"}` and each problem is `{"file", "line", "col", "severity", "code", "message"}`, with the file relative to the graph folder, the problems `forma lint` would print. The server keeps running and answers again as soon as the graph is fixed |
 | 413 | A note body over 1 MiB |
 | 415 | A write whose content type is not `application/json` |
 | 500 | A database or file that cannot be read or written |
@@ -527,14 +527,17 @@ newline at the end) and an error is `{"error": "<text>"}`.
 #### `GET /api/graph`
 
 Everything a page needs to draw one level of the graph without asking again,
-in a versioned document: `forma` is `graph-view` and `version` is `1`. A change
-that is not additive raises the version.
+in a versioned document: `forma` is `graph-view` and `version` is `1`. The
+format is a draft, and the version stays at 1 until it is first released.
+`hash` and the nodes and edges are of one reading of the graph, and the
+view the evals' roll-up comes from was built from that reading.
 
 | Field | Holds |
 |---|---|
 | `hash` | The hash of the graph files the answer is of, as the view records it |
-| `nodes` | Every node, in file order: `id`, `short`, `name` (the dotted name), `kind`, `parent` (an ID, or `""`), `system` (a name, or `""`), `level`, `audience` (of a feature), `class`, `state`, `status` (of a record), `flagged` and `evals` |
-| `nodes[].level` | The number of nodes from the top of the graph to it, itself included: 1 for a system, an outside node and a record in the atlas, 2 for a component directly in a system, 3 for one nested in it. A feature is not on a level, so its `level` is `null` |
+| `nodes` | Every node, in file order: `id`, `short`, `name` (the dotted name), `kind`, `parent` (an ID, or `""`), `system` (a name, or `""`), `level`, `depth`, `audience` (of a feature), `class`, `state`, `status` (of a record), `flagged` and `evals` |
+| `nodes[].level` | The level the node sits on: the atlas is level 1, a system level 2, the components in a system level 3. So 1 for an outside node and a record in the atlas, 2 for a system, 3 for a component of a system however deeply it is nested. A record inside a system or a component sits on the level of its parent. Level 4, the spec of a component, is written by the program and is not a node. A feature is not on a level, so its `level` is `null` |
+| `nodes[].depth` | The number of nodes from the top of the graph to it, itself included: 1 for a system, an outside node and a record in the atlas, 2 for a component directly in a system, 3 for one nested in that, and so on. `null` for a feature |
 | `nodes[].evals` | The roll-up of `forma query status`: `status` (`pass`, `fail` or `unknown`), `total` and `counts` of `pass`, `fail`, `skip`, `stale` and `unknown` |
 | `edges` | Every reference, in file order: `from` and `to` (IDs), `kind` (`requires`, `about`, `supersedes`, `superseded-by` or `cites`), `uses` (a `requires` edge's names, each `{name, access}`) and `superseded` (of a `cites` edge that says so) |
 
@@ -550,7 +553,9 @@ test fails when it is not what the server answers.
 Writes a note, the same as `forma note add`. The body is
 `{"node": "<ref>", "text": "<text>"}`, with the node named as a query names
 it. The answer is 201 and the note, `{id, node, text, at, orphaned}`. This is
-the only route that writes anything.
+the only route that writes anything. A `POST` whose content type is not
+`application/json` is refused with 415, and one from another origin with 403;
+neither writes anything.
 
 A write needs both of these, so that a page of another site cannot make one:
 
@@ -564,7 +569,8 @@ A write needs both of these, so that a page of another site cannot make one:
 The server sends no CORS header, so a page of another site cannot read an
 answer either.
 
-With lint errors in the graph, notes still work as `forma note` does: a note is
+With lint errors in the graph, `/api/notes` keeps working, as `forma note`
+does, where `/api/graph` and `/api/query` answer 409: a note is
 written on a node that can still be named, and the notes are listed as they are
 stored, not checked against the graph. Without errors, listing flags the notes
 of nodes that left the graph as `orphaned`, as `forma note list` does.
