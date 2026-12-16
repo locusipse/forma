@@ -78,7 +78,14 @@ func TestCheck7MintSortsByTime(t *testing.T) {
 }
 
 func TestCheck7MintWithClockStepsBack(t *testing.T) {
-	defer func(f func() time.Time) { mintTime = f }(mintTime)
+	mintMu.Lock()
+	savedTime, savedMS, savedSeq := mintTime, mintMS, mintSeq
+	mintMu.Unlock()
+	defer func() {
+		mintMu.Lock()
+		mintTime, mintMS, mintSeq = savedTime, savedMS, savedSeq
+		mintMu.Unlock()
+	}()
 	now := time.Unix(1_900_000_000, 0)
 	mintTime = func() time.Time { return now }
 	a, _ := Mint("service")
