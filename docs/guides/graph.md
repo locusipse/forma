@@ -7,7 +7,8 @@ program reads the graph, checks it and gives each node its ID.
 
 This guide covers what the program does today: `forma lint`, `forma fmt` on a
 graph, `forma id`, the derived SQLite view with `forma view`, `forma query`
-and `forma note`, the structure check, `forma check` with
+and `forma note`, the server of the viewer with `forma serve`, the structure
+check, `forma check` with
 `graph/placement.kdl`, the eval data file and results file with `forma evals`
 and `forma results`, and the level four specs and the build plan with `forma
 spec` and `forma plan`. The intent-map commands in the
@@ -470,6 +471,103 @@ the graph has lint errors, `list` and `export` do not check the notes against
 it, because a file that does not parse gives no nodes: they show the flags as
 they are stored and print a warning on the error stream.
 `list` and `export` make no notes file if there is none.
+
+## Serving the viewer
+
+### `forma serve [dir] [--port N] [--page <folder>]`
+
+Serves one project's graph to a page in a browser on the same machine. The
+program does the work: the page asks it, over HTTP, the questions `forma query`
+answers and the notes `forma note` keeps, and draws what comes back.
+
+```
+forma serve examples/graph/lending-desk --page viewer/dist
+forma: serving at http://127.0.0.1:7457/ (Ctrl-C stops it)
+```
+
+| Flag | Meaning |
+|---|---|
+| `--port N` | The port. Default 7457. `0` lets the system pick one; the address printed is the one to open |
+| `--page <folder>` | A folder of a built page to serve at `/`. With none, `/` is a short note that says how to give one. The folder must exist |
+| `--host <address>` | Only `127.0.0.1`, the default, is accepted; the server listens nowhere else, and any other value exits 2 |
+
+The server listens on `127.0.0.1` and answers requests for this machine only:
+a request whose `Host` header is not `localhost` or a loopback address is
+refused with 403, so a page of another site that is pointed at the address by a
+name of its own cannot read it. It keeps running until stopped. The graph is
+read again on every request: the server builds the view when there is none or a
+graph file has changed since it was built, as `forma query` does, so a page
+that asks again after an edit sees the edit. It exits 2 if it cannot find the
+graph, the page folder or the port.
+
+Every answer carries `Cache-Control: no-store`. Every answer of the API is
+JSON (`Content-Type: application/json; charset=utf-8`, two-space indent, a
+newline at the end) and an error is `{"error": "<text>"}`.
+
+| Route | Answers |
+|---|---|
+| `GET /api/graph` | The graph as one document, below |
+| `GET /api/query/<name>?ref=<ending>` | What `forma query <name>` prints, byte for byte, because both call the same code. The arguments of the query are `ref`, given as many times as the query takes them (`/api/query/status`, `/api/query/node?ref=lending.loans`). Any other parameter is a 400 |
+| `GET /api/notes` | Every note, or with `?node=<ref>` those of one node: what `forma note export` prints |
+| `POST /api/notes` | Writes a note, below |
+| `GET /`, `GET /<file>` | The page folder's files; a folder stands for its `index.html` |
+
+| Status | When |
+|---|---|
+| 200, 201 | The answer; 201 for a note written |
+| 400 | A `ref` that names no node or more than one, the wrong number of arguments, a query on a node of the wrong kind, a parameter that does not exist, a body that is not a note, a note with no text |
+| 403 | A `Host` that is not this machine; a write from another origin; a `..` in a file's path, or a file that a link leads out of the page folder |
+| 404 | A query that does not exist, a route that does not exist, a file that is not in the page folder |
+| 405 | A method the route does not take; the `Allow` header lists those it does |
+| 409 | The graph has lint errors, so there is nothing to answer from. The body is `{"error", "errors", "warnings", "problems"}` and each problem is `{"file", "line", "col", "severity", "code", "message"}`, with the file relative to the graph folder, the problems `forma lint` would print. The server keeps running and answers again as soon as the graph is fixed |
+| 413 | A note body over 1 MiB |
+| 415 | A write whose content type is not `application/json` |
+| 500 | A database or file that cannot be read or written |
+
+#### `GET /api/graph`
+
+Everything a page needs to draw one level of the graph without asking again,
+in a versioned document: `forma` is `graph-view` and `version` is `1`. A change
+that is not additive raises the version.
+
+| Field | Holds |
+|---|---|
+| `hash` | The hash of the graph files the answer is of, as the view records it |
+| `nodes` | Every node, in file order: `id`, `short`, `name` (the dotted name), `kind`, `parent` (an ID, or `""`), `system` (a name, or `""`), `level`, `audience` (of a feature), `class`, `state`, `status` (of a record), `flagged` and `evals` |
+| `nodes[].level` | The number of nodes from the top of the graph to it, itself included: 1 for a system, an outside node and a record in the atlas, 2 for a component directly in a system, 3 for one nested in it. A feature is not on a level, so its `level` is `null` |
+| `nodes[].evals` | The roll-up of `forma query status`: `status` (`pass`, `fail` or `unknown`), `total` and `counts` of `pass`, `fail`, `skip`, `stale` and `unknown` |
+| `edges` | Every reference, in file order: `from` and `to` (IDs), `kind` (`requires`, `about`, `supersedes`, `superseded-by` or `cites`), `uses` (a `requires` edge's names, each `{name, access}`) and `superseded` (of a `cites` edge that says so) |
+
+A node's `audience`, `class`, `state` and `status`, and an edge's `uses` and
+`superseded`, are left out when empty; every other field is always there.
+`viewer/testdata/lending-desk.graph-view.json`
+is this answer for the lending desk example with a runner's results loaded;
+`go test ./internal/cli -run TestServeGraphFixture -update` rewrites it, and the
+test fails when it is not what the server answers.
+
+#### `POST /api/notes`
+
+Writes a note, the same as `forma note add`. The body is
+`{"node": "<ref>", "text": "<text>"}`, with the node named as a query names
+it. The answer is 201 and the note, `{id, node, text, at, orphaned}`. This is
+the only route that writes anything.
+
+A write needs both of these, so that a page of another site cannot make one:
+
+- the content type `application/json`, which a form on another site cannot
+  send without the browser asking this server first, and which it does not
+  answer;
+- an `Origin` header that is absent (a script or `curl` sends none) or is this
+  server's own, `http://<the Host of the request>`; any other, including
+  `null`, is refused with 403 and writes nothing.
+
+The server sends no CORS header, so a page of another site cannot read an
+answer either.
+
+With lint errors in the graph, notes still work as `forma note` does: a note is
+written on a node that can still be named, and the notes are listed as they are
+stored, not checked against the graph. Without errors, listing flags the notes
+of nodes that left the graph as `orphaned`, as `forma note list` does.
 
 ## Evals and results
 
