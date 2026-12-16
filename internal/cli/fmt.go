@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/atomicfile"
 	"github.com/locusipse/forma/internal/format"
 	"github.com/locusipse/forma/internal/intent"
@@ -38,14 +39,19 @@ func runFmt(args []string, out, errw io.Writer) int {
 			}
 			return ExitProblems
 		}
-		if f.Kind == intent.KindPartition {
+		var res format.Result
+		if arch.IsGraphDoc(f.Doc) {
+			g := arch.Format(f.Doc)
+			res = format.Result{Out: g.Out, Assigned: g.Assigned}
+		} else if f.Kind == intent.KindPartition {
 			continue // generated: never rewritten by hand or by fmt
+		} else {
+			res = format.Source(f.Doc)
 		}
 		src, err := os.ReadFile(path)
 		if err != nil {
 			return fail(errw, err)
 		}
-		res := format.Source(f.Doc)
 		if bytes.Equal(src, res.Out) {
 			continue
 		}

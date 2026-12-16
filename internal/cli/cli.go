@@ -41,6 +41,8 @@ func init() {
 		"diff":      {"Compare a map with an earlier version node by node: the version bump and the units to regenerate", runDiff},
 		"trace":     {"Follow a rule id to its units, spec files and tests; --missing lists rules no test names", runTrace},
 		"extract":   {"Draft a map from the import graph of existing code", runExtract},
+		"lint":      {"Check the architecture graph in graph/: kinds, ids, references and records; report every problem", runLint},
+		"id":        {"Print the node whose id ends with the given text, with or without its prefix", runID},
 		"score":     {"Report the six measures of one or more builds from a projection", runScore},
 	}
 }
