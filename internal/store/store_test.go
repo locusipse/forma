@@ -172,6 +172,25 @@ func TestCheck4RebuildSameAnswers(t *testing.T) {
 			t.Errorf("%v differs after a rebuild:\n%s\n%s", exampleQueries[i], before[i], after[i])
 		}
 	}
+	// the view file deleted above, built again at the same path from the
+	// same example
+	if _, err := os.Stat(path); err == nil {
+		t.Fatal("the deleted view is back")
+	}
+	buildFrom(t, first, path)
+	vSame, err := OpenView(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer vSame.Close()
+	if hashSame, _ := vSame.Meta("graph_hash"); hashSame != hashBefore {
+		t.Errorf("the hash differs after a rebuild at the same path: %s %s", hashBefore, hashSame)
+	}
+	for i, a := range answers(t, vSame) {
+		if before[i] != a {
+			t.Errorf("%v differs after a rebuild at the same path:\n%s\n%s", exampleQueries[i], before[i], a)
+		}
+	}
 	// and again over the same file
 	buildFrom(t, second, path2)
 	v3, err := OpenView(path2)
