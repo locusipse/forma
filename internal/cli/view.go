@@ -51,16 +51,17 @@ func (p graphProject) notesPath() string {
 	return filepath.Join(p.root, store.Folder, store.NotesFile)
 }
 
-// buildView reads the graph and writes the view from it. A graph with lint
-// errors is not built: its problems are written to errw and ok is false.
-func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, ok bool) {
+// loadClean reads the graph and derives its rows. A graph with lint errors is
+// refused: its problems are written to errw, with a last line saying what is
+// not built (such as "the view"), and ok is false.
+func (p graphProject) loadClean(what string, errw io.Writer) (g *arch.Graph, snap store.Snapshot, code int, ok bool) {
 	hash, err := store.GraphHash(p.dir)
 	if err != nil {
-		return snap, fail(errw, err), false
+		return nil, snap, fail(errw, err), false
 	}
 	g, problems, err := arch.Load(p.dir)
 	if err != nil {
-		return snap, fail(errw, err), false
+		return nil, snap, fail(errw, err), false
 	}
 	errors, warnings := 0, 0
 	for _, pr := range problems {
@@ -74,10 +75,19 @@ func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, 
 		for _, pr := range problems {
 			fmt.Fprintln(errw, pr)
 		}
-		fmt.Fprintf(errw, "%d errors, %d warnings\nforma: the graph has errors, so the view is not built\n", errors, warnings)
-		return snap, ExitProblems, false
+		fmt.Fprintf(errw, "%d errors, %d warnings\nforma: the graph has errors, so %s is not built\n", errors, warnings, what)
+		return nil, snap, ExitProblems, false
 	}
-	snap = store.Derive(g, problems, hash)
+	return g, store.Derive(g, problems, hash), ExitOK, true
+}
+
+// buildView reads the graph and writes the view from it. A graph with lint
+// errors is not built: its problems are written to errw and ok is false.
+func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, ok bool) {
+	_, snap, code, ok = p.loadClean("the view", errw)
+	if !ok {
+		return snap, code, false
+	}
 	if err := store.BuildView(p.viewPath(), snap); err != nil {
 		return snap, fail(errw, err), false
 	}
