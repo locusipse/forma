@@ -59,7 +59,7 @@ Exit codes: 0 success, 1 problems found or a check failed, 2 bad usage or a
 file that could not be read or written.
 
 `forma fmt` also formats the files of an architecture graph; see the
-[graph guide](graph.md), which also covers `forma lint` and `forma id`.
+[graph guide](graph.md), which also covers `forma lint`, `forma id`, `forma view`, `forma query` and `forma note`.
 
 ## What validate checks
 

@@ -1,0 +1,547 @@
+package store
+
+import (
+	"bytes"
+	"encoding/json"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/locusipse/forma/internal/arch"
+)
+
+// A Ref names a node in an answer.
+type Ref struct {
+	ID    string `json:"id"`
+	Short string `json:"short"`
+	Kind  string `json:"kind"`
+	Name  string `json:"name"`
+}
+
+// EncodeJSON is how every answer is written: two-space indent, no HTML
+// escapes, a newline at the end.
+func EncodeJSON(v any) ([]byte, error) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
+
+func (v *sqliteView) Query(name string, args ...string) ([]byte, error) {
+	spec, ok := QuerySpecOf(name)
+	if !ok {
+		return nil, fail(ErrUsage, "%q is not a query (the queries are %s)", name, queryNames())
+	}
+	if len(args) < spec.min || len(args) > spec.max {
+		return nil, fail(ErrUsage, "usage: %s %s", name, spec.Args)
+	}
+	var (
+		out any
+		err error
+	)
+	switch name {
+	case "node":
+		out, err = v.node(args[0])
+	case "neighbours":
+		out, err = v.neighbours(args[0])
+	case "closure":
+		out, err = v.closure(args[0])
+	case "thread":
+		out, err = v.thread(args[0])
+	case "dependents":
+		out, err = v.dependents(args[0])
+	case "evals":
+		out, err = v.evals(args[0])
+	case "queue":
+		out, err = v.queue(args)
+	case "gaps":
+		out, err = v.gaps()
+	}
+	if err != nil {
+		return nil, err
+	}
+	return EncodeJSON(out)
+}
+
+func queryNames() string {
+	var names []string
+	for _, q := range Queries {
+		names = append(names, q.Name)
+	}
+	return strings.Join(names, ", ")
+}
+
+// refs reads every node as a Ref, in file order.
+func (v *sqliteView) refs() ([]Ref, error) {
+	rows, err := v.db.Query(`SELECT id, short, kind, name FROM nodes ORDER BY ord`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Ref
+	for rows.Next() {
+		var r Ref
+		if err := rows.Scan(&r.ID, &r.Short, &r.Kind, &r.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// resolve finds the node a reference names, as the graph does: a dotted
+// name first, then a unique ending of an ID.
+func (v *sqliteView) resolve(ref string) (Ref, error) {
+	all, err := v.refs()
+	if err != nil {
+		return Ref{}, err
+	}
+	var ends []Ref
+	for _, r := range all {
+		if r.Name == ref {
+			return r, nil
+		}
+		if arch.IDMatches(r.ID, ref) {
+			ends = append(ends, r)
+		}
+	}
+	switch len(ends) {
+	case 0:
+		return Ref{}, fail(ErrNotFound, "no node is named or has an ID ending %q", ref)
+	case 1:
+		return ends[0], nil
+	}
+	sort.Slice(ends, func(i, j int) bool { return ends[i].ID < ends[j].ID })
+	var ids []string
+	for _, r := range ends {
+		ids = append(ids, r.ID)
+	}
+	return Ref{}, fail(ErrNotFound, "%q ends %d IDs: %s", ref, len(ids), strings.Join(ids, ", "))
+}
+
+func (v *sqliteView) refOf(id string) (Ref, error) {
+	var r Ref
+	err := v.db.QueryRow(`SELECT id, short, kind, name FROM nodes WHERE id = ?`, id).Scan(&r.ID, &r.Short, &r.Kind, &r.Name)
+	return r, err
+}
+
+func (v *sqliteView) refRows(query string, args ...any) ([]Ref, error) {
+	rows, err := v.db.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Ref{}
+	for rows.Next() {
+		var r Ref
+		if err := rows.Scan(&r.ID, &r.Short, &r.Kind, &r.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+type nodeAnswer struct {
+	Ref
+	Parent     *Ref           `json:"parent"`
+	System     string         `json:"system,omitempty"`
+	File       string         `json:"file"`
+	Line       int            `json:"line"`
+	Col        int            `json:"col"`
+	Intent     string         `json:"intent,omitempty"`
+	Text       string         `json:"text,omitempty"`
+	Audience   string         `json:"audience,omitempty"`
+	Class      string         `json:"class,omitempty"`
+	State      string         `json:"state,omitempty"`
+	Flagged    bool           `json:"flagged"`
+	Pattern    string         `json:"pattern,omitempty"`
+	Version    string         `json:"pattern_version,omitempty"`
+	Status     string         `json:"status,omitempty"`
+	Undo       string         `json:"undo,omitempty"`
+	MintedAt   string         `json:"minted_at"`
+	Children   []Ref          `json:"children"`
+	Requires   int            `json:"requires"`
+	RequiredBy int            `json:"required_by"`
+	Evals      map[string]int `json:"evals"` // by status
+}
+
+func (v *sqliteView) node(ending string) (any, error) {
+	ref, err := v.resolve(ending)
+	if err != nil {
+		return nil, err
+	}
+	a := nodeAnswer{Ref: ref, Evals: map[string]int{}}
+	var parent string
+	var flagged int
+	var minted int64
+	err = v.db.QueryRow(`SELECT parent, system, file, line, col, intent, text, audience, class, state, flagged,
+		pattern, version, status, undo, minted_ms FROM nodes WHERE id = ?`, ref.ID).Scan(
+		&parent, &a.System, &a.File, &a.Line, &a.Col, &a.Intent, &a.Text, &a.Audience, &a.Class, &a.State, &flagged,
+		&a.Pattern, &a.Version, &a.Status, &a.Undo, &minted)
+	if err != nil {
+		return nil, err
+	}
+	a.Flagged = flagged == 1
+	a.MintedAt = mintedAt(minted)
+	if parent != "" {
+		p, err := v.refOf(parent)
+		if err != nil {
+			return nil, err
+		}
+		a.Parent = &p
+	}
+	if a.Children, err = v.refRows(`SELECT id, short, kind, name FROM nodes WHERE parent = ? ORDER BY ord`, ref.ID); err != nil {
+		return nil, err
+	}
+	if err := v.db.QueryRow(`SELECT COUNT(*) FROM edges WHERE src = ? AND rel = 'requires'`, ref.ID).Scan(&a.Requires); err != nil {
+		return nil, err
+	}
+	if err := v.db.QueryRow(`SELECT COUNT(*) FROM edges WHERE dst = ? AND rel = 'requires'`, ref.ID).Scan(&a.RequiredBy); err != nil {
+		return nil, err
+	}
+	rows, err := v.db.Query(`SELECT status, COUNT(*) FROM evals WHERE node = ? GROUP BY status`, ref.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var status string
+		var n int
+		if err := rows.Scan(&status, &n); err != nil {
+			return nil, err
+		}
+		a.Evals[status] = n
+	}
+	return a, rows.Err()
+}
+
+func mintedAt(ms int64) string {
+	if ms == 0 {
+		return ""
+	}
+	return time.UnixMilli(ms).UTC().Format("2006-01-02T15:04:05.000Z")
+}
+
+type edgeRef struct {
+	Ref
+	Uses []Use `json:"uses"`
+}
+
+func (v *sqliteView) edgeRefs(query, id string) ([]edgeRef, error) {
+	rows, err := v.db.Query(query, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []edgeRef{}
+	for rows.Next() {
+		var e edgeRef
+		var uses string
+		if err := rows.Scan(&e.ID, &e.Short, &e.Kind, &e.Name, &uses); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(uses), &e.Uses); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+func (v *sqliteView) neighbours(ending string) (any, error) {
+	ref, err := v.resolve(ending)
+	if err != nil {
+		return nil, err
+	}
+	out, err := v.edgeRefs(`SELECT n.id, n.short, n.kind, n.name, e.uses FROM edges e JOIN nodes n ON n.id = e.dst
+		WHERE e.src = ? AND e.rel = 'requires' ORDER BY n.name, n.id, e.ord`, ref.ID)
+	if err != nil {
+		return nil, err
+	}
+	in, err := v.edgeRefs(`SELECT n.id, n.short, n.kind, n.name, e.uses FROM edges e JOIN nodes n ON n.id = e.src
+		WHERE e.dst = ? AND e.rel = 'requires' ORDER BY n.name, n.id, e.ord`, ref.ID)
+	if err != nil {
+		return nil, err
+	}
+	return struct {
+		Node       Ref       `json:"node"`
+		Requires   []edgeRef `json:"requires"`
+		RequiredBy []edgeRef `json:"required_by"`
+	}{ref, out, in}, nil
+}
+
+// A Step is a node reached along requires edges and how many edges away it is.
+type Step struct {
+	Ref
+	System string `json:"system,omitempty"`
+	Depth  int    `json:"depth"`
+}
+
+// walk follows the requires edges from a node, forward or backward, and
+// returns what it reaches with the fewest edges that reach it, nearest
+// first and by name within a depth. It stops on a cycle.
+func (v *sqliteView) walk(start string, forward bool) ([]Step, error) {
+	from, to := "src", "dst"
+	if !forward {
+		from, to = to, from
+	}
+	rows, err := v.db.Query(`SELECT ` + from + `, ` + to + ` FROM edges WHERE rel = 'requires' ORDER BY src, ord`)
+	if err != nil {
+		return nil, err
+	}
+	next := map[string][]string{}
+	for rows.Next() {
+		var a, b string
+		if err := rows.Scan(&a, &b); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		next[a] = append(next[a], b)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	depth := map[string]int{start: 0}
+	frontier := []string{start}
+	for d := 1; len(frontier) > 0; d++ {
+		var after []string
+		for _, id := range frontier {
+			for _, to := range next[id] {
+				if _, seen := depth[to]; !seen {
+					depth[to] = d
+					after = append(after, to)
+				}
+			}
+		}
+		frontier = after
+	}
+	delete(depth, start)
+	out := []Step{}
+	for id, d := range depth {
+		var s Step
+		s.Depth = d
+		err := v.db.QueryRow(`SELECT id, short, kind, name, system FROM nodes WHERE id = ?`, id).Scan(&s.ID, &s.Short, &s.Kind, &s.Name, &s.System)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if a.Depth != b.Depth {
+			return a.Depth < b.Depth
+		}
+		if a.Name != b.Name {
+			return a.Name < b.Name
+		}
+		return a.ID < b.ID
+	})
+	return out, nil
+}
+
+func (v *sqliteView) closure(ending string) (any, error) {
+	ref, err := v.resolve(ending)
+	if err != nil {
+		return nil, err
+	}
+	steps, err := v.walk(ref.ID, true)
+	if err != nil {
+		return nil, err
+	}
+	return struct {
+		Node     Ref    `json:"node"`
+		Requires []Step `json:"requires"`
+	}{ref, steps}, nil
+}
+
+func (v *sqliteView) thread(ending string) (any, error) {
+	ref, err := v.resolve(ending)
+	if err != nil {
+		return nil, err
+	}
+	if ref.Kind != "feature" {
+		return nil, fail(ErrWrongKind, "%q is a %s; a thread is of a feature", ref.Name, ref.Kind)
+	}
+	steps, err := v.walk(ref.ID, true)
+	if err != nil {
+		return nil, err
+	}
+	return struct {
+		Feature    Ref    `json:"feature"`
+		Components []Step `json:"components"`
+	}{ref, steps}, nil
+}
+
+func (v *sqliteView) dependents(ending string) (any, error) {
+	ref, err := v.resolve(ending)
+	if err != nil {
+		return nil, err
+	}
+	if fam, _ := arch.FamilyOf(ref.Kind); fam != arch.FamilyArchitecture {
+		return nil, fail(ErrWrongKind, "%q is a %s; dependents are of a component", ref.Name, ref.Kind)
+	}
+	steps, err := v.walk(ref.ID, false)
+	if err != nil {
+		return nil, err
+	}
+	features := []Step{}
+	for _, s := range steps {
+		if s.Kind == "feature" {
+			features = append(features, s)
+		}
+	}
+	return struct {
+		Component Ref    `json:"component"`
+		Features  []Step `json:"features"`
+	}{ref, features}, nil
+}
+
+type evalAnswer struct {
+	ID      string          `json:"id"`
+	Kind    string          `json:"kind"`
+	Text    string          `json:"text"`
+	Subject string          `json:"subject,omitempty"`
+	Under   string          `json:"under,omitempty"`
+	Detail  json.RawMessage `json:"detail,omitempty"`
+	File    string          `json:"file"`
+	Line    int             `json:"line"`
+	Status  string          `json:"status"`
+}
+
+func (v *sqliteView) evals(ending string) (any, error) {
+	ref, err := v.resolve(ending)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := v.db.Query(`SELECT id, kind, text, subject, under, detail, file, line, status FROM evals WHERE node = ? ORDER BY ord`, ref.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []evalAnswer{}
+	for rows.Next() {
+		var e evalAnswer
+		var detail string
+		if err := rows.Scan(&e.ID, &e.Kind, &e.Text, &e.Subject, &e.Under, &detail, &e.File, &e.Line, &e.Status); err != nil {
+			return nil, err
+		}
+		if detail != "" {
+			e.Detail = json.RawMessage(detail)
+		}
+		list = append(list, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return struct {
+		Node  Ref          `json:"node"`
+		Evals []evalAnswer `json:"evals"`
+	}{ref, list}, nil
+}
+
+type queueItem struct {
+	Ref
+	Status   string   `json:"status"`
+	System   string   `json:"system,omitempty"`
+	About    []string `json:"about"`
+	Intent   string   `json:"intent,omitempty"`
+	Undo     string   `json:"undo,omitempty"`
+	MintedAt string   `json:"minted_at"`
+	File     string   `json:"file"`
+	Line     int      `json:"line"`
+}
+
+// queue lists the open questions and open proposals, oldest first by the
+// time in their IDs, of one system when a name is given. A record belongs
+// to the system its file is of, or the system of a node it is about.
+func (v *sqliteView) queue(args []string) (any, error) {
+	system := ""
+	if len(args) == 1 {
+		ref, err := v.resolve(args[0])
+		if err != nil {
+			return nil, err
+		}
+		if ref.Kind != "system" {
+			return nil, fail(ErrWrongKind, "%q is a %s; the queue is of a system", ref.Name, ref.Kind)
+		}
+		system = ref.Name
+	}
+	rows, err := v.db.Query(`SELECT n.id, n.short, n.kind, n.name, n.status, n.system, n.intent, n.undo, n.minted_ms, n.file, n.line
+		FROM nodes n WHERE n.kind IN ('question', 'proposal') AND n.status = 'open'
+		AND (? = '' OR n.system = ? OR EXISTS (SELECT 1 FROM edges e JOIN nodes t ON t.id = e.dst
+			WHERE e.src = n.id AND e.rel = 'about' AND t.system = ?))
+		ORDER BY n.minted_ms, substr(n.id, instr(n.id, '-') + 1), n.id`, system, system, system)
+	if err != nil {
+		return nil, err
+	}
+	var items []queueItem
+	for rows.Next() {
+		var q queueItem
+		var minted int64
+		if err := rows.Scan(&q.ID, &q.Short, &q.Kind, &q.Name, &q.Status, &q.System, &q.Intent, &q.Undo, &minted, &q.File, &q.Line); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		q.MintedAt = mintedAt(minted)
+		items = append(items, q)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	out := []queueItem{}
+	for _, q := range items {
+		abouts, err := v.db.Query(`SELECT t.name FROM edges e JOIN nodes t ON t.id = e.dst WHERE e.src = ? AND e.rel = 'about' ORDER BY e.ord`, q.ID)
+		if err != nil {
+			return nil, err
+		}
+		q.About = []string{}
+		for abouts.Next() {
+			var name string
+			if err := abouts.Scan(&name); err != nil {
+				abouts.Close()
+				return nil, err
+			}
+			q.About = append(q.About, name)
+		}
+		abouts.Close()
+		out = append(out, q)
+	}
+	return struct {
+		System string      `json:"system,omitempty"`
+		Queue  []queueItem `json:"queue"`
+	}{system, out}, nil
+}
+
+type gapAnswer struct {
+	File    string `json:"file"`
+	Line    int    `json:"line"`
+	Col     int    `json:"col"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func (v *sqliteView) gaps() (any, error) {
+	rows, err := v.db.Query(`SELECT file, line, col, code, msg FROM gaps ORDER BY file, line, col, code, ord`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []gapAnswer{}
+	for rows.Next() {
+		var g gapAnswer
+		if err := rows.Scan(&g.File, &g.Line, &g.Col, &g.Code, &g.Message); err != nil {
+			return nil, err
+		}
+		out = append(out, g)
+	}
+	return struct {
+		Gaps []gapAnswer `json:"gaps"`
+	}{out}, rows.Err()
+}

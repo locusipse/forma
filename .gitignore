@@ -24,6 +24,9 @@ htmlcov/
 bin/
 viewer/public/graph.json
 
+# The databases forma writes beside a graph (forma view, forma note)
+.forma/
+
 # Go test outputs
 *.test
 *.out
