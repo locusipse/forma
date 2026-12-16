@@ -6,8 +6,9 @@ them, and the decisions, proposals and open questions about them. The `forma`
 program reads the graph, checks it and gives each node its ID.
 
 This guide covers what the program does today: `forma lint`, `forma fmt` on a
-graph, `forma id`, and the derived SQLite view with `forma view`, `forma query`
-and `forma note`. The intent-map commands in the
+graph, `forma id`, the derived SQLite view with `forma view`, `forma query`
+and `forma note`, and the eval data file and results file with `forma evals`
+and `forma results`. The intent-map commands in the
 [intent-map guide](intent-maps.md) still work and are not changed by the graph.
 They stay until a later change removes them.
 
@@ -212,7 +213,8 @@ never edits `.gitignore`.
 
 | File | Holds | Derived from the graph |
 |---|---|---|
-| `.forma/view.sqlite` | The nodes, edges, exposed names, evals and gaps of the graph | Yes. Delete it and it is built again |
+| `.forma/view.sqlite` | The nodes, edges, exposed names, evals and gaps of the graph, and the results a runner reported | Yes. Delete it and it is built again from the graph and `results.json` |
+| `.forma/results.json` | A copy of the last results file loaded with `forma results` | No. It is what a rebuild loads again; see [Evals and results](#evals-and-results) |
 | `.forma/notes.sqlite` | Notes people wrote about nodes | No. Never rebuilt, never committed, not part of the graph |
 
 When `forma view`, `forma query` or `forma note` is given a folder, the
@@ -230,20 +232,22 @@ error stream, writes nothing and exits 1. Warnings do not stop it; they become
 the `gaps` query. It exits 2 if it cannot find or read the graph or write the
 file.
 
-The view holds only what the `.kdl` files say. Building it again from the
-same files gives the same answers to the same queries, byte for byte, wherever
-the folder is. The view records a hash of the files it was built from (their
-names relative to the graph folder and their bytes) and the version of its own
-tables.
+The view holds what the `.kdl` files say and, once `forma results` has loaded
+one, the results of a runner (kept in `.forma/results.json`, which a rebuild
+reads). Building it again from the same files gives the same answers to the
+same queries, byte for byte, wherever the folder is. The view records a hash of
+the files it was built from (their names relative to the graph folder and
+their bytes) and the version of its own tables.
 
 | Table | One row for |
 |---|---|
 | `nodes` | A node: full and short ID, kind, dotted name, parent, system, file, line, intent, audience, class, state, flagged, pattern and its version, status and undo of a record, and the time in its ID |
 | `edges` | A `requires` (with its `uses`), `about`, `supersedes`, `superseded-by` or `cites` line, per target |
 | `exposes` | A name a node exposes, with its promises, budgets, `takes`, `gives` and `fails` |
-| `evals` | An `accept`, `invariant`, `promise` or `budget` |
+| `evals` | An `accept`, `invariant`, `promise`, `budget` or `contract` |
+| `results` | The status a runner reported for an eval |
 | `gaps` | A warning of `forma lint` |
-| `meta` | The graph hash and the schema version |
+| `meta` | The graph hash, the schema version, and the graph hash and runner of the loaded results |
 
 A node's *parent* is the node it is nested in or, for a node at the top of a
 system's file, the system. Its *system* is the system whose file or name it
@@ -253,8 +257,12 @@ written relative to the graph folder, with slashes.
 An eval has its own ID: the node's full ID, the kind and a count of that kind
 in the node, in file order, such as `FEAT-01a27f54-...:accept:1`. The ID holds
 while the node's lines do not move. A `promise` or `budget` is one eval of its
-`exposes` line, and its subject lists the names that line exposes. Every eval
-has the status `unknown` until a results file is loaded.
+`exposes` line, and its subject lists the names that line exposes. A
+`contract` hangs off an edge: for each node a node requires with at least one
+`uses` line there is one, carried by the requiring node, with the ID of the
+requiring node, `:contract:` and the ID of the required node; its subject lists
+the names used, and the lines of the same target share one. Every eval has the
+status `unknown` until a results file is loaded.
 
 ### `forma query [dir] <name> [arguments]`
 
@@ -273,9 +281,13 @@ gives the same bytes.
 | `closure <ending>` | Everything it requires, directly or not, nearest first, with the number of `requires` edges that reach it; a cycle is followed once |
 | `thread <feature>` | The same for a feature: every component it lands on, with `depth` 1 for those it names itself |
 | `dependents <component>` | Every feature that lands on an architecture or outside node, directly (depth 1) or through the nodes between |
-| `evals <ending>` | The checks of one node in file order: ID, kind, text, subject, `under` of a budget, the given, when and then of an accept, file, line and status |
+| `evals <ending>` | The checks of one node in file order, its contracts last: ID, kind, text, subject, `under` of a budget, the given, when and then of an accept (or the provider and what it exposes, of a contract), file, line, `status`, `stale` and the runner's `result` (its `detail` and a budget's `measured`) when it gave any |
+| `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`. With no ending, every node, in file order, as `nodes` |
 | `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
 | `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
+
+`forma status` is an older command (the staleness of partitions and units);
+this one is `forma query status`.
 
 `thread` of a node that is not a feature, and `dependents` of one that is not
 an architecture or outside node, exit 1, as does an ending that names no node
@@ -304,3 +316,111 @@ the graph has lint errors, `list` and `export` do not check the notes against
 it, because a file that does not parse gives no nodes: they show the flags as
 they are stored and print a warning on the error stream.
 `list` and `export` make no notes file if there is none.
+
+## Evals and results
+
+Forma does not run evals. It writes them to a file, a workflow runner outside
+Forma runs them, and the runner writes a results file that Forma loads. Both
+files are JSON, name their own kind and version, and name the graph they are
+of, so any runner that can read the first and write the second works with
+Forma. Both are written with two-space indent and a newline at the end; the
+same graph gives the same bytes.
+
+### `forma evals [dir]`
+
+Writes `generated/evals.json` in the project folder (beside `graph/`),
+replacing the old file, and prints how many evals it holds. It refuses a graph
+with lint errors as `forma view` does: it prints the problems, writes nothing
+and exits 1. It exits 2 if it cannot find the graph or write the file. The
+file is generated: a runner reads it and nobody edits it.
+
+```json
+{
+  "forma": "evals",
+  "version": 1,
+  "graph": "<hash of the graph files>",
+  "evals": [
+    {
+      "id": "<node ID>:accept:1",
+      "node": "<full ID of the node>",
+      "name": "<its dotted name>",
+      "kind": "accept",
+      "text": "A member who borrows a held book sees its due date.",
+      "given": ["a book with one free copy"],
+      "when": ["a member borrows it"],
+      "then": ["the loan has a due date"],
+      "lands": ["<full IDs of the nodes the feature requires>"]
+    }
+  ]
+}
+```
+
+The evals come in the order of the view: the nodes in file order, then each
+node's evals as its lines state them, its contracts last. Fields by kind:
+
+| Kind | Fields besides `id`, `node`, `name`, `kind` and `text` |
+|---|---|
+| `accept` | `given`, `when` and `then` (each present when the accept has such lines). On a feature also `lands`: the full IDs of the nodes it requires |
+| `invariant` | none |
+| `promise` | `subject`: the names the `exposes` line exposes |
+| `budget` | `subject`, and `under`: the limit, as written. `text` says what is measured |
+| `contract` | `provider` and `provider_name`: the node required, by full ID and name; `uses`: the names used, each `{"name", "access"}` with `access` only when the line has one; `exposes`: what the provider says of each of those names it exposes, as `{"name", "takes", "gives", "fails", "promises", "budgets"}`. A runner checks that the requiring node touches nothing beyond `uses` and that the provider keeps its promises |
+
+The `id` is the one the view uses, so a result names an eval the same way in
+both. A runner must not make up IDs.
+
+### `forma results [dir] <file>`
+
+Loads a results file into the project, so that `forma query evals` and
+`forma query status` answer with it:
+
+```json
+{
+  "forma": "results",
+  "version": 1,
+  "graph": "<the graph hash of the evals file the runner ran>",
+  "runner": "<free text: who ran them>",
+  "results": [
+    {"id": "<eval id>", "status": "pass"},
+    {"id": "<eval id>", "status": "fail", "detail": "the call returned before the entry was written"},
+    {"id": "<eval id>", "status": "pass", "measured": "14ms"},
+    {"id": "<eval id>", "status": "skip"}
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `forma`, `version` | `"results"` and `1`. Another value is an error |
+| `graph` | Required: copy the `graph` of the eval data file that was run |
+| `runner` | Free text, kept and not interpreted |
+| `results[].id` | An eval ID of the eval data file. Each ID appears once |
+| `results[].status` | `pass`, `fail` or `skip`. An eval the runner did not report on stays `unknown` |
+| `results[].detail` | Optional text, such as why it failed |
+| `results[].measured` | Optional, for a budget: what was measured |
+
+A runner may add fields of its own; Forma ignores them.
+
+- **A bad file loads nothing.** A file that is not JSON, names another kind or
+  version, lacks `graph`, has an ID twice or a status outside the set is
+  reported, one line per problem as `file: error: message [bad-results]`, and
+  the program exits 1.
+- **An ID that is no eval of the graph** is reported as a warning
+  (`[unknown-eval]`) and ignored. When every ID is unknown, nothing is loaded
+  and the program exits 1.
+- **A file of another graph** (its `graph` is not the hash of the graph files
+  now) loads, a warning says so, and each of its results is `stale` in
+  `evals` and counted as `stale`, not as its status, in `status` and `node`.
+  A stale result never makes a node pass. The same happens when the graph
+  changes after the results were loaded: `stale` is decided when a query runs.
+- **A load replaces the last.** The results of an earlier file are dropped.
+- **A graph with lint errors** loads nothing, as for `forma view`.
+
+The program keeps the file it loaded, normalised, as `.forma/results.json`,
+and every rebuild of the view (`forma view`, or a query that finds the view
+stale) loads it again, so the answers about status do not change when the view
+is deleted and built again. If that copy is damaged, the rebuild stops and
+says so; load a results file again.
+
+A node is done when its evals pass: `forma query status <node>` is `pass` only
+when it has evals and every one passed and is current. A `skip` is not a pass.
