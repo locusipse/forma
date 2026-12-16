@@ -37,7 +37,7 @@ func TestViewRefusesGraphWithErrors(t *testing.T) {
 func TestViewBuildsAndExits(t *testing.T) {
 	dir := testutil.Copy(t, graphExample)
 	code, out, errw := run("view", dir)
-	if code != ExitOK || !strings.Contains(out, "14 nodes, 14 edges, 13 evals, 0 gaps") || errw != "" {
+	if code != ExitOK || !strings.Contains(out, "14 nodes, 14 edges, 20 evals, 0 gaps") || errw != "" {
 		t.Fatalf("view: exit %d\n%s%s", code, out, errw)
 	}
 	if _, err := os.Stat(viewFile(dir)); err != nil {
