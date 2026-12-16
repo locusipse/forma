@@ -47,16 +47,37 @@ func (p graphProject) notesPath() string {
 	return filepath.Join(p.root, store.Folder, store.NotesFile)
 }
 
-// buildView reads the graph and writes the view from it. A graph with lint
-// errors is not built: its problems are written to errw and ok is false.
-func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, ok bool) {
+func (p graphProject) resultsPath() string {
+	return filepath.Join(p.root, store.Folder, store.ResultsFile)
+}
+
+func (p graphProject) evalsPath() string {
+	return filepath.Join(p.root, filepath.FromSlash(store.EvalsPath))
+}
+
+// load reads the graph into the rows of the view. A graph with lint errors
+// is not read: its problems are written to errw, followed by what then does
+// not happen (such as "the view is not built"), and ok is false.
+func (p graphProject) load(errw io.Writer, refusal string) (snap store.Snapshot, code int, ok bool) {
+	_, snap, code, ok = p.loadRefusing(refusal, errw)
+	return snap, code, ok
+}
+
+// loadClean is load for a command that also needs the graph itself: what
+// names what is not built (such as "the specs"), and the last line says it
+// is not built.
+func (p graphProject) loadClean(what string, errw io.Writer) (g *arch.Graph, snap store.Snapshot, code int, ok bool) {
+	return p.loadRefusing(what+" is not built", errw)
+}
+
+func (p graphProject) loadRefusing(refusal string, errw io.Writer) (g *arch.Graph, snap store.Snapshot, code int, ok bool) {
 	hash, err := store.GraphHash(p.dir)
 	if err != nil {
-		return snap, fail(errw, err), false
+		return nil, snap, fail(errw, err), false
 	}
 	g, problems, err := arch.Load(p.dir)
 	if err != nil {
-		return snap, fail(errw, err), false
+		return nil, snap, fail(errw, err), false
 	}
 	errors, warnings := 0, 0
 	for _, pr := range problems {
@@ -70,11 +91,32 @@ func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, 
 		for _, pr := range problems {
 			fmt.Fprintln(errw, pr)
 		}
-		fmt.Fprintf(errw, "%d errors, %d warnings\nforma: the graph has errors, so the view is not built\n", errors, warnings)
-		return snap, ExitProblems, false
+		fmt.Fprintf(errw, "%d errors, %d warnings\nforma: the graph has errors, so %s\n", errors, warnings, refusal)
+		return nil, snap, ExitProblems, false
 	}
-	snap = store.Derive(g, problems, hash)
-	if err := store.BuildView(p.viewPath(), snap); err != nil {
+	return g, store.Derive(g, problems, hash), ExitOK, true
+}
+
+// buildView reads the graph and writes the view from it, with the last
+// results file that was loaded, if there is one; a damaged copy is warned
+// about and left in place, and the view is built without results. A graph with lint errors is
+// not built: its problems are written to errw and ok is false.
+func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, ok bool) {
+	_, snap, code, ok = p.loadRefusing("the view is not built", errw)
+	if !ok {
+		return snap, code, false
+	}
+	var results *store.Results
+	if data, err := os.ReadFile(p.resultsPath()); err == nil {
+		var bad []string
+		if results, bad = store.ParseResults(data); results == nil {
+			fmt.Fprintf(errw, "forma: warning: %s is damaged (%s), so the view is built without results and every eval is unknown; load a results file with forma results to replace it\n",
+				p.resultsPath(), strings.Join(bad, "; "))
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return snap, fail(errw, err), false
+	}
+	if err := store.BuildViewWith(p.viewPath(), snap, results); err != nil {
 		return snap, fail(errw, err), false
 	}
 	return snap, ExitOK, true

@@ -1,0 +1,59 @@
+node "store" kind="library" id="LIB-01a27fc1-642f-7041-98f9-f647c1bcefa6" {
+    pattern "keyed-store" version="2"
+    intent "SECRET-INTENT: keeps the values."
+    owns "SECRET-OWNS/store/**"
+    invariant "SECRET-INVARIANT: a key has one value."
+    exposes "get" "put" {
+        promise "Get returns what put stored."
+        budget "Get one key" under="5ms"
+        takes "Key"
+        gives "Value"
+        fails "Missing"
+    }
+    exposes "Key" "Value" "Missing"
+    exposes "purge" {
+        promise "SECRET-PURGE-PROMISE: purge empties the store."
+    }
+
+    node "inner" kind="library" id="LIB-01a27fc1-642f-7042-bd0a-f74e70321068" {
+        pattern "keyed-store" version="2"
+        intent "SECRET-CHILD-INTENT: the inner part."
+        invariant "SECRET-CHILD-INVARIANT: inner holds."
+        exposes "inner-call" {
+            promise "SECRET-CHILD-PROMISE: inner answers."
+        }
+    }
+}
+
+node "rows" kind="data-model" class="burn" state="kept" flagged=#true id="DM-01a27fc1-642f-7043-afe7-0eaba8cbe2b1" {
+    pattern "relational-model" version="1"
+    intent "SECRET-ROWS-INTENT: the rows."
+    entity "SecretEntity" {
+        field "secret-field" type="text"
+    }
+    invariant "SECRET-ROWS-INVARIANT: a row has a key."
+    exposes "RowShape"
+    exposes "Row" {
+        gives "RowShape"
+    }
+}
+
+node "client" kind="service" id="SVC-01a27fc1-642f-7044-b063-c835c42bf353" {
+    pattern "service" version="1"
+    intent "Reads and writes through the store."
+    requires "app.store" {
+        uses "get"
+    }
+    requires "app.rows"
+    invariant "A read never changes the store."
+}
+
+node "tool" kind="command-line" id="CLI-01a27fc1-642f-7045-84db-a6d06a29a884" {
+    pattern "command-line" version="1"
+    intent "Empties and reads the store from a shell."
+    requires "app.store" {
+        uses "purge"
+        uses "put" access="write"
+    }
+    invariant "A purge asks first."
+}

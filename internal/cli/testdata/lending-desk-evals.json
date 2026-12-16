@@ -1,0 +1,333 @@
+{
+  "forma": "evals",
+  "version": 1,
+  "graph": "b9d9543360c0867f8304e6a9dba91dd5b7ec5459bed7cb3ce0384e98ef11aae8",
+  "evals": [
+    {
+      "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf:promise:1",
+      "node": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "name": "catalog",
+      "kind": "promise",
+      "text": "A book that is held is found by any word of its title.",
+      "subject": [
+        "find-book"
+      ]
+    },
+    {
+      "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf:invariant:1",
+      "node": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "name": "catalog",
+      "kind": "invariant",
+      "text": "A book has one entry however many copies the library holds."
+    },
+    {
+      "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39:invariant:1",
+      "node": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "name": "lending",
+      "kind": "invariant",
+      "text": "A copy is on loan to at most one member."
+    },
+    {
+      "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39:contract:SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "node": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "name": "lending",
+      "kind": "contract",
+      "text": "lending uses find-book of catalog",
+      "provider": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "provider_name": "catalog",
+      "uses": [
+        {
+          "name": "find-book"
+        }
+      ],
+      "exposes": [
+        {
+          "name": "find-book",
+          "takes": [
+            "text"
+          ],
+          "gives": [
+            "list-of Book"
+          ],
+          "fails": [],
+          "promises": [
+            "A book that is held is found by any word of its title."
+          ],
+          "budgets": []
+        }
+      ]
+    },
+    {
+      "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39:contract:OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+      "node": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "name": "lending",
+      "kind": "contract",
+      "text": "lending uses send-mail of mailer",
+      "provider": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+      "provider_name": "mailer",
+      "uses": [
+        {
+          "name": "send-mail"
+        }
+      ],
+      "exposes": [
+        {
+          "name": "send-mail",
+          "takes": [],
+          "gives": [],
+          "fails": [],
+          "promises": [
+            "A message handed over is delivered or reported as failed."
+          ],
+          "budgets": []
+        }
+      ]
+    },
+    {
+      "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f:promise:1",
+      "node": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+      "name": "mailer",
+      "kind": "promise",
+      "text": "A message handed over is delivered or reported as failed.",
+      "subject": [
+        "send-mail"
+      ]
+    },
+    {
+      "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20:invariant:1",
+      "node": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+      "name": "catalog.model",
+      "kind": "invariant",
+      "text": "A copy belongs to exactly one book."
+    },
+    {
+      "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74:promise:1",
+      "node": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+      "name": "catalog.search",
+      "kind": "promise",
+      "text": "Every word of a title finds the book.",
+      "subject": [
+        "find-book"
+      ]
+    },
+    {
+      "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74:budget:1",
+      "node": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+      "name": "catalog.search",
+      "kind": "budget",
+      "text": "Search 10,000 books",
+      "subject": [
+        "find-book"
+      ],
+      "under": "20ms"
+    },
+    {
+      "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74:contract:DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+      "node": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+      "name": "catalog.search",
+      "kind": "contract",
+      "text": "catalog.search uses Book of catalog.model",
+      "provider": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+      "provider_name": "catalog.model",
+      "uses": [
+        {
+          "name": "Book"
+        }
+      ],
+      "exposes": [
+        {
+          "name": "Book",
+          "takes": [],
+          "gives": [],
+          "fails": [],
+          "promises": [],
+          "budgets": []
+        }
+      ]
+    },
+    {
+      "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785:invariant:1",
+      "node": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785",
+      "name": "catalog.search.ranking",
+      "kind": "invariant",
+      "text": "A title match ranks above a match on another field."
+    },
+    {
+      "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:invariant:1",
+      "node": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "name": "lending.loans",
+      "kind": "invariant",
+      "text": "A copy is on loan to at most one member."
+    },
+    {
+      "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:promise:1",
+      "node": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "name": "lending.loans",
+      "kind": "promise",
+      "text": "A loan is recorded before the call returns.",
+      "subject": [
+        "lend",
+        "return-copy"
+      ]
+    },
+    {
+      "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:contract:LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+      "node": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "name": "lending.loans",
+      "kind": "contract",
+      "text": "lending.loans uses find-book of catalog.search",
+      "provider": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+      "provider_name": "catalog.search",
+      "uses": [
+        {
+          "name": "find-book"
+        }
+      ],
+      "exposes": [
+        {
+          "name": "find-book",
+          "takes": [
+            "text"
+          ],
+          "gives": [
+            "list-of Book"
+          ],
+          "fails": [],
+          "promises": [
+            "Every word of a title finds the book."
+          ],
+          "budgets": [
+            {
+              "text": "Search 10,000 books",
+              "under": "20ms"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:invariant:1",
+      "node": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+      "name": "lending.desk",
+      "kind": "invariant",
+      "text": "A command that fails changes no loan."
+    },
+    {
+      "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:contract:SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "node": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+      "name": "lending.desk",
+      "kind": "contract",
+      "text": "lending.desk uses lend, return-copy of lending.loans",
+      "provider": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "provider_name": "lending.loans",
+      "uses": [
+        {
+          "name": "lend"
+        },
+        {
+          "name": "return-copy"
+        }
+      ],
+      "exposes": [
+        {
+          "name": "lend",
+          "takes": [],
+          "gives": [],
+          "fails": [],
+          "promises": [
+            "A loan is recorded before the call returns."
+          ],
+          "budgets": []
+        },
+        {
+          "name": "return-copy",
+          "takes": [],
+          "gives": [],
+          "fails": [],
+          "promises": [
+            "A loan is recorded before the call returns."
+          ],
+          "budgets": []
+        }
+      ]
+    },
+    {
+      "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14:accept:1",
+      "node": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+      "name": "lending.borrow-a-book",
+      "kind": "accept",
+      "text": "A member who borrows a held book sees its due date.",
+      "given": [
+        "a book with one free copy"
+      ],
+      "when": [
+        "a member borrows it"
+      ],
+      "then": [
+        "the loan has a due date"
+      ],
+      "lands": [
+        "SVC-01a27f54-f150-72c7-b4e4-686007be85e8"
+      ]
+    },
+    {
+      "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14:contract:SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "node": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+      "name": "lending.borrow-a-book",
+      "kind": "contract",
+      "text": "lending.borrow-a-book uses lend of lending.loans",
+      "provider": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "provider_name": "lending.loans",
+      "uses": [
+        {
+          "name": "lend"
+        }
+      ],
+      "exposes": [
+        {
+          "name": "lend",
+          "takes": [],
+          "gives": [],
+          "fails": [],
+          "promises": [
+            "A loan is recorded before the call returns."
+          ],
+          "budgets": []
+        }
+      ]
+    },
+    {
+      "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200:invariant:1",
+      "node": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+      "name": "lending.loan-audit-trail",
+      "kind": "invariant",
+      "text": "Every change to a loan leaves one audit entry."
+    },
+    {
+      "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200:contract:SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "node": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+      "name": "lending.loan-audit-trail",
+      "kind": "contract",
+      "text": "lending.loan-audit-trail uses return-copy of lending.loans",
+      "provider": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "provider_name": "lending.loans",
+      "uses": [
+        {
+          "name": "return-copy"
+        }
+      ],
+      "exposes": [
+        {
+          "name": "return-copy",
+          "takes": [],
+          "gives": [],
+          "fails": [],
+          "promises": [
+            "A loan is recorded before the call returns."
+          ],
+          "budgets": []
+        }
+      ]
+    }
+  ]
+}

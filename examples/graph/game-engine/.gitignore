@@ -1,0 +1,5 @@
+# What forma writes beside the graph (forma view, forma evals, forma spec,
+# forma plan). The root .gitignore covers .forma/ too; this file keeps the
+# example's own ignores together.
+.forma/
+generated/

@@ -1,0 +1,10 @@
+node "shop" kind="system" id="SYS-01a27fc1-64cb-7400-b128-741c0b494d18" {
+    intent "A shop."
+    invariant "The shop sells."
+}
+node "supplier" kind="outside" id="OUT-01a27fc1-64cb-7401-b281-c96e04068e30" {
+    intent "The supplier."
+    exposes "order-stock" {
+        promise "Stock arrives."
+    }
+}
