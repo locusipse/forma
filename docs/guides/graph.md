@@ -6,8 +6,9 @@ them, and the decisions, proposals and open questions about them. The `forma`
 program reads the graph, checks it and gives each node its ID.
 
 This guide covers what the program does today: `forma lint`, `forma fmt` on a
-graph, `forma id`, and the derived SQLite view with `forma view`, `forma query`
-and `forma note`. The intent-map commands in the
+graph, `forma id`, the derived SQLite view with `forma view`, `forma query`
+and `forma note`, and the level four specs and the build plan with `forma spec`
+and `forma plan`. The intent-map commands in the
 [intent-map guide](intent-maps.md) still work and are not changed by the graph.
 They stay until a later change removes them.
 
@@ -304,3 +305,95 @@ the graph has lint errors, `list` and `export` do not check the notes against
 it, because a file that does not parse gives no nodes: they show the flags as
 they are stored and print a warning on the error stream.
 `list` and `export` make no notes file if there is none.
+
+## Specs and the build plan
+
+Two commands project the graph into what a builder reads: one spec per
+component, and the order to build the components in. They write into
+`generated/` in the project folder, beside `graph/` and `.forma/`, never in the
+graph folder. Naming the project folder and naming `graph/` give the same
+files. Neither command reads code, calls a model or opens the view: both read
+the `.kdl` files, refuse a graph with lint errors as `forma view` does (the
+problems on the error stream, nothing written, exit 1), and write each file
+through a temporary file and a rename. A projection is never edited by hand: a
+wrong one is fixed in the graph and generated again. Warnings do not stop
+either command.
+
+### Units
+
+A *unit* is one node of kind `service`, `library`, `data-model` or
+`command-line`. A parent node with nested nodes is a unit, and so is each node
+nested in it; its unit covers its own lines and not the nodes inside it. A
+`system` and an `outside` node are not units, because nothing of them is built
+here. A feature is not a unit either: it becomes one *change* to each unit in
+its `requires` lines, however many lines name that unit, and a feature that
+requires no unit makes no change. A decision, a proposal and a question are
+not built.
+
+### `forma spec [dir]`
+
+Writes `generated/specs/<dotted-name>.md` for every unit, such as
+`generated/specs/lending.loans.md`, and prints how many it wrote and how many
+changed. A file whose bytes would not change is left alone. It removes the
+`.md` files in `generated/specs/` that no unit owns, such as the spec of a
+node that was renamed or deleted, and lists them; other files there stay. The
+same graph gives the same bytes: a spec holds no time and no hash of the graph,
+so a change to the graph changes only the specs it is about.
+
+A spec holds, in this order:
+
+| Section | Holds |
+|---|---|
+| Node | Name, full ID, short ID, kind, system, the node it is nested in, class, state and whether it is flagged |
+| Intent, Pattern | The intent. The pattern's name and version as a reference only: patterns live in another repository and the program does not read them yet, which the spec says in one line |
+| Owns, Invariants, Exposes, Entities | The node's own lines. Each `exposes` with its promises, budgets, `takes`, `gives` and `fails`; entities only for a data model |
+| Evals | The eval rows of the node by their IDs (invariants, promises, budgets and accept lines), then the accept lines of each feature that lands on it, attributed to the feature. A feature's invariants are not the unit's evals |
+| Features landing here | Each feature that requires the unit, with what it uses of it |
+| Decisions | The accepted decisions about the node, the nodes it is nested in and its system, with their prose, as binding. A superseded decision is not given |
+| Not decided | The open questions (with undo, options and recommendation) and the open proposals about the same nodes, marked as not binding. An answered question and an accepted or rejected proposal are not given |
+| Requires | For each node the unit requires, **only the interface it exposes**: the names the `requires` line uses, in the order written, or every name it exposes when the line uses none, each with its promises, budgets, `takes`, `gives` and `fails`. Nothing else of that node is given: not its intent, invariants, owns, entities, children, records or pattern |
+
+A spec never holds code. A name a `requires` line uses and the required node
+does not expose is the gap `forma lint` reports as `unexposed`; the spec gives
+the name with nothing said of it.
+
+### `forma plan [dir]`
+
+Writes `generated/plan.json` and prints the number of units, waves and feature
+changes. The units are ordered along their `requires` lines, from those that
+require no unit, in *waves*: a unit is in the first wave after the waves of
+every unit it requires. Units in one wave have no path of `requires` lines
+between them and may be built at the same time. A unit that requires a system or
+an outside node waits for nothing on it. Within a wave, units are in the order
+of their dotted names, so the plan is the same for the same graph. The file is
+indented by two spaces and ends in a newline:
+
+```json
+{
+  "forma": "plan",
+  "version": 1,
+  "graph": "<hash of the graph files>",
+  "waves": [
+    [
+      {
+        "unit": "lending.loans",
+        "id": "SVC-...",
+        "spec": "generated/specs/lending.loans.md",
+        "waits": ["catalog.search"],
+        "changes": [{"feature": "lending.borrow-a-book", "id": "FEAT-..."}]
+      }
+    ]
+  ]
+}
+```
+
+`graph` is the hash `forma view` records for the same files. `spec` is relative
+to the project folder. `waits` lists the units the unit requires directly, and
+`changes` the features that land on it, both in the order of their names and
+both `[]` when empty. The plan holds no status: running it is outside the
+program.
+
+If the units require each other in a ring, the plan is not written and the
+command exits 1, naming the ring (`forma: the units require each other in a
+cycle: a -> b -> c -> a`). `forma spec` still works on such a graph, because a
+spec needs no order.
