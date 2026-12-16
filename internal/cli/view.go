@@ -59,13 +59,25 @@ func (p graphProject) evalsPath() string {
 // is not read: its problems are written to errw, followed by what then does
 // not happen (such as "the view is not built"), and ok is false.
 func (p graphProject) load(errw io.Writer, refusal string) (snap store.Snapshot, code int, ok bool) {
+	_, snap, code, ok = p.loadRefusing(refusal, errw)
+	return snap, code, ok
+}
+
+// loadClean is load for a command that also needs the graph itself: what
+// names what is not built (such as "the specs"), and the last line says it
+// is not built.
+func (p graphProject) loadClean(what string, errw io.Writer) (g *arch.Graph, snap store.Snapshot, code int, ok bool) {
+	return p.loadRefusing(what+" is not built", errw)
+}
+
+func (p graphProject) loadRefusing(refusal string, errw io.Writer) (g *arch.Graph, snap store.Snapshot, code int, ok bool) {
 	hash, err := store.GraphHash(p.dir)
 	if err != nil {
-		return snap, fail(errw, err), false
+		return nil, snap, fail(errw, err), false
 	}
 	g, problems, err := arch.Load(p.dir)
 	if err != nil {
-		return snap, fail(errw, err), false
+		return nil, snap, fail(errw, err), false
 	}
 	errors, warnings := 0, 0
 	for _, pr := range problems {
@@ -80,9 +92,9 @@ func (p graphProject) load(errw io.Writer, refusal string) (snap store.Snapshot,
 			fmt.Fprintln(errw, pr)
 		}
 		fmt.Fprintf(errw, "%d errors, %d warnings\nforma: the graph has errors, so %s\n", errors, warnings, refusal)
-		return snap, ExitProblems, false
+		return nil, snap, ExitProblems, false
 	}
-	return store.Derive(g, problems, hash), ExitOK, true
+	return g, store.Derive(g, problems, hash), ExitOK, true
 }
 
 // buildView reads the graph and writes the view from it, with the last
@@ -90,7 +102,7 @@ func (p graphProject) load(errw io.Writer, refusal string) (snap store.Snapshot,
 // about and left in place, and the view is built without results. A graph with lint errors is
 // not built: its problems are written to errw and ok is false.
 func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, ok bool) {
-	snap, code, ok = p.load(errw, "the view is not built")
+	_, snap, code, ok = p.loadRefusing("the view is not built", errw)
 	if !ok {
 		return snap, code, false
 	}

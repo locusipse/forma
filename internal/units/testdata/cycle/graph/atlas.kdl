@@ -1,0 +1,4 @@
+node "ring" kind="system" id="SYS-01a27fc1-6570-754c-a832-dbffc76a56ac" {
+    intent "A ring of units."
+    invariant "Nothing is built."
+}

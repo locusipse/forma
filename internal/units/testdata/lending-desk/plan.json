@@ -1,0 +1,65 @@
+{
+  "forma": "plan",
+  "version": 1,
+  "graph": "7db8b8104c445bf28b47971851789be512146663d9ff287612e598c4b8fc8955",
+  "waves": [
+    [
+      {
+        "unit": "catalog.model",
+        "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+        "spec": "generated/specs/catalog.model.md",
+        "waits": [],
+        "changes": []
+      },
+      {
+        "unit": "catalog.search.ranking",
+        "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785",
+        "spec": "generated/specs/catalog.search.ranking.md",
+        "waits": [],
+        "changes": []
+      }
+    ],
+    [
+      {
+        "unit": "catalog.search",
+        "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+        "spec": "generated/specs/catalog.search.md",
+        "waits": [
+          "catalog.model"
+        ],
+        "changes": []
+      }
+    ],
+    [
+      {
+        "unit": "lending.loans",
+        "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+        "spec": "generated/specs/lending.loans.md",
+        "waits": [
+          "catalog.search"
+        ],
+        "changes": [
+          {
+            "feature": "lending.borrow-a-book",
+            "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14"
+          },
+          {
+            "feature": "lending.loan-audit-trail",
+            "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200"
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "unit": "lending.desk",
+        "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+        "spec": "generated/specs/lending.desk.md",
+        "waits": [
+          "lending.loans"
+        ],
+        "changes": []
+      }
+    ]
+  ]
+}

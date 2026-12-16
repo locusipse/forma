@@ -1,0 +1,49 @@
+node "app" kind="system" id="SYS-01a27fc1-6438-76ec-a465-f71c78ba3440" {
+    intent "The application."
+    invariant "The application keeps its data."
+}
+
+node "keep-data" kind="decision" status="accepted" id="ADR-01a27fc1-6438-76ed-9d51-34bbb672518b" {
+    about "app"
+    text "SYSTEM-DECISION: keep data in one place."
+}
+
+node "use-hash-index" kind="decision" status="accepted" id="ADR-01a27fc1-6438-76ee-bbee-8aca1862c308" {
+    about "app.store"
+    text "STORE-DECISION: index the store by hash."
+}
+
+node "use-btree" kind="decision" status="superseded" id="ADR-01a27fc1-6438-76ef-8769-47d2855f336d" {
+    about "app.store"
+    superseded-by "use-hash-index"
+    text "OLD-STORE-DECISION: index the store by tree."
+}
+
+node "cache-it" kind="proposal" status="open" id="PROP-01a27fc1-6438-76f0-8e30-169cb604e9f0" {
+    about "app.store"
+    text "OPEN-PROPOSAL: cache the reads."
+}
+
+node "drop-cache" kind="proposal" status="rejected" id="PROP-01a27fc1-6438-76f1-9c4b-88709fae7b98" {
+    about "app.store"
+    text "REJECTED-PROPOSAL: drop the cache."
+}
+
+node "adopt-lru" kind="proposal" status="accepted" id="PROP-01a27fc1-6438-76f2-8e24-c3bd42f15dbd" {
+    about "app.store"
+    text "ACCEPTED-PROPOSAL: adopt LRU."
+}
+
+node "evict-when" kind="question" status="open" undo="cheap" id="Q-01a27fc1-6438-76f3-935f-aaf3dfbadc2c" {
+    about "app.store"
+    option "Evict on size."
+    option "Evict on age."
+    recommend "Evict on size."
+    text "OPEN-QUESTION: when does the store evict?"
+}
+
+node "key-format" kind="question" status="answered" undo="costly" id="Q-01a27fc1-6438-76f4-ace7-395fbf5ee4b6" {
+    about "app.store"
+    option "Keys are text."
+    text "ANSWERED-QUESTION: what is a key?"
+}
