@@ -220,3 +220,26 @@ func TestPlanCycleExit(t *testing.T) {
 		t.Errorf("spec on a cycle: exit %d", code)
 	}
 }
+
+// Two units whose names are equal ignoring case are refused by both
+// commands with exit 1, naming both, and nothing is written.
+func TestSpecAndPlanRefuseNamesEqualIgnoringCase(t *testing.T) {
+	for _, command := range []string{"spec", "plan"} {
+		dir := testutil.Copy(t, unitsTestdata+"/casefold")
+		code, out, errw := run(command, dir)
+		if code != ExitProblems || out != "" || !strings.Contains(errw, `"app.Store"`) || !strings.Contains(errw, `"app.store"`) || !strings.Contains(errw, "is not built") && !strings.Contains(errw, "are not built") {
+			t.Errorf("%s: exit %d\n%s%s", command, code, out, errw)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "generated")); err == nil {
+			t.Errorf("%s: a refused graph left generated/", command)
+		}
+	}
+}
+
+// The help line of plan says what it refuses.
+func TestPlanHelpSaysWhatItRefuses(t *testing.T) {
+	_, out, _ := run("help")
+	if !strings.Contains(out, "lint errors or a requires cycle") {
+		t.Errorf("help:\n%s", out)
+	}
+}

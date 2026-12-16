@@ -47,7 +47,7 @@ func init() {
 		"query":     {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, queue, gaps", runQuery},
 		"note":      {"Add, list and export the notes on the graph's nodes, kept in .forma/notes.sqlite", runNote},
 		"spec":      {"Write the level four spec of every component of the architecture graph into generated/specs/; it refuses a graph with lint errors", runUnitSpecs},
-		"plan":      {"Write the build plan of the architecture graph, the components in waves with their specs and feature changes, to generated/plan.json", runUnitPlan},
+		"plan":      {"Write the build plan of the architecture graph, the components in waves with their specs and feature changes, to generated/plan.json; it refuses a graph with lint errors or a requires cycle", runUnitPlan},
 		"score":     {"Report the six measures of one or more builds from a projection", runScore},
 	}
 }

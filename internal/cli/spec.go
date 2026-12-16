@@ -39,6 +39,11 @@ func unitProject(command string, args []string, what string, errw io.Writer) (p 
 		return p, nil, "", code, false
 	}
 	set, err = units.New(g, snap)
+	var clash *units.CaseError
+	if errors.As(err, &clash) {
+		fmt.Fprintf(errw, "forma: %v\nforma: %s are not built\n", clash, what)
+		return p, nil, "", ExitProblems, false
+	}
 	if err != nil {
 		return p, nil, "", fail(errw, err), false
 	}

@@ -66,8 +66,18 @@ type Set struct {
 	evals   map[string][]store.EvalRow
 }
 
+// A CaseError is two units whose names are equal ignoring case. A
+// case-insensitive file system would keep one spec file for both.
+type CaseError struct{ A, B string }
+
+func (e *CaseError) Error() string {
+	return fmt.Sprintf("the units %q and %q have names equal ignoring case, so their specs would be one file on a case-insensitive file system", e.A, e.B)
+}
+
 // New reads the units of a graph from its snapshot. The graph must have no
-// lint errors. It fails for a unit whose name cannot be a file name.
+// lint errors. It fails for a unit whose name cannot be a file name and for
+// two units whose names are equal ignoring case, which would be one spec file
+// on a case-insensitive file system.
 func New(g *arch.Graph, snap store.Snapshot) (*Set, error) {
 	s := &Set{
 		byID: map[string]*Unit{}, nodes: map[string]*arch.Node{}, rows: map[string]store.NodeRow{},
@@ -94,6 +104,7 @@ func New(g *arch.Graph, snap store.Snapshot) (*Set, error) {
 	for _, e := range snap.Evals {
 		s.evals[e.Node] = append(s.evals[e.Node], e)
 	}
+	folded := map[string]string{}
 	for _, r := range snap.Nodes {
 		if !IsUnitKind(r.Kind) {
 			continue
@@ -101,6 +112,15 @@ func New(g *arch.Graph, snap store.Snapshot) (*Set, error) {
 		if strings.ContainsAny(r.Name, `/\`) {
 			return nil, fmt.Errorf("%s: the name %q cannot be a file name of a spec", r.File, r.Name)
 		}
+		key := strings.ToLower(r.Name)
+		if other, dup := folded[key]; dup {
+			a, b := other, r.Name
+			if b < a {
+				a, b = b, a
+			}
+			return nil, &CaseError{A: a, B: b}
+		}
+		folded[key] = r.Name
 		u := &Unit{Name: r.Name, Node: s.nodes[r.ID], Row: r}
 		s.Units = append(s.Units, u)
 		s.byID[r.ID] = u

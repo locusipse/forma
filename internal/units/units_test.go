@@ -515,3 +515,32 @@ func TestBudgetWithoutUnder(t *testing.T) {
 		}
 	}
 }
+
+// Two units whose names are equal ignoring case are refused, naming both.
+func TestNewRefusesNamesEqualIgnoringCase(t *testing.T) {
+	dir, err := arch.Dir("testdata/casefold")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash, err := store.GraphHash(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, problems, err := arch.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range problems {
+		if p.Severity == intent.Error {
+			t.Fatalf("the fixture has an error: %v", p)
+		}
+	}
+	_, err = New(g, store.Derive(g, problems, hash))
+	var clash *CaseError
+	if !errors.As(err, &clash) {
+		t.Fatalf("err = %v", err)
+	}
+	if clash.A != "app.Store" || clash.B != "app.store" || !strings.Contains(err.Error(), `"app.Store"`) || !strings.Contains(err.Error(), `"app.store"`) {
+		t.Errorf("error %q does not name both units", err)
+	}
+}
