@@ -31,10 +31,10 @@ Nothing is said of it.
 ## Entities
 
 - `Book`
-  - Field `title`: Text
-  - Field `isbn`: Text, unique
+  - Field `title`: text
+  - Field `isbn`: text, unique
 - `Copy`
-  - Field `shelf`: Text
+  - Field `shelf`: text
   - Belongs to `Book`
 
 ## Evals

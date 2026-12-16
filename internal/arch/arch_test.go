@@ -213,7 +213,7 @@ func TestCheck2Violations(t *testing.T) {
 	// every code the slice names is planted
 	for _, code := range []string{"unknown-kind", "unknown-child", "unknown-property", "no-audience", "bad-value", "unknown-reference",
 		"bad-id", "id-kind-mismatch", "duplicate-id", "duplicate-name", "record-template", "uncited-supersede",
-		"no-evals", "no-contract", "unexposed", "no-pattern", "wrong-kind", "unknown-system-file"} {
+		"no-evals", "no-contract", "unexposed", "no-pattern", "wrong-kind", "unknown-system-file", "unknown-type", "nested-reach"} {
 		if !strings.Contains(strings.Join(want, "\n"), " "+code) {
 			t.Errorf("the fixture plants no %s", code)
 		}
@@ -281,6 +281,36 @@ node "d" kind="decision" status="accepted" { about "f" "dec" }`, "", ""},
 		{"requires with no uses", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; requires "core" }`, "no-contract", intent.Warning},
 		{"uses what is not exposed", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; requires "core" { uses "walk" } }`, "unexposed", intent.Warning},
 		{"a library with no pattern", `node "n" kind="library" { invariant "x" }`, "no-pattern", intent.Warning},
+		{"takes a neutral type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "text" "whole" "number" "truth" "bytes"; gives "text" } }`, "", ""},
+		{"takes an exposed term", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "Thing"; exposes "f" { takes "Thing"; gives "Thing"; fails "Thing" } }`, "", ""},
+		{"takes a term another node exposes", `node "m" kind="outside" { exposes "Thing" }
+node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "Thing" } }`, "", ""},
+		{"takes a list of an exposed term", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "Thing"; exposes "f" { takes "list-of Thing"; gives "optional list-of text" } }`, "", ""},
+		{"takes an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "Thing" } }`, "unknown-type", intent.Error},
+		{"gives an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { gives "Thing" } }`, "unknown-type", intent.Error},
+		{"fails with an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { fails "Thing" } }`, "unknown-type", intent.Error},
+		{"takes a list of an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "list-of Thing" } }`, "unknown-type", intent.Error},
+		{"takes a neutral type in capitals", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "Text" } }`, "unknown-type", intent.Error},
+		{"takes a wrapper alone", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "optional" } }`, "unknown-type", intent.Error},
+		{"takes two types in one word", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "text whole" } }`, "unknown-type", intent.Error},
+		{"a field of a neutral type", `node "d" kind="data-model" { pattern "p" version="1"; invariant "x"; entity "E" { field "a" type="text" } }`, "", ""},
+		{"a field of an exposed entity", `node "d" kind="data-model" { pattern "p" version="1"; invariant "x"; exposes "E"; entity "E" { field "a" type="list-of E" } }`, "", ""},
+		{"a field of an entity that is not exposed", `node "d" kind="data-model" { pattern "p" version="1"; invariant "x"; entity "E" { field "a" type="E" } }`, "unknown-type", intent.Error},
+		{"a field of an unknown type", `node "d" kind="data-model" { pattern "p" version="1"; invariant "x"; entity "E" { field "a" type="Thing" } }`, "unknown-type", intent.Error},
+		{"requires a part of another node", `node "p" kind="library" { pattern "p" version="1"; invariant "x"; exposes "e"; node "c" kind="library" { pattern "p" version="1"; invariant "x"; exposes "f" } }
+node "o" kind="library" { pattern "p" version="1"; invariant "x"; requires "p.c" { uses "f" } }`, "nested-reach", intent.Error},
+		{"a feature requires a part of another node", `node "p" kind="library" { pattern "p" version="1"; invariant "x"; node "c" kind="library" { pattern "p" version="1"; invariant "x"; exposes "f" } }
+node "f" kind="feature" audience="product" { invariant "x"; requires "p.c" { uses "f" } }`, "nested-reach", intent.Error},
+		{"requires the parent of a part", `node "p" kind="library" { pattern "p" version="1"; invariant "x"; exposes "e"; node "c" kind="library" { pattern "p" version="1"; invariant "x"; requires "p" { uses "e" } } }
+node "o" kind="library" { pattern "p" version="1"; invariant "x"; requires "p" { uses "e" } }`, "", ""},
+		{"a parent requires its part", `node "p" kind="library" { pattern "p" version="1"; invariant "x"; requires "p.c" { uses "f" }; node "c" kind="library" { pattern "p" version="1"; invariant "x"; exposes "f" } }`, "", ""},
+		{"a part requires its sibling", `node "p" kind="library" { pattern "p" version="1"; invariant "x"
+    node "a" kind="library" { pattern "p" version="1"; invariant "x"; requires "p.b" { uses "f" } }
+    node "b" kind="library" { pattern "p" version="1"; invariant "x"; exposes "f" } }`, "", ""},
+		{"a descendant requires a part of its ancestor", `node "p" kind="library" { pattern "p" version="1"; invariant "x"
+    node "a" kind="library" { pattern "p" version="1"; invariant "x"; node "d" kind="library" { pattern "p" version="1"; invariant "x"; requires "p.b" { uses "f" } } }
+    node "b" kind="library" { pattern "p" version="1"; invariant "x"; exposes "f" } }`, "", ""},
+		{"a node of a system requires its own part", `node "s" kind="system" { invariant "x"; node "c" kind="library" { pattern "p" version="1"; invariant "x"; exposes "f" }; node "u" kind="library" { pattern "p" version="1"; invariant "x"; requires "s.c" { uses "f" } } }`, "", ""},
 		{"an outside node needs neither", `node "o" kind="outside"`, "", ""},
 		{"a record under a record", `node "d" kind="decision" status="accepted" { about "core"; node "x" kind="library" }`, "unknown-child", intent.Error},
 		{"a name with a dot", `node "a.b" kind="outside"`, "bad-value", intent.Error},

@@ -7,9 +7,10 @@ program reads the graph, checks it and gives each node its ID.
 
 This guide covers what the program does today: `forma lint`, `forma fmt` on a
 graph, `forma id`, the derived SQLite view with `forma view`, `forma query`
-and `forma note`, the eval data file and results file with `forma evals` and
-`forma results`, and the level four specs and the build plan with `forma spec`
-and `forma plan`. The intent-map commands in the
+and `forma note`, the structure check, `forma check` with
+`graph/placement.kdl`, the eval data file and results file with `forma evals`
+and `forma results`, and the level four specs and the build plan with `forma
+spec` and `forma plan`. The intent-map commands in the
 [intent-map guide](intent-maps.md) still work and are not changed by the graph.
 They stay until a later change removes them.
 
@@ -98,6 +99,29 @@ A kind outside this set is an error (`unknown-kind`).
 | `node ...` | A nested node |
 | `entity "<Name>" { field "<n>" type=... ; belongs-to "<Name>" }` | On a data model |
 
+### Types and reach
+
+Each argument of `takes`, `gives` and `fails`, and the `type=` of an entity's
+field, names a type. A type is one of:
+
+- a neutral type: `text`, `whole`, `number`, `truth` or `bytes`, in lower case;
+- `list-of <type>` or `optional <type>`, which can be written one after the
+  other (`optional list-of text`);
+- a name that some node of the graph exposes, in any file. An entity of a data
+  model is a name only when its data model exposes it:
+  `exposes "Book" "Copy"`.
+
+Anything else is an `unknown-type` error at that argument. Ranges and sizes are
+invariants, not types.
+
+A node written inside another node is seen through its parent's edge. A
+`requires` that names such a node is a `nested-reach` error unless the
+requiring node is the parent or is inside the parent at any depth (a sibling or
+a descendant of a sibling, for instance). A feature's `requires` is checked the
+same way. To use what a part offers, a node outside requires the parent, and
+the parent exposes it. A top-level node of a system's file is not inside the
+system by this rule: only a `node` written inside another `node` is.
+
 A feature owns and exposes nothing. An outside node has only `intent`,
 `exposes`, `from` and `invariant`. A record has the lines under
 [Records](#records).
@@ -164,6 +188,8 @@ Errors:
 | `reserved-name` | A system is named `placement` |
 | `unknown-language`, `bad-path`, `duplicate-placement`, `duplicate-path` | In `placement.kdl`: a language outside the five; a path that is empty, absolute or leaves the project folder; a node placed twice; two nodes with the same path (see [Placement](#placement-and-the-structure-check)) |
 | `wrong-kind` | `supersedes` or `superseded-by` names a node that is not a decision; `requires` names a node that is not an architecture or outside node |
+| `unknown-type` | A `takes`, `gives` or `fails` argument, or a field's `type=`, is not a neutral type, a name some node exposes, or `list-of` or `optional` followed by one of those |
+| `nested-reach` | A `requires` names a node written inside another node, from a node that is not inside that parent |
 | `record-template` | A record lacks what its kind needs |
 | `uncited-supersede` | A record cites a superseded decision without `superseded=#true` |
 

@@ -82,5 +82,5 @@ Uses: `find-book`
 
 - Promise: Every word of a title finds the book.
 - Budget: Search 10,000 books, under 20ms
-- Takes: SearchText
-- Gives: BookList
+- Takes: text
+- Gives: list-of Book

@@ -169,7 +169,7 @@ func TestCheck5SpecHoldsTheNode(t *testing.T) {
 		t.Error("an invariant of a feature is an eval of the unit")
 	}
 	model := s.spec(t, "catalog.model")
-	for _, want := range []string{"## Entities", "`Book`", "Field `isbn`: Text, unique", "Belongs to `Book`"} {
+	for _, want := range []string{"## Entities", "`Book`", "Field `isbn`: text, unique", "Belongs to `Book`"} {
 		if !strings.Contains(model, want) {
 			t.Errorf("catalog.model lacks %q", want)
 		}

@@ -27,8 +27,8 @@ Orders the books found, best match first.
 
 ### `rank`
 
-- Takes: BookList
-- Gives: BookList
+- Takes: list-of Book
+- Gives: list-of Book
 
 ## Evals
 

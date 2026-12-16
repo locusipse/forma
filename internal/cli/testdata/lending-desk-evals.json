@@ -1,7 +1,7 @@
 {
   "forma": "evals",
   "version": 1,
-  "graph": "23ca838dd62ab1eebfd8b80070515f5a18a9241e20f1f8540c4f24965c5699ae",
+  "graph": "b9d9543360c0867f8304e6a9dba91dd5b7ec5459bed7cb3ce0384e98ef11aae8",
   "evals": [
     {
       "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf:promise:1",
@@ -44,10 +44,10 @@
         {
           "name": "find-book",
           "takes": [
-            "SearchText"
+            "text"
           ],
           "gives": [
-            "BookList"
+            "list-of Book"
           ],
           "fails": [],
           "promises": [
@@ -187,10 +187,10 @@
         {
           "name": "find-book",
           "takes": [
-            "SearchText"
+            "text"
           ],
           "gives": [
-            "BookList"
+            "list-of Book"
           ],
           "fails": [],
           "promises": [

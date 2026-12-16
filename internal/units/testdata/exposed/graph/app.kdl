@@ -10,6 +10,7 @@ node "store" kind="library" id="LIB-01a27fc1-642f-7041-98f9-f647c1bcefa6" {
         gives "Value"
         fails "Missing"
     }
+    exposes "Key" "Value" "Missing"
     exposes "purge" {
         promise "SECRET-PURGE-PROMISE: purge empties the store."
     }
@@ -28,9 +29,10 @@ node "rows" kind="data-model" class="burn" state="kept" flagged=#true id="DM-01a
     pattern "relational-model" version="1"
     intent "SECRET-ROWS-INTENT: the rows."
     entity "SecretEntity" {
-        field "secret-field" type="Text"
+        field "secret-field" type="text"
     }
     invariant "SECRET-ROWS-INVARIANT: a row has a key."
+    exposes "RowShape"
     exposes "Row" {
         gives "RowShape"
     }

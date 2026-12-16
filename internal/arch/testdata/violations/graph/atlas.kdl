@@ -173,3 +173,34 @@ node "indecisive" kind="question" status="open" undo="cheap" id="Q-01a27f55-6aae
     recommend "a"
     recommend "b"
 }
+
+node "typed" kind="library" id="LIB-01a27f55-6aae-73c0-8a10-000000000010" {
+    pattern "pure-library" version="1"
+    invariant "Every type is neutral, wrapped or exposed."
+    exposes "Known"
+    exposes "convert" {
+        takes "text" "list-of Known" "optional list-of whole"
+        gives "nonesuch" // VIOLATION unknown-type
+        fails "Broken" "Known" // VIOLATION unknown-type
+    }
+    exposes "swap" {
+        takes "list-of" // VIOLATION unknown-type
+        gives "text text" // VIOLATION unknown-type
+    }
+    exposes "capitalised" {
+        gives "Text" // VIOLATION unknown-type
+    }
+}
+
+node "rows" kind="data-model" id="DM-01a27f55-6aae-73c1-8a11-000000000011" {
+    pattern "relational-model" version="1"
+    invariant "A field has a type."
+    entity "Row" {
+        field "name" type="text"
+        field "kind" type="Known"
+        field "tags" type="list-of text"
+        field "owner" type="Nobody" // VIOLATION unknown-type
+        field "friend" type="Row" // VIOLATION unknown-type
+    }
+    exposes "Entry"
+}
