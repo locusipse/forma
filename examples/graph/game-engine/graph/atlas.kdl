@@ -1,0 +1,36 @@
+// Level one of a small game engine: one system and the two things outside it
+// that it listens to. The components, features and records are in engine.kdl.
+
+node "engine" kind="system" id="SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e" {
+    intent "Runs a game: it steps the world, draws it and reads the player."
+    requires "clock" {
+        uses "now"
+    }
+    requires "input" {
+        uses "poll-events"
+    }
+    exposes "run-frame" {
+        takes "DeltaTime"
+        gives "Frame"
+        promise "One call steps the world once and draws it once."
+    }
+    invariant "The world is stepped by the time the clock gives, never by a frame count."
+}
+
+node "clock" kind="outside" id="OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e" {
+    intent "The monotonic time the machine gives."
+    from "the operating system"
+    exposes "now" {
+        gives "Instant"
+        promise "A later call never gives an earlier instant."
+    }
+}
+
+node "input" kind="outside" id="OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb" {
+    intent "The keyboard, pointer and pads the player holds."
+    from "the operating system"
+    exposes "poll-events" {
+        gives "InputEvent"
+        promise "An event is given once, in the order it happened."
+    }
+}
