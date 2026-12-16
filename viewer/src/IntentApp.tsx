@@ -6,7 +6,7 @@ import { Details } from "./Details";
 
 type Load = { state: "empty" } | { state: "error"; message: string } | { state: "ready"; doc: GraphDoc; source: string };
 
-export function App() {
+export function IntentApp() {
   const [load, setLoad] = useState<Load>({ state: "empty" });
   const [systemIx, setSystemIx] = useState(0);
   const [view, setView] = useState<View>("domains");
