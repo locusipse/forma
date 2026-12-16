@@ -1,0 +1,8 @@
+flowchart LR
+    subgraph n_atlas["atlas"]
+        n_catalog["catalog<br/>system"]
+        n_lending["lending<br/>system"]
+        n_mailer["mailer<br/>outside"]
+    end
+    n_lending -->|"find-book"| n_catalog
+    n_lending -->|"send-mail"| n_mailer

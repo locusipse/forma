@@ -1,0 +1,10 @@
+flowchart LR
+    subgraph n_catalog_search["catalog.search<br/>library"]
+        n_catalog_search_ranking["ranking<br/>library"]
+    end
+    n_catalog_model(["catalog.model<br/>data-model"])
+    n_lending_loans(["lending.loans<br/>service"])
+    n_catalog_search -->|"Book"| n_catalog_model
+    n_lending_loans -->|"find-book"| n_catalog_search
+    classDef stub stroke-dasharray: 4 3
+    class n_catalog_model,n_lending_loans stub

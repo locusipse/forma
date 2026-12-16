@@ -1,0 +1,14 @@
+flowchart LR
+    subgraph n_lending["lending<br/>system"]
+        n_lending_loans["loans<br/>service"]
+        n_lending_desk["desk<br/>command-line"]
+    end
+    n_catalog(["catalog<br/>system"])
+    n_mailer(["mailer<br/>outside"])
+    n_catalog_search(["catalog.search<br/>library"])
+    n_lending -->|"find-book"| n_catalog
+    n_lending -->|"send-mail"| n_mailer
+    n_lending_loans -->|"find-book"| n_catalog_search
+    n_lending_desk -->|"lend, return-copy"| n_lending_loans
+    classDef stub stroke-dasharray: 4 3
+    class n_catalog,n_mailer,n_catalog_search stub

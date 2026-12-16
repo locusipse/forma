@@ -19,6 +19,11 @@ const (
 	Dot     Format = "dot"
 )
 
+// NodeID is the Mermaid and Graphviz identifier of a name: letters and
+// digits kept, every other character an underscore, behind a prefix that
+// keeps a name such as end from being read as a keyword.
+func NodeID(s string) string { return id(s) }
+
 func id(s string) string {
 	var b strings.Builder
 	for _, r := range s {

@@ -11,7 +11,8 @@ and `forma note`, the server of the viewer with `forma serve`, the structure
 check, `forma check` with
 `graph/placement.kdl`, the eval data file and results file with `forma evals`
 and `forma results`, and the level four specs and the build plan with `forma
-spec` and `forma plan`. The intent-map commands in the
+spec` and `forma plan`, and the projections `forma render` and
+`forma diagram`. The intent-map commands in the
 [intent-map guide](intent-maps.md) still work and are not changed by the graph.
 They stay until a later change removes them.
 
@@ -471,6 +472,81 @@ the graph has lint errors, `list` and `export` do not check the notes against
 it, because a file that does not parse gives no nodes: they show the flags as
 they are stored and print a warning on the error stream.
 `list` and `export` make no notes file if there is none.
+
+## Views and diagrams
+
+Everything a person reads about the graph is a projection of it: written by
+the program, never by hand. A wrong projection is fixed in the graph and
+generated again. Both commands read the `.kdl` files, not the view, so they
+need no `.forma/` folder, and both refuse a graph with lint errors as `forma
+view` does: they print the problems on the error stream, write nothing and
+exit 1. They exit 2 if they cannot find or read the graph, name no such view
+or node, or cannot write the file.
+
+### `forma render [dir] <view>`
+
+Writes one quick view as a document in `generated/` in the project folder,
+beside `graph/` (the project folder is found as for `forma view`). Unlike
+`.forma/`, `generated/` is meant to be committed: it is what a reader opens.
+The only view so far is `product`, which writes `generated/product.md`.
+It has no preamble drawn from the atlas yet: `atlas.kdl` holds only node lines,
+so there is nowhere in it to write one, and where such a preamble would live is
+an open question about the format.
+
+The product view reads as a PRD. It holds every feature whose audience is
+`product` and no feature whose audience is `internal`, and it names no
+component. For each system that has product features it writes the system's
+name and intent, then each of its features in the order of the graph: its name,
+its intent, a short ID for reference, and its `accept` lines with their
+`given`, `when` and `then`. A feature belongs to the system its dotted name
+begins with; those that belong to none come last, under "Across the product".
+Under a feature, a proposal or question that is still `open` and is `about` it
+is listed as not decided, with a question's options and recommendation. A
+record about anything else, and one that is decided, is left out.
+
+The same graph gives the same bytes, in any folder. The file is written
+whole or not at all, and a render that would not change it leaves it alone and
+says it is up to date.
+
+### `forma diagram [dir] <node>`
+
+When the folder holds an architecture graph, `forma diagram` draws one opened
+node as a Mermaid flowchart (`flowchart LR`) and prints it, or writes it to the
+file named by `--out`. The folder defaults to the current one; the node is a
+dotted name or any unique ending of an ID, as in [References](#references).
+With no node, or the node `atlas`, `forma diagram` draws the atlas: the top
+level, the systems and the outside nodes. The first argument is a folder only
+if it holds `graph/atlas.kdl` or is a graph folder; otherwise it is a node, even
+where a file or folder of that name exists. A folder that holds an intent
+map's `atlas.kdl` or `intent/` still gets the intent map's diagram, described
+in the
+[intent-map guide](intent-maps.md), and `--out` is only for the graph's.
+
+The node is drawn as a box that holds the nodes nested in it (for a system, the
+components in its file), with the `requires` edges among them. Around the box
+are the nodes it requires and the nodes that require it, each as a dashed
+rounded box, whatever their depth. An edge is labelled with the names it uses
+that the required node exposes, and with nothing else, so a name that is not
+exposed is not shown. A node with nothing nested in it is one box with its
+neighbours. Features and records are not drawn in a diagram: they are in the
+views and in `forma query`. A diagram is of one level and never the whole
+graph.
+
+The output is valid for GitHub, which draws a `mermaid` code block: every
+identifier is made of letters, digits and underscores, every label is quoted,
+and a quote, bracket, parenthesis, pipe, angle bracket, `#`, `%` or `&` in a name
+is written as the Mermaid entity for it. Put the output in a fence:
+
+````
+```mermaid
+flowchart LR
+...
+```
+````
+
+[graph-diagram-example.md](graph-diagram-example.md) holds the diagram of the
+lending system of `examples/graph/lending-desk`. Open it on GitHub to see that
+it draws; a test keeps it equal to what the command writes.
 
 ## Serving the viewer
 
