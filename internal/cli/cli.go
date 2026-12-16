@@ -34,7 +34,7 @@ func init() {
 		"fmt":       {"Rewrite source files in one canonical layout and assign missing rule ids", runFmt},
 		"project":   {"Write one spec per unit in a spec shape, a prompt bundle for the prose, and a lock file", runProject},
 		"partition": {"Cut one target into ordered units of work, and merge the case writer's cases", runPartition},
-		"check":     {"Check a source tree against a target: imports across undeclared boundaries, changed frozen interfaces", runCheck},
+		"check":     {"Check a source tree against a target: imports across undeclared boundaries, changed frozen interfaces; in a project with graph/, the structure check", runCheck},
 		"diagram":   {"Draw the domain graph or the feature graph as Mermaid or Graphviz, with the imports found in code", runDiagram},
 		"status":    {"List the partitions, units, prose and spec files that are out of date", runStatus},
 		"graph":     {"Write the systems, domains, features, units and their staleness as one JSON file for the viewer", runGraph},
