@@ -186,6 +186,9 @@ func (pl *Placement) place(g *Graph, kn *kdl.Node, file string, placed map[*Node
 	clean, folder, ok := cleanPlacePath(written)
 	if !ok {
 		fail(at(file, args[1].Pos), "bad-path", "%q is no path inside the project folder: write it relative to the folder that holds graph/", written)
+	} else if language == "go" && !folder {
+		fail(at(file, args[1].Pos), "bad-path", "%q is a file: a Go node is placed on a package folder (a path ending in /), because a Go import names a package", written)
+		ok = false
 	} else if prev := byPath[clean]; prev != nil {
 		fail(at(file, args[1].Pos), "duplicate-path", "%q is already the path of another place line at %s", written, prev.Loc)
 		ok = false

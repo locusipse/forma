@@ -27,7 +27,7 @@ func TestPlacementOwner(t *testing.T) {
 		`place "root" "." language="go"`,
 		`place "a" "x/a" language="go"`,
 		`place "ab" "x/a/b/" language="go"`,
-		`place "file" "x/a/f.go" language="go"`,
+		`place "file" "x/a/f.go" language="ts"`,
 	}, "\n") + "\n"})
 	g.Dir = dir
 	pl, problems, err := LoadPlacement(g)
@@ -123,5 +123,36 @@ func TestPlacementFileIsNotASystemFile(t *testing.T) {
 	_, problems = build(t, map[string]string{"atlas.kdl": "node \"placement\" kind=\"system\" {\n    invariant \"x\"\n    exposes \"r\" { promise \"p\" }\n}\n"})
 	if !has(problems, "reserved-name") {
 		t.Errorf("a system named placement: %v", problems)
+	}
+}
+
+// A Go node is placed on a package folder: a Go import names a package, so a
+// node placed on one file could never be the target of an import.
+func TestPlacementGoFile(t *testing.T) {
+	g, _ := build(t, map[string]string{"atlas.kdl": lib("pkg") + lib("one") + lib("two")})
+	dir := t.TempDir()
+	testutil.Write(t, dir, map[string]string{PlacementFile: strings.Join([]string{
+		`place "pkg" "x/pkg/" language="go"`,
+		`place "one" "x/one/main.go" language="go"`,
+		`place "two" "x/two.ts" language="ts"`,
+	}, "\n") + "\n"})
+	g.Dir = dir
+	pl, problems, err := LoadPlacement(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var errs []intent.Problem
+	for _, p := range problems {
+		if p.Severity == intent.Error {
+			errs = append(errs, p)
+		}
+	}
+	if len(errs) != 1 || errs[0].Code != "bad-path" || errs[0].Loc.Line != 2 || !strings.Contains(errs[0].Msg, "package folder") {
+		t.Errorf("problems: %v", problems)
+	}
+	for _, p := range pl.Places {
+		if p.Node.Path == "one" {
+			t.Errorf("the line with the error is part of the placement")
+		}
 	}
 }
