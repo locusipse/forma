@@ -18,6 +18,15 @@ export function App() {
 
   if (!answer) return <div className="fv-empty">Looking for the program…</div>;
   if (answer.state === "none") return <IntentApp />;
+  if (answer.state === "error") {
+    return (
+      <div className="fv-empty">
+        <h1>The program could not answer</h1>
+        <p className="fv-error">{answer.message}</p>
+        <button onClick={ask}>Try again</button>
+      </div>
+    );
+  }
   if (answer.state === "refused") {
     return (
       <div className="fv-empty">
@@ -37,5 +46,5 @@ export function App() {
       </div>
     );
   }
-  return <ArchApp doc={answer.doc} onReload={ask} />;
+  return <ArchApp doc={answer.doc} onReload={ask} onRefused={setAnswer} />;
 }

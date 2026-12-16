@@ -68,12 +68,15 @@ export interface ArchProblem {
 export type Answer =
   | { state: "view"; doc: ArchDoc }
   | { state: "refused"; message: string; problems: ArchProblem[] }
+  | { state: "error"; message: string }
   | { state: "none" };
 
 /**
- * Reads the answer to GET api/graph. Anything that is not the server's
- * (no route, a page of another server, another document) is "none", and the
- * page then behaves as it does without a server.
+ * Reads the answer to GET api/graph. What is not the server's (no route, a
+ * page of another server, another document) is "none", and the page then
+ * behaves as it does without a server. A failure the server reports (a 500,
+ * say) is "error", with its message, and a graph with lint errors (409) is
+ * "refused".
  */
 export function classifyGraphAnswer(status: number, text: string): Answer {
   let body: unknown;
@@ -91,7 +94,11 @@ export function classifyGraphAnswer(status: number, text: string): Answer {
       problems: b.problems as ArchProblem[],
     };
   }
-  if (status !== 200 || b.forma !== ARCH_FORMAT) return { state: "none" };
+  if (status === 404) return { state: "none" };
+  if (status !== 200) {
+    return { state: "error", message: typeof b.error === "string" ? b.error : `the server answered ${status}` };
+  }
+  if (b.forma !== ARCH_FORMAT) return { state: "none" };
   if (b.version !== ARCH_VERSION) {
     return { state: "refused", message: `graph-view version ${String(b.version)}: this page reads version ${ARCH_VERSION}`, problems: [] };
   }
@@ -461,16 +468,22 @@ export function rimOf(ix: Index, focus: string, shown: Set<string>, nb: Neighbou
     for (let n = ix.byId.get(id); n; n = ix.byId.get(n.parent)) if (stubs.has(n.id)) return n.id;
     return undefined;
   };
+  // the directly shown node that is, or contains, a node: the end an edge is drawn at
+  const shownOf = (id: string): string | undefined => {
+    for (let n = ix.byId.get(id); n; n = ix.byId.get(n.parent)) if (shown.has(n.id)) return n.id;
+    return undefined;
+  };
   const edges = new Map<string, VEdge & { uses: Use[] }>();
   for (const e of ix.doc.edges) {
     if (e.kind !== "requires") continue;
-    const outgoing = shown.has(e.from) && !shown.has(e.to);
-    const incoming = shown.has(e.to) && !shown.has(e.from);
-    if (!outgoing && !incoming) continue;
+    const from = shownOf(e.from);
+    const to = shownOf(e.to);
+    if ((from === undefined) === (to === undefined)) continue;
+    const outgoing = from !== undefined;
     const far = stubOf(outgoing ? e.to : e.from);
     if (!far) continue;
-    const source = outgoing ? e.from : far;
-    const target = outgoing ? far : e.to;
+    const source = outgoing ? from : far;
+    const target = outgoing ? far : to!;
     const id = `${source}>${target}:requires`;
     const cur = edges.get(id) ?? { id, source, target, kind: "requires", uses: [] };
     for (const u of e.uses ?? []) if (!cur.uses.some((x) => x.name === u.name && x.access === u.access)) cur.uses.push(u);
@@ -522,7 +535,8 @@ export const LANE_HEIGHT = 130;
 export const LANE_GAP = 30;
 export const LANE_LABEL = 120;
 
-const laneOf = (n: ArchNode): number => (isFeature(n) ? 0 : n.kind === "outside" ? 1 : n.kind === "system" ? 2 : 3);
+/** The lane of a node is the level the program gives it; a feature has none and has its own lane. */
+export const laneOf = (n: ArchNode): number => Math.min(Math.max(n.level ?? 0, 0), LANE_NAMES.length - 1);
 
 export interface ThreadGraph extends VGraph {
   lanes: string[];
@@ -638,6 +652,28 @@ export function relationsOf(ix: Index, id: string): Relations {
   };
 }
 
+/** The arguments of the queue query for a system filter: none asks for every system. */
+export const queueArgs = (system: string): string[] => (system ? [system] : []);
+
+/**
+ * Where the page stands after a reload: a focus or a selection that names a
+ * node the graph no longer has resets the page to the atlas, with nothing
+ * selected.
+ */
+export function settle(ix: Index, focus: string, selected: string): { focus: string; selected: string } {
+  const gone = (id: string) => id !== "" && !ix.byId.has(id);
+  return gone(focus) || gone(selected) ? { focus: "", selected: "" } : { focus, selected };
+}
+
+/** What the canvas says when it has nothing to draw for the current screen, or "" when it can draw. */
+export function canvasMessage(s: { graph: boolean; laidOut: boolean; thread: boolean; features: number; error?: string }): string {
+  if (!s.graph) {
+    if (s.thread && s.features === 0) return "the graph has no features";
+    return s.error ?? (s.thread ? "loading the thread" : "nothing to draw");
+  }
+  return s.laidOut ? "" : "laying out";
+}
+
 /** The systems of the document, for the queue's filter. */
 export const systemsOf = (doc: ArchDoc): ArchNode[] => doc.nodes.filter((n) => n.kind === "system");
 
@@ -670,7 +706,7 @@ export function toFlow(
         data: { v },
         className: classes.join(" "),
         style: { width: v.w, height: v.h, ...(v.colour ? { background: v.colour } : {}) },
-        draggable: !lane,
+        draggable: false, // positions come from the layout
         selectable: !lane,
         focusable: !lane,
         zIndex: lane ? -1 : undefined,

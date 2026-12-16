@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Background, Controls, ReactFlow } from "@xyflow/react";
-import { query } from "./api";
+import { query, refusalOf } from "./api";
 import {
   EVAL_LEGEND,
   QUICK_VIEWS,
   breadcrumb,
+  canvasMessage,
   drillGraph,
   indexOf,
   isComponent,
@@ -12,11 +13,13 @@ import {
   laneLayout,
   lit,
   networkGraph,
+  settle,
   threadGraph,
   toFlow,
   type ArchDoc,
   type DependentsAnswer,
   type Neighbours,
+  type Answer,
   type Quick,
   type ThreadAnswer,
   type VGraph,
@@ -32,8 +35,13 @@ const SCREENS: Screen[] = ["drill-in", "network", "thread"];
 const nodeTypes = { arch: ArchNodeView };
 
 /** The architecture graph, as `forma serve` answers it. */
-export function ArchApp({ doc, onReload }: { doc: ArchDoc; onReload: () => void }) {
+export function ArchApp({ doc, onReload, onRefused }: { doc: ArchDoc; onReload: () => void; onRefused: (a: Answer) => void }) {
   const ix = useMemo(() => indexOf(doc), [doc]);
+  // a 409 from any call means the graph has errors now: the page shows them instead
+  const refuse = (e: unknown) => {
+    const a = refusalOf(e);
+    if (a) onRefused(a);
+  };
   const [screen, setScreen] = useState<Screen>("drill-in");
   const [quick, setQuick] = useState<Quick>("all");
   const [focus, setFocus] = useState("");
@@ -42,19 +50,27 @@ export function ArchApp({ doc, onReload }: { doc: ArchDoc; onReload: () => void 
   const [queueOpen, setQueueOpen] = useState(false);
   const [drawn, setDrawn] = useState<{ key: string; nodes: Node[]; edges: Edge[] }>({ key: "", nodes: [], edges: [] });
 
+  // after a reload, what the page was showing may be gone
+  useEffect(() => {
+    const at = settle(ix, focus, selected);
+    if (at.focus !== focus) setFocus(at.focus);
+    if (at.selected !== selected) setSelected(at.selected);
+  }, [ix, focus, selected]);
+
   const features = doc.nodes.filter(isFeature);
   const featureId = threadOf && ix.byId.has(threadOf) ? threadOf : (features[0]?.id ?? "");
   const focusNode = ix.byId.get(focus);
 
   // what the program says about the drilled node's neighbours, a feature's thread, a component's dependents
-  const nbAsked = useAnswer(screen === "drill-in" && focusNode ? `nb:${focus}` : null, () => query<Neighbours>("neighbours", [focusNode!.name]));
-  const threadAsked = useAnswer(screen === "thread" && featureId ? `thread:${featureId}` : null, () => query<ThreadAnswer>("thread", [ix.byId.get(featureId)!.name]));
+  const nbAsked = useAnswer(screen === "drill-in" && focusNode ? `nb:${focus}` : null, () => query<Neighbours>("neighbours", [focusNode!.name]), refuse);
+  const threadAsked = useAnswer(screen === "thread" && featureId ? `thread:${featureId}` : null, () => query<ThreadAnswer>("thread", [ix.byId.get(featureId)!.name]), refuse);
   // an answer of the question before the last one is not shown
   const neighbours = { ...nbAsked, data: nbAsked.data?.node.id === focus ? nbAsked.data : undefined };
   const thread = { ...threadAsked, data: threadAsked.data?.feature.id === featureId ? threadAsked.data : undefined };
   const sel = ix.byId.get(selected);
   const impact = useAnswer<ThreadAnswer | DependentsAnswer>(sel && isFeature(sel) ? `impact:${selected}` : sel && isComponent(sel) ? `impact:${selected}` : null, () =>
     isFeature(sel!) ? query<ThreadAnswer>("thread", [sel!.name]) : query<DependentsAnswer>("dependents", [sel!.name]),
+    refuse,
   );
   const litIds = useMemo(() => {
     const d = impact.data;
@@ -100,6 +116,8 @@ export function ArchApp({ doc, onReload }: { doc: ArchDoc; onReload: () => void 
   };
 
   const crumbs = breadcrumb(ix, focus);
+  // what is drawn is this screen's graph, laid out; until then, nothing of the last one
+  const message = canvasMessage({ graph: graph !== undefined, laidOut: drawn.key === viewKey, thread: screen === "thread", features: features.length, error: screen === "thread" ? thread.error : undefined });
 
   return (
     <div className="fv-app">
@@ -156,22 +174,25 @@ export function ArchApp({ doc, onReload }: { doc: ArchDoc; onReload: () => void 
       )}
       <main className="fv-main">
         <div className="fv-canvas">
-          {screen === "thread" && !thread.data && <p className="fv-none fv-pad">{thread.error ?? (features.length === 0 ? "the graph has no features" : "loading the thread")}</p>}
-          <ReactFlow
-            key={drawn.key}
-            nodes={flow.nodes}
-            edges={flow.edges}
-            nodeTypes={nodeTypes}
-            fitView
-            fitViewOptions={{ maxZoom: 1, padding: 0.15 }}
-            onNodesChange={() => {}}
-            onNodeClick={(_, n) => pick(n.id)}
-            onPaneClick={() => setSelected("")}
-            nodesConnectable={false}
-          >
-            <Background />
-            <Controls showInteractive={false} />
-          </ReactFlow>
+          {message ? (
+            <p className="fv-none fv-pad">{message}</p>
+          ) : (
+            <ReactFlow
+              key={drawn.key}
+              nodes={flow.nodes}
+              edges={flow.edges}
+              nodeTypes={nodeTypes}
+              fitView
+              fitViewOptions={{ maxZoom: 1, padding: 0.15 }}
+              onNodeClick={(_, n) => pick(n.id)}
+              onPaneClick={() => setSelected("")}
+              nodesConnectable={false}
+              nodesDraggable={false}
+            >
+              <Background />
+              <Controls showInteractive={false} />
+            </ReactFlow>
+          )}
           <ul className="fv-legend" aria-label="colours">
             {EVAL_LEGEND.map((l) => (
               <li key={l.class}>
@@ -181,9 +202,9 @@ export function ArchApp({ doc, onReload }: { doc: ArchDoc; onReload: () => void 
           </ul>
         </div>
         {queueOpen ? (
-          <QueuePanel ix={ix} onSelect={(id) => (setSelected(id), setQueueOpen(false))} />
+          <QueuePanel ix={ix} onRefused={onRefused} onSelect={(id) => (setSelected(id), setQueueOpen(false))} />
         ) : selected ? (
-          <NodePanel ix={ix} id={selected} onSelect={setSelected} onThread={(id) => (setThreadOf(id), setScreen("thread"))} />
+          <NodePanel key={selected} ix={ix} id={selected} onRefused={onRefused} onSelect={setSelected} onThread={(id) => (setThreadOf(id), setScreen("thread"))} />
         ) : (
           <div className="fv-details">
             <p className="fv-none">Select a node to see what the program says about it.</p>

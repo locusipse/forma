@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from "react";
-import { addNote, listNotes, query } from "./api";
+import { addNote, listNotes, query, refusalOf } from "./api";
 import {
   evalClass,
   evalSummary,
   isComponent,
   isFeature,
   isRecord,
+  queueArgs,
   relationsOf,
   systemsOf,
+  type Answer,
   type ArchNode,
   type DependentsAnswer,
   type EvalsAnswer,
@@ -50,15 +52,31 @@ function Links({ nodes, onSelect }: { nodes: ArchNode[]; onSelect: (id: string) 
 }
 
 /** What the program answers about one selected node, and its notes. */
-export function NodePanel({ ix, id, onSelect, onThread }: { ix: Index; id: string; onSelect: (id: string) => void; onThread: (id: string) => void }) {
+export function NodePanel({
+  ix,
+  id,
+  onSelect,
+  onThread,
+  onRefused,
+}: {
+  ix: Index;
+  id: string;
+  onSelect: (id: string) => void;
+  onThread: (id: string) => void;
+  onRefused: (a: Answer) => void;
+}) {
   const n = ix.byId.get(id);
+  const refuse = (e: unknown) => {
+    const a = refusalOf(e);
+    if (a) onRefused(a);
+  };
   const [rev, setRev] = useState(0);
   const ref = n?.name ?? "";
-  const node = useAnswer(n ? `node:${id}` : null, () => query<NodeAnswer>("node", [ref]));
-  const evals = useAnswer(n ? `evals:${id}` : null, () => query<EvalsAnswer>("evals", [ref]));
-  const dependents = useAnswer(n && isComponent(n) ? `dependents:${id}` : null, () => query<DependentsAnswer>("dependents", [ref]));
-  const thread = useAnswer(n && isFeature(n) ? `thread:${id}` : null, () => query<ThreadAnswer>("thread", [ref]));
-  const notes = useAnswer(n ? `notes:${id}:${rev}` : null, () => listNotes(ref));
+  const node = useAnswer(n ? `node:${id}` : null, () => query<NodeAnswer>("node", [ref]), refuse);
+  const evals = useAnswer(n ? `evals:${id}` : null, () => query<EvalsAnswer>("evals", [ref]), refuse);
+  const dependents = useAnswer(n && isComponent(n) ? `dependents:${id}` : null, () => query<DependentsAnswer>("dependents", [ref]), refuse);
+  const thread = useAnswer(n && isFeature(n) ? `thread:${id}` : null, () => query<ThreadAnswer>("thread", [ref]), refuse);
+  const notes = useAnswer(n ? `notes:${id}:${rev}` : null, () => listNotes(ref), refuse);
   if (!n) return null;
   const rel = relationsOf(ix, id);
   const a = node.data;
@@ -177,13 +195,13 @@ export function NodePanel({ ix, id, onSelect, onThread }: { ix: Index; id: strin
           ))}
         </ul>
         {notes.data?.length === 0 && <p className="fv-none">none</p>}
-        <NoteBox node={ref} onAdded={() => setRev((r) => r + 1)} />
+        <NoteBox key={id} node={ref} onAdded={() => setRev((r) => r + 1)} onRefused={refuse} />
       </Section>
     </div>
   );
 }
 
-function NoteBox({ node, onAdded }: { node: string; onAdded: () => void }) {
+function NoteBox({ node, onAdded, onRefused }: { node: string; onAdded: () => void; onRefused: (e: unknown) => void }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const submit = () => {
@@ -195,7 +213,10 @@ function NoteBox({ node, onAdded }: { node: string; onAdded: () => void }) {
         setError("");
         onAdded();
       },
-      (e: Error) => setError(e.message),
+      (e: Error) => {
+        setError(e.message);
+        onRefused(e);
+      },
     );
   };
   return (
@@ -210,9 +231,16 @@ function NoteBox({ node, onAdded }: { node: string; onAdded: () => void }) {
 }
 
 /** What waits on the author, oldest first, of one system or of all. */
-export function QueuePanel({ ix, onSelect }: { ix: Index; onSelect: (id: string) => void }) {
+export function QueuePanel({ ix, onSelect, onRefused }: { ix: Index; onSelect: (id: string) => void; onRefused: (a: Answer) => void }) {
   const [system, setSystem] = useState("");
-  const q = useAnswer(`queue:${system}`, () => query<QueueAnswer>("queue", system ? [system] : []));
+  const q = useAnswer(
+    `queue:${system}`,
+    () => query<QueueAnswer>("queue", queueArgs(system)),
+    (e) => {
+      const a = refusalOf(e);
+      if (a) onRefused(a);
+    },
+  );
   return (
     <div className="fv-details">
       <h2>Queue</h2>

@@ -1,21 +1,28 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addNote, loadGraph, queryURL, type Fetcher } from "./api";
+import { ApiError, addNote, listNotes, loadGraph, query, queryURL, refusalOf, type Fetcher } from "./api";
+import { answerFor } from "./useAnswer";
 import {
+  canvasMessage,
   classifyGraphAnswer,
   drillGraph,
   edgesAmong,
   evalClass,
   indexOf,
   laneLayout,
+  laneOf,
   levelView,
   lit,
   networkGraph,
+  queueArgs,
+  rimOf,
+  settle,
   relationsOf,
   systemColours,
   threadGraph,
   toFlow,
   type ArchDoc,
+  type ArchNode,
   type DependentsAnswer,
   type EvalRollup,
   type Neighbours,
@@ -66,6 +73,13 @@ describe("classifyGraphAnswer", () => {
     expect(classifyGraphAnswer(404, '{"error":"not found"}').state).toBe("none");
     expect(classifyGraphAnswer(200, '{"forma":"graph","version":1,"systems":[],"problems":[]}').state).toBe("none");
   });
+  it("shows the server's message for a failure it reports, instead of the intent map", () => {
+    expect(classifyGraphAnswer(500, '{"error":"cannot read the project"}')).toEqual({ state: "error", message: "cannot read the project" });
+    expect(classifyGraphAnswer(500, "{}")).toEqual({ state: "error", message: "the server answered 500" });
+    expect(classifyGraphAnswer(403, '{"error":"no"}').state).toBe("error");
+    // a page of another server that fails is still not the program
+    expect(classifyGraphAnswer(500, "<html>oops</html>").state).toBe("none");
+  });
   it("refuses a version it does not read", () => {
     expect(classifyGraphAnswer(200, '{"forma":"graph-view","version":2,"nodes":[],"edges":[]}').state).toBe("refused");
   });
@@ -93,6 +107,32 @@ describe("the page's way to the server", () => {
         })
       ).state,
     ).toBe("none");
+  });
+  it("shows an error screen when the server fails on api/graph", async () => {
+    expect(await loadGraph(fake(500, '{"error":"boom"}'))).toEqual({ state: "error", message: "boom" });
+  });
+  it("carries the problem list of a 409 from a query or a note call", async () => {
+    const body = JSON.stringify({ error: "the graph has 1 error", problems: [{ file: "a.kdl", line: 1, col: 2, severity: "error", code: "c", message: "m" }] });
+    for (const call of [() => query("node", ["lending"], fake(409, body)), () => listNotes("lending", fake(409, body)), () => addNote("lending", "t", fake(409, body))]) {
+      const e = await call().then(
+        () => undefined,
+        (x: unknown) => x,
+      );
+      expect(e).toBeInstanceOf(ApiError);
+      const a = refusalOf(e);
+      expect(a?.state).toBe("refused");
+      if (a?.state === "refused") {
+        expect(a.message).toBe("the graph has 1 error");
+        expect(a.problems.map((p) => p.file)).toEqual(["a.kdl"]);
+      }
+    }
+  });
+  it("does not take a 500 or a 400 for a refusal", async () => {
+    const e500 = await query("node", ["x"], fake(500, '{"error":"boom"}')).catch((x: unknown) => x);
+    expect(e500).toBeInstanceOf(ApiError);
+    expect((e500 as ApiError).message).toBe("boom");
+    expect(refusalOf(e500)).toBeUndefined();
+    expect(refusalOf(new Error("network"))).toBeUndefined();
   });
   it("writes a note as JSON", async () => {
     const seen: { url?: string; init?: RequestInit } = {};
@@ -155,6 +195,60 @@ describe("drilling in", () => {
     const e = edgesAmong(doc, new Set([id("lending.desk"), id("lending.loans")]));
     expect(e).toHaveLength(1);
     expect(e[0].label).toBe("lend, return-copy");
+  });
+});
+
+describe("the rim of a system with nested components", () => {
+  const node = (name: string, kind: string, parent: string, system: string, level: number | null): ArchNode => ({
+    id: name.toUpperCase(),
+    short: name,
+    name,
+    kind,
+    parent,
+    system,
+    level,
+    depth: null,
+    flagged: false,
+    evals: { status: "unknown", total: 0, counts: { pass: 0, fail: 0, skip: 0, stale: 0, unknown: 0 } },
+  });
+  const nested: ArchDoc = {
+    forma: "graph-view",
+    version: 1,
+    hash: "h",
+    nodes: [
+      node("a", "system", "", "", 2),
+      node("a.top", "library", "A", "a", 3),
+      node("a.top.inner", "library", "A.TOP", "a", 3),
+      node("a.other", "library", "A", "a", 3),
+      node("b", "system", "", "", 2),
+      node("b.api", "library", "B", "b", 3),
+      node("b.api.deep", "library", "B.API", "b", 3),
+    ],
+    edges: [
+      { from: "A.TOP.INNER", to: "B.API.DEEP", kind: "requires", uses: [{ name: "call" }] },
+      { from: "B.API", to: "A.OTHER", kind: "requires", uses: [{ name: "hook" }] },
+      { from: "A.TOP.INNER", to: "A.OTHER", kind: "requires" },
+    ],
+  };
+  const nx = indexOf(nested);
+  const nb: Neighbours = {
+    node: { id: "A", short: "a", kind: "system", name: "a" },
+    requires: [{ id: "B.API.DEEP", short: "deep", kind: "library", name: "b.api.deep", uses: [{ name: "call" }] }],
+    required_by: [{ id: "B.API", short: "api", kind: "library", name: "b.api", uses: [{ name: "hook" }] }],
+  };
+  it("lifts the end inside the drilled node to the child that holds it", () => {
+    const g = drillGraph(nx, "A", "all", nb);
+    expect(g.nodes.filter((n) => !n.rim).map((n) => n.id).sort()).toEqual(["A.OTHER", "A.TOP"]);
+    const out = g.edges.find((e) => e.target === "B.API.DEEP");
+    // a.top.inner is not shown; a.top, which holds it, is
+    expect(out).toMatchObject({ source: "A.TOP", target: "B.API.DEEP", label: "call" });
+    expect(g.edges.find((e) => e.source === "B.API")).toMatchObject({ target: "A.OTHER", label: "hook" });
+  });
+  it("draws no edge from a node that is not shown, and none among what is inside", () => {
+    const { edges } = rimOf(nx, "A", new Set(["A.TOP", "A.OTHER"]), nb);
+    expect(edges.every((e) => ["A.TOP", "A.OTHER", "B.API", "B.API.DEEP"].includes(e.source))).toBe(true);
+    expect(edges.some((e) => e.source === "A.TOP.INNER" || e.target === "A.TOP.INNER")).toBe(false);
+    expect(edges.some((e) => e.source === "A.TOP" && e.target === "A.OTHER")).toBe(false);
   });
 });
 
@@ -255,6 +349,16 @@ describe("the thread", () => {
       "lending>catalog",
     ]);
   });
+  it("takes the lane from the level the program gives, not from the kind", () => {
+    const n = (kind: string, level: number | null) => ({ ...ix.byName.get("lending")!, kind, level });
+    expect(laneOf(n("feature", null))).toBe(0);
+    expect(laneOf(n("outside", 1))).toBe(1);
+    expect(laneOf(n("system", 2))).toBe(2);
+    expect(laneOf(n("library", 3))).toBe(3);
+    // a kind says nothing about the lane
+    expect(laneOf(n("system", 3))).toBe(3);
+    expect(laneOf(n("outside", 2))).toBe(2);
+  });
   it("places each node in the row of its lane", () => {
     const pos = laneLayout(g);
     const y = (name: string) => pos.get(id(name))!.y;
@@ -301,12 +405,48 @@ describe("impact", () => {
   });
 });
 
-describe("the queue answer", () => {
-  it("is the program's order, and filtered by the program", () => {
-    const all = q<QueueAnswer>("/api/query/queue");
+describe("the queue", () => {
+  // the panel asks with queueArgs and shows what comes back in the program's order
+  const answerOf = (system: string) => q<QueueAnswer>(`/${queryURL("queue", queueArgs(system))}`);
+  it("asks for every system with no argument and for one with its name", () => {
+    expect(queueArgs("")).toEqual([]);
+    expect(queueArgs("lending")).toEqual(["lending"]);
+    expect(queryURL("queue", queueArgs("lending"))).toBe("api/query/queue?ref=lending");
+  });
+  it("is the program's answer for the filter the panel asks", () => {
+    const all = answerOf("");
     expect(all.queue.map((i) => i.name)).toEqual(["add-reservations", "reminder-timing"]);
     expect([...all.queue].sort((a, b) => a.minted_at.localeCompare(b.minted_at))).toEqual(all.queue);
-    expect(q<QueueAnswer>("/api/query/queue?ref=lending").system).toBe("lending");
+    expect(answerOf("lending").system).toBe("lending");
+  });
+});
+
+describe("what the page does after a reload and before an answer", () => {
+  it("stays where it is while the nodes are still there", () => {
+    expect(settle(ix, id("lending"), id("lending.loans"))).toEqual({ focus: id("lending"), selected: id("lending.loans") });
+    expect(settle(ix, "", "")).toEqual({ focus: "", selected: "" });
+  });
+  it("goes back to the atlas with nothing selected when a node is gone", () => {
+    expect(settle(ix, "GONE", id("lending"))).toEqual({ focus: "", selected: "" });
+    expect(settle(ix, id("lending"), "GONE")).toEqual({ focus: "", selected: "" });
+  });
+  it("says why nothing is drawn, instead of the last screen's nodes", () => {
+    expect(canvasMessage({ graph: false, laidOut: false, thread: true, features: 2 })).toBe("loading the thread");
+    expect(canvasMessage({ graph: false, laidOut: false, thread: true, features: 2, error: "boom" })).toBe("boom");
+    expect(canvasMessage({ graph: false, laidOut: false, thread: true, features: 0 })).toBe("the graph has no features");
+    expect(canvasMessage({ graph: true, laidOut: false, thread: false, features: 2 })).not.toBe("");
+    expect(canvasMessage({ graph: true, laidOut: true, thread: false, features: 2 })).toBe("");
+  });
+  it("gives no earlier question's answer for the question now asked", () => {
+    const state = { key: "node:a", data: { name: "a" }, loading: false };
+    expect(answerFor(state, "node:a")).toEqual({ data: { name: "a" }, loading: false });
+    expect(answerFor(state, "node:b")).toEqual({ loading: true });
+    expect(answerFor(state, null)).toEqual({ loading: false });
+    expect(answerFor({ key: "x", error: "e", loading: false }, "y").error).toBeUndefined();
+  });
+  it("draws nodes that cannot be dragged", () => {
+    const flow = toFlow(drillGraph(ix, id("lending"), "all"), new Map(), {});
+    expect(flow.nodes.every((n) => n.draggable === false)).toBe(true);
   });
 });
 

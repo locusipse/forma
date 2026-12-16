@@ -1,6 +1,6 @@
 // The page's only way to the program: the routes of `forma serve`, asked
 // with relative addresses so the page works wherever it is served from.
-import { classifyGraphAnswer, type Answer, type Note } from "./arch";
+import { classifyGraphAnswer, type Answer, type ArchProblem, type Note } from "./arch";
 
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -10,9 +10,17 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** The problem list a 409 carries: the graph has errors. */
+    readonly problems: ArchProblem[] = [],
   ) {
     super(message);
   }
+}
+
+/** The refused screen's answer for a 409 from any call, or undefined for any other failure. */
+export function refusalOf(e: unknown): Answer | undefined {
+  if (!(e instanceof ApiError) || e.status !== 409) return undefined;
+  return { state: "refused", message: e.message, problems: e.problems };
 }
 
 /** GET api/graph. A network failure is "none": there is no server. */
@@ -34,8 +42,9 @@ async function readJSON<T>(r: Response): Promise<T> {
     throw new ApiError(r.status, `${r.status}: not JSON`);
   }
   if (!r.ok) {
-    const e = (body as { error?: string } | null)?.error;
-    throw new ApiError(r.status, e ?? `${r.status}`);
+    const b = (body ?? {}) as { error?: unknown; problems?: unknown };
+    const problems = r.status === 409 && Array.isArray(b.problems) ? (b.problems as ArchProblem[]) : [];
+    throw new ApiError(r.status, typeof b.error === "string" ? b.error : r.status === 409 ? "the graph has errors" : `${r.status}`, problems);
   }
   return body as T;
 }
