@@ -155,7 +155,6 @@ func (s *Set) Spec(u *Unit) []byte {
 	for _, e := range reqs {
 		t := s.rows[e.Dst]
 		w.f("### `%s` (`%s`)\n\n", t.Name, t.Short)
-		w.f("Kind: %s\n\n", t.Kind)
 		if len(e.Uses) > 0 {
 			w.f("Uses: %s\n\n", usesText(e.Uses))
 		} else {
@@ -221,15 +220,59 @@ func (s *Set) interfaceUsed(e store.EdgeRow) []store.ExposeRow {
 	return out
 }
 
-// requires lists the requires edges of a node in the order they are written.
+// underText is what follows a budget's measure: its limit, or nothing when
+// the budget has none.
+func underText(under string) string {
+	if under == "" {
+		return ""
+	}
+	return ", under " + under
+}
+
+// requires lists the requires edges of a node, one for each node it requires,
+// in the order of the first line that names it. Lines that require the same
+// node are one edge: it uses the union of what they use, in the order first
+// written, and all that the node exposes if any of the lines names no use.
 func (s *Set) requires(id string) []store.EdgeRow {
 	var out []store.EdgeRow
+	at := map[string]int{}
+	all := map[string]bool{} // a line of the node names nothing it uses
 	for _, e := range s.edges[id] {
-		if e.Rel == "requires" {
+		if e.Rel != "requires" {
+			continue
+		}
+		i, ok := at[e.Dst]
+		if !ok {
+			at[e.Dst] = len(out)
+			e.Uses = append([]store.Use(nil), e.Uses...)
+			all[e.Dst] = len(e.Uses) == 0
 			out = append(out, e)
+			continue
+		}
+		if len(e.Uses) == 0 {
+			all[e.Dst] = true
+		}
+		for _, u := range e.Uses {
+			if !containsUse(out[i].Uses, u) {
+				out[i].Uses = append(out[i].Uses, u)
+			}
+		}
+	}
+	for i := range out {
+		if all[out[i].Dst] {
+			out[i].Uses = nil
 		}
 	}
 	return out
+}
+
+func containsUse(uses []store.Use, u store.Use) bool {
+	for _, x := range uses {
+		if x == u {
+			return true
+		}
+	}
+	return false
 }
 
 // interfaces writes exposes rows, with consecutive rows that say the same
@@ -249,7 +292,7 @@ func (w *writer) interfaces(rows []store.ExposeRow, heading string) {
 			empty = false
 		}
 		for _, b := range x.Budgets {
-			w.f("- Budget: %s, under %s\n", one(b.Text), b.Under)
+			w.f("- Budget: %s%s\n", one(b.Text), underText(b.Under))
 			empty = false
 		}
 		for _, l := range []struct {
@@ -299,7 +342,7 @@ func (w *writer) eval(e store.EvalRow, from string) {
 	}
 	w.f(": %s", one(e.Text))
 	if e.Kind == "budget" {
-		w.f(", under %s", e.Under)
+		w.f("%s", underText(e.Under))
 	}
 	w.f("\n")
 	if e.Kind == "accept" && e.Detail != "" {

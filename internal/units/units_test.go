@@ -447,3 +447,71 @@ func TestIsUnitKind(t *testing.T) {
 		}
 	}
 }
+
+// The Requires section names a required node by its name and short ID and
+// then gives its interface; it does not say what kind the node is.
+func TestRequiresHeadingHasNoKind(t *testing.T) {
+	s, _ := load(t, "testdata/merged")
+	req := section(t, s.spec(t, "app.client"), "Requires")
+	store := s.Unit("app.store")
+	if !strings.Contains(req, "### `app.store` (`"+store.Row.Short+"`)\n\nUses:") {
+		t.Errorf("heading of the required node:\n%s", req)
+	}
+	if strings.Contains(req, "Kind") || strings.Contains(req, "library") {
+		t.Errorf("the Requires section says the kind of the required node:\n%s", req)
+	}
+}
+
+// Two requires lines to one node are one entry: the union of the uses in
+// the order first written, or everything the node exposes when a line has
+// no uses.
+func TestRequiresSameNodeIsOneEntry(t *testing.T) {
+	s, _ := load(t, "testdata/merged")
+	req := section(t, s.spec(t, "app.client"), "Requires")
+	if n := strings.Count(req, "### `app.store`"); n != 1 {
+		t.Fatalf("app.store is listed %d times:\n%s", n, req)
+	}
+	if !strings.Contains(req, "Uses: `put` (write), `get`, `purge`\n") {
+		t.Errorf("uses are not the union in first-seen order:\n%s", req)
+	}
+	if n := strings.Count(req, "#### `get`"); n != 1 {
+		t.Errorf("get is given %d times:\n%s", n, req)
+	}
+	if i, j, k := strings.Index(req, "#### `put`"), strings.Index(req, "#### `get`"), strings.Index(req, "#### `purge`"); i < 0 || i > j || j > k {
+		t.Errorf("exposes not in the order of the uses:\n%s", req)
+	}
+
+	// a line with no uses makes it all the node exposes, and says so
+	req = section(t, s.spec(t, "app.reader"), "Requires")
+	if n := strings.Count(req, "### `app.store`"); n != 1 {
+		t.Fatalf("app.store is listed %d times:\n%s", n, req)
+	}
+	if !strings.Contains(req, "Names nothing it uses") || strings.Contains(req, "Uses:") {
+		t.Errorf("a line with no uses:\n%s", req)
+	}
+	for _, name := range []string{"get", "put", "purge"} {
+		if !strings.Contains(req, "#### `"+name+"`") {
+			t.Errorf("%s is not given:\n%s", name, req)
+		}
+	}
+}
+
+// A budget without an under prints its measure alone, in the exposed
+// interface and in the evals.
+func TestBudgetWithoutUnder(t *testing.T) {
+	s, _ := load(t, "testdata/merged")
+	store := s.spec(t, "app.store")
+	if !strings.Contains(store, "- Budget: Put one key\n") || !strings.Contains(store, "- Budget: Get one key, under 5ms\n") {
+		t.Errorf("budgets of app.store:\n%s", store)
+	}
+	if !strings.Contains(store, "budget (exposes put): Put one key\n") {
+		t.Errorf("the eval of the budget:\n%s", store)
+	}
+	for _, text := range []string{store, s.spec(t, "app.client")} {
+		for _, line := range strings.Split(text, "\n") {
+			if strings.HasSuffix(strings.TrimRight(line, " "), "under") || strings.HasSuffix(line, " ") {
+				t.Errorf("dangling text in %q", line)
+			}
+		}
+	}
+}

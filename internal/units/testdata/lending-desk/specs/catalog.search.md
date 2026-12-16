@@ -57,8 +57,6 @@ Only what each node exposes is given; nothing else about it belongs in this spec
 
 ### `catalog.model` (`DM-7753ee20`)
 
-Kind: data-model
-
 Uses: `Book`
 
 #### `Book`

@@ -75,8 +75,6 @@ Only what each node exposes is given; nothing else about it belongs in this spec
 
 ### `catalog.search` (`LIB-1119df74`)
 
-Kind: library
-
 Uses: `find-book`
 
 #### `find-book`

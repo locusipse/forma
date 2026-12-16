@@ -60,8 +60,6 @@ Only what each node exposes is given; nothing else about it belongs in this spec
 
 ### `lending.loans` (`SVC-07be85e8`)
 
-Kind: service
-
 Uses: `lend`, `return-copy`
 
 #### `lend`, `return-copy`

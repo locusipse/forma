@@ -351,7 +351,7 @@ A spec holds, in this order:
 | Features landing here | Each feature that requires the unit, with what it uses of it |
 | Decisions | The accepted decisions about the node, the nodes it is nested in and its system, with their prose, as binding. A superseded decision is not given |
 | Not decided | The open questions (with undo, options and recommendation) and the open proposals about the same nodes, marked as not binding. An answered question and an accepted or rejected proposal are not given |
-| Requires | For each node the unit requires, **only the interface it exposes**: the names the `requires` line uses, in the order written, or every name it exposes when the line uses none, each with its promises, budgets, `takes`, `gives` and `fails`. Nothing else of that node is given: not its intent, invariants, owns, entities, children, records or pattern |
+| Requires | For each node the unit requires, one entry headed by its name and short ID and holding **only the interface it exposes**: the names the `requires` line uses, in the order written, or every name it exposes when the line uses none (several lines that require the same node are one entry, using the names of all of them, or everything it exposes if any of them uses none), each with its promises, budgets, `takes`, `gives` and `fails`. Nothing else of that node is given: not its intent, invariants, owns, entities, children, records or pattern |
 
 A spec never holds code. A name a `requires` line uses and the required node
 does not expose is the gap `forma lint` reports as `unexposed`; the spec gives
