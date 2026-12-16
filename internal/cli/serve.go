@@ -31,6 +31,12 @@ const (
 	maxNoteBody      = 1 << 20 // bytes of a POST /api/notes body
 	graphViewFormat  = "graph-view"
 	graphViewVersion = 1
+
+	// The levels of the graph the viewer shows; the fourth, the spec of a
+	// component, is written by the program and is not a node.
+	levelAtlas     = 1
+	levelSystem    = 2
+	levelComponent = 3
 )
 
 // runServe serves the graph of a project to a page on this machine: the
@@ -106,6 +112,10 @@ type server struct {
 
 	mu   sync.Mutex
 	snap *store.Snapshot // the rows of the graph as of snap.Hash
+
+	// betweenReads, when set, runs after the view is made current and before
+	// a query reads it. Tests use it to change the files in that window.
+	betweenReads func()
 }
 
 // newServer makes the handler of a project. page is the folder of a built
@@ -240,18 +250,28 @@ func (s *server) fail(w http.ResponseWriter, err error) {
 	respondError(w, http.StatusInternalServerError, err.Error())
 }
 
-// current makes the view current, as forma query does, and answers the
-// request itself when it cannot. The caller holds s.mu.
-func (s *server) current(w http.ResponseWriter) (hash string, ok bool) {
-	hash, built, err := s.p.ensureView(s.logw)
-	if err != nil {
-		s.refuse(w, err)
-		return "", false
+// answer makes the view current, as forma query does, and runs a query on
+// it. The rows of the graph it returns are the ones the view was built from,
+// so their hash is the view's own: the rows are read once, and a view that
+// is gone or was built from other files by the time the query opens it is
+// built again, once, from a new reading. A graph with lint errors is the
+// error *lintErrors. The caller holds s.mu.
+func (s *server) answer(name string, args ...string) (store.Snapshot, []byte, error) {
+	for attempt := 0; ; attempt++ {
+		snap, err := s.p.ensureRows(s.snap, s.logw)
+		if err != nil {
+			return store.Snapshot{}, nil, err
+		}
+		s.snap = &snap
+		if s.betweenReads != nil {
+			s.betweenReads()
+		}
+		b, err := s.p.queryViewOf(snap.Hash, name, args...)
+		if attempt == 0 && (errors.Is(err, store.ErrNoSuchView) || errors.Is(err, errViewMoved)) {
+			continue
+		}
+		return snap, b, err
 	}
-	if built != nil {
-		s.snap = built
-	}
-	return hash, true
 }
 
 // A graphView is what /api/graph answers: everything a page needs to draw
@@ -264,9 +284,10 @@ type graphView struct {
 	Edges   []viewEdge `json:"edges"`
 }
 
-// A viewNode is one node. Level is the number of nodes from the top of the
-// graph to it, itself included; a feature sits beside the levels and has
-// none. Status is a record's own status (open, accepted, ...).
+// A viewNode is one node. Level is the level of the graph it sits on (1 the
+// atlas, 2 a system, 3 a component), and Depth the number of nodes from the
+// top of the graph to it, itself included; a feature sits beside the levels
+// and has neither. Status is a record's own status (open, accepted, ...).
 type viewNode struct {
 	ID       string    `json:"id"`
 	Short    string    `json:"short"`
@@ -275,6 +296,7 @@ type viewNode struct {
 	Parent   string    `json:"parent"`
 	System   string    `json:"system"`
 	Level    *int      `json:"level"`
+	Depth    *int      `json:"depth"`
 	Audience string    `json:"audience,omitempty"`
 	Class    string    `json:"class,omitempty"`
 	State    string    `json:"state,omitempty"`
@@ -307,21 +329,9 @@ func (s *server) apiGraph(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	hash, ok := s.current(w)
-	if !ok {
-		return
-	}
-	if s.snap == nil || s.snap.Hash != hash {
-		_, snap, err := s.p.readGraph()
-		if err != nil {
-			s.refuse(w, err)
-			return
-		}
-		s.snap = &snap
-	}
-	answer, err := s.p.queryView("status")
+	snap, answer, err := s.answer("status")
 	if err != nil {
-		s.fail(w, err)
+		s.refuse(w, err)
 		return
 	}
 	var status struct {
@@ -340,7 +350,7 @@ func (s *server) apiGraph(w http.ResponseWriter, r *http.Request) {
 	for _, n := range status.Nodes {
 		evals[n.ID] = viewEvals{n.Status, n.Total, n.Counts}
 	}
-	respondJSON(w, http.StatusOK, newGraphView(*s.snap, evals))
+	respondJSON(w, http.StatusOK, newGraphView(snap, evals))
 }
 
 // newGraphView lays the rows of a graph out for a page.
@@ -349,13 +359,37 @@ func newGraphView(snap store.Snapshot, evals map[string]viewEvals) graphView {
 	for _, n := range snap.Nodes {
 		parent[n.ID] = n.Parent
 	}
-	level := func(id string) int {
-		depth := 0
+	depth := func(id string) int {
+		d := 0
 		for seen := map[string]bool{}; id != "" && !seen[id]; id = parent[id] {
 			seen[id] = true
-			depth++
+			d++
 		}
-		return depth
+		return d
+	}
+	byID := map[string]store.NodeRow{}
+	for _, n := range snap.Nodes {
+		byID[n.ID] = n
+	}
+	// level is the level of the spec: an outside node sits in the atlas, a
+	// system is level 2, every other part of a system is level 3 whatever
+	// its depth, and a record sits where its parent does, in the atlas when
+	// it has none.
+	var level func(n store.NodeRow, hops int) int
+	level = func(n store.NodeRow, hops int) int {
+		family, _ := arch.FamilyOf(n.Kind)
+		switch {
+		case n.Kind == "outside":
+			return levelAtlas
+		case n.Kind == "system":
+			return levelSystem
+		case family == arch.FamilyArchitecture:
+			return levelComponent
+		}
+		if p, ok := byID[n.Parent]; ok && hops < len(byID) && p.Kind != "feature" {
+			return level(p, hops+1)
+		}
+		return levelAtlas
 	}
 	g := graphView{Forma: graphViewFormat, Version: graphViewVersion, Hash: snap.Hash, Nodes: []viewNode{}, Edges: []viewEdge{}}
 	for _, n := range snap.Nodes {
@@ -368,8 +402,8 @@ func newGraphView(snap store.Snapshot, evals map[string]viewEvals) graphView {
 			v.Evals.Status = store.StatusUnknown
 		}
 		if n.Kind != "feature" {
-			depth := level(n.ID)
-			v.Level = &depth
+			l, d := level(n, 0), depth(n.ID)
+			v.Level, v.Depth = &l, &d
 		}
 		g.Nodes = append(g.Nodes, v)
 	}
@@ -400,15 +434,12 @@ func (s *server) apiQuery(w http.ResponseWriter, r *http.Request, name string) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.current(w); !ok {
-		return
-	}
-	b, err := s.p.queryView(name, params["ref"]...)
+	_, b, err := s.answer(name, params["ref"]...)
 	switch {
 	case errors.Is(err, store.ErrUsage), errors.Is(err, store.ErrNotFound), errors.Is(err, store.ErrWrongKind):
 		respondError(w, http.StatusBadRequest, err.Error())
 	case err != nil:
-		s.fail(w, err)
+		s.refuse(w, err)
 	default:
 		respondBytes(w, http.StatusOK, b)
 	}
@@ -471,7 +502,7 @@ func (s *server) apiNotes(w http.ResponseWriter, r *http.Request) {
 // command-line client). A page on another site can send a form to this
 // address but cannot set either header, so it cannot write.
 func (s *server) writable(w http.ResponseWriter, r *http.Request) bool {
-	if origin := r.Header.Get("Origin"); origin != "" && origin != "http://"+r.Host {
+	if origin := r.Header.Get("Origin"); origin != "" && !strings.EqualFold(origin, "http://"+r.Host) {
 		respondError(w, http.StatusForbidden, "writes are accepted from this server's own page only, not from the origin "+strconv.Quote(origin))
 		return false
 	}

@@ -10,7 +10,8 @@
       "kind": "system",
       "parent": "",
       "system": "catalog",
-      "level": 1,
+      "level": 2,
+      "depth": 1,
       "flagged": false,
       "evals": {
         "status": "pass",
@@ -31,7 +32,8 @@
       "kind": "system",
       "parent": "",
       "system": "lending",
-      "level": 1,
+      "level": 2,
+      "depth": 1,
       "flagged": false,
       "evals": {
         "status": "pass",
@@ -53,6 +55,7 @@
       "parent": "",
       "system": "",
       "level": 1,
+      "depth": 1,
       "flagged": false,
       "evals": {
         "status": "pass",
@@ -74,6 +77,7 @@
       "parent": "",
       "system": "",
       "level": 1,
+      "depth": 1,
       "status": "accepted",
       "flagged": false,
       "evals": {
@@ -96,6 +100,7 @@
       "parent": "",
       "system": "",
       "level": 1,
+      "depth": 1,
       "status": "superseded",
       "flagged": false,
       "evals": {
@@ -118,6 +123,7 @@
       "parent": "",
       "system": "",
       "level": 1,
+      "depth": 1,
       "status": "open",
       "flagged": false,
       "evals": {
@@ -140,6 +146,7 @@
       "parent": "",
       "system": "",
       "level": 1,
+      "depth": 1,
       "status": "open",
       "flagged": false,
       "evals": {
@@ -161,7 +168,8 @@
       "kind": "data-model",
       "parent": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
       "system": "catalog",
-      "level": 2,
+      "level": 3,
+      "depth": 2,
       "flagged": false,
       "evals": {
         "status": "pass",
@@ -182,7 +190,8 @@
       "kind": "library",
       "parent": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
       "system": "catalog",
-      "level": 2,
+      "level": 3,
+      "depth": 2,
       "flagged": false,
       "evals": {
         "status": "pass",
@@ -204,6 +213,7 @@
       "parent": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
       "system": "catalog",
       "level": 3,
+      "depth": 3,
       "flagged": false,
       "evals": {
         "status": "pass",
@@ -224,7 +234,8 @@
       "kind": "service",
       "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
       "system": "lending",
-      "level": 2,
+      "level": 3,
+      "depth": 2,
       "class": "budget",
       "flagged": false,
       "evals": {
@@ -246,7 +257,8 @@
       "kind": "command-line",
       "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
       "system": "lending",
-      "level": 2,
+      "level": 3,
+      "depth": 2,
       "flagged": false,
       "evals": {
         "status": "pass",
@@ -268,6 +280,7 @@
       "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
       "system": "lending",
       "level": null,
+      "depth": null,
       "audience": "product",
       "flagged": false,
       "evals": {
@@ -290,6 +303,7 @@
       "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
       "system": "lending",
       "level": null,
+      "depth": null,
       "audience": "internal",
       "flagged": false,
       "evals": {

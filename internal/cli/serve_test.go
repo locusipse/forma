@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -119,7 +120,7 @@ type graphAnswer struct {
 	Hash    string `json:"hash"`
 	Nodes   []struct {
 		ID, Short, Name, Kind, Parent, System string
-		Level                                 *int
+		Level, Depth                          *int
 		Audience, Class, State, Status        string
 		Flagged                               bool
 		Evals                                 struct {
@@ -167,14 +168,20 @@ func TestServeGraphShape(t *testing.T) {
 	}
 	level := func(name string) string {
 		n := g.Nodes[g.node(name)]
-		if n.Level == nil {
+		if n.Level == nil || n.Depth == nil {
 			return "none"
 		}
-		return string(rune('0' + *n.Level))
+		return fmt.Sprintf("%d/%d", *n.Level, *n.Depth)
 	}
-	for name, want := range map[string]string{"lending": "1", "mailer": "1", "lending.loans": "2", "lending.borrow-a-book": "none", "use-sqlite": "1"} {
+	// level is the spec's (atlas 1, system 2, component 3, nested or not);
+	// depth is the number of nodes from the top, itself included
+	for name, want := range map[string]string{
+		"lending": "2/1", "catalog": "2/1", "mailer": "1/1", "use-sqlite": "1/1",
+		"lending.loans": "3/2", "catalog.search": "3/2", "catalog.search.ranking": "3/3",
+		"lending.borrow-a-book": "none",
+	} {
 		if got := level(name); got != want {
-			t.Errorf("level of %s is %s, want %s", name, got, want)
+			t.Errorf("level/depth of %s is %s, want %s", name, got, want)
 		}
 	}
 	loans := g.Nodes[g.node("lending.loans")]
@@ -205,6 +212,137 @@ func TestServeGraphShape(t *testing.T) {
 	}
 	if !kinds["requires"] || !kinds["about"] {
 		t.Errorf("edge kinds %v", kinds)
+	}
+}
+
+// A record sits on the level of its parent, in the atlas when it has none; an
+// outside node is in the atlas wherever it is written.
+func TestGraphViewLevels(t *testing.T) {
+	snap := store.Snapshot{Hash: "h", Nodes: []store.NodeRow{
+		{ID: "SYS-1", Kind: "system", Name: "s"},
+		{ID: "SVC-1", Kind: "service", Name: "s.a", Parent: "SYS-1"},
+		{ID: "LIB-1", Kind: "library", Name: "s.a.b", Parent: "SVC-1"},
+		{ID: "LIB-2", Kind: "library", Name: "s.a.b.c", Parent: "LIB-1"},
+		{ID: "ADR-1", Kind: "decision", Name: "d1", Parent: "SYS-1"},
+		{ID: "ADR-2", Kind: "decision", Name: "d2", Parent: "LIB-2"},
+		{ID: "ADR-3", Kind: "decision", Name: "d3"},
+		{ID: "OUT-1", Kind: "outside", Name: "o", Parent: "SYS-1"},
+		{ID: "FEAT-1", Kind: "feature", Name: "f", Parent: "SYS-1"},
+	}}
+	want := map[string]string{"SYS-1": "2/1", "SVC-1": "3/2", "LIB-1": "3/3", "LIB-2": "3/4", "ADR-1": "2/2", "ADR-2": "3/5",
+		"ADR-3": "1/1", "OUT-1": "1/2", "FEAT-1": "none"}
+	for _, n := range newGraphView(snap, nil).Nodes {
+		got := "none"
+		if n.Level != nil && n.Depth != nil {
+			got = fmt.Sprintf("%d/%d", *n.Level, *n.Depth)
+		}
+		if got != want[n.ID] {
+			t.Errorf("level/depth of %s is %s, want %s", n.ID, got, want[n.ID])
+		}
+	}
+}
+
+// viewHash is the hash of the graph files the view on disk was built from.
+func viewHash(t *testing.T, dir string) string {
+	t.Helper()
+	v, err := store.OpenView(viewFile(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Close()
+	h, err := v.Meta("graph_hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
+
+func editLoans(t *testing.T, dir, from, to string) {
+	t.Helper()
+	file := filepath.Join(dir, "graph", "lending.kdl")
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, bytes.Replace(b, []byte(from), []byte(to), 1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The graph is read once for an answer, so its hash is the hash of the view
+// its roll-up came from, whether the view was current, stale or gone, and
+// even when the files change or the view vanishes between the check and the
+// query.
+func TestServeGraphHashIsTheViewsHash(t *testing.T) {
+	const text, edited = "Records a loan and its due date.", "Records a loan."
+	graphHash := func(s *server) string {
+		var g graphAnswer
+		decode(t, ask(s, http.MethodGet, "/api/graph", ""), &g)
+		return g.Hash
+	}
+	s, dir := lendingDesk(t)
+	for _, step := range []struct {
+		name string
+		do   func()
+	}{
+		{"a first request", func() {}},
+		{"the same files", func() {}},
+		{"a changed file", func() { editLoans(t, dir, text, edited) }},
+		{"a deleted view", func() { os.Remove(viewFile(dir)) }},
+		{"a file changed back", func() { editLoans(t, dir, edited, text) }},
+	} {
+		step.do()
+		if got, want := graphHash(s), func() string { return viewHash(t, dir) }(); got != want {
+			t.Errorf("%s: /api/graph is of %s, its view of %s", step.name, got, want)
+		}
+	}
+	if got, want := graphHash(serveOf(t, dir)), viewHash(t, dir); got != want {
+		t.Errorf("a new server: /api/graph is of %s, its view of %s", got, want)
+	}
+
+	// the files change after the view is checked: the answer is of the view
+	// it read, whole, and the next request is of the new files
+	before := viewHash(t, dir)
+	once := true
+	s.betweenReads = func() {
+		if once {
+			once = false
+			editLoans(t, dir, text, edited)
+		}
+	}
+	if got := graphHash(s); got != before || got != viewHash(t, dir) {
+		t.Errorf("a change between the reads: /api/graph is of %s, its view of %s, from %s", got, viewHash(t, dir), before)
+	}
+	s.betweenReads = nil
+	if got := graphHash(s); got == before || got != viewHash(t, dir) {
+		t.Errorf("after the change: /api/graph is of %s, its view of %s", got, viewHash(t, dir))
+	}
+}
+
+// A person may delete .forma while the server runs, even between the check
+// of the view and the query on it: the request builds the view again.
+func TestServeViewDeletedMidRequest(t *testing.T) {
+	for _, route := range []string{"/api/graph", "/api/query/status", "/api/query/node?ref=lending.loans"} {
+		s, dir := lendingDesk(t)
+		wantStatus(t, ask(s, http.MethodGet, "/api/graph", ""), http.StatusOK)
+		once := true
+		s.betweenReads = func() {
+			if once {
+				once = false
+				os.RemoveAll(filepath.Join(dir, ".forma"))
+			}
+		}
+		if w := ask(s, http.MethodGet, route, ""); w.Code != http.StatusOK {
+			t.Errorf("%s: %d %s", route, w.Code, w.Body.String())
+		}
+		if _, err := os.Stat(viewFile(dir)); err != nil {
+			t.Errorf("%s: the view was not built again: %v", route, err)
+		}
+		// a view that keeps vanishing is a failure of the server, not a loop
+		s.betweenReads = func() { os.RemoveAll(filepath.Join(dir, ".forma")) }
+		if w := ask(s, http.MethodGet, route, ""); w.Code != http.StatusInternalServerError {
+			t.Errorf("%s with a view that keeps vanishing: %d", route, w.Code)
+		}
 	}
 }
 
@@ -547,6 +685,7 @@ func TestServeWritesNeedTheOwnOrigin(t *testing.T) {
 		{"another site", []string{"Content-Type", "application/json", "Origin", "https://example.org"}, http.StatusForbidden},
 		{"another local port", []string{"Content-Type", "application/json", "Origin", "http://127.0.0.1:3000"}, http.StatusForbidden},
 		{"localhost for 127.0.0.1", []string{"Content-Type", "application/json", "Origin", "http://localhost:7457"}, http.StatusForbidden},
+		{"its own origin in other case", []string{"Content-Type", "application/json", "Origin", "HTTP://127.0.0.1:7457"}, http.StatusCreated},
 		{"a null origin", []string{"Content-Type", "application/json", "Origin", "null"}, http.StatusForbidden},
 		{"a form post", []string{"Content-Type", "application/x-www-form-urlencoded"}, http.StatusUnsupportedMediaType},
 		{"plain text", []string{"Content-Type", "text/plain"}, http.StatusUnsupportedMediaType},
@@ -558,8 +697,8 @@ func TestServeWritesNeedTheOwnOrigin(t *testing.T) {
 		}
 	}
 	_, out, _ := run("note", dir, "export")
-	if got := strings.Count(out, `"id"`); got != 3 {
-		t.Errorf("%d notes written, want the 3 allowed ones", got)
+	if got := strings.Count(out, `"id"`); got != 4 {
+		t.Errorf("%d notes written, want the 4 allowed ones", got)
 	}
 	// reading is not guarded by the origin: a page of another site cannot
 	// read the answer without a CORS header, which the server never sends
@@ -844,7 +983,12 @@ func TestServeRequestsTogether(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			if i%2 == 0 {
+				// under the server's lock, so that no request is between
+				// its check of the view and its query when the file goes; a
+				// deletion in that window is TestServeViewDeletedMidRequest
+				s.mu.Lock()
 				os.Remove(viewFile(dir))
+				s.mu.Unlock()
 			}
 			if w := ask(s, http.MethodGet, "/api/graph", ""); w.Code != http.StatusOK {
 				t.Errorf("graph: %d %s", w.Code, w.Body.String())

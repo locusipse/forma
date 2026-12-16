@@ -182,6 +182,50 @@ func (p graphProject) ensureView(errw io.Writer) (hash string, built *store.Snap
 	return snap.Hash, &snap, nil
 }
 
+// ensureRows is ensureView for a caller that needs the rows as well: it gives
+// the rows of the graph that the view answers for. have, the rows of an
+// earlier call, is kept when the files are unchanged and the view is
+// current; otherwise the graph is read once and the view is built from that
+// reading, so the rows and the view have one hash. A graph with lint errors
+// is not built: the error is a *lintErrors.
+func (p graphProject) ensureRows(have *store.Snapshot, errw io.Writer) (store.Snapshot, error) {
+	hash, err := store.GraphHash(p.dir)
+	if err != nil {
+		return store.Snapshot{}, err
+	}
+	if have != nil && have.Hash == hash && store.Current(p.viewPath(), hash) {
+		return *have, nil
+	}
+	_, snap, err := p.readGraph()
+	if err != nil {
+		return store.Snapshot{}, err
+	}
+	if err := p.writeView(snap, errw); err != nil {
+		return store.Snapshot{}, err
+	}
+	return snap, nil
+}
+
+// errViewMoved says the view was built from other files than the ones a
+// query was made current for.
+var errViewMoved = errors.New("the view was built from other files")
+
+// queryViewOf is queryView on a view that must be the one built from the
+// graph with the hash given: errViewMoved when it is not.
+func (p graphProject) queryViewOf(hash, name string, args ...string) ([]byte, error) {
+	v, err := store.OpenView(p.viewPath())
+	if err != nil {
+		return nil, err
+	}
+	defer v.Close()
+	if built, err := v.Meta("graph_hash"); err != nil {
+		return nil, err
+	} else if built != hash {
+		return nil, errViewMoved
+	}
+	return v.Query(name, args...)
+}
+
 // queryView runs one named query on the view that ensureView has made
 // current, and returns its answer as JSON. The errors of the query are the
 // store's: ErrUsage, ErrNotFound and ErrWrongKind.
