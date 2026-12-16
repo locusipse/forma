@@ -485,6 +485,14 @@ forma serve examples/graph/lending-desk --page viewer/dist
 forma: serving at http://127.0.0.1:7457/ (Ctrl-C stops it)
 ```
 
+The page in `viewer/` is the one to give it: `make serve DIR=<project folder>`
+builds it into `viewer/dist` (Node is needed) and runs the command above. The
+page asks for `api/graph` beside itself and draws the architecture graph from
+that answer and from the queries and notes routes below; where there is no such
+route it shows the intent map instead. It holds no logic about graphs. It does
+not show a proposed change as a diff, because the server has no route that
+answers one. See [the viewer's README](../../viewer/README.md).
+
 | Flag | Meaning |
 |---|---|
 | `--port N` | The port. Default 7457. `0` lets the system pick one; the address printed is the one to open |
@@ -546,7 +554,9 @@ A node's `audience`, `class`, `state` and `status`, and an edge's `uses` and
 `viewer/testdata/lending-desk.graph-view.json`
 is this answer for the lending desk example with a runner's results loaded;
 `go test ./internal/cli -run TestServeGraphFixture -update` rewrites it, and the
-test fails when it is not what the server answers.
+test fails when it is not what the server answers. The answers of the queries
+the page asks are kept the same way in `viewer/testdata/lending-desk.queries.json`
+(`TestServeQueryFixture`).
 
 #### `POST /api/notes`
 

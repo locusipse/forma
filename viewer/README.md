@@ -1,20 +1,54 @@
 # Forma viewer
 
-A local page that shows what `forma graph` writes: the domain graph by
-level, the feature graph with parked features greyed, and the partition
-units of a target in build order, each with whether its spec is current,
-stale or new. Selecting a node shows its rules, invariants, what it needs
-and where it is written. The page holds no logic about maps: the program
-decides everything it shows.
+A local page with two jobs, chosen by where it is served from.
 
-It is TypeScript on React Flow, laid out with ELK, and reads one JSON
-document, the only contract with the program (`"forma": "graph"`,
-`"version": 1`). The page is separate from the `forma` binary and needs
-Node only to build and serve it.
+Served by `forma serve`, it shows the architecture graph, as three
+screens, each of one level of the graph: the drill-in (rectangles and
+arrows, laid out in layers; selecting a node with children redraws the
+view as that node's graph, with a breadcrumb back and its neighbours as
+stubs on the rim), the network (circles and lines, coloured by system) and
+the thread (the levels as lanes, with only what one feature's thread
+touches). A node is coloured by the roll-up of its evals, and a legend says
+what the colours are. Selecting a node opens a panel with what the program
+answers about it: its fields, evals, the records about it, the features that
+depend on it and its notes, with a box to add one. Selecting a feature
+lights every component its thread runs through, and selecting a component
+lights the features that depend on it. Three quick views filter by kind
+(product, architecture, decisions), a queue panel lists what waits on the
+author, oldest first and by system, and a graph with lint errors shows its
+problem list instead, with a button to ask again.
+
+Served any other way (`make viewer`, a file server, a file dropped on the
+page), it shows what `forma graph` writes: the domain graph by level, the
+feature graph with parked features greyed, and the partition units of a
+target in build order, each with whether its spec is current, stale or new.
+Selecting a node shows its rules, invariants, what it needs and where it is
+written. This is the intent map's page and stays until that vocabulary is
+removed.
+
+The page holds no logic about graphs: the program decides everything it
+shows. It is TypeScript on React Flow, laid out with ELK, and reads two
+documents, the only contracts with the program: `"forma": "graph-view"`,
+`"version": 1` from `GET /api/graph`, and the answers of `/api/query/<name>`
+and `/api/notes`; or `"forma": "graph"`, `"version": 1` for the intent map.
+The page is separate from the `forma` binary and needs Node only to build
+and serve it.
 
 ## Use
 
-From the repository root:
+The architecture graph, from the repository root:
+
+```sh
+make serve DIR=examples/graph/lending-desk
+```
+
+builds the page into `viewer/dist` and runs `forma serve` with it, on
+`http://127.0.0.1:7457/`. With the page already built, `forma serve
+examples/graph/lending-desk --page viewer/dist` is the same without the
+build. The page asks for `api/graph` beside itself, so it works under any
+address the server has.
+
+The intent map, from the repository root:
 
 ```sh
 make viewer DIR=examples/intent-maps/tic-tac-toe
@@ -37,11 +71,18 @@ folder is how it is built and run from a checkout.
 so the page and the program cannot drift apart.
 `testdata/lending-desk.graph-view.json` is what `forma serve` answers to
 `GET /api/graph` for the lending desk example, kept current by
-`TestServeGraphFixture`; the page that queries the server will read it. The
-routes are in the [graph guide](../docs/guides/graph.md#serving-the-viewer).
+`TestServeGraphFixture`, and `testdata/lending-desk.queries.json` holds the
+answers of the queries the page asks, by request path, kept current by
+`TestServeQueryFixture`. The architecture screens' tests (`src/arch.test.ts`)
+read both: the pure functions in `src/arch.ts` turn them into the nodes and
+edges each screen draws, and `src/api.ts` is the page's only way to the
+server. The routes are in the
+[graph guide](../docs/guides/graph.md#serving-the-viewer).
 
 ## Not built
 
-The design's later stages: a timeline over change records (there are none
-yet), notes on a node that become corrections, and editing a node in the
-page.
+The design's later stages: the proposed-diff view (a change opened in the
+thread screen, before and after; the server has no diff to answer with yet),
+a timeline over change records (there are none yet), notes on a node that
+become corrections, collapsing a region into one node, and editing a node in
+the page.
