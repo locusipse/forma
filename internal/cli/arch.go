@@ -29,9 +29,17 @@ func runLint(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	_, problems, err := arch.Load(dir)
+	g, problems, err := arch.Load(dir)
 	if err != nil {
 		return fail(errw, err)
+	}
+	_, placeProblems, err := arch.LoadPlacement(g)
+	if err != nil {
+		return fail(errw, err)
+	}
+	if len(placeProblems) > 0 {
+		problems = append(problems, placeProblems...)
+		arch.SortProblems(problems)
 	}
 	errors, warnings := 0, 0
 	for _, p := range problems {

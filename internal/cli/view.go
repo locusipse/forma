@@ -32,12 +32,8 @@ func openGraphProject(named string) (graphProject, error) {
 	}
 	root := named
 	if dir == named {
-		abs, err := filepath.Abs(named)
-		if err != nil {
-			return graphProject{}, err
-		}
-		if filepath.Base(abs) == "graph" {
-			root = filepath.Join(named, "..")
+		if parent, ok := graphFolderParent(named); ok {
+			root = parent
 		}
 	}
 	return graphProject{root, dir}, nil
