@@ -12,7 +12,7 @@ import {
   isComponent,
   isFeature,
   laneLayout,
-  lit,
+  impactLit,
   networkGraph,
   settle,
   threadGraph,
@@ -78,7 +78,7 @@ export function ArchApp({ doc, onReload, onRefused }: { doc: ArchDoc; onReload: 
     if (!d || !sel) return undefined;
     if (("components" in d ? d.feature.id : d.component.id) !== sel.id) return undefined;
     const ids = "components" in d ? d.components.map((c) => c.id) : d.features.map((f) => f.id);
-    return lit(ix, [sel.id, ...ids]);
+    return impactLit(ix, sel.id, ids);
   }, [impact.data, sel, ix]);
 
   const graph: VGraph | undefined = useMemo(() => {

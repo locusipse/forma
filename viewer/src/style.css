@@ -57,7 +57,7 @@ body { margin: 0; }
 .fv-node.fv-drill { cursor: zoom-in; box-shadow: 2px 2px 0 #0002; }
 .fv-node.fv-selected { outline: 3px solid #2563eb; }
 .fv-node.fv-lit { outline: 3px solid #f59e0b; }
-.fv-node.fv-dim { opacity: 0.3; }
+.fv-node.fv-dim { opacity: 0.55; }
 .fv-fields { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; }
 .fv-fields dt { color: #666; }
 .fv-fields dd { margin: 0; }

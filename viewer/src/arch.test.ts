@@ -16,6 +16,7 @@ import {
   laneOf,
   levelView,
   lit,
+  impactLit,
   networkGraph,
   queueArgs,
   rimOf,
@@ -452,6 +453,17 @@ describe("impact", () => {
     expect(cls("lending.loans")).toContain("fv-lit");
     expect(cls("lending.desk")).toContain("fv-dim");
     expect(cls("lending.borrow-a-book")).toContain("fv-selected");
+  });
+  it("fades nothing when the selection names nothing else", () => {
+    expect(impactLit(ix, id("lending"), [])).toBeUndefined();
+    const g = drillGraph(ix, id("lending"), "all");
+    const flow = toFlow(g, new Map(), { selected: id("lending"), lit: impactLit(ix, id("lending"), []) });
+    expect(flow.nodes.some((n) => (n.className ?? "").includes("fv-dim"))).toBe(false);
+  });
+  it("keeps what is inside the selected node lit", () => {
+    const on = impactLit(ix, id("lending"), [id("lending.borrow-a-book")])!;
+    expect(on.has(id("lending.loans"))).toBe(true);
+    expect(on.has(id("lending.borrow-a-book"))).toBe(true);
   });
 });
 

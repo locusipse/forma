@@ -686,6 +686,25 @@ export function lit(ix: Index, ids: Iterable<string>): Set<string> {
   return out;
 }
 
+/**
+ * What to light when a node is selected: the node, the nodes its impact
+ * names (a feature's thread, a component's dependents), everything they are
+ * inside and everything inside the selected node. With nothing related,
+ * nothing is lit and the screen is not faded.
+ */
+export function impactLit(ix: Index, selected: string, related: string[]): Set<string> | undefined {
+  if (related.length === 0) return undefined;
+  const out = lit(ix, [selected, ...related]);
+  const stack = [...(ix.children.get(selected) ?? [])];
+  while (stack.length > 0) {
+    const n = stack.pop()!;
+    if (out.has(n.id)) continue;
+    out.add(n.id);
+    stack.push(...(ix.children.get(n.id) ?? []));
+  }
+  return out;
+}
+
 export interface Relations {
   /** Records whose `about` edge names this node. */
   records: ArchNode[];
