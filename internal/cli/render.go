@@ -97,25 +97,22 @@ func isGraphProject(path string) bool {
 
 // graphDiagramArgs says whether forma diagram was asked to draw the
 // architecture graph, and of which folder and node. The intent map's
-// diagram takes one folder; the graph's takes a folder and a node, either of
-// which may be left out: the folder is then the current one, the node the atlas.
+// diagram takes one folder; the graph's takes `[dir] [node]`. The first
+// argument is a folder only if it holds a graph (graph/atlas.kdl, or it is a
+// graph folder itself); otherwise, when the current folder holds a graph, it
+// is a node, whatever files or folders of that name exist.
 func graphDiagramArgs(pos []string) (root, node string, ok bool) {
 	switch {
 	case len(pos) == 0 && isGraphProject("."):
 		return ".", "", true
 	case len(pos) == 1 && isGraphProject(pos[0]):
 		return pos[0], "", true
-	case len(pos) == 1 && !exists(pos[0]) && isGraphProject("."):
+	case len(pos) == 1 && isGraphProject("."):
 		return ".", pos[0], true
 	case len(pos) == 2 && isGraphProject(pos[0]):
 		return pos[0], pos[1], true
 	}
 	return "", "", false
-}
-
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
 }
 
 // runGraphDiagram prints the Mermaid diagram of one opened node, or writes

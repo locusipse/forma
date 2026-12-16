@@ -272,6 +272,42 @@ func TestDiagramOfTheGraphCommand(t *testing.T) {
 	}
 }
 
+// A single argument is a folder only if it holds a graph; otherwise it is a
+// node, even where a file or a folder of that name is in the way.
+func TestDiagramFirstArgumentIsAFolderOnlyIfItHoldsAGraph(t *testing.T) {
+	dir := testutil.Copy(t, graphExample)
+	want := diagramOf(t, dir, "lending")
+	t.Chdir(dir)
+	// a folder and a file named like nodes, with no graph in them
+	if err := os.Mkdir("lending", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("lending.loans", []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := diagramOf(t, "lending"); got != want {
+		t.Errorf("diagram lending, with a folder of that name:\n%s", got)
+	}
+	if got := diagramOf(t, "lending.loans"); !strings.Contains(got, `n_lending_loans["lending.loans<br/>service"]`) {
+		t.Errorf("diagram lending.loans, with a file of that name:\n%s", got)
+	}
+	// an existing folder that is no node is not taken for a project
+	code, out, errw := run("diagram", "lending")
+	if code != ExitOK || out != want || errw != "" {
+		t.Errorf("exit %d\n%s%s", code, out, errw)
+	}
+	if err := os.Mkdir("elsewhere", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, _ := run("diagram", "elsewhere"); code != ExitUsage || out != "" {
+		t.Errorf("a folder with no graph, named as no node: exit %d %q", code, out)
+	}
+	// a folder that holds a graph is the project, and the node follows it
+	if got := diagramOf(t, ".", "lending"); got != want {
+		t.Errorf("diagram . lending:\n%s", got)
+	}
+}
+
 func TestDiagramOfTheGraphRefusals(t *testing.T) {
 	dir := testutil.Copy(t, graphExample)
 	for name, args := range map[string][]string{
