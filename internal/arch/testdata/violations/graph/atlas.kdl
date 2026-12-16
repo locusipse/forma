@@ -132,3 +132,44 @@ node "forgetful" kind="proposal" status="open" id="PROP-01a27f55-6aae-73a6-b838-
 node "undone" kind="decision" status="superseded" id="ADR-01a27f55-6aae-73a7-ba11-08dea3afdff8" { // VIOLATION record-template
     about "core"
 }
+
+node "bad-supersede" kind="decision" status="accepted" id="ADR-01a27f55-6aae-73b0-8a01-000000000001" {
+    about "core"
+    supersedes "wire" // VIOLATION wrong-kind
+}
+
+node "bad-successor" kind="decision" status="superseded" id="ADR-01a27f55-6aae-73b1-8a02-000000000002" {
+    about "core"
+    superseded-by "core" // VIOLATION wrong-kind
+}
+
+node "about-anything" kind="decision" status="accepted" id="ADR-01a27f55-6aae-73b2-8a03-000000000003" {
+    about "core" "wire" "new-choice"
+}
+
+node "needs-a-record" kind="library" id="LIB-01a27f55-6aae-73b3-8a04-000000000004" {
+    pattern "pure-library" version="1"
+    invariant "It requires a decision."
+    requires "new-choice" { // VIOLATION wrong-kind
+        uses "anything"
+    }
+}
+
+node "wants" kind="feature" audience="product" id="FEAT-01a27f55-6aae-73b4-8a05-000000000005" {
+    invariant "A feature is no node to require."
+}
+
+node "needs-a-feature" kind="library" id="LIB-01a27f55-6aae-73b5-8a06-000000000006" {
+    pattern "pure-library" version="1"
+    invariant "It requires a feature."
+    requires "wants" { // VIOLATION wrong-kind
+        uses "anything"
+    }
+}
+
+node "indecisive" kind="question" status="open" undo="cheap" id="Q-01a27f55-6aae-73b6-8a07-000000000007" { // VIOLATION record-template
+    option "a"
+    option "b"
+    recommend "a"
+    recommend "b"
+}

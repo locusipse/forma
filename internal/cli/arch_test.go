@@ -155,6 +155,34 @@ func TestFmtGraph(t *testing.T) {
 	}
 }
 
+// A line of a graph file that is no node does not turn the file into an
+// intent map: fmt still mints the ids and leaves the line alone.
+func TestFmtGraphFileWithTypo(t *testing.T) {
+	dir := t.TempDir()
+	src := "node \"a\" kind=\"outside\"\n  nod \"b\"\n"
+	testutil.Write(t, dir, map[string]string{"graph/atlas.kdl": src})
+	file := filepath.Join(dir, "graph", "atlas.kdl")
+	code, out, errw := run("fmt", dir)
+	if code != ExitOK || strings.Count(out, "assigned id") != 1 {
+		t.Fatalf("fmt: exit %d %q %q", code, out, errw)
+	}
+	got, _ := os.ReadFile(file)
+	if !strings.Contains(string(got), "  nod \"b\"\n") || !regexp.MustCompile(`node "a" kind="outside" id="OUT-`).Match(got) {
+		t.Errorf("fmt changed more than the id:\n%s", got)
+	}
+	// a typo in a second file of the folder, with no node line at all
+	other := filepath.Join(dir, "graph", "core.kdl")
+	if err := os.WriteFile(other, []byte("nod \"c\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, _ := run("fmt", "--check", dir); code != ExitOK || out != "" {
+		t.Errorf("--check: exit %d %q", code, out)
+	}
+	if after, _ := os.ReadFile(other); string(after) != "nod \"c\"\n" {
+		t.Errorf("fmt rewrote %q", after)
+	}
+}
+
 // The intent-map fmt is untouched by the graph's.
 func TestFmtIntentMapStillWorks(t *testing.T) {
 	dir := testutil.Copy(t, testutil.Example)

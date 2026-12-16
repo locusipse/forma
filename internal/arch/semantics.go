@@ -28,8 +28,12 @@ func (l *loader) semantics() {
 			}
 			for _, ch := range children(kn, name) {
 				for _, e := range ch.Entries {
-					if !e.IsProp && !e.CommentedOut {
-						l.ref(file, e)
+					if e.IsProp || e.CommentedOut {
+						continue
+					}
+					target := l.ref(file, e)
+					if _, known := kindOf(targetKind(target)); known && name != "about" && target.Kind != "decision" {
+						l.err(at(file, e.Pos), "wrong-kind", "%s names a decision; %q is a %s", name, target.Path, target.Kind)
 					}
 				}
 			}
@@ -77,6 +81,10 @@ func (l *loader) requires(file string, req *kdl.Node) {
 		l.add(at(file, req.Pos), intent.Warning, "no-contract", "requires %q names nothing it uses", e.Value.Str())
 	}
 	if target == nil {
+		return
+	}
+	if k, ok := kindOf(target.Kind); ok && k.Family != FamilyArchitecture {
+		l.err(at(file, e.Pos), "wrong-kind", "requires names an architecture or outside node; %q is a %s", target.Path, target.Kind)
 		return
 	}
 	exposed := map[string]bool{}
@@ -132,4 +140,12 @@ func (l *loader) gaps(n *Node, k kindInfo) {
 	if k.Family == FamilyArchitecture && n.Kind != "system" && len(children(n.KDL, "pattern")) == 0 {
 		l.add(n.Loc, intent.Warning, "no-pattern", "%q follows no pattern", n.Path)
 	}
+}
+
+// targetKind is the kind of a resolved node, or "" when there is none.
+func targetKind(n *Node) string {
+	if n == nil {
+		return ""
+	}
+	return n.Kind
 }

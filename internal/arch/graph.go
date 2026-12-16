@@ -70,6 +70,26 @@ func IsGraphDoc(doc *kdl.Document) bool {
 	return true
 }
 
+// InGraphFolder reports whether a .kdl file sits in a graph folder: a folder
+// that holds atlas.kdl written for the graph. An atlas.kdl of an intent map
+// opens with an `atlas` line and does not make its folder a graph's.
+func InGraphFolder(path string) bool {
+	src, err := os.ReadFile(filepath.Join(filepath.Dir(path), AtlasFile))
+	if err != nil {
+		return false
+	}
+	doc, err := kdl.ParseVersion(src, kdl.V2)
+	if err != nil {
+		return true // the atlas is reported when the folder is linted
+	}
+	for _, n := range kdl.Active(doc.Nodes) {
+		if n.Name == "atlas" {
+			return false
+		}
+	}
+	return true
+}
+
 // Load reads every .kdl file of dir, builds the graph from the files that
 // parse and lints it. The problems are sorted by file, line and column. The
 // error is for a file that cannot be read.
@@ -230,7 +250,7 @@ func (l *loader) build() {
 			if l.systems[stem] {
 				prefix = stem
 			} else if len(kdl.Active(f.doc.Nodes)) > 0 {
-				l.err(intent.Loc{File: f.path, Line: 1, Col: 1}, "unknown-reference",
+				l.err(intent.Loc{File: f.path, Line: 1, Col: 1}, "unknown-system-file",
 					"the file is named for %q, which is no system of the graph", stem)
 			}
 		}
@@ -489,6 +509,9 @@ func (l *loader) template(file string, n *Node) {
 			l.err(n.Loc, "record-template", "an accepted decision has no superseded-by line")
 		}
 	case "question":
+		if len(children(kn, "recommend")) > 1 {
+			l.err(n.Loc, "record-template", "a question has at most one recommend line")
+		}
 		if len(children(kn, "option")) == 0 {
 			l.err(n.Loc, "record-template", "a question needs at least one option line")
 		}

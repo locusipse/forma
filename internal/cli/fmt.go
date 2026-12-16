@@ -40,7 +40,7 @@ func runFmt(args []string, out, errw io.Writer) int {
 			return ExitProblems
 		}
 		var res format.Result
-		if arch.IsGraphDoc(f.Doc) {
+		if arch.InGraphFolder(path) || arch.IsGraphDoc(f.Doc) {
 			g := arch.Format(f.Doc)
 			res = format.Result{Out: g.Out, Assigned: g.Assigned}
 		} else if f.Kind == intent.KindPartition {

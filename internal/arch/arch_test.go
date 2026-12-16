@@ -147,7 +147,7 @@ func TestCheck1Layout(t *testing.T) {
 		"stray.kdl": `node "lib" kind="library" { pattern "p" version="1"; invariant "x" }`,
 		"other.kdl": ``,
 	})
-	if n := len(codes(problems, intent.Error)); n != 1 || !has(problems, "unknown-reference") {
+	if n := len(codes(problems, intent.Error)); n != 1 || !has(problems, "unknown-system-file") {
 		t.Errorf("a file named for no system: %v", problems)
 	}
 	g, problems := build(t, map[string]string{
@@ -213,7 +213,7 @@ func TestCheck2Violations(t *testing.T) {
 	// every code the slice names is planted
 	for _, code := range []string{"unknown-kind", "unknown-child", "unknown-property", "no-audience", "bad-value", "unknown-reference",
 		"bad-id", "id-kind-mismatch", "duplicate-id", "duplicate-name", "record-template", "uncited-supersede",
-		"no-evals", "no-contract", "unexposed", "no-pattern"} {
+		"no-evals", "no-contract", "unexposed", "no-pattern", "wrong-kind", "unknown-system-file"} {
 		if !strings.Contains(strings.Join(want, "\n"), " "+code) {
 			t.Errorf("the fixture plants no %s", code)
 		}
@@ -264,6 +264,18 @@ func TestCheck2Rules(t *testing.T) {
 		{"question with no option", `node "q" kind="question" status="open" undo="cheap"`, "record-template", intent.Error},
 		{"question with no undo", `node "q" kind="question" status="open" { option "a" }`, "record-template", intent.Error},
 		{"question with a bad undo", `node "q" kind="question" status="open" undo="never" { option "a" }`, "bad-value", intent.Error},
+		{"question with two recommends", `node "q" kind="question" status="open" undo="cheap" { option "a"; option "b"; recommend "a"; recommend "b" }`, "record-template", intent.Error},
+		{"supersedes a service", `node "d" kind="decision" status="accepted" { about "core"; supersedes "core" }`, "wrong-kind", intent.Error},
+		{"superseded-by an outside node", `node "o" kind="outside"
+node "d" kind="decision" status="superseded" { about "core"; superseded-by "o" }`, "wrong-kind", intent.Error},
+		{"supersedes a decision", `node "d" kind="decision" status="accepted" { about "core"; supersedes "old" }`, "", ""},
+		{"requires a decision", `node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "dec" { uses "run" } }`, "wrong-kind", intent.Error},
+		{"requires a feature", `node "f" kind="feature" audience="product" { invariant "x" }
+node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "f" { uses "run" } }`, "wrong-kind", intent.Error},
+		{"requires an outside node", `node "o" kind="outside" { exposes "send" }
+node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "o" { uses "send" } }`, "", ""},
+		{"about a feature", `node "f" kind="feature" audience="product" { invariant "x" }
+node "d" kind="decision" status="accepted" { about "f" "dec" }`, "", ""},
 		{"complete question", `node "q" kind="question" status="answered" undo="one-way" { option "a"; option "b"; recommend "a" }`, "", ""},
 		{"a node with no evals", `node "n" kind="service" { pattern "p" version="1" }`, "no-evals", intent.Warning},
 		{"requires with no uses", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; requires "core" }`, "no-contract", intent.Warning},
@@ -302,6 +314,34 @@ func TestCheck2Rules(t *testing.T) {
 				t.Errorf("a warning must not come with errors: %v", problems)
 			}
 		})
+	}
+}
+
+// The same system written in atlas.kdl and in its own file is one duplicate
+// name, on the second.
+func TestCheck2SystemInBothFiles(t *testing.T) {
+	_, problems := build(t, map[string]string{
+		"atlas.kdl": clean,
+		"core.kdl":  `node "core" kind="system" { invariant "x" }`,
+	})
+	if got := codes(problems, intent.Error); len(got) != 1 || got[0] != "duplicate-name" {
+		t.Fatalf("want one duplicate-name, got %v", problems)
+	}
+	for _, p := range problems {
+		if p.Code == "duplicate-name" && filepath.Base(p.Loc.File) != "core.kdl" {
+			t.Errorf("reported on %s, not on the second", p.Loc.File)
+		}
+	}
+}
+
+// A file named for no system has its own code.
+func TestCheck2UnknownSystemFile(t *testing.T) {
+	_, problems := build(t, map[string]string{
+		"atlas.kdl": clean,
+		"stray.kdl": `node "x" kind="outside"`,
+	})
+	if !has(problems, "unknown-system-file") || has(problems, "unknown-reference") {
+		t.Errorf("%v", problems)
 	}
 }
 

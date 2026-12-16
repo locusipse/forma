@@ -85,7 +85,7 @@ A kind outside this set is an error (`unknown-kind`).
 | `exposes "<term>"... { promise; budget "<measure>" under=...; takes; gives; fails }` | What it shows to others |
 | `owns "<thing>"...` | What it alone is responsible for |
 | `invariant "<text>"` | What must always hold |
-| `accept "<text>" { given; when; then }` | On a feature: a line that proves it. The three children are optional. |
+| `accept "<text>" { given; when; then }` | On a feature or an architecture node: a line that proves it. The three children are optional. |
 | `from "<provenance>"` | Where the node came from |
 | `node ...` | A nested node |
 | `entity "<Name>" { field "<n>" type=... ; belongs-to "<Name>" }` | On a data model |
@@ -115,7 +115,7 @@ with a multi-line raw string.
 |---|---|
 | `decision` | `status="accepted"` or `"superseded"`; at least one `about "<ref>"`; `superseded-by "<ref>"` when superseded. May have `supersedes "<ref>"`. |
 | `proposal` | `status="open"`, `"accepted"` or `"rejected"` |
-| `question` | `status="open"` or `"answered"`; at least one `option "<text>"`; `undo="cheap"`, `"costly"` or `"one-way"`. May have one `recommend "<text>"`. |
+| `question` | `status="open"` or `"answered"`; at least one `option "<text>"`; `undo="cheap"`, `"costly"` or `"one-way"`. May have one `recommend "<text>"`; more is a `record-template` error. |
 
 A record that lacks what its kind needs is a `record-template` error. A
 record cites another with `cites "<ref>"`. To cite a superseded decision it
@@ -151,7 +151,9 @@ Errors:
 | `no-audience` | A feature has no `audience` |
 | `no-id`, `bad-id`, `id-kind-mismatch`, `duplicate-id` | A node has no ID; its ID is not a lowercase version 7 UUID with a known prefix; its prefix is not its kind's; two nodes share an ID |
 | `duplicate-name` | Two nodes have the same dotted name |
-| `unknown-reference` | A reference names no node, or an ID ending that fits several; a file is named for no system |
+| `unknown-reference` | A reference names no node, or an ID ending that fits several |
+| `unknown-system-file` | A file in the graph folder, other than `atlas.kdl`, is named for no system |
+| `wrong-kind` | `supersedes` or `superseded-by` names a node that is not a decision; `requires` names a node that is not an architecture or outside node |
 | `record-template` | A record lacks what its kind needs |
 | `uncited-supersede` | A record cites a superseded decision without `superseded=#true` |
 
@@ -172,6 +174,10 @@ reference: a node's name (dotted for a nested node, such as
 prefix and in any case. A name wins over an ending. An ending that fits two
 IDs is an error.
 
+`supersedes` and `superseded-by` name a decision. `requires` names an
+architecture node or an outside node, not a record or a feature. `about` may
+name any node. Another kind is a `wrong-kind` error.
+
 ## `forma fmt`
 
 On a file or folder of the graph, `forma fmt` gives every node that has no ID
@@ -181,8 +187,12 @@ comments, spacing and lines commented out. A node with an unknown kind gets no
 ID. `--check` writes nothing and exits 1 if a file would change. Run `forma
 fmt` before `forma lint` on a graph that was just written.
 
-`forma fmt` treats a file as part of a graph when every line outside comments
-is a `node`; any other file is formatted as an intent map.
+`forma fmt` treats a file as part of a graph when it sits in a folder that
+holds a graph's `atlas.kdl` (one that does not open with an intent map's
+`atlas` line), or when every line outside comments is a `node`; any other
+file is formatted as an intent map. In a graph folder a line that is not a
+`node`, such as the typo `nod "b"`, is left as it is, and `forma lint`
+reports it.
 
 ## `forma id [dir] <ending>`
 
