@@ -1,0 +1,334 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/locusipse/forma/internal/arch"
+	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/store"
+)
+
+// A graphProject is a project folder with a graph in it and the two
+// databases beside the graph.
+type graphProject struct {
+	root string // the folder the user named; the databases are in root/.forma
+	dir  string // the folder of the .kdl files
+}
+
+func openGraphProject(root string) (graphProject, error) {
+	dir, err := arch.Dir(root)
+	if err != nil {
+		return graphProject{}, err
+	}
+	return graphProject{root, dir}, nil
+}
+
+func (p graphProject) viewPath() string {
+	return filepath.Join(p.root, store.Folder, store.ViewFile)
+}
+
+func (p graphProject) notesPath() string {
+	return filepath.Join(p.root, store.Folder, store.NotesFile)
+}
+
+// buildView reads the graph and writes the view from it. A graph with lint
+// errors is not built: its problems are written to errw and ok is false.
+func (p graphProject) buildView(errw io.Writer) (snap store.Snapshot, code int, ok bool) {
+	hash, err := store.GraphHash(p.dir)
+	if err != nil {
+		return snap, fail(errw, err), false
+	}
+	g, problems, err := arch.Load(p.dir)
+	if err != nil {
+		return snap, fail(errw, err), false
+	}
+	errors, warnings := 0, 0
+	for _, pr := range problems {
+		if pr.Severity == intent.Error {
+			errors++
+		} else {
+			warnings++
+		}
+	}
+	if errors > 0 {
+		for _, pr := range problems {
+			fmt.Fprintln(errw, pr)
+		}
+		fmt.Fprintf(errw, "%d errors, %d warnings\nforma: the graph has errors, so the view is not built\n", errors, warnings)
+		return snap, ExitProblems, false
+	}
+	snap = store.Derive(g, problems, hash)
+	if err := store.BuildView(p.viewPath(), snap); err != nil {
+		return snap, fail(errw, err), false
+	}
+	return snap, ExitOK, true
+}
+
+// runView rebuilds the view from the graph files.
+func runView(args []string, out, errw io.Writer) int {
+	fs := newFlags("view", "[dir]", errw)
+	pos, code, ok := parse(fs, args)
+	if !ok {
+		return code
+	}
+	if len(pos) > 1 {
+		fs.Usage()
+		return ExitUsage
+	}
+	root := "."
+	if len(pos) == 1 {
+		root = pos[0]
+	}
+	p, err := openGraphProject(root)
+	if err != nil {
+		return fail(errw, err)
+	}
+	snap, code, ok := p.buildView(errw)
+	if !ok {
+		return code
+	}
+	fmt.Fprintf(out, "wrote %s: %d nodes, %d edges, %d evals, %d gaps\n",
+		p.viewPath(), len(snap.Nodes), len(snap.Edges), len(snap.Evals), len(snap.Gaps))
+	return ExitOK
+}
+
+func queryUsage(w io.Writer) {
+	fmt.Fprintln(w, "Usage: forma query [dir] <name> [arguments]")
+	fmt.Fprintln(w)
+	for _, q := range store.Queries {
+		fmt.Fprintf(w, "  %-12s %-20s %s\n", q.Name, q.Args, q.Summary)
+	}
+}
+
+// runQuery runs one named query on the view and prints its answer as JSON.
+// It builds the view first when there is none or the graph files have
+// changed since it was built.
+func runQuery(args []string, out, errw io.Writer) int {
+	fs := newFlags("query", "[dir] <name> [arguments]", errw)
+	fs.Usage = func() { queryUsage(errw) }
+	pos, code, ok := parse(fs, args)
+	if !ok {
+		return code
+	}
+	root := "."
+	if len(pos) > 1 {
+		if _, isQuery := store.QuerySpecOf(pos[0]); !isQuery {
+			root, pos = pos[0], pos[1:]
+		}
+	}
+	if len(pos) == 0 {
+		queryUsage(errw)
+		return ExitUsage
+	}
+	name, qargs := pos[0], pos[1:]
+	if _, isQuery := store.QuerySpecOf(name); !isQuery {
+		fmt.Fprintf(errw, "forma: %q is not a query\n\n", name)
+		queryUsage(errw)
+		return ExitUsage
+	}
+	p, err := openGraphProject(root)
+	if err != nil {
+		return fail(errw, err)
+	}
+	hash, err := store.GraphHash(p.dir)
+	if err != nil {
+		return fail(errw, err)
+	}
+	if !store.Current(p.viewPath(), hash) {
+		if _, code, ok := p.buildView(errw); !ok {
+			return code
+		}
+	}
+	v, err := store.OpenView(p.viewPath())
+	if err != nil {
+		return fail(errw, err)
+	}
+	defer v.Close()
+	b, err := v.Query(name, qargs...)
+	switch {
+	case errors.Is(err, store.ErrUsage):
+		fmt.Fprintf(errw, "forma: %v\n", err)
+		return ExitUsage
+	case errors.Is(err, store.ErrNotFound), errors.Is(err, store.ErrWrongKind):
+		fmt.Fprintf(errw, "forma: %v\n", err)
+		return ExitProblems
+	case err != nil:
+		return fail(errw, err)
+	}
+	out.Write(b)
+	return ExitOK
+}
+
+func noteUsage(w io.Writer) {
+	fmt.Fprintln(w, "Usage: forma note [dir] add <ending> <text>")
+	fmt.Fprintln(w, "       forma note [dir] list [<ending>]")
+	fmt.Fprintln(w, "       forma note [dir] export")
+}
+
+// runNote adds, lists and exports the notes of a project's nodes.
+func runNote(args []string, out, errw io.Writer) int {
+	fs := newFlags("note", "[dir] add|list|export ...", errw)
+	fs.Usage = func() { noteUsage(errw) }
+	pos, code, ok := parse(fs, args)
+	if !ok {
+		return code
+	}
+	root := "."
+	if len(pos) > 0 && !isNoteVerb(pos[0]) {
+		root, pos = pos[0], pos[1:]
+	}
+	if len(pos) == 0 || !isNoteVerb(pos[0]) {
+		noteUsage(errw)
+		return ExitUsage
+	}
+	verb, rest := pos[0], pos[1:]
+	p, err := openGraphProject(root)
+	if err != nil {
+		return fail(errw, err)
+	}
+	g, _, err := arch.Load(p.dir)
+	if err != nil {
+		return fail(errw, err)
+	}
+	switch verb {
+	case "add":
+		if len(rest) < 2 {
+			noteUsage(errw)
+			return ExitUsage
+		}
+		n, err := g.Resolve(rest[0])
+		if err != nil {
+			fmt.Fprintf(errw, "forma: %v\n", err)
+			return ExitProblems
+		}
+		if n.ID == "" {
+			fmt.Fprintf(errw, "forma: %q has no id; run forma fmt first\n", n.Path)
+			return ExitProblems
+		}
+		notes, err := store.OpenNotes(p.notesPath())
+		if err != nil {
+			return fail(errw, err)
+		}
+		defer notes.Close()
+		note, err := notes.Add(n.ID, strings.Join(rest[1:], " "), time.Now())
+		if err != nil {
+			return fail(errw, err)
+		}
+		fmt.Fprintf(out, "note %d on %s %s\n", note.ID, arch.Short(n.ID), n.Path)
+		return ExitOK
+	case "list", "export":
+		if (verb == "export" && len(rest) != 0) || len(rest) > 1 {
+			noteUsage(errw)
+			return ExitUsage
+		}
+		notes, code, ok := reconciledNotes(p, g, errw)
+		if !ok {
+			return code
+		}
+		filter := ""
+		if len(rest) == 1 {
+			var err error
+			if filter, err = noteNode(g, notes, rest[0]); err != nil {
+				fmt.Fprintf(errw, "forma: %v\n", err)
+				return ExitProblems
+			}
+		}
+		var shown []store.Note
+		for _, n := range notes {
+			if filter == "" || n.Node == filter {
+				shown = append(shown, n)
+			}
+		}
+		if verb == "export" {
+			if shown == nil {
+				shown = []store.Note{}
+			}
+			b, err := store.EncodeJSON(shown)
+			if err != nil {
+				return fail(errw, err)
+			}
+			out.Write(b)
+			return ExitOK
+		}
+		for _, n := range shown {
+			name, flag := "-", "-"
+			if node := nodeByID(g, n.Node); node != nil {
+				name = node.Path
+			}
+			if n.Orphaned {
+				flag = "orphaned"
+			}
+			text := strings.ReplaceAll(n.Text, "\n", `\n`)
+			fmt.Fprintf(out, "%d\t%s\t%s\t%s\t%s\t%s\n", n.ID, arch.Short(n.Node), name, n.At, flag, text)
+		}
+		return ExitOK
+	}
+	return ExitUsage
+}
+
+func isNoteVerb(s string) bool { return s == "add" || s == "list" || s == "export" }
+
+func nodeByID(g *arch.Graph, id string) *arch.Node {
+	for _, n := range g.ByEnding(id) {
+		if n.ID == id {
+			return n
+		}
+	}
+	return nil
+}
+
+// reconciledNotes flags the notes of nodes the graph no longer has, and
+// returns every note. With no notes file there are none, and none is made.
+func reconciledNotes(p graphProject, g *arch.Graph, errw io.Writer) ([]store.Note, int, bool) {
+	if _, err := os.Stat(p.notesPath()); errors.Is(err, os.ErrNotExist) {
+		return nil, ExitOK, true
+	}
+	notes, err := store.OpenNotes(p.notesPath())
+	if err != nil {
+		return nil, fail(errw, err), false
+	}
+	defer notes.Close()
+	live := map[string]bool{}
+	for _, n := range g.Nodes {
+		if n.ID != "" {
+			live[n.ID] = true
+		}
+	}
+	if err := notes.Reconcile(live); err != nil {
+		return nil, fail(errw, err), false
+	}
+	all, err := notes.List("")
+	if err != nil {
+		return nil, fail(errw, err), false
+	}
+	return all, ExitOK, true
+}
+
+// noteNode finds the full ID a reference names for listing notes: a node of
+// the graph, or else a node the notes have and the graph no longer has.
+func noteNode(g *arch.Graph, notes []store.Note, ref string) (string, error) {
+	if n, err := g.Resolve(ref); err == nil {
+		return n.ID, nil
+	}
+	found := map[string]bool{}
+	for _, n := range notes {
+		if arch.IDMatches(n.Node, ref) {
+			found[n.Node] = true
+		}
+	}
+	switch len(found) {
+	case 0:
+		return "", fmt.Errorf("no node or note has a name or an ID ending %q", ref)
+	case 1:
+		for id := range found {
+			return id, nil
+		}
+	}
+	return "", fmt.Errorf("%q ends the IDs of more than one node with notes", ref)
+}

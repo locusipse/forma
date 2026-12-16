@@ -43,6 +43,9 @@ func init() {
 		"extract":   {"Draft a map from the import graph of existing code", runExtract},
 		"lint":      {"Check the architecture graph in graph/: kinds, ids, references and records; report every problem", runLint},
 		"id":        {"Print the node whose id ends with the given text, with or without its prefix", runID},
+		"view":      {"Build the SQLite view of the architecture graph in .forma/view.sqlite; it refuses a graph with lint errors", runView},
+		"query":     {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, queue, gaps", runQuery},
+		"note":      {"Add, list and export the notes on the graph's nodes, kept in .forma/notes.sqlite", runNote},
 		"score":     {"Report the six measures of one or more builds from a projection", runScore},
 	}
 }
