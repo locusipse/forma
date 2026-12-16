@@ -21,10 +21,13 @@ lending-desk/
     ├── atlas.kdl      level one: the systems, the outside nodes, what
     │                  requires what between them, records about the product
     ├── catalog.kdl    the components, features and records of catalog
-    └── lending.kdl    the same for lending
+    ├── lending.kdl    the same for lending
+    └── placement.kdl  which files of the project belong to which node
+                       (optional; see [Placement](#placement-and-the-structure-check))
 ```
 
-`atlas.kdl` is required. Every other file is named for a system. It is one
+`atlas.kdl` is required. Every other file but `placement.kdl` is named for a
+system, and a system cannot be named `placement`. It is one
 graph: a name or an ID is found in any file. A system's file can also hold the
 system's own node, as long as the atlas does not.
 
@@ -153,7 +156,9 @@ Errors:
 | `no-id`, `bad-id`, `id-kind-mismatch`, `duplicate-id` | A node has no ID; its ID is not a lowercase version 7 UUID with a known prefix; its prefix is not its kind's; two nodes share an ID |
 | `duplicate-name` | Two nodes have the same dotted name |
 | `unknown-reference` | A reference names no node, or an ID ending that fits several |
-| `unknown-system-file` | A file in the graph folder, other than `atlas.kdl`, is named for no system |
+| `unknown-system-file` | A file in the graph folder, other than `atlas.kdl` and `placement.kdl`, is named for no system |
+| `reserved-name` | A system is named `placement` |
+| `unknown-language`, `bad-path`, `duplicate-placement`, `duplicate-path` | In `placement.kdl`: a language outside the five; a path that is empty, absolute or leaves the project folder; a node placed twice; two nodes with the same path (see [Placement](#placement-and-the-structure-check)) |
 | `wrong-kind` | `supersedes` or `superseded-by` names a node that is not a decision; `requires` names a node that is not an architecture or outside node |
 | `record-template` | A record lacks what its kind needs |
 | `uncited-supersede` | A record cites a superseded decision without `superseded=#true` |
@@ -166,6 +171,7 @@ Warnings never fail the graph:
 | `no-contract` | A `requires` has no `uses` |
 | `unexposed` | A `uses` names something the required node does not expose |
 | `no-pattern` | An architecture node other than a system or an outside node has no `pattern` |
+| `no-placement` | The graph has a `placement.kdl`, and an architecture node other than a system or an outside node has no `place` line in it |
 
 ## References
 
@@ -193,7 +199,7 @@ holds a graph's `atlas.kdl` (one that does not open with an intent map's
 `atlas` line), or when every line outside comments is a `node`; any other
 file is formatted as an intent map. In a graph folder a line that is not a
 `node`, such as the typo `nod "b"`, is left as it is, and `forma lint`
-reports it.
+reports it. `placement.kdl` has no `node` lines: `forma fmt` leaves it as it is.
 
 ## `forma id [dir] <ending>`
 
@@ -201,6 +207,103 @@ Prints the node whose full ID ends with the text, in any case and with or
 without the prefix, on one line: its ID, kind, dotted name and `file:line`,
 separated by tabs. When no node or several nodes fit, it prints the
 candidates on the error stream and exits 1.
+
+## Placement and the structure check
+
+The graph says which node may use which: the `requires` lines are its edges.
+The structure check reads the project's code and fails an import the edges do
+not allow. It needs to know which files belong to which node, and that is
+written in `graph/placement.kdl`, apart from the nodes, so that no node carries
+a path.
+
+### `placement.kdl`
+
+One `place` line for each node that has code:
+
+```kdl
+place "catalog.search" "src/catalog/search/" language="go"
+place "catalog.search.ranking" "src/catalog/search/ranking/" language="go"
+place "lending.desk" "src/lending/desk/main.go" language="go"
+```
+
+- The first argument is a reference to the node, as in
+  [References](#references): a dotted name or a unique ending of an ID.
+- The second is the path, relative to the project folder (the folder that holds
+  `graph/`), written with `/`. A path that ends in `/` or has no extension is a
+  folder and holds every file below it; any other path is one file.
+- `language` is `go`, `c`, `cpp`, `ts` or `js`. It chooses the reader that
+  finds the imports: one for C and C++ (quoted includes and named modules), one
+  for TypeScript and JavaScript (relative imports) and one for Go (import paths
+  under the module of `go.mod`). A file is read by the reader its extension
+  names. Go imports are resolved with the `go.mod` in the folder that `--code`
+  names.
+- A file belongs to the node whose placed path is the longest prefix that holds
+  it, so a nested node's folder inside its parent's folder belongs to the
+  nested node, and one file can be placed apart from its folder. A file that
+  no path holds belongs to no node.
+
+`forma lint` checks the file together with the graph and prints its problems
+in the same form. These are errors: a line that is not `place`, a `place` that
+does not have a node, a path and `language=`, a property other than
+`language` (`unknown-child`, `bad-value`, `unknown-property`); a reference that
+names no node or several (`unknown-reference`); a node that is not an
+architecture node, or is an `outside` node, whose code is not the project's
+(`wrong-kind`); a language outside the five (`unknown-language`); a bad path
+(`bad-path`); a node placed twice (`duplicate-placement`); two nodes with the
+same path (`duplicate-path`); and a file that is not KDL version 2
+(`syntax`). The lint does not check that a placed path exists. A system may be
+placed like any node, and the longest path still decides. When the
+file exists, an architecture node other than a system or an outside node that
+has no `place` line gets the warning `no-placement`, which never fails.
+
+### `forma check [dir] [--code <folder>] [--json]`
+
+When `dir` (default: the current folder) holds `graph/atlas.kdl`, `forma check`
+runs the structure check; any other folder is read as an intent map, as the
+[intent-map guide](intent-maps.md) describes. The check loads the graph and
+`placement.kdl`, reads the imports of the files under `--code` (default:
+`dir`; the placed paths are relative to it) and reports one finding for each
+import that crosses from one node into another the graph does not allow:
+
+```text
+src/catalog/model/model.go:3:8: error: catalog.model imports lending.loans without a requires path [undeclared-import]
+1 finding in 5 files
+```
+
+The position is that of the import in the importing file. The command exits 1
+if there is any finding, 0 if there is none, and 2 for bad usage, a missing
+`graph/placement.kdl` or a file it cannot read. If the graph or
+`placement.kdl` has an error, the check prints it, checks nothing and exits 1:
+run `forma lint`. With `--json` it writes `{"findings": [...]}`, each with
+`file`, `line`, `column`, `code` and `message`. In graph mode `--for`,
+`--freeze`, `--map`, `--target` and `--atlas`, which read an intent map, are a
+usage error.
+
+Code in node A may import code in node B when:
+
+1. A and B are the same node; or
+2. B is nested inside A (at any depth), or is one of the nodes of A when A is a
+   system; or
+3. a chain of one or more `requires` edges leads from A, or from a node A is
+   part of, to B or to a node B is part of. The chain may pass through any
+   nodes, so `a requires b` and `b requires c` allow `a` to import `c`; the
+   edges run one way, so `b` may not import `a`. A node is part of the node it
+   is nested in and of its system, so a nested node has the `requires` lines
+   of the node around it, and a node in a system has the system's.
+
+Anything else is a finding. A node does not import the node it is nested in,
+and two nodes of one system do not import each other, unless a `requires`
+says so. Only the edges are read: `uses` lines and what a node `exposes` are
+not checked against the import. An import is not checked when the importing
+file or the file it reaches belongs to no node, when it leaves the tree
+(another module, the standard library, a package), and, for Go, when the file
+is a `_test.go` file. An outside node is not code, so a `requires` of one never
+makes an import legal.
+
+The [example](../../examples/graph/lending-desk/) has a `placement.kdl` and a
+small Go source tree under `src/`; `forma check examples/graph/lending-desk`
+passes, and an import from `src/catalog/model/` into `src/lending/loans/` makes
+it fail.
 
 ## The view and the notes
 
