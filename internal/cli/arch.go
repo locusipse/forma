@@ -1,0 +1,96 @@
+package cli
+
+import (
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/locusipse/forma/internal/arch"
+	"github.com/locusipse/forma/internal/intent"
+)
+
+// runLint reads the architecture graph of a project and reports every
+// problem as file:line:column: severity: message [code].
+func runLint(args []string, out, errw io.Writer) int {
+	fs := newFlags("lint", "[dir]", errw)
+	pos, code, ok := parse(fs, args)
+	if !ok {
+		return code
+	}
+	if len(pos) > 1 {
+		fs.Usage()
+		return ExitUsage
+	}
+	root := "."
+	if len(pos) == 1 {
+		root = pos[0]
+	}
+	dir, err := arch.Dir(root)
+	if err != nil {
+		return fail(errw, err)
+	}
+	_, problems, err := arch.Load(dir)
+	if err != nil {
+		return fail(errw, err)
+	}
+	errors, warnings := 0, 0
+	for _, p := range problems {
+		fmt.Fprintln(out, p)
+		if p.Severity == intent.Error {
+			errors++
+		} else {
+			warnings++
+		}
+	}
+	fmt.Fprintf(out, "%d errors, %d warnings\n", errors, warnings)
+	if errors > 0 {
+		return ExitProblems
+	}
+	return ExitOK
+}
+
+// runID prints the node whose ID ends with the given text.
+func runID(args []string, out, errw io.Writer) int {
+	fs := newFlags("id", "[dir] <ending>", errw)
+	pos, code, ok := parse(fs, args)
+	if !ok {
+		return code
+	}
+	root, ending := ".", ""
+	switch len(pos) {
+	case 1:
+		ending = pos[0]
+	case 2:
+		root, ending = pos[0], pos[1]
+	default:
+		fs.Usage()
+		return ExitUsage
+	}
+	dir, err := arch.Dir(root)
+	if err != nil {
+		return fail(errw, err)
+	}
+	g, _, err := arch.Load(dir)
+	if err != nil {
+		return fail(errw, err)
+	}
+	found := g.ByEnding(ending)
+	switch len(found) {
+	case 0:
+		fmt.Fprintf(errw, "forma: no node has an id ending %q\n", ending)
+		return ExitProblems
+	case 1:
+		fmt.Fprintln(out, nodeLine(found[0]))
+		return ExitOK
+	}
+	fmt.Fprintf(errw, "forma: %q ends %d ids; give more of it:\n", ending, len(found))
+	for _, n := range found {
+		fmt.Fprintln(errw, "  "+nodeLine(n))
+	}
+	return ExitProblems
+}
+
+// nodeLine is the one-line form of a node: id, kind, name and where it is.
+func nodeLine(n *arch.Node) string {
+	return strings.Join([]string{n.ID, n.Kind, n.Path, fmt.Sprintf("%s:%d", n.Loc.File, n.Loc.Line)}, "\t")
+}

@@ -1,0 +1,66 @@
+// Package arch reads the architecture graph: the nodes of a project written
+// in the graph/ folder, their kinds and IDs, and the lint that fails a
+// graph that is malformed. It is separate from package graph, which writes
+// the JSON the viewer reads.
+package arch
+
+// Kind families.
+const (
+	FamilyIntent       = "intent"
+	FamilyArchitecture = "architecture"
+	FamilyRecord       = "record"
+)
+
+type kindInfo struct {
+	Name   string
+	Prefix string
+	Family string
+}
+
+// kinds is the set of node kinds, in the order the docs list them. A kind
+// outside it is an error.
+var kinds = []kindInfo{
+	{"feature", "FEAT", FamilyIntent},
+	{"system", "SYS", FamilyArchitecture},
+	{"service", "SVC", FamilyArchitecture},
+	{"library", "LIB", FamilyArchitecture},
+	{"data-model", "DM", FamilyArchitecture},
+	{"command-line", "CLI", FamilyArchitecture},
+	{"outside", "OUT", FamilyArchitecture},
+	{"decision", "ADR", FamilyRecord},
+	{"proposal", "PROP", FamilyRecord},
+	{"question", "Q", FamilyRecord},
+}
+
+func kindOf(name string) (kindInfo, bool) {
+	for _, k := range kinds {
+		if k.Name == name {
+			return k, true
+		}
+	}
+	return kindInfo{}, false
+}
+
+func kindOfPrefix(prefix string) (kindInfo, bool) {
+	for _, k := range kinds {
+		if k.Prefix == prefix {
+			return k, true
+		}
+	}
+	return kindInfo{}, false
+}
+
+// Kinds lists the node kinds.
+func Kinds() []string {
+	out := make([]string, len(kinds))
+	for i, k := range kinds {
+		out[i] = k.Name
+	}
+	return out
+}
+
+// Prefix returns the ID prefix of a kind.
+func Prefix(kind string) (string, bool) {
+	k, ok := kindOf(kind)
+	return k.Prefix, ok
+}

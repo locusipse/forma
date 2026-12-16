@@ -1,0 +1,7 @@
+// VIOLATION unknown-system-file
+// No node of the graph is a system named stray.
+
+node "stray-part" kind="library" id="LIB-01a27f55-6aae-73b7-8a08-000000000008" {
+    pattern "pure-library" version="1"
+    invariant "The file is named for no system."
+}

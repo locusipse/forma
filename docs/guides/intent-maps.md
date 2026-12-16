@@ -58,6 +58,9 @@ signature. Without the atlas, such a call is a warning, `unchecked-call`.
 Exit codes: 0 success, 1 problems found or a check failed, 2 bad usage or a
 file that could not be read or written.
 
+`forma fmt` also formats the files of an architecture graph; see the
+[graph guide](graph.md), which also covers `forma lint` and `forma id`.
+
 ## What validate checks
 
 Every node and property against the vocabulary, then the rules of the map:
