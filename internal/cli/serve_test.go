@@ -1,0 +1,866 @@
+package cli
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/locusipse/forma/internal/store"
+	"github.com/locusipse/forma/internal/testutil"
+)
+
+// serveOf starts a server on a copy of the lending desk example, or on dir.
+func serveOf(t *testing.T, dir string) *server {
+	t.Helper()
+	p, err := openGraphProject(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := newServer(p, "", io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func lendingDesk(t *testing.T) (*server, string) {
+	t.Helper()
+	dir := testutil.Copy(t, graphExample)
+	return serveOf(t, dir), dir
+}
+
+// ask sends a request to a handler without a socket. The host is the one a
+// browser sends to the default address.
+func ask(h http.Handler, method, target, body string, header ...string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, "http://127.0.0.1:7457"+target, strings.NewReader(body))
+	for i := 0; i+1 < len(header); i += 2 {
+		r.Header.Set(header[i], header[i+1])
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+
+func jsonNote(h http.Handler, node, text string, header ...string) *httptest.ResponseRecorder {
+	b, _ := json.Marshal(map[string]string{"node": node, "text": text})
+	return ask(h, http.MethodPost, "/api/notes", string(b), append([]string{"Content-Type", "application/json"}, header...)...)
+}
+
+func decode(t *testing.T, w *httptest.ResponseRecorder, v any) {
+	t.Helper()
+	if err := json.Unmarshal(w.Body.Bytes(), v); err != nil {
+		t.Fatalf("%v\n%s", err, w.Body.String())
+	}
+}
+
+func wantStatus(t *testing.T, w *httptest.ResponseRecorder, status int) {
+	t.Helper()
+	if w.Code != status {
+		t.Fatalf("status %d, want %d\n%s", w.Code, status, w.Body.String())
+	}
+}
+
+func wantError(t *testing.T, w *httptest.ResponseRecorder, status int, text string) {
+	t.Helper()
+	wantStatus(t, w, status)
+	var e struct {
+		Error string `json:"error"`
+	}
+	decode(t, w, &e)
+	if !strings.Contains(e.Error, text) {
+		t.Errorf("error %q does not say %q", e.Error, text)
+	}
+	if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		t.Errorf("an error with content type %q", ct)
+	}
+}
+
+// What /api/graph answers for the lending desk, with the results of a runner
+// loaded, is viewer/testdata/lending-desk.graph-view.json, so that a page's
+// tests can read it. Run go test ./internal/cli -run TestServeGraphFixture
+// -update after a change to the graph or to the format.
+func TestServeGraphFixture(t *testing.T) {
+	t.Chdir("../..")
+	const fixture = "viewer/testdata/lending-desk.graph-view.json"
+	dir := testutil.Copy(t, "examples/graph/lending-desk")
+	if code, _, errw := run("results", dir, writeEvalsAndResults(t, dir, "")); code != ExitOK {
+		t.Fatalf("results: exit %d %s", code, errw)
+	}
+	w := ask(serveOf(t, dir), http.MethodGet, "/api/graph", "")
+	wantStatus(t, w, http.StatusOK)
+	if *update {
+		if err := os.WriteFile(fixture, w.Body.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(want) != w.Body.String() {
+		t.Errorf("%s is not what /api/graph answers now; run this test with -update and check the page's tests", fixture)
+	}
+}
+
+type graphAnswer struct {
+	Forma   string `json:"forma"`
+	Version int    `json:"version"`
+	Hash    string `json:"hash"`
+	Nodes   []struct {
+		ID, Short, Name, Kind, Parent, System string
+		Level                                 *int
+		Audience, Class, State, Status        string
+		Flagged                               bool
+		Evals                                 struct {
+			Status string
+			Total  int
+			Counts store.Counts
+		}
+	} `json:"nodes"`
+	Edges []struct {
+		From, To, Kind string
+		Uses           []store.Use
+		Superseded     bool
+	} `json:"edges"`
+}
+
+func (g graphAnswer) node(name string) int {
+	for i, n := range g.Nodes {
+		if n.Name == name {
+			return i
+		}
+	}
+	return -1
+}
+
+// A page draws a level from /api/graph alone: every node with its place, its
+// audience and its eval roll-up, and every edge with the names it uses.
+func TestServeGraphShape(t *testing.T) {
+	s, dir := lendingDesk(t)
+	w := ask(s, http.MethodGet, "/api/graph", "")
+	wantStatus(t, w, http.StatusOK)
+	if ct := w.Header().Get("Content-Type"); ct != "application/json; charset=utf-8" {
+		t.Errorf("content type %q", ct)
+	}
+	if cc := w.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("cache control %q", cc)
+	}
+	var g graphAnswer
+	decode(t, w, &g)
+	hash, err := store.GraphHash(filepath.Join(dir, "graph"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.Forma != "graph-view" || g.Version != 1 || g.Hash != hash || len(g.Nodes) != 14 || len(g.Edges) != 14 {
+		t.Fatalf("%s v%d %s: %d nodes, %d edges", g.Forma, g.Version, g.Hash, len(g.Nodes), len(g.Edges))
+	}
+	level := func(name string) string {
+		n := g.Nodes[g.node(name)]
+		if n.Level == nil {
+			return "none"
+		}
+		return string(rune('0' + *n.Level))
+	}
+	for name, want := range map[string]string{"lending": "1", "mailer": "1", "lending.loans": "2", "lending.borrow-a-book": "none", "use-sqlite": "1"} {
+		if got := level(name); got != want {
+			t.Errorf("level of %s is %s, want %s", name, got, want)
+		}
+	}
+	loans := g.Nodes[g.node("lending.loans")]
+	if loans.Kind != "service" || loans.System != "lending" || loans.Class != "budget" || loans.Short != "SVC-07be85e8" ||
+		loans.Parent != g.Nodes[g.node("lending")].ID || loans.Evals.Status != "unknown" || loans.Evals.Total != 3 || loans.Evals.Counts.Unknown != 3 {
+		t.Errorf("loans: %+v", loans)
+	}
+	if got := g.Nodes[g.node("lending.borrow-a-book")].Audience; got != "product" {
+		t.Errorf("audience of a feature: %q", got)
+	}
+	if got := g.Nodes[g.node("use-sqlite")].Status; got != "accepted" {
+		t.Errorf("status of a decision: %q", got)
+	}
+	var uses []string
+	for _, e := range g.Edges {
+		if e.From == loans.ID && e.Kind == "requires" {
+			for _, u := range e.Uses {
+				uses = append(uses, e.To+" "+u.Name)
+			}
+		}
+	}
+	if len(uses) != 1 || !strings.HasSuffix(uses[0], " find-book") {
+		t.Errorf("what loans uses: %v", uses)
+	}
+	kinds := map[string]bool{}
+	for _, e := range g.Edges {
+		kinds[e.Kind] = true
+	}
+	if !kinds["requires"] || !kinds["about"] {
+		t.Errorf("edge kinds %v", kinds)
+	}
+}
+
+// The eval roll-up of /api/graph is the view's status query, so a runner's
+// results show on the nodes they are for.
+func TestServeGraphRollsUpResults(t *testing.T) {
+	s, dir := lendingDesk(t)
+	if code, _, errw := run("results", dir, writeEvalsAndResults(t, dir, "")); code != ExitOK {
+		t.Fatalf("results: exit %d %s", code, errw)
+	}
+	var g graphAnswer
+	decode(t, ask(s, http.MethodGet, "/api/graph", ""), &g)
+	for name, want := range map[string]string{"lending.loans": "fail", "lending.borrow-a-book": "pass"} {
+		if got := g.Nodes[g.node(name)].Evals.Status; got != want {
+			t.Errorf("%s: %s, want %s", name, got, want)
+		}
+	}
+	if c := g.Nodes[g.node("lending.loans")].Evals.Counts; c.Fail != 1 || c.Skip != 1 || c.Pass != 1 {
+		t.Errorf("loans counts: %+v", c)
+	}
+}
+
+// Acceptance: /api/query/<name> answers what forma query <name> prints, byte
+// for byte, because both are the same code.
+func TestServeQueriesAreTheCommands(t *testing.T) {
+	s, dir := lendingDesk(t)
+	cases := []struct {
+		name  string
+		refs  []string
+		query string
+	}{
+		{"node", []string{"lending.loans"}, "?ref=lending.loans"},
+		{"neighbours", []string{"lending.loans"}, "?ref=lending.loans"},
+		{"closure", []string{"lending.desk"}, "?ref=lending.desk"},
+		{"thread", []string{"lending.borrow-a-book"}, "?ref=lending.borrow-a-book"},
+		{"dependents", []string{"catalog.search"}, "?ref=catalog.search"},
+		{"evals", []string{"07be85e8"}, "?ref=07be85e8"},
+		{"status", nil, ""},
+		{"status", []string{"lending.loans"}, "?ref=lending.loans"},
+		{"queue", nil, ""},
+		{"queue", []string{"lending"}, "?ref=lending"},
+		{"gaps", nil, ""},
+	}
+	seen := map[string]bool{}
+	for _, c := range cases {
+		seen[c.name] = true
+		code, want, errw := run(append([]string{"query", dir, c.name}, c.refs...)...)
+		if code != ExitOK {
+			t.Fatalf("query %s: exit %d %s", c.name, code, errw)
+		}
+		w := ask(s, http.MethodGet, "/api/query/"+c.name+c.query, "")
+		wantStatus(t, w, http.StatusOK)
+		if w.Body.String() != want {
+			t.Errorf("%s%s differs from forma query:\n%s\n%s", c.name, c.query, w.Body.String(), want)
+		}
+		if w.Header().Get("Cache-Control") != "no-store" || !strings.HasPrefix(w.Header().Get("Content-Type"), "application/json") {
+			t.Errorf("%s: headers %v", c.name, w.Header())
+		}
+	}
+	for _, q := range store.Queries {
+		if !seen[q.Name] {
+			t.Errorf("query %s is not checked", q.Name)
+		}
+	}
+}
+
+func TestServeQueryErrors(t *testing.T) {
+	s, dir := lendingDesk(t)
+	for _, c := range []struct {
+		target string
+		status int
+		text   string
+	}{
+		{"/api/query/nothing", http.StatusNotFound, `"nothing" is not a query`},
+		{"/api/query/", http.StatusNotFound, "is not a query"},
+		{"/api/query/node/extra?ref=lending", http.StatusNotFound, "is not a query"},
+		{"/api/query/node?ref=no-such-node", http.StatusBadRequest, "no node is named"},
+		{"/api/query/node", http.StatusBadRequest, "usage: node <ending>"},
+		{"/api/query/node?ref=a&ref=b", http.StatusBadRequest, "usage: node"},
+		{"/api/query/gaps?ref=lending", http.StatusBadRequest, "usage: gaps"},
+		{"/api/query/thread?ref=lending.loans", http.StatusBadRequest, "feature"},
+		{"/api/query/node?ref=lending&format=xml", http.StatusBadRequest, `"format" is not a parameter`},
+		{"/api/nothing", http.StatusNotFound, "no such route"},
+	} {
+		wantError(t, ask(s, http.MethodGet, c.target, ""), c.status, c.text)
+	}
+	// the answer of a bad ref is the same error forma query gives
+	_, _, errw := run("query", dir, "node", "no-such-node")
+	if !strings.Contains(errw, "no node is named") {
+		t.Errorf("forma query: %s", errw)
+	}
+}
+
+func TestServeMethods(t *testing.T) {
+	s, dir := lendingDesk(t)
+	for _, c := range []struct{ method, target, allow string }{
+		{http.MethodPost, "/api/graph", "GET"},
+		{http.MethodPut, "/api/query/gaps", "GET"},
+		{http.MethodDelete, "/api/notes", "GET, POST"},
+		{http.MethodPut, "/api/notes", "GET, POST"},
+		{http.MethodPost, "/", "GET"},
+	} {
+		w := ask(s, c.method, c.target, `{"node":"lending.loans","text":"x"}`, "Content-Type", "application/json")
+		if w.Code != http.StatusMethodNotAllowed || w.Header().Get("Allow") != c.allow {
+			t.Errorf("%s %s: status %d allow %q", c.method, c.target, w.Code, w.Header().Get("Allow"))
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, store.Folder, store.NotesFile)); err == nil {
+		t.Error("a refused method wrote a note")
+	}
+	if w := ask(s, http.MethodHead, "/api/query/gaps", ""); w.Code != http.StatusOK {
+		t.Errorf("HEAD: %d", w.Code)
+	}
+}
+
+// A graph with lint errors is answered with 409 and its problems, writes no
+// view, and the server answers again once the graph is fixed.
+func TestServeRefusesAGraphWithErrorsAndRecovers(t *testing.T) {
+	s, dir := lendingDesk(t)
+	file := filepath.Join(dir, "graph", "lending.kdl")
+	good, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, bytes.Replace(good, []byte(`requires "catalog.search"`), []byte(`requires "catalog.missing"`), 1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, target := range []string{"/api/graph", "/api/query/status", "/api/query/node?ref=lending"} {
+		w := ask(s, http.MethodGet, target, "")
+		wantStatus(t, w, http.StatusConflict)
+		var e struct {
+			Error    string
+			Errors   int
+			Warnings int
+			Problems []problemJSON
+		}
+		decode(t, w, &e)
+		if e.Errors != 1 || len(e.Problems) != 1 || e.Problems[0] != (problemJSON{"lending.kdl", 6, 14, "error", "unknown-reference", `no node is named or has an ID ending "catalog.missing"`}) {
+			t.Errorf("%s: %+v", target, e)
+		}
+		if !strings.Contains(e.Error, "the graph has errors") {
+			t.Errorf("%s: %q", target, e.Error)
+		}
+	}
+	if _, err := os.Stat(viewFile(dir)); err == nil {
+		t.Error("a refused graph was built into a view")
+	}
+	// a node an edge still resolves to gets its note while the graph has errors
+	wantStatus(t, jsonNote(s, "lending.loans", "still writable"), http.StatusCreated)
+	if err := os.WriteFile(file, good, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var g graphAnswer
+	w := ask(s, http.MethodGet, "/api/graph", "")
+	wantStatus(t, w, http.StatusOK)
+	decode(t, w, &g)
+	if len(g.Nodes) != 14 {
+		t.Errorf("after the fix: %d nodes", len(g.Nodes))
+	}
+	wantStatus(t, ask(s, http.MethodGet, "/api/query/gaps", ""), http.StatusOK)
+}
+
+// The violations fixture has many problems of both severities; the answer
+// lists each, with its file relative to the graph, as forma lint does.
+func TestServeRefusesTheViolationsFixture(t *testing.T) {
+	dir := testutil.Copy(t, "../arch/testdata/violations")
+	s := serveOf(t, dir)
+	w := ask(s, http.MethodGet, "/api/graph", "")
+	wantStatus(t, w, http.StatusConflict)
+	var e struct {
+		Errors, Warnings int
+		Problems         []problemJSON
+	}
+	decode(t, w, &e)
+	_, lint, _ := run("lint", dir)
+	line := regexp.MustCompile(`(?m)^\S+\.kdl:\d+:\d+: (error|warning): .+ \[[a-z-]+\]$`)
+	if want := len(line.FindAllString(lint, -1)); want < 25 || len(e.Problems) != want {
+		t.Errorf("%d problems, forma lint prints %d", len(e.Problems), want)
+	}
+	var errs int
+	for _, p := range e.Problems {
+		if p.Severity == "error" {
+			errs++
+		}
+		if filepath.IsAbs(p.File) || !strings.HasSuffix(p.File, ".kdl") || p.Line == 0 || p.Code == "" {
+			t.Errorf("problem %+v", p)
+		}
+	}
+	if errs != e.Errors || errs+e.Warnings != len(e.Problems) {
+		t.Errorf("counts %d errors %d warnings of %d problems", e.Errors, e.Warnings, len(e.Problems))
+	}
+	if _, err := os.Stat(filepath.Join(dir, store.Folder)); err == nil {
+		t.Error("the refusal left a .forma folder")
+	}
+}
+
+// Every request checks the graph files, so a change to them, or a deleted
+// view, is answered as the new graph.
+func TestServeRebuildsAStaleView(t *testing.T) {
+	s, dir := lendingDesk(t)
+	var before, after graphAnswer
+	decode(t, ask(s, http.MethodGet, "/api/graph", ""), &before)
+	file := filepath.Join(dir, "graph", "lending.kdl")
+	b, _ := os.ReadFile(file)
+	if err := os.WriteFile(file, bytes.Replace(b, []byte("Records a loan and its due date."), []byte("Records a loan."), 1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	w := ask(s, http.MethodGet, "/api/query/node?ref=lending.loans", "")
+	if !strings.Contains(w.Body.String(), `"intent": "Records a loan."`) {
+		t.Errorf("the query answered the old graph:\n%s", w.Body.String())
+	}
+	decode(t, ask(s, http.MethodGet, "/api/graph", ""), &after)
+	if after.Hash == before.Hash || len(after.Nodes) != len(before.Nodes) {
+		t.Errorf("hash %s then %s", before.Hash, after.Hash)
+	}
+	os.Remove(viewFile(dir))
+	wantStatus(t, ask(s, http.MethodGet, "/api/query/gaps", ""), http.StatusOK)
+	if _, err := os.Stat(viewFile(dir)); err != nil {
+		t.Errorf("the view was not built again: %v", err)
+	}
+	// a server started on a current view answers /api/graph as well
+	fresh := serveOf(t, dir)
+	var again graphAnswer
+	decode(t, ask(fresh, http.MethodGet, "/api/graph", ""), &again)
+	if again.Hash != after.Hash || len(again.Nodes) != 14 {
+		t.Errorf("a new server: %s %d nodes", again.Hash, len(again.Nodes))
+	}
+}
+
+func TestServeNotesRoundTrip(t *testing.T) {
+	s, dir := lendingDesk(t)
+	w := ask(s, http.MethodGet, "/api/notes", "")
+	wantStatus(t, w, http.StatusOK)
+	if strings.TrimSpace(w.Body.String()) != "[]" {
+		t.Errorf("no notes yet: %q", w.Body.String())
+	}
+	if _, err := os.Stat(filepath.Join(dir, store.Folder, store.NotesFile)); err == nil {
+		t.Error("listing made a notes file")
+	}
+	w = jsonNote(s, "lending.loans", "needs a budget")
+	wantStatus(t, w, http.StatusCreated)
+	var n store.Note
+	decode(t, w, &n)
+	if n.ID != 1 || n.Node != "SVC-01a27f54-f150-72c7-b4e4-686007be85e8" || n.Text != "needs a budget" || n.Orphaned {
+		t.Errorf("note: %+v", n)
+	}
+	wantStatus(t, jsonNote(s, "07be85e8", "by an ID ending"), http.StatusCreated)
+	wantStatus(t, jsonNote(s, "lending.borrow-a-book", "on a feature"), http.StatusCreated)
+
+	// the page and the command read the same notes database
+	_, export, _ := run("note", dir, "export")
+	all := ask(s, http.MethodGet, "/api/notes", "")
+	if all.Body.String() != export || strings.Count(export, `"id"`) != 3 {
+		t.Errorf("the API and forma note export differ:\n%s\n%s", all.Body.String(), export)
+	}
+	var one []store.Note
+	decode(t, ask(s, http.MethodGet, "/api/notes?node=SVC-07be85e8", ""), &one)
+	if len(one) != 2 || one[0].Text != "needs a budget" || one[1].Text != "by an ID ending" {
+		t.Errorf("one node: %+v", one)
+	}
+	if w := ask(s, http.MethodGet, "/api/notes?node=lending.desk", ""); strings.TrimSpace(w.Body.String()) != "[]" {
+		t.Errorf("a node with no notes: %q", w.Body.String())
+	}
+	wantError(t, ask(s, http.MethodGet, "/api/notes?node=nothing-like-it", ""), http.StatusBadRequest, "no node or note")
+	wantError(t, ask(s, http.MethodGet, "/api/notes?nodes=lending", ""), http.StatusBadRequest, "not a parameter")
+	// a note made by the command shows in the page
+	run("note", dir, "add", "lending.desk", "from the command")
+	var desk []store.Note
+	decode(t, ask(s, http.MethodGet, "/api/notes?node=lending.desk", ""), &desk)
+	if len(desk) != 1 || desk[0].Text != "from the command" {
+		t.Errorf("desk: %+v", desk)
+	}
+}
+
+// A note on a node the graph no longer has is flagged, not deleted, and the
+// flag clears when the node returns.
+func TestServeNotesFollowTheGraph(t *testing.T) {
+	s, dir := lendingDesk(t)
+	wantStatus(t, jsonNote(s, "lending.desk", "about the command"), http.StatusCreated)
+	file := filepath.Join(dir, "graph", "lending.kdl")
+	good, _ := os.ReadFile(file)
+	start := bytes.Index(good, []byte(`node "desk"`))
+	end := bytes.Index(good, []byte(`node "borrow-a-book"`))
+	if err := os.WriteFile(file, append(append([]byte{}, good[:start]...), good[end:]...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var notes []store.Note
+	decode(t, ask(s, http.MethodGet, "/api/notes?node=CLI-71c8e46b", ""), &notes)
+	if len(notes) != 1 || !notes[0].Orphaned {
+		t.Errorf("after the node left: %+v", notes)
+	}
+	if err := os.WriteFile(file, good, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	decode(t, ask(s, http.MethodGet, "/api/notes", ""), &notes)
+	if len(notes) != 1 || notes[0].Orphaned {
+		t.Errorf("after the node came back: %+v", notes)
+	}
+}
+
+func TestServeNoteBodies(t *testing.T) {
+	s, dir := lendingDesk(t)
+	json := "Content-Type"
+	for _, c := range []struct {
+		name, body string
+		status     int
+		text       string
+	}{
+		{"not JSON", `node=lending.loans&text=x`, http.StatusBadRequest, "not {"},
+		{"empty", ``, http.StatusBadRequest, "not {"},
+		{"an array", `[]`, http.StatusBadRequest, "not {"},
+		{"an unknown field", `{"node":"lending.loans","text":"x","by":"me"}`, http.StatusBadRequest, "unknown field"},
+		{"two values", `{"node":"lending.loans","text":"x"}{"node":"lending.loans","text":"y"}`, http.StatusBadRequest, "more than one"},
+		{"no node", `{"text":"x"}`, http.StatusBadRequest, "needs a node and a text"},
+		{"no text", `{"node":"lending.loans"}`, http.StatusBadRequest, "needs a node and a text"},
+		{"a blank text", `{"node":"lending.loans","text":"  \n"}`, http.StatusBadRequest, "needs a node and a text"},
+		{"an unknown node", `{"node":"no-such-node","text":"x"}`, http.StatusBadRequest, "no node"},
+		{"too long", `{"node":"lending.loans","text":"` + strings.Repeat("x", maxNoteBody) + `"}`, http.StatusRequestEntityTooLarge, "larger"},
+	} {
+		wantError(t, ask(s, http.MethodPost, "/api/notes", c.body, json, "application/json"), c.status, c.text)
+	}
+	if _, err := os.Stat(filepath.Join(dir, store.Folder, store.NotesFile)); err == nil {
+		t.Error("a refused note made a notes file")
+	}
+}
+
+// A page on another site can send a request to 127.0.0.1 but cannot set
+// the headers a write needs, and cannot claim this server's origin.
+func TestServeWritesNeedTheOwnOrigin(t *testing.T) {
+	s, dir := lendingDesk(t)
+	body := `{"node":"lending.loans","text":"x"}`
+	for _, c := range []struct {
+		name   string
+		header []string
+		status int
+	}{
+		{"no origin, as a script", []string{"Content-Type", "application/json"}, http.StatusCreated},
+		{"its own origin", []string{"Content-Type", "application/json", "Origin", "http://127.0.0.1:7457"}, http.StatusCreated},
+		{"with a charset", []string{"Content-Type", "application/json; charset=utf-8"}, http.StatusCreated},
+		{"another site", []string{"Content-Type", "application/json", "Origin", "https://example.org"}, http.StatusForbidden},
+		{"another local port", []string{"Content-Type", "application/json", "Origin", "http://127.0.0.1:3000"}, http.StatusForbidden},
+		{"localhost for 127.0.0.1", []string{"Content-Type", "application/json", "Origin", "http://localhost:7457"}, http.StatusForbidden},
+		{"a null origin", []string{"Content-Type", "application/json", "Origin", "null"}, http.StatusForbidden},
+		{"a form post", []string{"Content-Type", "application/x-www-form-urlencoded"}, http.StatusUnsupportedMediaType},
+		{"plain text", []string{"Content-Type", "text/plain"}, http.StatusUnsupportedMediaType},
+		{"no content type", nil, http.StatusUnsupportedMediaType},
+		{"a form post from another site", []string{"Content-Type", "text/plain", "Origin", "https://example.org"}, http.StatusForbidden},
+	} {
+		if w := ask(s, http.MethodPost, "/api/notes", body, c.header...); w.Code != c.status {
+			t.Errorf("%s: status %d, want %d\n%s", c.name, w.Code, c.status, w.Body.String())
+		}
+	}
+	_, out, _ := run("note", dir, "export")
+	if got := strings.Count(out, `"id"`); got != 3 {
+		t.Errorf("%d notes written, want the 3 allowed ones", got)
+	}
+	// reading is not guarded by the origin: a page of another site cannot
+	// read the answer without a CORS header, which the server never sends
+	w := ask(s, http.MethodGet, "/api/notes", "", "Origin", "https://example.org")
+	wantStatus(t, w, http.StatusOK)
+	if w.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Error("the server sent a CORS header")
+	}
+}
+
+func TestServeAnswersThisMachineOnly(t *testing.T) {
+	s, _ := lendingDesk(t)
+	for host, status := range map[string]int{
+		"127.0.0.1:7457": http.StatusOK, "127.0.0.1": http.StatusOK, "localhost:7457": http.StatusOK, "LOCALHOST": http.StatusOK,
+		"[::1]:7457": http.StatusOK, "127.1.2.3:80": http.StatusOK,
+		"example.org": http.StatusForbidden, "example.org:7457": http.StatusForbidden, "10.0.0.5:7457": http.StatusForbidden,
+		"0.0.0.0:7457": http.StatusForbidden, "localhost.example.org": http.StatusForbidden, "": http.StatusForbidden,
+	} {
+		r := httptest.NewRequest(http.MethodGet, "/api/query/gaps", nil)
+		r.Host = host
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		if w.Code != status {
+			t.Errorf("Host %q: status %d, want %d", host, w.Code, status)
+		}
+		if status == http.StatusForbidden && w.Header().Get("Content-Type") != "application/json; charset=utf-8" {
+			t.Errorf("Host %q: refused with %q", host, w.Header().Get("Content-Type"))
+		}
+	}
+}
+
+func TestServeWithNoPage(t *testing.T) {
+	s, _ := lendingDesk(t)
+	w := ask(s, http.MethodGet, "/", "")
+	wantStatus(t, w, http.StatusOK)
+	if ct := w.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" || w.Header().Get("Cache-Control") != "no-store" {
+		t.Errorf("headers %v", w.Header())
+	}
+	for _, say := range []string{"--page", "npm", "/api/graph"} {
+		if !strings.Contains(w.Body.String(), say) {
+			t.Errorf("the note does not say %q:\n%s", say, w.Body.String())
+		}
+	}
+	for _, target := range []string{"/index.html", "/app.js", "/../x"} {
+		if w := ask(s, http.MethodGet, target, ""); w.Code != http.StatusNotFound {
+			t.Errorf("%s: status %d", target, w.Code)
+		}
+	}
+}
+
+// pageFolder is a page folder with a secret file beside it.
+func pageFolder(t *testing.T) (page string, s *server) {
+	t.Helper()
+	root := t.TempDir()
+	page = filepath.Join(root, "page")
+	testutil.Write(t, root, map[string]string{
+		"secret.txt":              "the secret",
+		"page/index.html":         "<h1>the page</h1>",
+		"page/app.js":             "console.log(1)",
+		"page/assets/a.css":       "body {}",
+		"page/docs/index.html":    "<h1>docs</h1>",
+		"page/docs/readme.txt":    "docs",
+		"page/.hidden/inside.txt": "inside",
+	})
+	if err := os.Symlink(filepath.Join(root, "secret.txt"), filepath.Join(page, "link.txt")); err != nil {
+		t.Skip("no symbolic links here:", err)
+	}
+	if err := os.Symlink(page, filepath.Join(root, "alias")); err != nil {
+		t.Fatal(err)
+	}
+	p, err := openGraphProject(testutil.Copy(t, graphExample))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// the page is named by a path that goes through a link, as a user might
+	s, err = newServer(p, filepath.Join(root, "alias"), io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return page, s
+}
+
+func TestServePage(t *testing.T) {
+	_, s := pageFolder(t)
+	for target, want := range map[string]string{
+		"/": "<h1>the page</h1>", "/index.html": "<h1>the page</h1>", "/app.js": "console.log(1)",
+		"/assets/a.css": "body {}", "/docs": "<h1>docs</h1>", "/docs/": "<h1>docs</h1>", "/docs/readme.txt": "docs",
+		"/assets/../app.js": "console.log(1)",
+	} {
+		w := ask(s, http.MethodGet, target, "")
+		if target == "/assets/../app.js" {
+			// a .. segment is refused even where it stays inside
+			wantStatus(t, w, http.StatusForbidden)
+			continue
+		}
+		if w.Code != http.StatusOK && w.Code != http.StatusMovedPermanently || (w.Code == http.StatusOK && !strings.Contains(w.Body.String(), want)) {
+			t.Errorf("%s: status %d %q", target, w.Code, w.Body.String())
+		}
+		if w.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("%s: cache control %q", target, w.Header().Get("Cache-Control"))
+		}
+	}
+	if w := ask(s, http.MethodGet, "/app.js", ""); !strings.Contains(w.Header().Get("Content-Type"), "javascript") {
+		t.Errorf("content type of app.js: %q", w.Header().Get("Content-Type"))
+	}
+	if w := ask(s, http.MethodHead, "/app.js", ""); w.Code != http.StatusOK {
+		t.Errorf("HEAD: %d", w.Code)
+	}
+	for _, target := range []string{"/missing.js", "/assets", "/assets/", "/docs/missing/"} {
+		if w := ask(s, http.MethodGet, target, ""); w.Code != http.StatusNotFound {
+			t.Errorf("%s: status %d", target, w.Code)
+		}
+	}
+	// the API is still the API beside a page
+	wantStatus(t, ask(s, http.MethodGet, "/api/query/gaps", ""), http.StatusOK)
+	wantStatus(t, ask(s, http.MethodGet, "/api/graph", ""), http.StatusOK)
+	wantError(t, ask(s, http.MethodGet, "/api/app.js", ""), http.StatusNotFound, "no such route")
+}
+
+// Nothing outside the page folder is served, by any spelling of its path or
+// through a link inside the folder.
+func TestServePageRefusesTraversal(t *testing.T) {
+	_, s := pageFolder(t)
+	for _, target := range []string{
+		"/../secret.txt", "/../page/index.html", "/%2e%2e/secret.txt", "/%2E%2E/secret.txt", "/assets/../../secret.txt",
+		"/..%2fsecret.txt", "/..\\secret.txt", "/assets/..%5c..%5csecret.txt", "//..//secret.txt", "/./../secret.txt",
+		"/link.txt", "/%00", "/docs/%2e%2e/%2e%2e/secret.txt",
+	} {
+		w := ask(s, http.MethodGet, target, "")
+		if w.Code == http.StatusOK || strings.Contains(w.Body.String(), "the secret") {
+			t.Errorf("%s: status %d, served %q", target, w.Code, w.Body.String())
+		}
+		if w.Code != http.StatusForbidden && w.Code != http.StatusNotFound && w.Code != http.StatusBadRequest {
+			t.Errorf("%s: status %d", target, w.Code)
+		}
+	}
+	// the link, and a ".." that is a plain segment, are refused with 403
+	for _, target := range []string{"/link.txt", "/../secret.txt", "/%2e%2e/secret.txt"} {
+		if w := ask(s, http.MethodGet, target, ""); w.Code != http.StatusForbidden {
+			t.Errorf("%s: status %d, want 403", target, w.Code)
+		}
+	}
+	if w := ask(s, http.MethodPost, "/app.js", "x"); w.Code != http.StatusMethodNotAllowed {
+		t.Errorf("POST to a file: status %d", w.Code)
+	}
+}
+
+func TestServeAFolderThatIsNotAPage(t *testing.T) {
+	p, err := openGraphProject(testutil.Copy(t, graphExample))
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "file")
+	os.WriteFile(file, []byte("x"), 0o644)
+	for _, page := range []string{filepath.Join(t.TempDir(), "missing"), file} {
+		if _, err := newServer(p, page, io.Discard); err == nil {
+			t.Errorf("%s was taken for a page folder", page)
+		}
+	}
+}
+
+func TestServeCommandRefusals(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "missing")
+	for _, c := range []struct {
+		args []string
+		text string
+	}{
+		{[]string{"--host", "0.0.0.0", graphExample}, "127.0.0.1 only"},
+		{[]string{"--host", "localhost", graphExample}, "127.0.0.1 only"},
+		{[]string{"--host=192.168.1.5", graphExample}, "127.0.0.1 only"},
+		{[]string{"--port", "70000", graphExample}, "is not a port"},
+		{[]string{"--port", "-1", graphExample}, "is not a port"},
+		{[]string{"--port", "http", graphExample}, "invalid value"},
+		{[]string{"--page", missing, graphExample}, "no such file"},
+		{[]string{"--page", filepath.Join(graphExample, "go.mod"), graphExample}, "is not a folder"},
+		{[]string{"--nope", graphExample}, "flag provided but not defined"},
+		{[]string{t.TempDir()}, "no graph"},
+		{[]string{"a", "b"}, "Usage: forma serve"},
+	} {
+		code, out, errw := run(append([]string{"serve"}, c.args...)...)
+		if code != ExitUsage || out != "" || !strings.Contains(errw, c.text) {
+			t.Errorf("serve %v: exit %d\n%s%s", c.args, code, out, errw)
+		}
+	}
+	if code, _, errw := run("serve", "-h"); code != ExitOK || !strings.Contains(errw, "-port") || !strings.Contains(errw, "-page") {
+		t.Errorf("serve -h: exit %d\n%s", code, errw)
+	}
+}
+
+func TestUsageListsServe(t *testing.T) {
+	_, out, _ := run("help")
+	if !strings.Contains(out, "  serve ") {
+		t.Error("usage does not list serve")
+	}
+}
+
+// memListener is a listener with no socket: the clients of a test dial it.
+type memListener struct {
+	conns  chan net.Conn
+	closed chan struct{}
+	once   sync.Once
+}
+
+func newMemListener() *memListener {
+	return &memListener{conns: make(chan net.Conn), closed: make(chan struct{})}
+}
+
+func (l *memListener) Accept() (net.Conn, error) {
+	select {
+	case c := <-l.conns:
+		return c, nil
+	case <-l.closed:
+		return nil, net.ErrClosed
+	}
+}
+
+func (l *memListener) Close() error { l.once.Do(func() { close(l.closed) }); return nil }
+func (l *memListener) Addr() net.Addr {
+	return &net.TCPAddr{IP: net.ParseIP(serveHost), Port: servePort}
+}
+
+func (l *memListener) dial(context.Context, string, string) (net.Conn, error) {
+	client, server := net.Pipe()
+	select {
+	case l.conns <- server:
+		return client, nil
+	case <-l.closed:
+		return nil, net.ErrClosed
+	}
+}
+
+// serveOn prints the address, answers over a connection, and stops when told.
+func TestServeOnStartsAndStops(t *testing.T) {
+	s, _ := lendingDesk(t)
+	ln := newMemListener()
+	ctx, stop := context.WithCancel(context.Background())
+	var out, errw bytes.Buffer
+	done := make(chan int)
+	go func() { done <- serveOn(ctx, ln, s, &out, &errw) }()
+	client := &http.Client{Transport: &http.Transport{DialContext: ln.dial}, Timeout: 10 * time.Second}
+	res, err := client.Get("http://127.0.0.1:7457/api/query/gaps")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK || !strings.Contains(string(body), "[]") {
+		t.Errorf("status %d %s", res.StatusCode, body)
+	}
+	client.CloseIdleConnections()
+	stop()
+	select {
+	case code := <-done:
+		if code != ExitOK {
+			t.Errorf("exit %d %s", code, errw.String())
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("serveOn did not stop")
+	}
+	if got := out.String(); got != "forma: serving at http://127.0.0.1:7457/ (Ctrl-C stops it)\n" {
+		t.Errorf("out: %q", got)
+	}
+}
+
+// A listener that fails ends the command with the error.
+func TestServeOnReportsAFailedListener(t *testing.T) {
+	ln := newMemListener()
+	ln.Close()
+	var out, errw bytes.Buffer
+	if code := serveOn(context.Background(), ln, http.NotFoundHandler(), &out, &errw); code != ExitUsage || !strings.Contains(errw.String(), "forma:") {
+		t.Errorf("exit %d %s", code, errw.String())
+	}
+}
+
+// Requests that rebuild the view and write notes run together without
+// harm; run with -race to see the locking decide it.
+func TestServeRequestsTogether(t *testing.T) {
+	s, dir := lendingDesk(t)
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if i%2 == 0 {
+				os.Remove(viewFile(dir))
+			}
+			if w := ask(s, http.MethodGet, "/api/graph", ""); w.Code != http.StatusOK {
+				t.Errorf("graph: %d %s", w.Code, w.Body.String())
+			}
+			if w := jsonNote(s, "lending.loans", "together"); w.Code != http.StatusCreated {
+				t.Errorf("note: %d %s", w.Code, w.Body.String())
+			}
+			if w := ask(s, http.MethodGet, "/api/query/status", ""); w.Code != http.StatusOK {
+				t.Errorf("query: %d %s", w.Code, w.Body.String())
+			}
+		}()
+	}
+	wg.Wait()
+	var notes []store.Note
+	decode(t, ask(s, http.MethodGet, "/api/notes", ""), &notes)
+	if len(notes) != 8 {
+		t.Errorf("%d notes, want 8", len(notes))
+	}
+}
