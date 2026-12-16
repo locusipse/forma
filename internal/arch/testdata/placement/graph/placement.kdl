@@ -8,15 +8,16 @@ place "ghost" "ghost/" language="go" // VIOLATION unknown-reference
 place "wire" "wire/" language="go" // VIOLATION wrong-kind
 place "note" "note/" language="go" // VIOLATION wrong-kind
 place "feat" "feat/" language="go" // VIOLATION wrong-kind
-place "shop" "a/" language="rust" // VIOLATION unknown-language
-place "shop" "b/" // VIOLATION bad-value
-place "shop" "c/" language="go" mode="fast" // VIOLATION unknown-property
-place "shop" "/etc/shop" language="go" // VIOLATION bad-path
-place "shop" "../shop" language="go" // VIOLATION bad-path
-place "shop" "" language="go" // VIOLATION bad-path
+place "lib1" "a/" language="rust" // VIOLATION unknown-language
+place "lib2" "b/" // VIOLATION bad-value
+place "lib3" "c/" language="go" mode="fast" // VIOLATION unknown-property
+place "lib4" "/etc/shop" language="go" // VIOLATION bad-path
+place "lib5" "../shop" language="go" // VIOLATION bad-path
+place "lib6" "" language="go" // VIOLATION bad-path
 place "shop" // VIOLATION bad-value
 place "shop" "d/" "e/" language="go" // VIOLATION bad-value
 place "shop" 7 language="go" // VIOLATION bad-value
+place "lib1" "z/" language="go" // VIOLATION duplicate-placement
 place "report" "ledger/" language="go" // VIOLATION duplicate-placement duplicate-path
 placed "shop" "f/" language="go" // VIOLATION unknown-child
 /- place "audit" "audit/" language="go"

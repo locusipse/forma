@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/code"
@@ -74,11 +75,33 @@ func runStructureCheck(fs *flag.FlagSet, root, codeDir string, asJSON bool, out,
 		fmt.Fprintf(errw, "forma: the graph has %d %s; fix them first (forma lint lists every problem)\n", errs, plural(errs, "error", "errors"))
 		return ExitProblems
 	}
+	base, err := codeBase(root, codeDir)
+	if err != nil {
+		return fail(errw, err)
+	}
 	tree, err := code.Scan(codeDir, pl.Langs()...)
 	if err != nil {
 		return fail(errw, err)
 	}
-	findings := arch.CheckStructure(g, pl, tree)
+	for _, l := range pl.Langs() {
+		if l == code.Go && tree.Module() == "" {
+			fmt.Fprintf(errw, "forma: warning: no go.mod at the root of %s, so no Go import is resolved; name the folder that holds it with --code\n", codeDir)
+			break
+		}
+	}
+	if len(tree.Files) > 0 {
+		held := false
+		for _, f := range tree.Files {
+			if pl.Owner(arch.JoinBase(base, f)) != nil {
+				held = true
+				break
+			}
+		}
+		if !held {
+			fmt.Fprintf(errw, "forma: warning: no file under %s belongs to a node of %s; is --code the right folder?\n", codeDir, arch.PlacementFile)
+		}
+	}
+	findings := arch.CheckStructure(g, pl, tree, base)
 	if asJSON {
 		type finding struct {
 			File string `json:"file"`
@@ -93,9 +116,11 @@ func runStructureCheck(fs *flag.FlagSet, root, codeDir string, asJSON bool, out,
 		}
 		enc := json.NewEncoder(out)
 		enc.SetIndent("", "  ")
-		enc.Encode(struct {
+		if err := enc.Encode(struct {
 			Findings []finding `json:"findings"`
-		}{list})
+		}{list}); err != nil {
+			return fail(errw, err)
+		}
 	} else {
 		for _, f := range findings {
 			fmt.Fprintln(out, f)
@@ -106,4 +131,24 @@ func runStructureCheck(fs *flag.FlagSet, root, codeDir string, asJSON bool, out,
 		return ExitProblems
 	}
 	return ExitOK
+}
+
+// codeBase returns the path of codeDir relative to the project folder, with
+// slashes: the folder the placed paths are written from, seen from the code.
+// It is an error for codeDir to lie outside the project folder, where no
+// placed path can name a file.
+func codeBase(root, codeDir string) (string, error) {
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return "", err
+	}
+	absCode, err := filepath.Abs(codeDir)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(absRoot, absCode)
+	if err != nil || rel == ".." || strings.HasPrefix(filepath.ToSlash(rel), "../") {
+		return "", fmt.Errorf("--code %s is outside the project folder %s: the placed paths are relative to the project folder", codeDir, root)
+	}
+	return filepath.ToSlash(rel), nil
 }

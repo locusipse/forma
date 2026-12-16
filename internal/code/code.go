@@ -75,6 +75,10 @@ type Import struct {
 	Target string // relative to the root; "" when outside the tree
 }
 
+// Module returns the module path read from the go.mod at the root of the
+// tree, or "" when there is none or Go was not scanned.
+func (t *Tree) Module() string { return t.module }
+
 // Tree is a scanned source tree.
 type Tree struct {
 	Root    string

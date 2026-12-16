@@ -58,7 +58,7 @@ func structure(t *testing.T, root string) []Finding {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return CheckStructure(g, pl, tree)
+	return CheckStructure(g, pl, tree, "")
 }
 
 // Given two nodes with no requires edge between them, the structure check
@@ -218,6 +218,31 @@ node "sys" kind="system" {
 	}
 }
 
+// A requires line that names a system serves the nodes of the system: the
+// requiring node may import any of them.
+func TestCheck3RequiresSystemAllowsItsNodes(t *testing.T) {
+	atlas := `
+node "sys" kind="system" {
+    intent "i"
+    invariant "x"
+    exposes "run" { promise "p" }
+}
+node "user" kind="library" {
+    pattern "pure-library" version="1"
+    invariant "x"
+    requires "sys" { uses "run" }
+}
+`
+	place := "place \"sys.one\" \"one/\" language=\"ts\"\nplace \"user\" \"user/\" language=\"ts\"\n"
+	root := project(t, map[string]string{"atlas.kdl": atlas, "sys.kdl": lib("one")}, place, map[string]string{
+		"user/u.ts": "import { o } from \"../one/o\";\nexport const u = o;\n",
+		"one/o.ts":  "export const o = 1;\n",
+	})
+	if got := structure(t, root); len(got) != 0 {
+		t.Errorf("findings: %v", got)
+	}
+}
+
 // A file no node holds is not checked, in either direction, and neither is
 // an import of something outside the tree.
 func TestCheck3FileOutsideEveryPlacement(t *testing.T) {
@@ -247,5 +272,19 @@ func TestCheck3PlacedFile(t *testing.T) {
 	got := structure(t, root)
 	if len(got) != 1 || !strings.Contains(got[0].Msg, "alpha imports beta") {
 		t.Errorf("findings: %v", got)
+	}
+}
+
+func TestJoinBase(t *testing.T) {
+	for _, c := range []struct{ base, rel, want string }{
+		{"", "a/b.go", "a/b.go"},
+		{".", "a/b/", "a/b/"},
+		{"src", "a/b.go", "src/a/b.go"},
+		{"src/x", "a/", "src/x/a/"},
+		{"src", "./", "src/"},
+	} {
+		if got := JoinBase(c.base, c.rel); got != c.want {
+			t.Errorf("JoinBase(%q, %q) = %q, want %q", c.base, c.rel, got, c.want)
+		}
 	}
 }

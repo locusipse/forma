@@ -2,6 +2,7 @@ package arch
 
 import (
 	"fmt"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -110,16 +111,18 @@ func (g *Graph) mayImport(r *reach, from, to *Node) bool {
 // CheckStructure compares the imports of a scanned tree with the graph: code
 // in one node may import code in another only where the graph allows it. An
 // import from or into a file no node holds is not checked, and neither is
-// one that leaves the tree. Findings come in the order of the files and
-// lines.
-func CheckStructure(g *Graph, pl *Placement, tree *code.Tree) []Finding {
+// one that leaves the tree. base is the folder of the tree relative to the
+// project folder, the folder the placed paths are written from; it is "" or
+// "." when the tree is the project folder. Findings come in the order of the
+// files and lines.
+func CheckStructure(g *Graph, pl *Placement, tree *code.Tree, base string) []Finding {
 	r := &reach{edges: g.requireEdges(), memo: map[*Node]map[*Node]bool{}}
 	var out []Finding
 	for _, imp := range tree.Imports {
 		if imp.Target == "" {
 			continue
 		}
-		from, to := pl.Owner(imp.File), pl.Owner(imp.Target)
+		from, to := pl.Owner(JoinBase(base, imp.File)), pl.Owner(JoinBase(base, imp.Target))
 		if from == nil || to == nil || g.mayImport(r, from, to) {
 			continue
 		}
@@ -128,4 +131,19 @@ func CheckStructure(g *Graph, pl *Placement, tree *code.Tree) []Finding {
 			fmt.Sprintf("%s imports %s without a requires path", from.Path, to.Path)})
 	}
 	return out
+}
+
+// JoinBase returns a path relative to a scanned folder as a path relative to
+// the project folder, given the scanned folder's own path there. A trailing
+// slash, which marks a folder, is kept.
+func JoinBase(base, rel string) string {
+	base = filepath.ToSlash(base)
+	if base == "" || base == "." {
+		return rel
+	}
+	joined := path.Join(base, filepath.ToSlash(rel))
+	if strings.HasSuffix(rel, "/") && !strings.HasSuffix(joined, "/") {
+		joined += "/"
+	}
+	return joined
 }

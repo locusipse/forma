@@ -71,14 +71,37 @@ func TestCheck3StructureExitCodes(t *testing.T) {
 	}
 }
 
-// --code names the folder the placed paths are relative to.
+// The placed paths are relative to the project folder, whatever --code
+// names: --code only chooses which part of the project is read.
 func TestCheck3StructureCodeFolder(t *testing.T) {
-	dir := structureProject(t, structureAtlas)
-	if code, out, _ := run("check", dir, "--code", filepath.Join(dir, "alpha")); code != ExitOK || !strings.Contains(out, "0 findings") {
-		t.Errorf("a folder that holds none of the placed paths: exit %d\n%s", code, out)
+	dir := t.TempDir()
+	testutil.Write(t, dir, map[string]string{
+		"graph/atlas.kdl":     structureAtlas,
+		"graph/placement.kdl": "place \"alpha\" \"src/alpha/\" language=\"go\"\nplace \"beta\" \"src/beta/\" language=\"go\"\n",
+		"src/go.mod":          "module example.test/p\n\ngo 1.22\n",
+		"src/alpha/alpha.go":  "package alpha\n\nimport \"example.test/p/beta\"\n\nvar _ = beta.B\n",
+		"src/beta/beta.go":    "package beta\n\nvar B = 1\n",
+		"elsewhere/notes.go":  "package elsewhere\n",
+	})
+	src := filepath.Join(dir, "src")
+	code, out, errw := run("check", dir, "--code", src)
+	if code != ExitProblems || !strings.Contains(out, "alpha imports beta without a requires path") || !strings.Contains(out, "1 finding in 2 files") || errw != "" {
+		t.Errorf("--code a subfolder: exit %d\n%s%s", code, out, errw)
 	}
-	if code, _, _ := run("check", dir, "--code", dir); code != ExitProblems {
-		t.Errorf("--code the project folder: exit %d", code)
+	if code, out, _ := run("check", dir, "--code", filepath.Join(src, "alpha")); code != ExitOK || !strings.Contains(out, "0 findings in 1 file") {
+		t.Errorf("--code a package of the tree: exit %d\n%s", code, out)
+	}
+
+	// The default code folder is the project folder, which has no go.mod.
+	if code, _, errw := run("check", dir); code != ExitOK || !strings.Contains(errw, "no go.mod") {
+		t.Errorf("no go.mod at the project folder: exit %d %q", code, errw)
+	}
+	// A folder none of whose files is placed passes, with a warning.
+	if code, _, errw := run("check", dir, "--code", filepath.Join(dir, "elsewhere")); code != ExitOK || !strings.Contains(errw, "belongs to a node") {
+		t.Errorf("--code a folder no node holds: exit %d %q", code, errw)
+	}
+	if code, _, errw := run("check", dir, "--code", t.TempDir()); code != ExitUsage || !strings.Contains(errw, "outside the project folder") {
+		t.Errorf("--code outside the project: exit %d %q", code, errw)
 	}
 }
 

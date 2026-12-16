@@ -23,12 +23,6 @@ const PlacementFile = "placement.kdl"
 // Languages are the values of the language property of a place line.
 var Languages = []string{"go", "c", "cpp", "ts", "js"}
 
-// IsPlacementFile reports whether a .kdl file is the placement file of a
-// graph folder.
-func IsPlacementFile(p string) bool {
-	return filepath.Base(p) == PlacementFile && InGraphFolder(p)
-}
-
 // A Place is one valid `place` line: a node and the files it holds.
 type Place struct {
 	Node     *Node
@@ -86,8 +80,6 @@ func LoadPlacement(g *Graph) (*Placement, []intent.Problem, error) {
 		}
 		if p := pl.place(g, kn, file, placed, byPath, add); p != nil {
 			pl.Places = append(pl.Places, p)
-			placed[p.Node] = p
-			byPath[p.clean] = p
 		}
 	}
 	pl.byLength = append(pl.byLength, pl.Places...)
@@ -124,6 +116,9 @@ func hasPlaceLine(doc *kdl.Document, g *Graph, n *Node) bool {
 }
 
 // place checks one place line. It returns nil when the line has an error.
+// A node and a path the line names are recorded in placed and byPath even
+// when the line has another error, so that a later line naming either is
+// reported as a duplicate.
 func (pl *Placement) place(g *Graph, kn *kdl.Node, file string, placed map[*Node]*Place, byPath map[string]*Place,
 	add func(intent.Loc, intent.Severity, string, string, ...any)) *Place {
 	loc := at(file, kn.Pos)
@@ -171,6 +166,7 @@ func (pl *Placement) place(g *Graph, kn *kdl.Node, file string, placed map[*Node
 	}
 
 	node, err := g.Resolve(args[0].Value.Str())
+	nodeOK := false
 	switch {
 	case err != nil:
 		fail(at(file, args[0].Pos), "unknown-reference", "%v", err)
@@ -181,6 +177,8 @@ func (pl *Placement) place(g *Graph, kn *kdl.Node, file string, placed map[*Node
 			fail(at(file, args[0].Pos), "wrong-kind", "place names an architecture node; %q is a %s", node.Path, node.Kind)
 		} else if prev := placed[node]; prev != nil {
 			fail(at(file, args[0].Pos), "duplicate-placement", "%q is already placed at %s", node.Path, prev.Loc)
+		} else {
+			nodeOK = true
 		}
 	}
 
@@ -189,12 +187,20 @@ func (pl *Placement) place(g *Graph, kn *kdl.Node, file string, placed map[*Node
 	if !ok {
 		fail(at(file, args[1].Pos), "bad-path", "%q is no path inside the project folder: write it relative to the folder that holds graph/", written)
 	} else if prev := byPath[clean]; prev != nil {
-		fail(at(file, args[1].Pos), "duplicate-path", "%q is already the path of %q at %s", written, prev.Node.Path, prev.Loc)
+		fail(at(file, args[1].Pos), "duplicate-path", "%q is already the path of another place line at %s", written, prev.Loc)
+		ok = false
+	}
+	pp := &Place{Node: node, Path: written, Language: language, Loc: loc, clean: clean, folder: folder}
+	if nodeOK {
+		placed[node] = pp
+	}
+	if ok {
+		byPath[clean] = pp
 	}
 	if bad {
 		return nil
 	}
-	return &Place{Node: node, Path: written, Language: language, Loc: loc, clean: clean, folder: folder}
+	return pp
 }
 
 // cleanPlacePath normalizes a written path. A path ending in a slash, with

@@ -235,8 +235,12 @@ place "lending.desk" "src/lending/desk/main.go" language="go"
   finds the imports: one for C and C++ (quoted includes and named modules), one
   for TypeScript and JavaScript (relative imports) and one for Go (import paths
   under the module of `go.mod`). A file is read by the reader its extension
-  names. Go imports are resolved with the `go.mod` in the folder that `--code`
-  names.
+  names. Go imports are resolved with the `go.mod` at the root of the folder
+  the check reads (`--code`, below); without one, no Go import is resolved and
+  the check prints a warning. A Go import reaches a package, which is a
+  folder, so for Go the folder is the unit: a single file placed apart from its
+  folder is never the target of an import, which goes to the node of the
+  folder.
 - A file belongs to the node whose placed path is the longest prefix that holds
   it, so a nested node's folder inside its parent's folder belongs to the
   nested node, and one file can be placed apart from its folder. A file that
@@ -251,8 +255,9 @@ architecture node, or is an `outside` node, whose code is not the project's
 (`wrong-kind`); a language outside the five (`unknown-language`); a bad path
 (`bad-path`); a node placed twice (`duplicate-placement`); two nodes with the
 same path (`duplicate-path`); and a file that is not KDL version 2
-(`syntax`). The lint does not check that a placed path exists. A system may be
-placed like any node, and the longest path still decides. When the
+(`syntax`). A node or a path is a duplicate of an earlier line even when that
+line has another error. The lint does not check that a placed path exists. A
+system may be placed like any node, and the longest path still decides. When the
 file exists, an architecture node other than a system or an outside node that
 has no `place` line gets the warning `no-placement`, which never fails.
 
@@ -262,8 +267,16 @@ When `dir` (default: the current folder) holds `graph/atlas.kdl`, `forma check`
 runs the structure check; any other folder is read as an intent map, as the
 [intent-map guide](intent-maps.md) describes. The check loads the graph and
 `placement.kdl`, reads the imports of the files under `--code` (default:
-`dir`; the placed paths are relative to it) and reports one finding for each
-import that crosses from one node into another the graph does not allow:
+`dir`) and reports one finding for each import that crosses from one node into
+another the graph does not allow. The placed paths are always relative to the
+project folder, `dir`: `--code` only chooses which part of the project is read,
+and must lie inside it. With `--code dir/src`, the file `dir/src/a/b.go` is
+the path `src/a/b.go`, and Go imports are resolved with `dir/src/go.mod`. The
+command warns on the error stream when no file under `--code` belongs to a
+node, which means `--code` is aimed at the wrong folder, and when a Go node is
+placed and the folder has no `go.mod`. A finding names the file as `--code`
+and the path inside it give it, so a run from the project folder with the
+defaults prints paths relative to the project folder:
 
 ```text
 src/catalog/model/model.go:3:8: error: catalog.model imports lending.loans without a requires path [undeclared-import]
