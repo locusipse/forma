@@ -44,10 +44,15 @@ body { margin: 0; }
 .fv-badge { position: absolute; top: -9px; right: -6px; z-index: 2; padding: 0 6px; border: 1px solid; border-radius: 9px; font-size: 11px; line-height: 16px; white-space: nowrap; }
 .fv-badge-fail { background: #c93a3a; border-color: #8f2222; color: #fff; }
 .fv-badge-stale { background: #fde7c4; border-color: #d99a2b; color: #6b4300; }
+.fv-badge-stale-fail { background: #fde7c4; border-color: #c93a3a; color: #b01e1e; font-weight: 600; }
+.fv-badge-failed-before { right: auto; left: -6px; background: #fde7c4; border-color: #c93a3a; color: #b01e1e; font-weight: 600; }
+.fv-tag.fv-was-fail { background: #c93a3a; border-color: #8f2222; color: #fff; }
+.fv-swatch.fv-inside-swatch-stale-fail { background: #fde7c4; border-color: #c93a3a; border-width: 2px; border-radius: 6px; }
 .fv-swatch.fv-inside-swatch-fail { background: #fff; border-color: #bbb; box-shadow: 0 0 0 2px #c93a3a; margin: 0 2px; }
 .fv-swatch.fv-inside-swatch-stale { background: #fde7c4; border-color: #d99a2b; border-radius: 6px; }
 .fv-inside-line-fail { color: #8f2222; }
 .fv-inside-line-stale { color: #6b4300; }
+.fv-inside-line-stale-fail { color: #b01e1e; }
 .fv-node.fv-shape-circle { border-radius: 50%; border-width: 3px; }
 .fv-circle-label { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font-size: 11px; white-space: nowrap; }
 .fv-node.fv-shape-lane { background: #f1f3f9; border: 1px dashed #c4c9d8; border-radius: 4px; pointer-events: none; }

@@ -3,6 +3,7 @@ import { addNote, listNotes, query, refusalOf } from "./api";
 import {
   evalClass,
   evalSummary,
+  evalTag,
   insideLines,
   isComponent,
   isFeature,
@@ -13,6 +14,7 @@ import {
   type Answer,
   type ArchNode,
   type DependentsAnswer,
+  type EvalItem,
   type EvalsAnswer,
   type Index,
   type Note,
@@ -28,6 +30,17 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h3>{title}</h3>
       {children}
     </section>
+  );
+}
+
+/** The status of one eval: a stale result that said fail keeps a red `was fail` tag beside `stale`. */
+function EvalStatus({ e }: { e: EvalItem }) {
+  const t = evalTag(e);
+  return (
+    <>
+      <span className={`fv-tag fv-eval-${t.class}`}>{t.text}</span>
+      {t.wasFail && <span className="fv-tag fv-was-fail">was fail</span>}
+    </>
   );
 }
 
@@ -165,9 +178,7 @@ export function NodePanel({
         <ul>
           {evals.data?.evals.map((e) => (
             <li key={e.id}>
-              <span className={`fv-tag fv-eval-${e.stale ? "stale" : e.status === "unknown" || e.status === "skip" ? "unknown" : e.status}`}>
-                {e.stale ? "stale" : e.status}
-              </span>{" "}
+              <EvalStatus e={e} />{" "}
               <span className="fv-tag">{e.kind}</span> {e.text}
               {e.result?.detail && <div className="fv-sub">{e.result.detail}</div>}
               {e.result?.measured && <div className="fv-sub">measured {e.result.measured}</div>}

@@ -12,10 +12,16 @@ export function ArchNodeView({ data }: NodeProps) {
       {v.inside.text}
     </div>
   );
+  const failedBefore = v.staleFail && (
+    <div className="fv-badge fv-badge-failed-before" title={v.staleFail.title}>
+      {v.staleFail.text}
+    </div>
+  );
   if (v.shape === "circle") {
     return (
       <>
         {badge}
+        {failedBefore}
         <Handle type="target" position={Position.Top} style={centre} />
         <Handle type="source" position={Position.Top} style={centre} />
         <div className="fv-circle-label" title={`${v.label} (${v.kind})`}>
@@ -28,6 +34,7 @@ export function ArchNodeView({ data }: NodeProps) {
     <>
       <Handle type="target" position={Position.Top} />
       {badge}
+      {failedBefore}
       <div className="fv-label">{v.label}</div>
       <div className="fv-sub">{v.sub}</div>
       <Handle type="source" position={Position.Bottom} />

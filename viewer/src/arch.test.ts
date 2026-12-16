@@ -11,6 +11,8 @@ import {
   indexOf,
   insideLines,
   insideMark,
+  staleFailMark,
+  evalTag,
   INSIDE_LEGEND,
   laneLayout,
   laneOf,
@@ -213,7 +215,7 @@ describe("the rim of a system with nested components", () => {
     level,
     depth: null,
     flagged: false,
-    evals: { status: "unknown", total: 0, counts: { pass: 0, fail: 0, skip: 0, stale: 0, unknown: 0 } },
+    evals: { status: "unknown", total: 0, counts: { pass: 0, fail: 0, skip: 0, stale: 0, stale_fail: 0, unknown: 0 } },
   });
   const nested: ArchDoc = {
     forma: "graph-view",
@@ -286,7 +288,7 @@ describe("quick views", () => {
 
 describe("colours", () => {
   const roll = (status: EvalRollup["status"], counts: Partial<EvalRollup["counts"]>): EvalRollup => {
-    const c = { pass: 0, fail: 0, skip: 0, stale: 0, unknown: 0, ...counts };
+    const c = { pass: 0, fail: 0, skip: 0, stale: 0, stale_fail: 0, unknown: 0, ...counts };
     return { status, total: Object.values(c).reduce((a, b) => a + b, 0), counts: c };
   };
   it("colours a node by its roll-up", () => {
@@ -314,9 +316,44 @@ describe("colours", () => {
   });
 });
 
+describe("a stale result that failed", () => {
+  const roll = (counts: Partial<EvalRollup["counts"]>): EvalRollup => {
+    const c = { pass: 0, fail: 0, skip: 0, stale: 0, stale_fail: 0, unknown: 0, ...counts };
+    return { status: "unknown", total: c.stale + c.pass, counts: c };
+  };
+  it("keeps the node amber and gives it a red mark", () => {
+    const e = roll({ stale: 2, stale_fail: 1 });
+    expect(evalClass(e)).toBe("stale");
+    expect(staleFailMark({ evals: e })).toEqual({ text: "failed before", title: "1 result failed on an older graph" });
+    expect(staleFailMark({ evals: roll({ stale: 3, stale_fail: 2 }) })?.title).toBe("2 results failed on an older graph");
+  });
+  it("marks nothing for a stale result that did not fail", () => {
+    expect(staleFailMark({ evals: roll({ stale: 2 }) })).toBeUndefined();
+  });
+  it("draws the mark on the node", () => {
+    const n = { ...ix.byName.get("lending.desk")!, evals: roll({ stale: 1, stale_fail: 1 }) };
+    const v = drillGraph(ix, id("lending"), "architecture").nodes.find((x) => x.id === n.id)!;
+    const flow = toFlow({ ...drillGraph(ix, id("lending"), "architecture"), nodes: [{ ...v, evals: "stale", staleFail: staleFailMark(n) }] }, new Map(), {});
+    expect(flow.nodes[0].className).toContain("fv-eval-stale");
+    expect(flow.nodes[0].className).toContain("fv-stale-fail");
+  });
+  it("tags a stale eval that was fail, and only that", () => {
+    expect(evalTag({ status: "fail", stale: true })).toEqual({ class: "stale", text: "stale", wasFail: true });
+    expect(evalTag({ status: "pass", stale: true })).toEqual({ class: "stale", text: "stale", wasFail: false });
+    expect(evalTag({ status: "fail", stale: false })).toEqual({ class: "fail", text: "fail", wasFail: false });
+    expect(evalTag({ status: "skip", stale: false }).class).toBe("unknown");
+  });
+});
+
 describe("what is inside a node", () => {
-  const inside = (status: "pass" | "fail" | "stale" | "unknown", failing: string[], stale: string[], fail = failing.length) => ({
-    inside: { status, counts: { pass: 0, fail, skip: 0, stale: stale.length, unknown: 0 }, failing, stale },
+  const inside = (status: "pass" | "fail" | "stale" | "unknown", failing: string[], stale: string[], staleFailing: string[] = [], fail = failing.length) => ({
+    inside: {
+      status,
+      counts: { pass: 0, fail, skip: 0, stale: stale.length, stale_fail: staleFailing.length, unknown: 0 },
+      failing,
+      stale,
+      stale_failing: staleFailing,
+    },
   });
   it("is in the document for a node with nodes nested in it, and not for a leaf", () => {
     expect(ix.byName.get("lending")!.inside?.status).toBe("fail");
@@ -331,6 +368,15 @@ describe("what is inside a node", () => {
     expect(insideMark(inside("stale", [], ["a.b"]))).toEqual({ class: "stale", text: "stale inside", title: "stale inside: a.b" });
     expect(insideMark(inside("fail", ["a.c"], ["a.b"]))?.class).toBe("fail");
   });
+  it("marks a stale fail inside red on amber, over a plain stale and under a failing one", () => {
+    expect(insideMark(inside("stale", [], ["a.b", "a.c"], ["a.c"]))).toEqual({
+      class: "stale-fail",
+      text: "stale fail inside",
+      title: "stale fail inside: a.c",
+    });
+    expect(insideMark(inside("stale", [], ["a.b"], []))?.class).toBe("stale");
+    expect(insideMark(inside("fail", ["a.d"], ["a.c"], ["a.c"]))?.text).toBe("1 failing inside");
+  });
   it("marks nothing for a pass, an unknown, a leaf or a node with nothing inside", () => {
     expect(insideMark(ix.byName.get("catalog")!)).toBeUndefined();
     expect(insideMark(ix.byName.get("lending.loans")!)).toBeUndefined();
@@ -342,6 +388,10 @@ describe("what is inside a node", () => {
     expect(insideLines(inside("fail", ["a.c"], ["a.b", "a.d"]))).toEqual([
       { class: "fail", label: "1 failing", names: ["a.c"] },
       { class: "stale", label: "2 stale", names: ["a.b", "a.d"] },
+    ]);
+    expect(insideLines(inside("stale", [], ["a.b", "a.c"], ["a.c"]))).toEqual([
+      { class: "stale", label: "2 stale", names: ["a.b", "a.c"] },
+      { class: "stale-fail", label: "1 failed before", names: ["a.c"] },
     ]);
     expect(insideLines({})).toEqual([]);
   });
@@ -357,7 +407,8 @@ describe("what is inside a node", () => {
     }
   });
   it("is in the legend", () => {
-    expect(INSIDE_LEGEND.map((l) => l.class)).toEqual(["fail", "stale"]);
+    expect(INSIDE_LEGEND.map((l) => l.class)).toEqual(["fail", "stale", "stale-fail"]);
+    expect(INSIDE_LEGEND.find((l) => l.class === "stale-fail")?.text).toBe("red mark on amber: failed on an older graph");
   });
 });
 

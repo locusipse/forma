@@ -13,7 +13,14 @@ nodes nested in it (a system's components, a component's nested components)
 also shows what is inside it, from the `inside` field the program computes: a
 red ring and a badge, "N failing inside", when a descendant fails, and an amber
 badge, "stale inside", when none fails and one is stale, with the names in a
-tooltip and, in the panel, links to them. A legend says what the colours and
+tooltip and, in the panel, links to them. A stale result that was a fail is
+not hidden when the graph changes: the node keeps its amber fill and wears a
+small red corner badge, "failed before" (tooltip: "N results failed on an
+older graph"), from the `stale_fail` count of its evals; a node with such a
+descendant (`inside.stale_failing`) shows "stale fail inside", red on amber,
+instead of "stale inside" but never instead of "N failing inside"; in the
+panel an eval that is stale and was fail shows `stale` with a red `was fail`
+tag, and the Inside lines list the names. A legend says what the colours and
 marks are. Selecting a node opens a panel with what the program
 answers about it: its fields, evals, the records about it, the features that
 depend on it and its notes, with a box to add one. Selecting a feature

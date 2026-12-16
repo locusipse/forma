@@ -14,6 +14,8 @@ export interface EvalCounts {
   fail: number;
   skip: number;
   stale: number;
+  /** How many of the stale results said fail; they are counted in `stale` too. */
+  stale_fail: number;
   unknown: number;
 }
 export interface EvalRollup {
@@ -29,6 +31,8 @@ export interface Inside {
   failing: string[];
   /** Same for stale. */
   stale: string[];
+  /** Dotted names of the descendants with a stale result that said fail, in graph order. */
+  stale_failing: string[];
 }
 export interface ArchNode {
   id: string;
@@ -277,9 +281,36 @@ export const EVAL_LEGEND: { class: EvalClass; text: string }[] = [
   { class: "none", text: "no evals" },
 ];
 
+/**
+ * The mark a node wears for a stale result that said fail, on its own evals:
+ * its fill stays amber, the mark is red. Undefined when there is none.
+ */
+export interface StaleFailMark {
+  text: string;
+  title: string;
+}
+
+export function staleFailMark(n: { evals: EvalRollup }): StaleFailMark | undefined {
+  const k = n.evals.counts.stale_fail;
+  if (!(k > 0)) return undefined;
+  return { text: "failed before", title: `${k} ${k === 1 ? "result" : "results"} failed on an older graph` };
+}
+
+/** The status tag of an eval in the side panel: a stale result that said fail keeps a red `was fail` beside `stale`. */
+export interface EvalTag {
+  class: EvalClass;
+  text: string;
+  wasFail: boolean;
+}
+
+export function evalTag(e: { status: string; stale: boolean }): EvalTag {
+  if (e.stale) return { class: "stale", text: "stale", wasFail: e.status === "fail" };
+  return { class: e.status === "unknown" || e.status === "skip" ? "unknown" : (e.status as EvalClass), text: e.status, wasFail: false };
+}
+
 /** The mark a node wears for what fails or is stale inside it; its own colour is not touched. */
 export interface InsideMark {
-  class: "fail" | "stale";
+  class: "fail" | "stale" | "stale-fail";
   /** The badge text. */
   text: string;
   /** The tooltip: the names. */
@@ -288,7 +319,9 @@ export interface InsideMark {
 
 /**
  * The badge of a node whose inside fails or is stale, or undefined: the
- * program's `inside.status` decides, the page only words it.
+ * program's `inside.status` decides, the page only words it. A stale inside
+ * where a result failed on an older graph reads "stale fail inside", red on
+ * amber; "N failing inside" still wins over it.
  */
 export function insideMark(n: { inside?: Inside }): InsideMark | undefined {
   const in_ = n.inside;
@@ -298,31 +331,40 @@ export function insideMark(n: { inside?: Inside }): InsideMark | undefined {
     return { class: "fail", text: `${k} failing inside`, title: in_.failing.length ? `failing inside: ${in_.failing.join(", ")}` : "failing inside" };
   }
   if (in_.status === "stale") {
+    if (in_.stale_failing.length > 0 || in_.counts.stale_fail > 0) {
+      return {
+        class: "stale-fail",
+        text: "stale fail inside",
+        title: in_.stale_failing.length ? `stale fail inside: ${in_.stale_failing.join(", ")}` : "stale fail inside",
+      };
+    }
     return { class: "stale", text: "stale inside", title: in_.stale.length ? `stale inside: ${in_.stale.join(", ")}` : "stale inside" };
   }
   return undefined;
 }
 
 export interface InsideLine {
-  class: "fail" | "stale";
+  class: "fail" | "stale" | "stale-fail";
   /** For example "2 failing". */
   label: string;
   names: string[];
 }
 
-/** The lines of the side panel's "Inside" entry: the failing names, then the stale ones. */
+/** The lines of the side panel's "Inside" entry: the failing names, the stale ones, then those with a stale fail. */
 export function insideLines(n: { inside?: Inside }): InsideLine[] {
   const in_ = n.inside;
   if (!in_) return [];
   const out: InsideLine[] = [];
   if (in_.failing.length > 0) out.push({ class: "fail", label: `${in_.failing.length} failing`, names: in_.failing });
   if (in_.stale.length > 0) out.push({ class: "stale", label: `${in_.stale.length} stale`, names: in_.stale });
+  if (in_.stale_failing.length > 0) out.push({ class: "stale-fail", label: `${in_.stale_failing.length} failed before`, names: in_.stale_failing });
   return out;
 }
 
-export const INSIDE_LEGEND: { class: "fail" | "stale"; text: string }[] = [
+export const INSIDE_LEGEND: { class: "fail" | "stale" | "stale-fail"; text: string }[] = [
   { class: "fail", text: "red ring: something inside fails" },
   { class: "stale", text: "amber badge: a result inside is stale" },
+  { class: "stale-fail", text: "red mark on amber: failed on an older graph" },
 ];
 
 export function evalSummary(e: EvalRollup): string {
@@ -354,6 +396,8 @@ export interface VNode {
   evals: EvalClass;
   /** The mark for what fails or is stale inside the node. */
   inside?: InsideMark;
+  /** The red mark for a stale result that said fail on the node's own evals. */
+  staleFail?: StaleFailMark;
   shape: "box" | "circle" | "lane";
   w: number;
   h: number;
@@ -463,6 +507,7 @@ function vnode(ix: Index, n: ArchNode, quick: Quick, extra: Partial<VNode> = {})
     system: n.system,
     evals: evalClass(n.evals),
     inside: insideMark(n),
+    staleFail: staleFailMark(n),
     shape: "box",
     w: BOX_WIDTH,
     h: BOX_HEIGHT,
@@ -520,6 +565,7 @@ export function rimOf(ix: Index, focus: string, shown: Set<string>, nb: Neighbou
       system: n?.system ?? "",
       evals: n ? evalClass(n.evals) : "none",
       inside: n ? insideMark(n) : undefined,
+      staleFail: n ? staleFailMark(n) : undefined,
       shape: "box" as const,
       w: BOX_WIDTH,
       h: BOX_HEIGHT,
@@ -776,6 +822,7 @@ export function toFlow(
     nodes: g.nodes.map((v) => {
       const classes = ["fv-node", `fv-shape-${v.shape}`, `fv-eval-${v.evals}`, `fv-kind-${v.kind}`];
       if (v.inside) classes.push(`fv-inside-${v.inside.class}`);
+      if (v.staleFail) classes.push("fv-stale-fail");
       if (v.rim) classes.push("fv-rim");
       if (v.context) classes.push("fv-context");
       if (v.drillable) classes.push("fv-drill");
