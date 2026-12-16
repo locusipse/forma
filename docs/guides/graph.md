@@ -216,8 +216,10 @@ never edits `.gitignore`.
 | `.forma/notes.sqlite` | Notes people wrote about nodes | No. Never rebuilt, never committed, not part of the graph |
 
 When `forma view`, `forma query` or `forma note` is given a folder, the
-databases are in that folder's `.forma/`: give the project folder, not
-`graph/`, to keep them beside it.
+databases are in that folder's `.forma/`. When the folder is the graph folder
+itself (a folder named `graph` that holds `atlas.kdl`), they are in its
+parent's `.forma/`, so naming the project folder and naming `graph/` use the
+same databases.
 
 ### `forma view [dir]`
 
@@ -278,7 +280,8 @@ gives the same bytes.
 `thread` of a node that is not a feature, and `dependents` of one that is not
 an architecture or outside node, exit 1, as does an ending that names no node
 or several. A query that does not exist, or the wrong number of arguments,
-exits 2 and lists the queries.
+exits 2, prints that query's usage when the name is right, and lists the
+queries.
 
 ### `forma note [dir] add|list|export`
 
@@ -296,5 +299,8 @@ or moved.
 
 A note survives a rebuild of the view, because the view is another file. When
 its node is no longer in the graph, `list` and `export` flag it `orphaned`;
-the note is never deleted, and the flag clears if the node comes back.
+the note is never deleted, and the flag clears if the node comes back. When
+the graph has lint errors, `list` and `export` do not check the notes against
+it, because a file that does not parse gives no nodes: they show the flags as
+they are stored and print a warning on the error stream.
 `list` and `export` make no notes file if there is none.

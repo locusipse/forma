@@ -43,12 +43,16 @@ func TestViewBuildsAndExits(t *testing.T) {
 	if _, err := os.Stat(viewFile(dir)); err != nil {
 		t.Error(err)
 	}
-	// the graph folder itself names the project too: the databases go beside it
+	// the graph folder itself names the project too: the databases are the
+	// project folder's, beside graph/, not in it
 	if code, _, _ := run("view", filepath.Join(dir, "graph")); code != ExitOK {
 		t.Errorf("view of the graph folder: exit %d", code)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "graph", store.Folder)); err != nil {
-		t.Errorf("no .forma in the folder named: %v", err)
+	if _, err := os.Stat(filepath.Join(dir, "graph", store.Folder)); err == nil {
+		t.Error("a .forma folder inside the graph folder")
+	}
+	if _, err := os.Stat(viewFile(dir)); err != nil {
+		t.Errorf("no .forma beside the graph folder: %v", err)
 	}
 	if code, _, errw := run("view", t.TempDir()); code != ExitUsage || !strings.Contains(errw, "no graph") {
 		t.Errorf("no graph: exit %d %s", code, errw)
@@ -98,6 +102,8 @@ func TestQueryCommand(t *testing.T) {
 		{[]string{"query", "nope"}, ExitUsage, "not a query"},
 		{[]string{"query", "node"}, ExitUsage, "usage: node"},
 		{[]string{"query", "node", "a", "b"}, ExitUsage, "usage: node"},
+		{[]string{"query", "node"}, ExitUsage, "Usage: forma query"},
+		{[]string{"query", "node", "a", "b"}, ExitUsage, "closure"},
 		{[]string{"query", "node", "nothing-like-it"}, ExitProblems, "no node"},
 		{[]string{"query", "thread", "lending.loans"}, ExitProblems, "a thread is of a feature"},
 		{[]string{"query", "dependents", "lending.borrow-a-book"}, ExitProblems, "dependents are of a component"},
@@ -135,9 +141,32 @@ func TestQueryRebuildsAStaleView(t *testing.T) {
 		t.Errorf("stale view: intent %q", got)
 	}
 	// a graph that no longer lints is refused, and the old view is kept
+	oldView, err := os.ReadFile(viewFile(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
 	os.WriteFile(file, []byte(strings.Replace(string(b), `kind="service"`, `kind="gadget"`, 1)), 0o644)
 	if code, _, errw := run("query", dir, "node", "lending.loans"); code != ExitProblems || !strings.Contains(errw, "[unknown-kind]") {
 		t.Errorf("broken graph: exit %d %s", code, errw)
+	}
+	if kept, err := os.ReadFile(viewFile(dir)); err != nil || string(kept) != string(oldView) {
+		t.Errorf("the refused rebuild did not keep the old view (read error %v)", err)
+	}
+	if v, err := store.OpenView(viewFile(dir)); err != nil {
+		t.Errorf("the kept view does not open: %v", err)
+	} else {
+		defer v.Close()
+		gotHash, _ := v.Meta("graph_hash")
+		wantHash, err := store.GraphHash(filepath.Join(dir, "graph"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if gotHash == "" || gotHash == wantHash {
+			t.Errorf("the kept view's hash %q should be that of the old files, not %q", gotHash, wantHash)
+		}
+		if ans, _ := v.Query("node", "lending.loans"); !strings.Contains(string(ans), "Records a loan.") {
+			t.Errorf("the kept view does not answer from the old graph:\n%s", ans)
+		}
 	}
 }
 
@@ -288,6 +317,32 @@ func TestNotesFlaggedWhenNodeDeleted(t *testing.T) {
 	os.WriteFile(file, src, 0o644)
 	if list := notesList(t, dir); strings.Contains(list, "orphaned") {
 		t.Errorf("after the node came back:\n%s", list)
+	}
+}
+
+// A graph with errors may have lost nodes (a file that does not parse gives
+// none), so the notes are not checked against it: no note is flagged, and a
+// warning says why.
+func TestNotesNotFlaggedWhileTheGraphHasErrors(t *testing.T) {
+	dir := testutil.Copy(t, graphExample)
+	run("note", dir, "add", "lending.loans", "stays")
+	file := filepath.Join(dir, "graph", "lending.kdl")
+	src, _ := os.ReadFile(file)
+	os.WriteFile(file, append([]byte("node {{{\n"), src...), 0o644)
+	if code, _, errw := run("lint", dir); code == ExitOK {
+		t.Fatalf("the broken file lints clean:\n%s", errw)
+	}
+	for _, verb := range []string{"list", "export"} {
+		code, out, errw := run("note", dir, verb)
+		if code != ExitOK || !strings.Contains(errw, "the graph has errors") || strings.Contains(out, "orphaned\t") || strings.Contains(out, `"orphaned": true`) || !strings.Contains(out, "stays") {
+			t.Errorf("%s: exit %d\n%s%s", verb, code, out, errw)
+		}
+	}
+	// the flags were not written either: with the file mended, nothing is orphaned
+	os.WriteFile(file, src, 0o644)
+	code, out, errw := run("note", dir, "list")
+	if code != ExitOK || errw != "" || strings.Contains(out, "orphaned") {
+		t.Errorf("after mending: exit %d\n%s%s", code, out, errw)
 	}
 }
 

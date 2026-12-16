@@ -17,14 +17,28 @@ import (
 // A graphProject is a project folder with a graph in it and the two
 // databases beside the graph.
 type graphProject struct {
-	root string // the folder the user named; the databases are in root/.forma
+	root string // the project folder; the databases are in root/.forma
 	dir  string // the folder of the .kdl files
 }
 
-func openGraphProject(root string) (graphProject, error) {
-	dir, err := arch.Dir(root)
+// openGraphProject finds the graph of the folder named. The project folder is
+// that folder, or its parent when the folder named is the graph folder
+// itself (a folder called graph that holds atlas.kdl), so naming the project
+// and naming its graph folder use the same databases.
+func openGraphProject(named string) (graphProject, error) {
+	dir, err := arch.Dir(named)
 	if err != nil {
 		return graphProject{}, err
+	}
+	root := named
+	if dir == named {
+		abs, err := filepath.Abs(named)
+		if err != nil {
+			return graphProject{}, err
+		}
+		if filepath.Base(abs) == "graph" {
+			root = filepath.Join(named, "..")
+		}
 	}
 	return graphProject{root, dir}, nil
 }
@@ -153,7 +167,8 @@ func runQuery(args []string, out, errw io.Writer) int {
 	b, err := v.Query(name, qargs...)
 	switch {
 	case errors.Is(err, store.ErrUsage):
-		fmt.Fprintf(errw, "forma: %v\n", err)
+		fmt.Fprintf(errw, "forma: %v\n\n", err)
+		queryUsage(errw)
 		return ExitUsage
 	case errors.Is(err, store.ErrNotFound), errors.Is(err, store.ErrWrongKind):
 		fmt.Fprintf(errw, "forma: %v\n", err)
@@ -192,9 +207,13 @@ func runNote(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	g, _, err := arch.Load(p.dir)
+	g, problems, err := arch.Load(p.dir)
 	if err != nil {
 		return fail(errw, err)
+	}
+	hasErrors := false
+	for _, pr := range problems {
+		hasErrors = hasErrors || pr.Severity == intent.Error
 	}
 	switch verb {
 	case "add":
@@ -227,7 +246,7 @@ func runNote(args []string, out, errw io.Writer) int {
 			noteUsage(errw)
 			return ExitUsage
 		}
-		notes, code, ok := reconciledNotes(p, g, errw)
+		notes, code, ok := reconciledNotes(p, g, hasErrors, errw)
 		if !ok {
 			return code
 		}
@@ -285,7 +304,10 @@ func nodeByID(g *arch.Graph, id string) *arch.Node {
 
 // reconciledNotes flags the notes of nodes the graph no longer has, and
 // returns every note. With no notes file there are none, and none is made.
-func reconciledNotes(p graphProject, g *arch.Graph, errw io.Writer) ([]store.Note, int, bool) {
+// A graph with errors may have lost nodes (a file that does not parse
+// contributes none), so then nothing is flagged: the flags stay as they are
+// and a warning says the graph has errors.
+func reconciledNotes(p graphProject, g *arch.Graph, hasErrors bool, errw io.Writer) ([]store.Note, int, bool) {
 	if _, err := os.Stat(p.notesPath()); errors.Is(err, os.ErrNotExist) {
 		return nil, ExitOK, true
 	}
@@ -294,6 +316,14 @@ func reconciledNotes(p graphProject, g *arch.Graph, errw io.Writer) ([]store.Not
 		return nil, fail(errw, err), false
 	}
 	defer notes.Close()
+	if hasErrors {
+		fmt.Fprintln(errw, "forma: warning: the graph has errors, so the notes are not checked against it; run forma lint")
+		all, err := notes.List("")
+		if err != nil {
+			return nil, fail(errw, err), false
+		}
+		return all, ExitOK, true
+	}
 	live := map[string]bool{}
 	for _, n := range g.Nodes {
 		if n.ID != "" {
