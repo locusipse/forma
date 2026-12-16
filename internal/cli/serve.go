@@ -303,6 +303,8 @@ type viewNode struct {
 	Status   string    `json:"status,omitempty"`
 	Flagged  bool      `json:"flagged"`
 	Evals    viewEvals `json:"evals"`
+	// Inside rolls up the nodes nested in this one; absent when there are none.
+	Inside *viewInside `json:"inside,omitempty"`
 }
 
 // viewEvals is a node's roll-up, as the status query gives it.
@@ -310,6 +312,33 @@ type viewEvals struct {
 	Status string       `json:"status"`
 	Total  int          `json:"total"`
 	Counts store.Counts `json:"counts"`
+}
+
+// viewInside is what is inside a node: the evals of every node nested in it,
+// at any depth, counted together, and the descendants whose own roll-up is
+// fail or stale, in graph order. A system's components are inside the system.
+// Features and records are not inside anything.
+type viewInside struct {
+	Status  string       `json:"status"`
+	Counts  store.Counts `json:"counts"`
+	Failing []string     `json:"failing"`
+	Stale   []string     `json:"stale"`
+}
+
+// rollStatus is the status of a set of counts: fail when any eval failed,
+// else stale when any result is stale, else pass when there are evals and
+// every one passed, else unknown.
+func rollStatus(c store.Counts) string {
+	total := c.Pass + c.Fail + c.Skip + c.Stale + c.Unknown
+	switch {
+	case c.Fail > 0:
+		return store.StatusFail
+	case c.Stale > 0:
+		return "stale"
+	case total > 0 && c.Pass == total:
+		return store.StatusPass
+	}
+	return store.StatusUnknown
 }
 
 // A viewEdge is one reference from a node to another: Kind is requires,
@@ -406,6 +435,42 @@ func newGraphView(snap store.Snapshot, evals map[string]viewEvals) graphView {
 			v.Level, v.Depth = &l, &d
 		}
 		g.Nodes = append(g.Nodes, v)
+	}
+	// inside: every architecture node adds itself to each architecture node
+	// above it, so the lists come out in graph order.
+	insides := map[string]*viewInside{}
+	for _, n := range snap.Nodes {
+		if family, _ := arch.FamilyOf(n.Kind); family != arch.FamilyArchitecture {
+			continue
+		}
+		own := evals[n.ID].Counts
+		for hops, a := 0, byID[n.Parent]; a.ID != "" && a.ID != n.ID && hops < len(byID); hops, a = hops+1, byID[a.Parent] {
+			if family, _ := arch.FamilyOf(a.Kind); family != arch.FamilyArchitecture {
+				continue
+			}
+			in := insides[a.ID]
+			if in == nil {
+				in = &viewInside{Failing: []string{}, Stale: []string{}}
+				insides[a.ID] = in
+			}
+			in.Counts.Pass += own.Pass
+			in.Counts.Fail += own.Fail
+			in.Counts.Skip += own.Skip
+			in.Counts.Stale += own.Stale
+			in.Counts.Unknown += own.Unknown
+			switch rollStatus(own) {
+			case store.StatusFail:
+				in.Failing = append(in.Failing, n.Name)
+			case "stale":
+				in.Stale = append(in.Stale, n.Name)
+			}
+		}
+	}
+	for i := range g.Nodes {
+		if in := insides[g.Nodes[i].ID]; in != nil {
+			in.Status = rollStatus(in.Counts)
+			g.Nodes[i].Inside = in
+		}
 	}
 	for _, e := range snap.Edges {
 		g.Edges = append(g.Edges, viewEdge{From: e.Src, To: e.Dst, Kind: e.Rel, Uses: e.Uses, Superseded: e.Superseded})

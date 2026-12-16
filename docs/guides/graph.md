@@ -489,11 +489,12 @@ The page in `viewer/` is the one to give it: `make serve DIR=<project folder>`
 builds it into `viewer/dist` (Node is needed) and runs the command above. The
 page asks for `api/graph` beside itself and draws the architecture graph from
 that answer and from the queries and notes routes below; where there is no such
-route it shows the intent map instead. Its quick views are `all` (the default),
-`product`, `architecture` and `decisions`; the decisions view draws what each
-record is about as faded context. It holds no logic about graphs, with one
-known gap the viewer's README names. It does
-not show a proposed change as a diff, because the server has no route that
+route it shows the intent map instead. A node that has a failing or stale
+node nested in it wears a ring or a badge for it, besides its own colour. Its
+quick views are `all` (the default), `product`, `architecture` and
+`decisions`; the decisions view draws what each record is about as faded
+context. It holds no logic about graphs, with one known gap the viewer's README
+names. It does not show a proposed change as a diff, because the server has no route that
 answers one. See [the viewer's README](../../viewer/README.md).
 
 | Flag | Meaning |
@@ -546,14 +547,15 @@ view the evals' roll-up comes from was built from that reading.
 | Field | Holds |
 |---|---|
 | `hash` | The hash of the graph files the answer is of, as the view records it |
-| `nodes` | Every node, in file order: `id`, `short`, `name` (the dotted name), `kind`, `parent` (an ID, or `""`), `system` (a name, or `""`), `level`, `depth`, `audience` (of a feature), `class`, `state`, `status` (of a record), `flagged` and `evals` |
+| `nodes` | Every node, in file order: `id`, `short`, `name` (the dotted name), `kind`, `parent` (an ID, or `""`), `system` (a name, or `""`), `level`, `depth`, `audience` (of a feature), `class`, `state`, `status` (of a record), `flagged`, `evals` and, on a node with nodes nested in it, `inside` |
 | `nodes[].level` | The level the node sits on: the atlas is level 1, a system level 2, the components in a system level 3. So 1 for an outside node and a record in the atlas, 2 for a system, 3 for a component of a system however deeply it is nested. A record inside a system or a component sits on the level of its parent. Level 4, the spec of a component, is written by the program and is not a node. A feature is not on a level, so its `level` is `null` |
 | `nodes[].depth` | The number of nodes from the top of the graph to it, itself included: 1 for a system, an outside node and a record in the atlas, 2 for a component directly in a system, 3 for one nested in that, and so on. `null` for a feature |
 | `nodes[].evals` | The roll-up of `forma query status`: `status` (`pass`, `fail` or `unknown`), `total` and `counts` of `pass`, `fail`, `skip`, `stale` and `unknown` |
+| `nodes[].inside` | What is inside the node, on a node that has nested nodes only and left out on every other: a system's components are inside the system, nested components inside their parent, at any depth. Features and records are not inside anything. `status` is the roll-up rule applied to the evals of all the descendants together: `fail` if any fails, else `stale` if any result is stale, else `pass` if there are evals and all pass, else `unknown`. `counts` (`pass`, `fail`, `skip`, `stale`, `unknown`) sums the evals of the descendants, not the node's own. `failing` and `stale` are the dotted names of the descendants whose own roll-up is fail or stale, in graph order (a descendant that is both is listed under `failing` only), `[]` when none. The node's own `evals` and its colour do not change. Added to version 1 while it is a draft |
 | `edges` | Every reference, in file order: `from` and `to` (IDs), `kind` (`requires`, `about`, `supersedes`, `superseded-by` or `cites`), `uses` (a `requires` edge's names, each `{name, access}`) and `superseded` (of a `cites` edge that says so) |
 
-A node's `audience`, `class`, `state` and `status`, and an edge's `uses` and
-`superseded`, are left out when empty; every other field is always there.
+A node's `audience`, `class`, `state`, `status` and `inside`, and an edge's
+`uses` and `superseded`, are left out when empty; every other field is always there.
 `viewer/testdata/lending-desk.graph-view.json`
 is this answer for the lending desk example with a runner's results loaded;
 `go test ./internal/cli -run TestServeGraphFixture -update` rewrites it, and the
