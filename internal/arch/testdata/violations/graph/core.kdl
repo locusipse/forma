@@ -1,0 +1,25 @@
+// A system file: its nodes have the system's name in front of theirs.
+
+node "engine" kind="library" id="LIB-01a27f55-6ab6-7750-81cf-e546221fc3fb" {
+    pattern "pure-library" version="1"
+    invariant "The engine is in core."
+    exposes "walk" {
+        promise "Walking visits every node."
+    }
+
+    node "inner" kind="library" id="LIB-01a27f55-6ab6-7751-bfe3-758ea2e92dec" {
+        pattern "pure-library" version="1"
+        invariant "The inner part is core.engine.inner."
+    }
+}
+
+node "user" kind="library" id="LIB-01a27f55-6ab6-7752-8798-c19f2bce39d7" {
+    pattern "pure-library" version="1"
+    invariant "A dotted name reaches a nested node."
+    requires "core.engine.inner" {
+        uses "walk" // VIOLATION unexposed
+    }
+    requires "engine" { // VIOLATION unknown-reference
+        uses "walk"
+    }
+}

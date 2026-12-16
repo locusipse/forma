@@ -1,0 +1,40 @@
+// The components of the catalog system.
+
+node "model" kind="data-model" id="DM-01a27f54-e1bd-77ff-b96b-121e7753ee20" {
+    pattern "relational-model" version="1"
+    intent "The books and the copies of each."
+    entity "Book" {
+        field "title" type="Text"
+        field "isbn" type="Text" unique=#true
+    }
+    entity "Copy" {
+        field "shelf" type="Text"
+        belongs-to "Book"
+    }
+    invariant "A copy belongs to exactly one book."
+    exposes "Book" "Copy"
+}
+
+node "search" kind="library" id="LIB-01a27f54-e1bd-7800-a951-b0111119df74" {
+    pattern "pure-library" version="1"
+    intent "Turns search text into a list of books."
+    requires "catalog.model" {
+        uses "Book"
+    }
+    exposes "find-book" {
+        takes "SearchText"
+        gives "BookList"
+        promise "Every word of a title finds the book."
+        budget "Search 10,000 books" under="20ms"
+    }
+
+    node "ranking" kind="library" id="LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785" {
+        pattern "pure-library" version="1"
+        intent "Orders the books found, best match first."
+        invariant "A title match ranks above a match on another field."
+        exposes "rank" {
+            takes "BookList"
+            gives "BookList"
+        }
+    }
+}
