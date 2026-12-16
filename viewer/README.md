@@ -35,6 +35,10 @@ folder is how it is built and run from a checkout.
 `testdata/tic-tac-toe.json`, which a Go test (`TestViewerFixture` in
 `internal/cli`) keeps equal to what `forma graph` writes for the example,
 so the page and the program cannot drift apart.
+`testdata/lending-desk.graph-view.json` is what `forma serve` answers to
+`GET /api/graph` for the lending desk example, kept current by
+`TestServeGraphFixture`; the page that queries the server will read it. The
+routes are in the [graph guide](../docs/guides/graph.md#serving-the-viewer).
 
 ## Not built
 

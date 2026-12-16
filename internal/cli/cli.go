@@ -45,6 +45,7 @@ func init() {
 		"id":        {"Print the node whose id ends with the given text, with or without its prefix", runID},
 		"view":      {"Build the SQLite view of the architecture graph in .forma/view.sqlite; it refuses a graph with lint errors", runView},
 		"query":     {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, status, queue, gaps", runQuery},
+		"serve":     {"Serve the graph to a page on 127.0.0.1: a JSON API over the view and the notes, and the files of a built page", runServe},
 		"evals":     {"Write the eval data file generated/evals.json for a workflow runner: every accept line, invariant, promise, budget and contract", runEvals},
 		"results":   {"Load the results file a workflow runner wrote into the view, so a node's eval status can be queried", runResults},
 		"note":      {"Add, list and export the notes on the graph's nodes, kept in .forma/notes.sqlite", runNote},

@@ -1,0 +1,433 @@
+{
+  "forma": "graph-view",
+  "version": 1,
+  "hash": "b9d9543360c0867f8304e6a9dba91dd5b7ec5459bed7cb3ce0384e98ef11aae8",
+  "nodes": [
+    {
+      "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "short": "SYS-b849ceaf",
+      "name": "catalog",
+      "kind": "system",
+      "parent": "",
+      "system": "catalog",
+      "level": 2,
+      "depth": 1,
+      "flagged": false,
+      "evals": {
+        "status": "pass",
+        "total": 2,
+        "counts": {
+          "pass": 2,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "short": "SYS-3a631e39",
+      "name": "lending",
+      "kind": "system",
+      "parent": "",
+      "system": "lending",
+      "level": 2,
+      "depth": 1,
+      "flagged": false,
+      "evals": {
+        "status": "pass",
+        "total": 3,
+        "counts": {
+          "pass": 3,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+      "short": "OUT-484a423f",
+      "name": "mailer",
+      "kind": "outside",
+      "parent": "",
+      "system": "",
+      "level": 1,
+      "depth": 1,
+      "flagged": false,
+      "evals": {
+        "status": "pass",
+        "total": 1,
+        "counts": {
+          "pass": 1,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+      "short": "ADR-08653dd5",
+      "name": "use-sqlite",
+      "kind": "decision",
+      "parent": "",
+      "system": "",
+      "level": 1,
+      "depth": 1,
+      "status": "accepted",
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 0,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+      "short": "ADR-70a8879a",
+      "name": "plain-files",
+      "kind": "decision",
+      "parent": "",
+      "system": "",
+      "level": 1,
+      "depth": 1,
+      "status": "superseded",
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 0,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+      "short": "PROP-fe751a79",
+      "name": "add-reservations",
+      "kind": "proposal",
+      "parent": "",
+      "system": "",
+      "level": 1,
+      "depth": 1,
+      "status": "open",
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 0,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+      "short": "Q-a936d25b",
+      "name": "reminder-timing",
+      "kind": "question",
+      "parent": "",
+      "system": "",
+      "level": 1,
+      "depth": 1,
+      "status": "open",
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 0,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+      "short": "DM-7753ee20",
+      "name": "catalog.model",
+      "kind": "data-model",
+      "parent": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "system": "catalog",
+      "level": 3,
+      "depth": 2,
+      "flagged": false,
+      "evals": {
+        "status": "pass",
+        "total": 1,
+        "counts": {
+          "pass": 1,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+      "short": "LIB-1119df74",
+      "name": "catalog.search",
+      "kind": "library",
+      "parent": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "system": "catalog",
+      "level": 3,
+      "depth": 2,
+      "flagged": false,
+      "evals": {
+        "status": "pass",
+        "total": 3,
+        "counts": {
+          "pass": 3,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785",
+      "short": "LIB-ee3dc785",
+      "name": "catalog.search.ranking",
+      "kind": "library",
+      "parent": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+      "system": "catalog",
+      "level": 3,
+      "depth": 3,
+      "flagged": false,
+      "evals": {
+        "status": "pass",
+        "total": 1,
+        "counts": {
+          "pass": 1,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "short": "SVC-07be85e8",
+      "name": "lending.loans",
+      "kind": "service",
+      "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "system": "lending",
+      "level": 3,
+      "depth": 2,
+      "class": "budget",
+      "flagged": false,
+      "evals": {
+        "status": "fail",
+        "total": 3,
+        "counts": {
+          "pass": 1,
+          "fail": 1,
+          "skip": 1,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+      "short": "CLI-71c8e46b",
+      "name": "lending.desk",
+      "kind": "command-line",
+      "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "system": "lending",
+      "level": 3,
+      "depth": 2,
+      "flagged": false,
+      "evals": {
+        "status": "pass",
+        "total": 2,
+        "counts": {
+          "pass": 2,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+      "short": "FEAT-4b9d1a14",
+      "name": "lending.borrow-a-book",
+      "kind": "feature",
+      "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "system": "lending",
+      "level": null,
+      "depth": null,
+      "audience": "product",
+      "flagged": false,
+      "evals": {
+        "status": "pass",
+        "total": 2,
+        "counts": {
+          "pass": 2,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+      "short": "FEAT-4a201200",
+      "name": "lending.loan-audit-trail",
+      "kind": "feature",
+      "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "system": "lending",
+      "level": null,
+      "depth": null,
+      "audience": "internal",
+      "flagged": false,
+      "evals": {
+        "status": "pass",
+        "total": 2,
+        "counts": {
+          "pass": 2,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "unknown": 0
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "to": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "kind": "requires",
+      "uses": [
+        {
+          "name": "find-book"
+        }
+      ]
+    },
+    {
+      "from": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "to": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+      "kind": "requires",
+      "uses": [
+        {
+          "name": "send-mail"
+        }
+      ]
+    },
+    {
+      "from": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+      "to": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "kind": "about"
+    },
+    {
+      "from": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+      "to": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+      "kind": "supersedes"
+    },
+    {
+      "from": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+      "to": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "kind": "about"
+    },
+    {
+      "from": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+      "to": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+      "kind": "superseded-by"
+    },
+    {
+      "from": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+      "to": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "kind": "about"
+    },
+    {
+      "from": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+      "to": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+      "kind": "cites",
+      "superseded": true
+    },
+    {
+      "from": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+      "to": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "kind": "about"
+    },
+    {
+      "from": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+      "to": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+      "kind": "requires",
+      "uses": [
+        {
+          "name": "Book"
+        }
+      ]
+    },
+    {
+      "from": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "to": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+      "kind": "requires",
+      "uses": [
+        {
+          "name": "find-book"
+        }
+      ]
+    },
+    {
+      "from": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+      "to": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "kind": "requires",
+      "uses": [
+        {
+          "name": "lend"
+        },
+        {
+          "name": "return-copy"
+        }
+      ]
+    },
+    {
+      "from": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+      "to": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "kind": "requires",
+      "uses": [
+        {
+          "name": "lend"
+        }
+      ]
+    },
+    {
+      "from": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+      "to": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "kind": "requires",
+      "uses": [
+        {
+          "name": "return-copy"
+        }
+      ]
+    }
+  ]
+}
