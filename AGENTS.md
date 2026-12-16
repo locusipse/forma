@@ -18,17 +18,19 @@ ledger services.
 | The viewer: a TypeScript page that reads `forma graph` JSON | [viewer/README.md](viewer/README.md); verify with `make viewer-test` (needs Node) |
 | The intent-map skills and agents | [Intent map rules](plugins/forma/references/intent-maps.md), `plugins/forma/skills/{sort,draft-map,ingest,target,steer,shape}/`, `plugins/forma/agents/` |
 | The `forma` program: intent maps, its commands and their tests | [Intent maps](docs/guides/intent-maps.md), `cmd/forma/`, `internal/`, [examples/intent-maps/](examples/intent-maps/), [shapes/](shapes/) (shapes that are only projected) |
-| The architecture graph in `graph/`: `forma lint`, `forma fmt` on a graph and `forma id` | [Graph guide](docs/guides/graph.md), `internal/arch/`, `internal/cli/arch.go`, [examples/graph/](examples/graph/) |
+| The architecture graph in `graph/`: `forma lint`, `forma fmt` on a graph, `forma id`, and the derived SQLite view with `forma view`, `forma query` and `forma note` | [Graph guide](docs/guides/graph.md), `internal/arch/`, `internal/store/` (the only package that imports the SQLite driver), `internal/cli/arch.go`, `internal/cli/view.go`, [examples/graph/](examples/graph/) |
 | Requirements and incoming work | [PRD](https://github.com/locusipse/products/blob/main/forma/prd.md), [inbox](https://github.com/locusipse/products/tree/main/forma/inbox) |
 | Writing and plugin packaging | [Project standards](https://github.com/locusipse/project-standards) |
 | Branches, commits and pull requests | [Git rules](https://github.com/locusipse/project-standards/blob/main/general/git.md) |
 
 Keep each shape’s method and templates together under its skill directory;
 a shipped shape's projection files go in its `projection/` folder there.
-The `forma` program is Go with no cgo; its only module, kdl-go, is pinned
-in `go.mod` and vendored, so `make test` runs offline. To move the pin, run
-`go get github.com/locusipse/kdl-go@<tag>` and `go mod vendor`; kdl-go
-is public, so no `GOPRIVATE` is needed.
+The `forma` program is Go with no cgo; its modules, kdl-go and the SQLite
+driver `github.com/ncruces/go-sqlite3` (SQLite translated to Go; only
+`internal/store` imports it), are pinned in `go.mod` and vendored, so `make
+test` runs offline. To move a pin, run `go get <module>@<tag>`, `go mod tidy`
+and `go mod vendor`; both modules are public, so no `GOPRIVATE` is needed. The
+binary is about 20 MB.
 Before reporting done, run `make test` (the package checks, then `gofmt`,
 `go vet` and `go test`) and `git diff --check`. For packaging
 changes also run the two-host smoke test described in the architecture.

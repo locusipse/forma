@@ -6,7 +6,8 @@ them, and the decisions, proposals and open questions about them. The `forma`
 program reads the graph, checks it and gives each node its ID.
 
 This guide covers what the program does today: `forma lint`, `forma fmt` on a
-graph and `forma id`. The intent-map commands in the
+graph, `forma id`, and the derived SQLite view with `forma view`, `forma query`
+and `forma note`. The intent-map commands in the
 [intent-map guide](intent-maps.md) still work and are not changed by the graph.
 They stay until a later change removes them.
 
@@ -200,3 +201,100 @@ Prints the node whose full ID ends with the text, in any case and with or
 without the prefix, on one line: its ID, kind, dotted name and `file:line`,
 separated by tabs. When no node or several nodes fit, it prints the
 candidates on the error stream and exits 1.
+
+## The view and the notes
+
+The program keeps two SQLite files in a `.forma/` folder in the project folder,
+beside `graph/`. SQLite is part of the `forma` program: nothing is installed
+and no C compiler is used. Both files are local to one checkout, so **ignore
+the folder in git**: add `.forma/` to the project's `.gitignore`. The program
+never edits `.gitignore`.
+
+| File | Holds | Derived from the graph |
+|---|---|---|
+| `.forma/view.sqlite` | The nodes, edges, exposed names, evals and gaps of the graph | Yes. Delete it and it is built again |
+| `.forma/notes.sqlite` | Notes people wrote about nodes | No. Never rebuilt, never committed, not part of the graph |
+
+When `forma view`, `forma query` or `forma note` is given a folder, the
+databases are in that folder's `.forma/`: give the project folder, not
+`graph/`, to keep them beside it.
+
+### `forma view [dir]`
+
+Reads the graph and writes `.forma/view.sqlite` from it, replacing the old
+one, then prints how many nodes, edges, evals and gaps it holds. It refuses a
+graph with lint errors: it prints the problems as `forma lint` does, on the
+error stream, writes nothing and exits 1. Warnings do not stop it; they become
+the `gaps` query. It exits 2 if it cannot find or read the graph or write the
+file.
+
+The view holds only what the `.kdl` files say. Building it again from the
+same files gives the same answers to the same queries, byte for byte, wherever
+the folder is. The view records a hash of the files it was built from (their
+names relative to the graph folder and their bytes) and the version of its own
+tables.
+
+| Table | One row for |
+|---|---|
+| `nodes` | A node: full and short ID, kind, dotted name, parent, system, file, line, intent, audience, class, state, flagged, pattern and its version, status and undo of a record, and the time in its ID |
+| `edges` | A `requires` (with its `uses`), `about`, `supersedes`, `superseded-by` or `cites` line, per target |
+| `exposes` | A name a node exposes, with its promises, budgets, `takes`, `gives` and `fails` |
+| `evals` | An `accept`, `invariant`, `promise` or `budget` |
+| `gaps` | A warning of `forma lint` |
+| `meta` | The graph hash and the schema version |
+
+A node's *parent* is the node it is nested in or, for a node at the top of a
+system's file, the system. Its *system* is the system whose file or name it
+sits under; a node in the atlas that is not a system has none. A file is
+written relative to the graph folder, with slashes.
+
+An eval has its own ID: the node's full ID, the kind and a count of that kind
+in the node, in file order, such as `FEAT-01a27f54-...:accept:1`. The ID holds
+while the node's lines do not move. A `promise` or `budget` is one eval of its
+`exposes` line, and its subject lists the names that line exposes. Every eval
+has the status `unknown` until a results file is loaded.
+
+### `forma query [dir] <name> [arguments]`
+
+Runs one named query and prints its answer as JSON (two-space indent, a
+newline at the end). `dir` defaults to the current folder. If there is no view,
+or a graph file has changed since the view was built, the query builds it first
+(and refuses a graph with lint errors, as `forma view` does). An argument that
+names a node is a name or any unique ending of an ID, as in
+[References](#references). Every list is in a fixed order, so the same view
+gives the same bytes.
+
+| Query | Answers |
+|---|---|
+| `node <ending>` | One node with its fields, its parent, its children (nested nodes, and for a system the nodes at the top of its file), how many nodes it requires and how many require it, and its evals counted by status |
+| `neighbours <ending>` | `requires`: what it requires, and `required_by`: what requires it, each with the names it uses; by name |
+| `closure <ending>` | Everything it requires, directly or not, nearest first, with the number of `requires` edges that reach it; a cycle is followed once |
+| `thread <feature>` | The same for a feature: every component it lands on, with `depth` 1 for those it names itself |
+| `dependents <component>` | Every feature that lands on an architecture or outside node, directly (depth 1) or through the nodes between |
+| `evals <ending>` | The checks of one node in file order: ID, kind, text, subject, `under` of a budget, the given, when and then of an accept, file, line and status |
+| `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
+| `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
+
+`thread` of a node that is not a feature, and `dependents` of one that is not
+an architecture or outside node, exit 1, as does an ending that names no node
+or several. A query that does not exist, or the wrong number of arguments,
+exits 2 and lists the queries.
+
+### `forma note [dir] add|list|export`
+
+Notes are kept by the full ID of a node, so they follow a node that is renamed
+or moved.
+
+- `forma note add <ending> <text>` writes a note on a node and prints its
+  number. The rest of the line is the text.
+- `forma note list [<ending>]` prints one line per note, oldest first: number,
+  short ID, name, time (UTC), `orphaned` or `-`, and the text. With an ending,
+  only that node's notes; a node that has left the graph is still found by an
+  ending of its ID.
+- `forma note export` prints every note as a JSON array of
+  `{id, node, text, at, orphaned}`.
+
+A note survives a rebuild of the view, because the view is another file. When
+its node is no longer in the graph, `list` and `export` flag it `orphaned`;
+the note is never deleted, and the flag clears if the node comes back.
+`list` and `export` make no notes file if there is none.
