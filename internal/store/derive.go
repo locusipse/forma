@@ -25,6 +25,7 @@ type Snapshot struct {
 	Exposes []ExposeRow
 	Evals   []EvalRow
 	Gaps    []GapRow
+	Shape   []ShapeRow
 }
 
 // A NodeRow is one node. Parent is the node it sits in: the node it is
@@ -149,6 +150,7 @@ func Derive(g *arch.Graph, problems []diag.Problem, hash string) Snapshot {
 		d.snap.Gaps = append(d.snap.Gaps, GapRow{File: d.rel(p.Loc.File), Line: p.Loc.Line, Col: p.Loc.Col, Code: p.Code, Msg: p.Msg, Ord: gap})
 		gap++
 	}
+	d.snap.Shape = shapeRows(d.snap)
 	return d.snap
 }
 

@@ -20,7 +20,7 @@ import (
 
 // SchemaVersion changes whenever the tables of the view or the answers of a
 // query change shape. A view built under another version is rebuilt.
-const SchemaVersion = "2"
+const SchemaVersion = "3"
 
 // Folder is the name of the folder beside graph/ that holds both databases.
 const Folder = ".forma"
@@ -92,6 +92,7 @@ var Queries = []QuerySpec{
 	{"status", "[ending]", "a node's roll-up of its evals' results (pass, fail or unknown), or every node's", 0, 1},
 	{"queue", "[system]", "open questions and open proposals, oldest first", 0, 1},
 	{"gaps", "", "the warnings of lint as rows", 0, 0},
+	{"shape", "", "the whole graph's shape as rows: orphan, unlanded, cross-system and hub", 0, 0},
 }
 
 // QuerySpecOf finds a query by name.

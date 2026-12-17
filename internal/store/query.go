@@ -62,6 +62,8 @@ func (v *sqliteView) Query(name string, args ...string) ([]byte, error) {
 		out, err = v.queue(args)
 	case "gaps":
 		out, err = v.gaps()
+	case "shape":
+		out, err = v.shape()
 	}
 	if err != nil {
 		return nil, err
@@ -685,5 +687,25 @@ func (v *sqliteView) gaps() (any, error) {
 	}
 	return struct {
 		Gaps []gapAnswer `json:"gaps"`
+	}{out}, rows.Err()
+}
+
+// shape lists the shape rows of the whole graph, in the format of the gaps.
+func (v *sqliteView) shape() (any, error) {
+	rows, err := v.db.Query(`SELECT file, line, col, code, msg FROM shape ORDER BY file, line, col, code, ord`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []gapAnswer{}
+	for rows.Next() {
+		var g gapAnswer
+		if err := rows.Scan(&g.File, &g.Line, &g.Col, &g.Code, &g.Message); err != nil {
+			return nil, err
+		}
+		out = append(out, g)
+	}
+	return struct {
+		Shape []gapAnswer `json:"shape"`
 	}{out}, rows.Err()
 }

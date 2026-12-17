@@ -565,6 +565,7 @@ func TestServeQueriesAreTheCommands(t *testing.T) {
 		{"queue", nil, ""},
 		{"queue", []string{"lending"}, "?ref=lending"},
 		{"gaps", nil, ""},
+		{"shape", nil, ""},
 	}
 	seen := map[string]bool{}
 	for _, c := range cases {

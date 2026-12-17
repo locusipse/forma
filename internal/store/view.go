@@ -86,6 +86,14 @@ CREATE TABLE gaps (
 	code TEXT NOT NULL,
 	msg  TEXT NOT NULL
 );
+CREATE TABLE shape (
+	ord  INTEGER PRIMARY KEY,
+	file TEXT NOT NULL,
+	line INTEGER NOT NULL,
+	col  INTEGER NOT NULL,
+	code TEXT NOT NULL,
+	msg  TEXT NOT NULL
+);
 `
 
 // BuildView writes the view of a snapshot to path, replacing any file there.
@@ -204,6 +212,11 @@ func fill(db *sql.DB, s Snapshot, r *Results) error {
 	}
 	for _, g := range s.Gaps {
 		if _, err := tx.Exec(`INSERT INTO gaps VALUES (?,?,?,?,?,?)`, g.Ord, g.File, g.Line, g.Col, g.Code, g.Msg); err != nil {
+			return err
+		}
+	}
+	for _, g := range s.Shape {
+		if _, err := tx.Exec(`INSERT INTO shape VALUES (?,?,?,?,?,?)`, g.Ord, g.File, g.Line, g.Col, g.Code, g.Msg); err != nil {
 			return err
 		}
 	}

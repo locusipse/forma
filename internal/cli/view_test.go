@@ -92,6 +92,10 @@ func TestQueryCommand(t *testing.T) {
 	if code, out2, _ := run("query", "gaps"); code != ExitOK || !strings.Contains(out2, `"gaps": []`) {
 		t.Errorf("gaps: exit %d\n%s", code, out2)
 	}
+	if code, out2, _ := run("query", "shape"); code != ExitOK || !strings.Contains(out2, `"shape": [`) ||
+		!strings.Contains(out2, `"code": "cross-system"`) || strings.Contains(out2, `"code": "orphan"`) {
+		t.Errorf("shape: exit %d\n%s", code, out2)
+	}
 	// exit codes
 	cases := []struct {
 		args []string
