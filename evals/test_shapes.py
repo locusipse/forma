@@ -22,7 +22,7 @@ EXPECTED = {
     "lightweight-pass": set(),
     "lightweight-fail": {"sections", "no_placeholders", "traced"},
     "regenerative-pass": set(),
-    "regenerative-fail": {"sections", "covered"},
+    "regenerative-fail": {"sections", "covered", "checked"},
     "spec-kit-pass": set(),
     "spec-kit-fail": {"covered", "acyclic"},
 }
@@ -282,6 +282,17 @@ class Mutations(unittest.TestCase):
 
     def test_a_unit_with_no_origin(self):
         self.assertFails(self.edit("regenerative", "units.md", "PRD-R1 through PRD-R5", "none"), "traced", "covered")
+
+    def test_a_unit_with_no_check(self):
+        cell = "`Crème Brûlée!` gives `creme-brulee`; `--a  b--` gives `a-b`; `***` gives `untitled`; a title of 80 letters with a space at character 60 gives 59 characters and no trailing hyphen"
+        self.assertFails(self.edit("regenerative", "units.md", cell, "none"), "checked")
+        self.assertFails(self.edit("regenerative", "units.md", cell, ""), "checked")
+
+    def test_a_requirement_in_no_unit(self):
+        t = self.edit("regenerative", "requirements.md", "| PRD-R5 | CL-7, CL-8 |",
+                      "| PRD-R6 | CL-8 | A second requirement no unit takes up |\n| PRD-R5 | CL-7, CL-8 |")
+        self.assertFails(t, "checked", "covered")
+        self.assertIn("PRD-R6", [c["detail"] for c in grade.grade(t) if c["name"] == "checked"][0])
 
     def test_a_plan_choice_that_serves_no_requirement(self):
         self.assertFails(self.edit("spec-kit", "plan.md", "| DES-1 | PRD-R1, PRD-R2 |", "| DES-1 | none |"), "traced", "covered")

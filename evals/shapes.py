@@ -24,7 +24,9 @@ case) finds the folder in after/ and adds the checks that need the trial.
     traced           each definition cites what the shape says it must
     covered          each ID the shape says must be linked or reached is
     checked          a shape that writes checks: every requirement has one;
-                     the others: its row has an acceptance cell
+                     interview and spec-kit: its row has an acceptance cell;
+                     regenerative: every unit has an acceptance check and
+                     every requirement belongs to a unit
     acyclic          a task's dependencies form no cycle
     shape            the case's terms are in the documents
     finished_report  report.md names the spec folder
@@ -117,7 +119,7 @@ RULES = {
         "cites": [("requirement", ("clause",)), ("unit", ("requirement",))],
         "linked": [("clause", "requirement"), ("requirement", "unit")],
         "reached": [],
-        "requirement_check": None,
+        "requirement_check": "units",
     },
     "spec-kit": {
         "cites": [("design", ("requirement",)), ("design", ("principle",)),
@@ -134,6 +136,7 @@ RANGE = re.compile(r"(?<![A-Za-z0-9-])([A-Z]{1,4}(?:-[A-Z])?-?)(\d+)\s*(?:throug
 MARKER = re.compile(r"\b(?:TODO|TBD|FIXME|XXX)\b|lorem ipsum|<[A-Za-z][A-Za-z -]*>|"
                     r"\[(?:describe|fill|insert|add|your)[^\]]*\]", re.I)
 EMPTY_CELLS = {"", "-", "...", "…", "?", "tbd", "todo"}
+NO_CHECK = EMPTY_CELLS | {"none", "n/a", "na", "no check", "no checks"}
 LIST_ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+")
 SEPARATOR = re.compile(r"^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$")
 
@@ -468,23 +471,37 @@ def check_traces(shape, ids):
     return out
 
 
+def acceptance_cells(ids, kind, empty=EMPTY_CELLS):
+    """The IDs of a kind whose table row has no filled acceptance, check or
+    verification cell."""
+    doc = ids.docs.get(KINDS[ids.shape][kind][0])
+    bad = []
+    for t in sorted(ids.defs[kind]):
+        rows = [(h, row) for tb in (doc.tables if doc else []) for h in [tb["header"]]
+                for _, row in tb["rows"] if row and tokens(row[0]) == [t]]
+        cols = [k for h, row in rows for k, name in enumerate(h) if re.search(r"accept|check|verif", name, re.I)]
+        if not any(k < len(row) and row[k].strip().lower() not in empty for h, row in rows for k in cols):
+            bad.append(t)
+    return bad
+
+
 def check_requirement_checks(shape, ids):
     how = RULES[shape]["requirement_check"]
-    if how is None:
-        return check("checked", True, "the shape has no check per requirement; see the README")
+    if how == "units":
+        # No check IDs: a unit's acceptance checks are its own cell. Each
+        # unit has one, and each requirement belongs to a unit.
+        no_check = acceptance_cells(ids, "unit", NO_CHECK)
+        in_a_unit = set().union(*(ids.edges.get(u, set()) for u in ids.defs["unit"]))
+        orphans = [t for t in sorted(ids.defs["requirement"]) if t not in in_a_unit]
+        problems = (["no acceptance check for unit: " + ", ".join(no_check)] if no_check else []) + \
+                   (["requirement in no unit: " + ", ".join(orphans)] if orphans else [])
+        return check("checked", not problems, "; ".join(problems))
     reqs = sorted(ids.defs["requirement"])
     if how == "kind":
         bad = [t for t in reqs if not any(t in ids.edges.get(c, ()) or c in ids.edges.get(t, ())
                                           for c in ids.defs["check"])]
         return check("checked", not bad, "no check for: " + ", ".join(bad) if bad else "")
-    doc = ids.docs.get(KINDS[shape]["requirement"][0])
-    bad = []
-    for t in reqs:
-        rows = [(h, row) for tb in (doc.tables if doc else []) for h in [tb["header"]]
-                for _, row in tb["rows"] if row and tokens(row[0]) == [t]]
-        cols = [k for h, row in rows for k, name in enumerate(h) if re.search(r"accept|check|verif", name, re.I)]
-        if not any(k < len(row) and row[k].strip() for h, row in rows for k in cols):
-            bad.append(t)
+    bad = acceptance_cells(ids, "requirement")
     return check("checked", not bad, "no acceptance cell in the table row of: " + ", ".join(bad) if bad else "")
 
 

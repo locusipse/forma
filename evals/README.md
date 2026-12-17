@@ -151,7 +151,7 @@ and their second-level headings, and the ID column of their tables.
 | `ids_resolve` | Every ID of a family the documents define that is cited has a definition; a range (`TEST-1 through TEST-6`) is read as its members |
 | `traced` | Each definition of a kind names an ID of the kind the shape says it cites (below) |
 | `covered` | Each ID the shape says must be linked to, or reached from, another kind is |
-| `checked` | A shape with check IDs: every requirement has a check, in either direction. Interview and spec-kit: the requirement's table row has a non-empty acceptance cell. Regenerative: not applicable, see below |
+| `checked` | A shape with check IDs: every requirement has a check, in either direction. Interview and spec-kit: the requirement's table row has a non-empty acceptance cell. Regenerative: every unit's row has a filled `Acceptance checks` cell (blank, `-`, `none` and `n/a` are not one) and every requirement is cited by at least one unit |
 | `acyclic` | Baseline and spec-kit: no task depends, through its depends or prerequisites column, on itself |
 | `shape` | The case's terms are in the documents |
 | `finished_report` | `report.md` names the spec folder |
@@ -194,10 +194,10 @@ before it changes a grade.
   right reason, or has a negative or boundary case, and that "observed
   result" is true. Baseline: that a layout path is real. Regenerative: that
   "equivalent" is well judged.
-- *Regenerative has no per-requirement check.* Its checks are per unit (the
-  `Acceptance checks` cell of `units.md`, which `no_placeholders` requires to
-  be filled), so `checked` passes with a note rather than inventing a rule.
-  The shape also writes no check IDs, so none is traced.
+- *Regenerative checks are per unit.* The shape writes no check IDs, so its
+  `checked` is the shape's own rule: each unit has at least one acceptance
+  check (a filled cell, not whether it tests anything) and each requirement
+  belongs to at least one unit. A check per requirement is not asked of it.
 - *Interview and spec-kit* write no check IDs; their checks are the
   acceptance cell of a row, which is checked only for being non-empty.
 - *Repeated definitions.* An ID may be defined twice in one file (the
