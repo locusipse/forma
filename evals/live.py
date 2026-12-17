@@ -1,14 +1,15 @@
 """Live runs: one trial of a skill on a host, graded with the same graders.
 
-THIS CALLS MODELS. It refuses to run unless asked twice over: the flag --live
-(or FORMA_EVALS_LIVE=1) on the command line, and a plan that fits --max-calls.
+THIS CALLS MODELS. It runs the graph skills and the six shapes. It refuses to
+run unless asked twice over: the flag --live (or FORMA_EVALS_LIVE=1) on the
+command line, and a plan that fits --max-calls.
 --dry-run prints the plan and calls nothing.
 
     python3 -m evals live --live --host claude --skill steer --runs 1 --out <dir>
 
 For each host, case and run it makes, under --out:
 
-    <host>/<case>/run-<k>/project/   a copy of the case's project: where the skill works
+    <host>/<case>/run-<k>/project/   a copy of the case's project (empty for a shape): where the skill works
     <host>/<case>/run-<k>/trial/     the trial folder the graders read (see trial.py)
     <host>/<case>/run-<k>/logs/      the prompt, the host's output, its error output
     <host>/<case>/run-<k>/result.json   exit code, duration, host version, usage
@@ -101,6 +102,8 @@ def prompt(case, host, project, base_made):
     else:
         use = ("Read %s/skills/%s/SKILL.md in full and follow it; it links the references it needs."
                % (PLUGIN, case.skill))
+    if case.skill in cases.SHAPES:
+        return shape_prompt(case, use)
     lines = [use,
              "The project is the current folder; its graph is in graph/ (it may not exist yet).",
              "Make the base copy the skill describes in %s." % base_made,
@@ -112,6 +115,25 @@ def prompt(case, host, project, base_made):
         lines += ["", "The requested change:", "", case.task()]
     else:
         lines += ["", case.task()]
+    return "\n".join(lines)
+
+
+def shape_prompt(case, use):
+    """A shape writes a spec folder, not a graph: the default output path, and
+    a closing note that names it. Nobody answers a question during a run, so
+    the prompt says what to do with one; an interview is given the engineer's
+    answers instead."""
+    lines = [use,
+             "The project is the current folder; it holds no spec yet. Use the default output path.",
+             "Nobody can answer a question during this run. Where the skill would ask the engineer, "
+             "record the question as open in the spec instead of answering it.",
+             "Write the finished path to forma-report.md in the current folder.",
+             "Do not commit anything.",
+             "", "The brief, as the engineer gave it:", "", case.task()]
+    if case.answers:
+        lines += ["", "The engineer's answers, to use when the skill would ask the matching question. "
+                  "A question none of them answers stays open; do not answer it for the engineer:", ""]
+        lines += ["- Q: %s\n  A: %s" % (a["ask"], a["answer"]) for a in case.answers]
     return "\n".join(lines)
 
 

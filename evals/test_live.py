@@ -76,6 +76,40 @@ class Refusals(unittest.TestCase):
         self.assertEqual(1, len(live.plan(args(host="codex", case="bookmarks"))))
 
 
+class ShapePrompts(unittest.TestCase):
+    def test_a_shape_is_given_the_brief_the_default_path_and_a_place_for_the_closing_note(self):
+        for c in cases.all_cases():
+            if c.skill not in cases.SHAPES:
+                continue
+            with self.subTest(case=c.skill):
+                for host in ("claude", "codex"):
+                    text = live.prompt(c, host, "/p", "/b")
+                    self.assertIn(c.task(), text)
+                    self.assertIn("default output path", text)
+                    self.assertIn("forma-report.md", text)
+                    self.assertNotIn("base copy", text)
+                    self.assertNotIn("graph", text)
+                self.assertIn("skills/%s/SKILL.md" % c.skill, live.prompt(c, "codex", "/p", "/b"))
+
+    def test_the_interview_is_given_the_engineers_answers_and_told_to_leave_the_rest_open(self):
+        c = cases.load("interview", "quiet-hours")
+        text = live.prompt(c, "claude", "/p", "/b")
+        for a in c.answers:
+            self.assertIn(a["answer"], text)
+            self.assertIn(a["ask"], text)
+        self.assertIn("stays open", text)
+
+    def test_only_the_interview_is_given_answers(self):
+        for c in cases.all_cases():
+            self.assertEqual(c.skill == "interview", "engineer's answers" in live.prompt(c, "claude", "/p", "/b"))
+
+    def test_the_plan_covers_every_shape_and_fits_the_default_limit(self):
+        runs = live.plan(args())
+        self.assertEqual(set(cases.SHAPES), {c.skill for _, c, _ in runs} & set(cases.SHAPES))
+        self.assertLessEqual(len(runs), 30)
+        self.assertEqual(6 * 2, len([r for r in runs if r[1].skill in cases.SHAPES]))
+
+
 class Observation(unittest.TestCase):
     def test_the_telemetry_variables_are_set(self):
         env = live.telemetry_env({"PATH": "/bin"})
@@ -141,8 +175,10 @@ class Trial(unittest.TestCase):
                 return subprocess.CompletedProcess(cmd, 0, "9.9.9\n", "")
             if cmd[0] in ("claude", "codex"):
                 project = kw["cwd"]
-                shutil.rmtree(os.path.join(project, "graph"), ignore_errors=True)
-                shutil.copytree(os.path.join(FIXTURES, fixture, "after", "graph"), os.path.join(project, "graph"))
+                for name in ("graph", "specs"):
+                    shutil.rmtree(os.path.join(project, name), ignore_errors=True)
+                    if os.path.isdir(os.path.join(FIXTURES, fixture, "after", name)):
+                        shutil.copytree(os.path.join(FIXTURES, fixture, "after", name), os.path.join(project, name))
                 shutil.copy(os.path.join(FIXTURES, fixture, "report.md"), os.path.join(project, "forma-report.md"))
                 return subprocess.CompletedProcess(cmd, 0, "{}", "")
             return real(cmd, **kw)
@@ -172,6 +208,21 @@ class Trial(unittest.TestCase):
                 with open(os.path.join(tdir, "base/graph/tic-tac-toe.kdl"), "rb") as a, \
                         open(os.path.join(cases.load("steer", "tic-tac-toe-undo").project_dir(), "graph/tic-tac-toe.kdl"), "rb") as b:
                     self.assertEqual(b.read(), a.read())
+
+    def test_a_run_of_a_shape_leaves_the_spec_folder_in_the_trial_and_it_is_graded(self):
+        for shape, case in (("baseline", "retry-command"), ("interview", "quiet-hours")):
+            for host in ("claude", "codex"):
+                with self.subTest(shape=shape, host=host):
+                    out, result, checks = self.run_case(host, shape, case, shape + "-pass")
+                    self.assertTrue(grade.passed(checks), checks)
+                    tdir = os.path.join(out, host, case, "run-1", "trial")
+                    self.assertTrue(os.path.isfile(os.path.join(tdir, "after", "specs", case, "v1", "spec.md" if shape == "interview" else "prd.md")))
+                    self.assertTrue(os.path.isfile(os.path.join(tdir, "report.md")))
+                    self.assertFalse(os.path.exists(os.path.join(tdir, "after", "graph")))
+
+    def test_a_shape_run_that_wrote_a_wrong_spec_fails_its_checks(self):
+        _, _, checks = self.run_case("claude", "lightweight", "backup-quiet", "lightweight-fail")
+        self.assertEqual({"sections", "no_placeholders", "traced"}, {c["name"] for c in checks if not c["ok"]})
 
     def test_a_trial_of_a_skill_that_did_the_wrong_thing_fails(self):
         _, _, checks = self.run_case("claude", "steer", "lending-reminder", "steer-fail")
