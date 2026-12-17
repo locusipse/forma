@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 	"github.com/locusipse/forma/internal/testutil"
 )
 
@@ -117,7 +117,7 @@ func TestCheck3NoPlacementFile(t *testing.T) {
 func TestPlacementFileIsNotASystemFile(t *testing.T) {
 	root := project(t, map[string]string{"atlas.kdl": lib("alpha")}, "place \"alpha\" \"alpha/\" language=\"go\"\n", nil)
 	_, problems, err := Load(filepath.Join(root, "graph"))
-	if err != nil || has(problems, "unknown-system-file") || has(problems, "unknown-child") || len(codes(problems, intent.Error)) != 0 {
+	if err != nil || has(problems, "unknown-system-file") || has(problems, "unknown-child") || len(codes(problems, diag.Error)) != 0 {
 		t.Errorf("%v %v", problems, err)
 	}
 	_, problems = build(t, map[string]string{"atlas.kdl": "node \"placement\" kind=\"system\" {\n    invariant \"x\"\n    exposes \"r\" { promise \"p\" }\n}\n"})
@@ -141,9 +141,9 @@ func TestPlacementGoFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var errs []intent.Problem
+	var errs []diag.Problem
 	for _, p := range problems {
-		if p.Severity == intent.Error {
+		if p.Severity == diag.Error {
 			errs = append(errs, p)
 		}
 	}

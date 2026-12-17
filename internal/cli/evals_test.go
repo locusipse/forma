@@ -508,8 +508,8 @@ func TestStatusQueryUsage(t *testing.T) {
 	if code, _, errw := run("query", dir, "status", "nothing-like-it"); code != ExitProblems || !strings.Contains(errw, "no node") {
 		t.Errorf("exit %d %s", code, errw)
 	}
-	// forma status is the older command, for partitions; the query is under forma query
+	// the status is a query, not a command of its own
 	if code, _, _ := run("status", t.TempDir()); code == ExitOK {
-		t.Error("forma status on an empty folder should not succeed")
+		t.Error("forma status is not a command")
 	}
 }

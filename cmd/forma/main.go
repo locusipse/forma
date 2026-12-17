@@ -1,5 +1,5 @@
-// Command forma checks intent maps and generates specs from them. It never
-// calls a model.
+// Command forma checks an architecture graph and writes its views, specs and
+// build plan. It never calls a model.
 package main
 
 import (

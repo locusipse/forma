@@ -2,15 +2,18 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
+
+	kdl "github.com/locusipse/kdl-go"
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/atomicfile"
-	"github.com/locusipse/forma/internal/format"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 )
 
 func runFmt(args []string, out, errw io.Writer) int {
@@ -29,29 +32,27 @@ func runFmt(args []string, out, errw io.Writer) int {
 	}
 	unformatted := 0
 	for _, path := range files {
-		f, problems, err := intent.ParseFile(path)
+		src, err := os.ReadFile(path)
 		if err != nil {
-			return fail(errw, err)
+			return fail(errw, fmt.Errorf("read %s: %w", path, err))
 		}
-		if len(problems) > 0 {
+		doc, problems, err := parseKDL(path, src)
+		if err != nil || len(problems) > 0 {
+			if !arch.InGraphFolder(path) {
+				continue // not a graph file: fmt leaves it alone
+			}
+			if err != nil {
+				return fail(errw, err)
+			}
 			for _, p := range problems {
 				fmt.Fprintln(errw, p)
 			}
 			return ExitProblems
 		}
-		var res format.Result
-		if arch.InGraphFolder(path) || arch.IsGraphDoc(f.Doc) {
-			g := arch.Format(f.Doc)
-			res = format.Result{Out: g.Out, Assigned: g.Assigned}
-		} else if f.Kind == intent.KindPartition {
-			continue // generated: never rewritten by hand or by fmt
-		} else {
-			res = format.Source(f.Doc)
+		if !arch.InGraphFolder(path) && !arch.IsGraphDoc(doc) {
+			continue // not a graph file: fmt leaves it alone
 		}
-		src, err := os.ReadFile(path)
-		if err != nil {
-			return fail(errw, err)
-		}
+		res := arch.Format(doc)
 		if bytes.Equal(src, res.Out) {
 			continue
 		}
@@ -93,7 +94,7 @@ func sourceFiles(paths []string) ([]string, error) {
 			if d.IsDir() && path != p && (d.Name() == "node_modules" || d.Name()[0] == '.') {
 				return filepath.SkipDir
 			}
-			if !d.IsDir() && format.IsSource(path) {
+			if !d.IsDir() && strings.HasSuffix(path, ".kdl") {
 				out = append(out, path)
 			}
 			return nil
@@ -103,4 +104,22 @@ func sourceFiles(paths []string) ([]string, error) {
 		}
 	}
 	return out, nil
+}
+
+// parseKDL parses one KDL version 2 file. A syntax error is returned as a
+// problem with its position.
+func parseKDL(path string, src []byte) (*kdl.Document, []diag.Problem, error) {
+	doc, err := kdl.ParseVersion(src, kdl.V2)
+	if err != nil {
+		var perr *kdl.Error
+		if errors.As(err, &perr) {
+			return nil, []diag.Problem{{
+				Loc:      diag.Loc{File: path, Line: perr.Pos.Line, Col: perr.Pos.Column},
+				Severity: diag.Error, Code: "syntax",
+				Msg: perr.Msg + " (the sources are KDL version 2)",
+			}}, nil
+		}
+		return nil, nil, fmt.Errorf("parse %s: %w", path, err)
+	}
+	return doc, nil, nil
 }

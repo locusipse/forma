@@ -155,8 +155,8 @@ func TestFmtGraph(t *testing.T) {
 	}
 }
 
-// A line of a graph file that is no node does not turn the file into an
-// intent map: fmt still mints the ids and leaves the line alone.
+// A line of a graph file that is no node does not make the file something
+// else: fmt still mints the ids and leaves the line alone.
 func TestFmtGraphFileWithTypo(t *testing.T) {
 	dir := t.TempDir()
 	src := "node \"a\" kind=\"outside\"\n  nod \"b\"\n"
@@ -180,17 +180,6 @@ func TestFmtGraphFileWithTypo(t *testing.T) {
 	}
 	if after, _ := os.ReadFile(other); string(after) != "nod \"c\"\n" {
 		t.Errorf("fmt rewrote %q", after)
-	}
-}
-
-// The intent-map fmt is untouched by the graph's.
-func TestFmtIntentMapStillWorks(t *testing.T) {
-	dir := testutil.Copy(t, testutil.Example)
-	if code, _, errw := run("fmt", dir); code != ExitOK {
-		t.Fatalf("intent map: exit %d %q", code, errw)
-	}
-	if code, out, _ := run("fmt", "--check", dir); code != ExitOK || out != "" {
-		t.Errorf("a second run: exit %d %q", code, out)
 	}
 }
 

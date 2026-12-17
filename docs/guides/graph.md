@@ -12,9 +12,7 @@ check, `forma check` with
 `graph/placement.kdl`, the eval data file and results file with `forma evals`
 and `forma results`, and the level four specs and the build plan with `forma
 spec` and `forma plan`, and the projections `forma render` and
-`forma diagram`. The intent-map commands in the
-[intent-map guide](intent-maps.md) still work and are not changed by the graph.
-They stay until a later change removes them.
+`forma diagram`. These are all of the program's commands.
 
 ## The files
 
@@ -227,11 +225,13 @@ ID. `--check` writes nothing and exits 1 if a file would change. Run `forma
 fmt` before `forma lint` on a graph that was just written.
 
 `forma fmt` treats a file as part of a graph when it sits in a folder that
-holds a graph's `atlas.kdl` (one that does not open with an intent map's
-`atlas` line), or when every line outside comments is a `node`; any other
-file is formatted as an intent map. In a graph folder a line that is not a
+holds a graph's `atlas.kdl` (one that does not open with an `atlas` line, the
+older form), or when every line outside comments is a `node`; any other file
+is left as it is. In a graph folder a line that is not a
 `node`, such as the typo `nod "b"`, is left as it is, and `forma lint`
 reports it. `placement.kdl` has no `node` lines: `forma fmt` leaves it as it is.
+A file in a graph folder that does not parse stops the run with exit 1; a
+file outside a graph folder that does not parse is left as it is.
 
 ## `forma id [dir] <ending>`
 
@@ -297,9 +297,9 @@ has no `place` line gets the warning `no-placement`, which never fails.
 
 ### `forma check [dir] [--code <folder>] [--json]`
 
-When `dir` (default: the current folder) holds `graph/atlas.kdl`, `forma check`
-runs the structure check; any other folder is read as an intent map, as the
-[intent-map guide](intent-maps.md) describes. The check loads the graph and
+`forma check` runs the structure check on the folder `dir` (default: the
+current folder), which must hold `graph/atlas.kdl`; with any other folder it
+exits 2. The check loads the graph and
 `placement.kdl`, reads the imports of the files under `--code` (default:
 `dir`) and reports one finding for each import that crosses from one node into
 another the graph does not allow. The placed paths are always relative to the
@@ -329,9 +329,7 @@ run `forma lint`. With `--json` it writes one document on the output,
 `{"problems": [...], "findings": [...]}`, each entry with `file`, `line`,
 `column`, `code` and `message`; `problems` holds the errors of the graph and
 `placement.kdl` that stopped the check (and `findings` is then empty), and it
-is empty when the check ran. In graph mode `--for`,
-`--freeze`, `--map`, `--target` and `--atlas`, which read an intent map, are a
-usage error.
+is empty when the check ran.
 
 Code in node A may import code in node B when:
 
@@ -442,9 +440,6 @@ gives the same bytes.
 | `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
 | `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
 
-`forma status` is an older command (the staleness of partitions and units);
-this one is `forma query status`.
-
 `thread` of a node that is not a feature, and `dependents` of one that is not
 an architecture or outside node, exit 1, as does an ending that names no node
 or several. A query that does not exist, or the wrong number of arguments,
@@ -517,10 +512,8 @@ dotted name or any unique ending of an ID, as in [References](#references).
 With no node, or the node `atlas`, `forma diagram` draws the atlas: the top
 level, the systems and the outside nodes. The first argument is a folder only
 if it holds `graph/atlas.kdl` or is a graph folder; otherwise it is a node, even
-where a file or folder of that name exists. A folder that holds an intent
-map's `atlas.kdl` or `intent/` still gets the intent map's diagram, described
-in the
-[intent-map guide](intent-maps.md), and `--out` is only for the graph's.
+where a file or folder of that name exists. A folder that holds no graph is
+a usage error.
 
 The node is drawn as a box that holds the nodes nested in it (for a system, the
 components in its file), with the `requires` edges among them. Around the box
@@ -565,7 +558,7 @@ The page in `viewer/` is the one to give it: `make serve DIR=<project folder>`
 builds it into `viewer/dist` (Node is needed) and runs the command above. The
 page asks for `api/graph` beside itself and draws the architecture graph from
 that answer and from the queries and notes routes below; where there is no such
-route it shows the intent map instead. A node that has a failing or stale
+route it shows a short message that says there is no program to ask. A node that has a failing or stale
 node nested in it wears a ring or a badge for it, besides its own colour. A
 stale result that was a fail is not hidden: the node stays amber and wears a
 red "failed before" mark, and a node with such a node inside it reads "stale

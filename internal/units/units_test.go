@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/locusipse/forma/internal/arch"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 	"github.com/locusipse/forma/internal/store"
 )
 
@@ -36,7 +36,7 @@ func load(t *testing.T, project string) (*Set, string) {
 		t.Fatal(err)
 	}
 	for _, p := range problems {
-		if p.Severity == intent.Error {
+		if p.Severity == diag.Error {
 			t.Fatalf("the fixture has an error: %v", p)
 		}
 	}
@@ -531,7 +531,7 @@ func TestNewRefusesNamesEqualIgnoringCase(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range problems {
-		if p.Severity == intent.Error {
+		if p.Severity == diag.Error {
 			t.Fatalf("the fixture has an error: %v", p)
 		}
 	}

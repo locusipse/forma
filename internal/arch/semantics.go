@@ -5,7 +5,7 @@ import (
 
 	kdl "github.com/locusipse/kdl-go"
 
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 )
 
 // semantics checks what only the whole graph can say: the references, the
@@ -100,7 +100,7 @@ func (l *loader) requires(from *Node, req *kdl.Node) {
 	target := l.ref(file, e)
 	uses := children(req, "uses")
 	if len(uses) == 0 {
-		l.add(at(file, req.Pos), intent.Warning, "no-contract", "requires %q names nothing it uses", e.Value.Str())
+		l.add(at(file, req.Pos), diag.Warning, "no-contract", "requires %q names nothing it uses", e.Value.Str())
 	}
 	if target == nil {
 		return
@@ -125,7 +125,7 @@ func (l *loader) requires(from *Node, req *kdl.Node) {
 			continue
 		}
 		if !exposed[ue.Value.Str()] {
-			l.add(at(file, ue.Pos), intent.Warning, "unexposed", "%q does not expose %q", target.Path, ue.Value.Str())
+			l.add(at(file, ue.Pos), diag.Warning, "unexposed", "%q does not expose %q", target.Path, ue.Value.Str())
 		}
 	}
 }
@@ -227,10 +227,10 @@ func (l *loader) gaps(n *Node, k kindInfo) {
 		}
 	}
 	if !evals {
-		l.add(n.Loc, intent.Warning, "no-evals", "%q has no accept, invariant, budget or promise", n.Path)
+		l.add(n.Loc, diag.Warning, "no-evals", "%q has no accept, invariant, budget or promise", n.Path)
 	}
 	if k.Family == FamilyArchitecture && n.Kind != "system" && len(children(n.KDL, "pattern")) == 0 {
-		l.add(n.Loc, intent.Warning, "no-pattern", "%q follows no pattern", n.Path)
+		l.add(n.Loc, diag.Warning, "no-pattern", "%q follows no pattern", n.Path)
 	}
 }
 

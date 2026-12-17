@@ -79,7 +79,7 @@ describe("classifyGraphAnswer", () => {
     expect(classifyGraphAnswer(404, '{"error":"not found"}').state).toBe("none");
     expect(classifyGraphAnswer(200, '{"forma":"graph","version":1,"systems":[],"problems":[]}').state).toBe("none");
   });
-  it("shows the server's message for a failure it reports, instead of the intent map", () => {
+  it("shows the server's message for a failure it reports, instead of saying there is no program", () => {
     expect(classifyGraphAnswer(500, '{"error":"cannot read the project"}')).toEqual({ state: "error", message: "cannot read the project" });
     expect(classifyGraphAnswer(500, "{}")).toEqual({ state: "error", message: "the server answered 500" });
     expect(classifyGraphAnswer(403, '{"error":"no"}').state).toBe("error");

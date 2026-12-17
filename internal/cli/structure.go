@@ -2,7 +2,6 @@ package cli
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -11,7 +10,7 @@ import (
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/code"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 )
 
 // graphProjectRoot returns the project folder named by the arguments of
@@ -50,24 +49,10 @@ func graphFolderParent(named string) (string, bool) {
 	return filepath.Join(named, ".."), true
 }
 
-// intentOnlyFlags are the flags of forma check that read an intent map.
-var intentOnlyFlags = []string{"for", "freeze", "map", "target", "atlas"}
-
 // runStructureCheck is forma check for a project with a graph: the imports
 // of the code the placement file names must be ones the graph allows. The
 // source tree is codeDir, or the project folder.
-func runStructureCheck(fs *flag.FlagSet, root, codeDir string, asJSON bool, out, errw io.Writer) int {
-	var misused []string
-	fs.Visit(func(f *flag.Flag) {
-		for _, name := range intentOnlyFlags {
-			if f.Name == name {
-				misused = append(misused, "--"+name)
-			}
-		}
-	})
-	if len(misused) > 0 {
-		return fail(errw, fmt.Errorf("%v read an intent map, and %s holds a graph: forma check takes only --code and --json here", misused, root))
-	}
+func runStructureCheck(root, codeDir string, asJSON bool, out, errw io.Writer) int {
 	if codeDir == "" {
 		codeDir = root
 	}
@@ -82,9 +67,9 @@ func runStructureCheck(fs *flag.FlagSet, root, codeDir string, asJSON bool, out,
 	if pl == nil {
 		return fail(errw, fmt.Errorf("no %s in %s: name the files of each node there (see docs/guides/graph.md)", arch.PlacementFile, g.Dir))
 	}
-	var errList []intent.Problem
+	var errList []diag.Problem
 	for _, p := range append(problems, placeProblems...) {
-		if p.Severity == intent.Error {
+		if p.Severity == diag.Error {
 			errList = append(errList, p)
 		}
 	}
@@ -147,7 +132,7 @@ func runStructureCheck(fs *flag.FlagSet, root, codeDir string, asJSON bool, out,
 // writeStructureJSON writes the result of the structure check as one JSON
 // document: the errors of the graph and its placement, which stop the check,
 // and the findings. Both lists are always present.
-func writeStructureJSON(out io.Writer, problems []intent.Problem, findings []arch.Finding) error {
+func writeStructureJSON(out io.Writer, problems []diag.Problem, findings []arch.Finding) error {
 	type item struct {
 		File string `json:"file"`
 		Line int    `json:"line"`

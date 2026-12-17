@@ -2,7 +2,7 @@
   "name": "forma-viewer",
   "private": true,
   "version": "0.1.0",
-  "description": "A local page that shows the JSON forma graph writes: the domain graph, the feature graph and the partition units.",
+  "description": "A local page that draws the architecture graph that forma serve answers with.",
   "type": "module",
   "scripts": {
     "dev": "vite",

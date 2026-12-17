@@ -2,12 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { loadGraph } from "./api";
 import type { Answer } from "./arch";
 import { ArchApp } from "./ArchApp";
-import { IntentApp } from "./IntentApp";
 
 /**
  * Served by `forma serve`, the page shows the architecture graph it
- * answers with. Anywhere else (a graph.json beside the page, a dropped file)
- * it shows the intent map as before.
+ * answers with. Anywhere else it says that it has no program to ask.
  */
 export function App() {
   const [answer, setAnswer] = useState<Answer | undefined>();
@@ -16,8 +14,21 @@ export function App() {
   }, []);
   useEffect(ask, [ask]);
 
+  return <Screen answer={answer} ask={ask} onRefused={setAnswer} />;
+}
+
+/** What the page shows for the program's answer, or for none yet. */
+export function Screen({ answer, ask, onRefused }: { answer: Answer | undefined; ask: () => void; onRefused: (a: Answer) => void }) {
   if (!answer) return <div className="fv-empty">Looking for the program…</div>;
-  if (answer.state === "none") return <IntentApp />;
+  if (answer.state === "none") {
+    return (
+      <div className="fv-empty">
+        <h1>No program to ask</h1>
+        <p>This page draws the architecture graph that forma serve answers with. Serve it with forma serve &lt;folder&gt; --page &lt;this folder&gt;.</p>
+        <button onClick={ask}>Try again</button>
+      </div>
+    );
+  }
   if (answer.state === "error") {
     return (
       <div className="fv-empty">
@@ -46,5 +57,5 @@ export function App() {
       </div>
     );
   }
-  return <ArchApp doc={answer.doc} onReload={ask} onRefused={setAnswer} />;
+  return <ArchApp doc={answer.doc} onReload={ask} onRefused={onRefused} />;
 }

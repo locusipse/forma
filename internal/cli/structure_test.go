@@ -110,14 +110,10 @@ func TestCheck3StructureCodeFolder(t *testing.T) {
 
 func TestCheck3StructureUsage(t *testing.T) {
 	dir := structureProject(t, structureAtlas)
-	for _, flag := range []string{"--for", "--target", "--map", "--atlas"} {
-		code, _, errw := run("check", dir, flag, "x")
-		if code != ExitUsage || !strings.Contains(errw, flag) {
+	for _, flag := range []string{"--for", "--target", "--map", "--atlas", "--freeze"} {
+		if code, _, errw := run("check", dir, flag, "x"); code != ExitUsage || !strings.Contains(errw, "not defined") {
 			t.Errorf("%s: exit %d %q", flag, code, errw)
 		}
-	}
-	if code, _, errw := run("check", dir, "--freeze"); code != ExitUsage || !strings.Contains(errw, "--freeze") {
-		t.Errorf("--freeze: exit %d %q", code, errw)
 	}
 	if code, _, _ := run("check", dir, "--bogus"); code != ExitUsage {
 		t.Errorf("an unknown flag: exit %d", code)
@@ -168,8 +164,7 @@ func TestCheck3StructureGraphFolderNamed(t *testing.T) {
 	if code != ExitProblems || !strings.Contains(out, "alpha imports beta without a requires path") || !strings.Contains(out, "1 finding in 2 files") {
 		t.Errorf("the graph folder: exit %d\n%s%s", code, out, errw)
 	}
-	// a folder called graph with no atlas.kdl is not one, and graph/ in a folder
-	// without atlas.kdl is read as an intent map
+	// a folder called graph with no atlas.kdl is not one
 	empty := filepath.Join(t.TempDir(), "graph")
 	testutil.Write(t, empty, map[string]string{"notes.txt": "x\n"})
 	if _, ok := graphProjectRoot([]string{empty}); ok {
@@ -216,5 +211,12 @@ func TestCheck3StructureModuleAboveCode(t *testing.T) {
 	testutil.Write(t, dir, map[string]string{"graph/atlas.kdl": structureRequires})
 	if code, out, errw := run("check", dir, "--code", filepath.Join(dir, "src")); code != ExitOK || !strings.Contains(out, "0 findings in 2 files") || errw != "" {
 		t.Errorf("--code src with the edge: exit %d\n%s%s", code, out, errw)
+	}
+}
+
+// A folder with no graph is not checked: the command says so.
+func TestCheckWithoutAGraph(t *testing.T) {
+	if code, _, errw := run("check", t.TempDir()); code != ExitUsage || !strings.Contains(errw, "no graph/atlas.kdl") {
+		t.Errorf("exit %d %q", code, errw)
 	}
 }

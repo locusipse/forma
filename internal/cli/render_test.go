@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,6 +14,8 @@ import (
 	"github.com/locusipse/forma/internal/archview"
 	"github.com/locusipse/forma/internal/testutil"
 )
+
+var update = flag.Bool("update", false, "rewrite the kept files the tests compare with")
 
 const viewGoldens = "testdata/views"
 

@@ -9,7 +9,7 @@ import (
 	kdl "github.com/locusipse/kdl-go"
 
 	"github.com/locusipse/forma/internal/code"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 	"github.com/locusipse/forma/internal/testutil"
 )
 
@@ -50,7 +50,7 @@ func structure(t *testing.T, root string) []Finding {
 		t.Fatalf("placement: %v %v", pl, err)
 	}
 	for _, p := range append(problems, more...) {
-		if p.Severity == intent.Error {
+		if p.Severity == diag.Error {
 			t.Fatalf("the project has an error: %v", p)
 		}
 	}
