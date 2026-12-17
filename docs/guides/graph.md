@@ -889,8 +889,9 @@ command does not take a git ref: to compare with an earlier commit, put that
 commit's graph files in a folder first (`git worktree add` or `git archive`
 do). It reads both graphs, refuses one with lint errors as `forma view` does
 (the problems on the error stream, exit 1, naming which graph it is) and exits
-2 if either folder has no graph. Otherwise it exits 0, whether or not the
-graphs differ.
+2 if either folder has no graph. It also exits 1, printing the clash and "the
+impact is not reported", when two units in either graph have names that are
+equal ignoring case. Otherwise it exits 0, whether or not the graphs differ.
 
 The report lists, each sorted so that the same two graphs give the same text:
 
