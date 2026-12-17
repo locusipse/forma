@@ -33,6 +33,7 @@ case) finds the folder in after/ and adds the checks that need the trial.
     plus, for a shape that has them, fenced_checks (checks-first), and
     answers_kept and open_decisions (interview)
 """
+import collections
 import os
 import re
 
@@ -45,8 +46,14 @@ SHAPES = ("baseline", "checks-first", "interview", "lightweight", "regenerative"
 # template's ID column, or at the start of a list item or heading. The pattern
 # is the form the shape's skill or the authoring protocol fixes (PRD-R1,
 # TEST-1, TS-1, LAY-1, T-001); the others are free, one to four capitals and
-# a number, because no text fixes them.
-FREE = r"[A-Z]{1,4}-?\d+"
+# a number, because no text fixes them. A free kind's definitions in lists and
+# headings must carry the prefix its own ID column shows (C in C1..C8), so an
+# open question OQ1 in the same file is not a clause.
+FREE = r"[A-Z]{1,4}(?:-[A-Z])?-?\d+"
+# Any ID that is not a requirement: the lightweight shape's skill fixes no
+# form for its checks (TEST-1, AC-1, PRD-C1).
+NOT_REQUIREMENT = r"(?!PRD-R\d)" + FREE
+FREE_KINDS = {FREE, NOT_REQUIREMENT}
 REQUIREMENT = r"PRD-R\d+"
 KINDS = {
     "baseline": {
@@ -66,7 +73,7 @@ KINDS = {
     },
     "lightweight": {
         "requirement": ("spec.md", "Requirement ID", REQUIREMENT),
-        "check": ("spec.md", "Acceptance check ID", r"(?:TEST|AC)-\d+"),
+        "check": ("spec.md", "Acceptance check ID", NOT_REQUIREMENT),
     },
     "regenerative": {
         "clause": ("clauses.md", "Clause ID", FREE),
@@ -91,7 +98,7 @@ RULES = {
     "baseline": {
         "cites": [("design", ("requirement",)), ("layout", ("design", "requirement")),
                   ("check", ("requirement",)), ("task", ("design", "requirement")),
-                  ("task", ("layout",)), ("task", ("check",))],
+                  ("task", ("layout",))],
         "linked": [("requirement", "check")],
         "reached": [("requirement", "task"), ("check", "task")],
         "depends": "task",
@@ -132,7 +139,7 @@ RULES = {
 }
 
 TOKEN = re.compile(r"(?<![A-Za-z0-9-])([A-Z]{1,4}(?:-[A-Z])?-?\d+)(?![A-Za-z0-9])")
-RANGE = re.compile(r"(?<![A-Za-z0-9-])([A-Z]{1,4}(?:-[A-Z])?-?)(\d+)\s*(?:through|to|–|—)\s*(?:\1)?(\d+)(?![A-Za-z0-9])")
+RANGE = re.compile(r"(?<![A-Za-z0-9-])([A-Z]{1,4}(?:-[A-Z])?-?)(\d+)\s*(through|to|–|—|\.\.|-)\s*([A-Z]{1,4}(?:-[A-Z])?-?|[A-Z]-?|)(\d+)(?![A-Za-z0-9])")
 MARKER = re.compile(r"\b(?:TODO|TBD|FIXME|XXX)\b|lorem ipsum|<[A-Za-z][A-Za-z -]*>|"
                     r"\[(?:describe|fill|insert|add|your)[^\]]*\]", re.I)
 EMPTY_CELLS = {"", "-", "...", "…", "?", "tbd", "todo"}
@@ -244,9 +251,14 @@ def norm(text):
 
 
 def expand(text):
-    """Write out a range of IDs: TEST-1 through TEST-3 is TEST-1 TEST-2 TEST-3."""
+    """Write out a range of IDs: TEST-1 through TEST-3, TEST-1..3, TEST-1-TEST-3
+    and PRD-R1..R3 are each TEST-1 TEST-2 TEST-3 (or PRD-R1 PRD-R2 PRD-R3). The
+    second ID may drop the start of its prefix; a bare hyphen needs both IDs
+    in full."""
     def spell(m):
-        prefix, a, b = m.group(1), m.group(2), m.group(3)
+        prefix, a, sep, second, b = m.groups()
+        if second != prefix and (sep == "-" or (second and not prefix.endswith(second))):
+            return m.group(0)
         lo, hi = int(a), int(b)
         if hi < lo or hi - lo > 200:
             return m.group(0)
@@ -368,24 +380,53 @@ class IDs:
         self.defs = {}      # kind -> {token}
         self.edges = {}     # token -> {token cited in its blocks}
         self.kind_of = {}   # token -> [kinds]
-        for kind, (file, column, pattern) in KINDS[shape].items():
+        self.listed = set() # every token that starts a list item or heading
+        kinds = KINDS[shape]
+        column = {}         # kind -> {token defined in its ID column}
+        prefixes = {}
+        for kind, (file, col, pattern) in kinds.items():
             self.defs[kind] = set()
             doc = docs.get(file)
+            column[kind] = self.collect_column(kind, doc, col, pattern) if doc is not None else []
+            prefixes[kind] = self.prefix_pattern(pattern, column[kind])
+        for kind, (file, col, pattern) in kinds.items():
+            doc = docs.get(file)
             if doc is not None:
-                self.collect(kind, doc, column, pattern)
+                other = {t for k, cells_ in column.items() if k != kind for t, _ in cells_}
+                self.collect_items(kind, doc, prefixes[kind], other)
+        for doc in docs.values():
+            self.listed |= {t for t, _, _ in self.items(doc, FREE)}
         for kind, found in self.defs.items():
             for t in found:
                 self.kind_of.setdefault(t, []).append(kind)
 
-    def collect(self, kind, doc, column, pattern):
+    @staticmethod
+    def prefix_pattern(pattern, found):
+        """A free kind's definitions in lists and headings take the prefix of
+        the IDs its own column shows; a fixed pattern is its own prefix."""
+        if pattern not in FREE_KINDS or not found:
+            return pattern
+        common = collections.Counter(prefix(t) for t, _ in found).most_common(1)[0][0]
+        return re.escape(common) + r"\d+"
+
+    def collect_column(self, kind, doc, column, pattern):
         start = re.compile(r"^\s*[*_`(]*(%s)(?![A-Za-z0-9])" % pattern)
+        found = []
         for t in doc.tables:
             cols = [k for k, h in enumerate(t["header"]) if norm(column) in norm(h)]
             for i, row in t["rows"]:
                 for k in cols:
                     m = start.match(row[k]) if k < len(row) else None
                     if m:
+                        found.append((m.group(1), i))
                         self.add(kind, m.group(1), doc.block(i, "row"))
+        return found
+
+    def items(self, doc, pattern):
+        """The list items and headings outside tables that start with an ID
+        of the pattern: (token, line, how)."""
+        start = re.compile(r"^\s*[*_`(]*(%s)(?![A-Za-z0-9])" % pattern)
+        out = []
         for i, line in enumerate(doc.lines):
             if doc.in_table(i):
                 continue
@@ -396,7 +437,13 @@ class IDs:
                 h = re.match(r"^#{1,6}\s+", line)
                 found, how = (start.match(line[h.end():]), "heading") if h else (None, "")
             if found:
-                self.add(kind, found.group(1), doc.block(i, how))
+                out.append((found.group(1), i, how))
+        return out
+
+    def collect_items(self, kind, doc, pattern, other):
+        for token, i, how in self.items(doc, pattern):
+            if token not in other:
+                self.add(kind, token, doc.block(i, how))
 
     def add(self, kind, token, block):
         self.defs[kind].add(token)
@@ -435,11 +482,15 @@ def check_ids(shape, ids, expect):
     out.append(check("ids_defined", not short, "; ".join(short)))
     twice = sorted(t for t, ks in ids.kind_of.items() if len(ks) > 1)
     out.append(check("ids_unique", not twice, "defined as two kinds: " + ", ".join(twice) if twice else ""))
-    families = {prefix(t) for t in ids.all()}
+    # A family is every prefix some document defines: a kind's IDs, and any
+    # other ID that starts a list item or a heading (an assumption A1, an open
+    # question OQ1). A cited ID of a family nothing defines is unresolved.
+    defined = ids.all() | ids.listed
+    families = {prefix(t) for t in defined}
     unknown = set()
     for doc in ids.docs.values():
         for t in tokens("\n".join(doc.lines)):
-            if prefix(t) in families and t not in ids.all():
+            if prefix(t) in families and t not in defined:
                 unknown.add(t)
     out.append(check("ids_resolve", not unknown, "cited, never defined: " + ", ".join(sorted(unknown)) if unknown else ""))
     return out

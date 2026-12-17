@@ -26,6 +26,18 @@ EXPECTED = {
     "spec-kit-pass": set(),
     "spec-kit-fail": {"covered", "acyclic"},
 }
+# Trials recorded from live runs of the shape skills, copied as they were
+# written (machine paths removed from the reports), and the checks that must
+# fail on each. All pass but the interview's: its assumption A4 is cited and
+# never defined, while its review says every ID resolves.
+LIVE = {
+    "live-baseline-retry-command": set(),
+    "live-checks-first-csv-sum": set(),
+    "live-interview-quiet-hours": {"ids_resolve"},
+    "live-lightweight-backup-quiet": set(),
+    "live-regenerative-slugify": set(),
+    "live-spec-kit-changelog-add": set(),
+}
 FEATURES = {"baseline": "retry-command", "checks-first": "csv-sum", "interview": "quiet-hours",
             "lightweight": "backup-quiet", "regenerative": "slugify", "spec-kit": "changelog-add"}
 
@@ -67,6 +79,34 @@ class Fixtures(unittest.TestCase):
         self.assertEqual({"files", "sections", "no_placeholders", "provenance", "ids_defined", "ids_unique",
                           "ids_resolve", "traced", "covered", "checked", "shape", "finished_report",
                           "fenced_checks", "answers_kept", "open_decisions", "acyclic"}, names)
+
+
+class LiveTrials(unittest.TestCase):
+    """The trials of one live run of each shape skill, kept as they were
+    written. The graders once failed four of them for reasons that were the
+    graders'; these keep that from coming back."""
+
+    def test_each_recorded_trial_fails_exactly_the_checks_it_should(self):
+        for name, expected in LIVE.items():
+            with self.subTest(fixture=name):
+                checks = grade.grade(os.path.join(FIXTURES, name))
+                self.assertEqual(expected, failed(checks), checks)
+
+    def test_each_is_the_trial_of_a_case_of_its_shape_and_has_no_machine_path(self):
+        for name in LIVE:
+            shape = next(sh for sh in FEATURES if name.startswith("live-%s-" % sh) and name.endswith("-" + FEATURES[sh]))
+            case, _ = grade.trials.read(os.path.join(FIXTURES, name))
+            self.assertEqual((shape, FEATURES[shape]), (case.skill, case.name))
+            for root, _, files in os.walk(os.path.join(FIXTURES, name)):
+                for f in files:
+                    with open(os.path.join(root, f), encoding="utf-8") as fh:
+                        self.assertNotIn("/Users/", fh.read(), os.path.join(root, f))
+
+    def test_the_interview_fails_for_the_id_it_cites_and_never_defines(self):
+        checks = grade.grade(os.path.join(FIXTURES, "live-interview-quiet-hours"))
+        detail = [c["detail"] for c in checks if c["name"] == "ids_resolve"][0]
+        self.assertIn("A4", detail)
+        self.assertNotIn("A1", detail)
 
 
 class FollowsTheTemplates(unittest.TestCase):
@@ -151,6 +191,18 @@ class Ids(unittest.TestCase):
         self.assertEqual(["T-001", "T-002"], shapes.tokens("T-001–T-002"))
         self.assertEqual(["TEST-3", "TEST-1"], shapes.tokens("TEST-3 through TEST-1"))
 
+    def test_a_range_may_use_two_dots_a_hyphen_or_a_shortened_second_id(self):
+        self.assertEqual(["PRD-R1", "PRD-R2", "PRD-R3"], shapes.tokens("PRD-R1..PRD-R3"))
+        self.assertEqual(["PRD-R1", "PRD-R2", "PRD-R3"], shapes.tokens("PRD-R1..R3"))
+        self.assertEqual(["PRD-R1", "PRD-R2", "PRD-R3"], shapes.tokens("PRD-R1-PRD-R3"))
+        self.assertEqual(["CHK-1", "CHK-2", "CHK-3"], shapes.tokens("CHK-1..3"))
+        self.assertEqual(["OQ1", "OQ2", "OQ3"], shapes.tokens("OQ1-OQ3"))
+        self.assertEqual(["PRD-R1", "PRD-R2", "PRD-R3"], shapes.tokens("PRD-R1 to R3"))
+
+    def test_a_hyphen_between_two_different_ids_is_not_a_range(self):
+        for text in ("A1-B3", "PRD-R1-TEST-3", "T-001-3", "PRD-R1-R3"):
+            self.assertEqual(text, shapes.expand(text))
+
     def test_text_that_looks_like_an_id_but_is_not_cited_is_not_a_family_member(self):
         self.assertEqual(["UTF-8"], shapes.tokens("encode as UTF-8, then U+00E9 and fnord-12"))
         self.assertEqual("UTF-", shapes.prefix("UTF-8"))
@@ -170,6 +222,50 @@ class Ids(unittest.TestCase):
             shutil.rmtree(os.path.join(tmp, "t", "after"))
             os.makedirs(os.path.join(tmp, "t", "after"))
             self.assertEqual({"files"}, failed(grade.grade(os.path.join(tmp, "t"))))
+
+
+class DefinitionsOfFreeKinds(unittest.TestCase):
+    """What counts as a definition of a kind whose ID form no text fixes."""
+
+    def defs(self, shape, files):
+        docs = {name: shapes.Doc(name, text) for name, text in files.items()}
+        return shapes.IDs(shape, docs)
+
+    def test_an_open_question_in_the_clauses_file_is_not_a_clause(self):
+        ids = self.defs("regenerative", {"clauses.md": (
+            "| Clause ID | Source | Meaning |\n|---|---|---|\n| C1 | a | b |\n| C2 | c | d |\n\n"
+            "- OQ1 (C1): is it so?\n- OQ2 (C2): and so?\n\n## C3 more\n")})
+        self.assertEqual({"C1", "C2", "C3"}, ids.defs["clause"])
+
+    def test_a_principle_cited_in_the_plan_is_not_a_design(self):
+        ids = self.defs("spec-kit", {
+            "constitution.md": "| Principle ID | Source | Constraint |\n|---|---|---|\n| P1 Offline | a | b |\n",
+            "plan.md": ("| Design ID | Requirement ID | Principle | Choice |\n|---|---|---|---|\n"
+                        "| D1 | PRD-R1 | P1 | x |\n\n- P1 Offline: D1.\n")})
+        self.assertEqual({"D1"}, ids.defs["design"])
+        self.assertEqual({"P1"}, ids.defs["principle"])
+        self.assertEqual([], [k for k in ids.kind_of.get("P1", []) if k != "principle"])
+
+    def test_without_a_table_the_prefix_is_free_but_another_kinds_column_still_wins(self):
+        ids = self.defs("spec-kit", {
+            "constitution.md": "| Principle ID | Source | Constraint |\n|---|---|---|\n| P1 | a | b |\n",
+            "plan.md": "- P1 is cited here.\n- D1 a choice.\n"})
+        self.assertEqual({"D1"}, ids.defs["design"])
+
+    def test_a_lightweight_check_may_have_any_form_but_a_requirement(self):
+        ids = self.defs("lightweight", {"spec.md": (
+            "| Requirement ID | Source | Acceptance check ID and action | Expected |\n|---|---|---|---|\n"
+            "| PRD-R1 | a | PRD-C1: run it | ok |\n| PRD-R2 | b | PRD-C2: run it | ok |\n\n"
+            "- PRD-C3 (PRD-R1): a third.\n- PRD-R3: not a check.\n")})
+        self.assertEqual({"PRD-C1", "PRD-C2", "PRD-C3"}, ids.defs["check"])
+        self.assertEqual({"PRD-R1", "PRD-R2", "PRD-R3"}, ids.defs["requirement"])
+
+    def test_a_cited_id_of_a_family_defined_only_as_list_items_still_needs_a_definition(self):
+        docs = {"interview.md": shapes.Doc("interview.md",
+                                           "| Decision ID | Q | A | R |\n|---|---|---|---|\n| D1 | q | a | r |\n\n- A1: one.\n- A2: two.\n"),
+                "spec.md": shapes.Doc("spec.md", "| Requirement ID | Decision ID | Acceptance |\n|---|---|---|\n| PRD-R1 | D1 | A1, A4 ok |\n")}
+        out = shapes.check_ids("interview", shapes.IDs("interview", docs), {})
+        self.assertEqual("cited, never defined: A4", [c["detail"] for c in out if c["name"] == "ids_resolve"][0])
 
 
 class Mutations(unittest.TestCase):
@@ -302,6 +398,21 @@ class Mutations(unittest.TestCase):
 
     def test_a_requirement_no_task_names(self):
         self.assertFails(self.edit("spec-kit", "tasks.md", "| DES-1, PRD-R1, PRD-R2 |", "| DES-2, PRD-R3 |"), "covered")
+
+    def test_a_scaffolding_task_with_no_check_of_its_own(self):
+        # The skill asks that every check belongs to a task and every requirement
+        # appears in one, not that every task cites a check.
+        t = self.copy("baseline")
+        path = os.path.join(spec_dir(t, "baseline"), "tasks.md")
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        row = next(i for i, l in enumerate(lines) if l.startswith("| T-001 |"))
+        cols = lines[row].split("|")
+        cols[-2] = " none; its checks belong to T-002 "
+        lines[row] = "|".join(cols)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        self.assertEqual(set(), failed(grade.grade(t)))
 
     def test_tasks_that_depend_on_each_other(self):
         self.assertFails(self.edit("baseline", "tasks.md", "| T-001 | none |", "| T-001 | T-002 |"), "acyclic")

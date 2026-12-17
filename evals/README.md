@@ -158,7 +158,7 @@ and their second-level headings, and the ID column of their tables.
 | `provenance` | The first document, in the order of the skill's template list, names the shape and a version (`v1`), as the authoring protocol asks of the first artifact |
 | `ids_defined` | Every kind of ID the shape defines has a definition, and the case's minimum |
 | `ids_unique` | No ID is defined as two kinds |
-| `ids_resolve` | Every ID of a family the documents define that is cited has a definition; a range (`TEST-1 through TEST-6`) is read as its members |
+| `ids_resolve` | Every ID of a family the documents define that is cited has a definition. A family is any prefix of a kind's IDs or of an ID that starts a list item or heading (an assumption `A1`, an open question `OQ1`). A range (`TEST-1 through TEST-6`, `TEST-1..6`, `TEST-1-TEST-6`, `PRD-R1..R6`) is read as its members |
 | `traced` | Each definition of a kind names an ID of the kind the shape says it cites (below) |
 | `covered` | Each ID the shape says must be linked to, or reached from, another kind is |
 | `checked` | A shape with check IDs: every requirement has a check, in either direction. Interview and spec-kit: the requirement's table row has a non-empty acceptance cell. Regenerative: every unit's row has a filled `Acceptance checks` cell (blank, `-`, `none` and `n/a` are not one) and every requirement is cited by at least one unit |
@@ -171,15 +171,18 @@ and their second-level headings, and the ID column of their tables.
 An ID is defined where it starts a cell in the ID column of the template's
 table (matched by the column's name), a list item or a heading of the kind's
 file. The form is the one the skill or the authoring protocol fixes
-(`PRD-R1`, `TEST-1`, `TS-1`, `LAY-1`, `T-001`; `AC-1` is accepted for a
-lightweight check) and, for the kinds no text fixes (decision, clause, unit,
-principle, the design of spec-kit, the task of spec-kit), one to four capitals
-and a number. A definition's block is its table row, list item or heading
+(`PRD-R1`, `TEST-1`, `TS-1`, `LAY-1`, `T-001`) and, for the kinds no text fixes
+(decision, clause, unit, principle, the design and task of spec-kit, and the
+check of lightweight, which is any ID but a requirement's), one to four
+capitals and a number. A free kind's list items and headings count as
+definitions only with the prefix its own ID column shows (`C` in `C1`..`C8`),
+and never for a token another kind's ID column defines, so an open question
+`OQ1` or a cited principle `P1` is not a clause or a design. A definition's block is its table row, list item or heading
 section; what it cites is the IDs in the block.
 
 | Shape | Kinds (file) | Each definition must cite | Linked or reached |
 |---|---|---|---|
-| baseline | requirement (`prd.md`), design (`tech-spec.md`), layout (`layout.md`), check (`testing-spec.md`), task (`tasks.md`) | design: a requirement; layout: a design or requirement; check: a requirement; task: a design or requirement, a layout path and a check | Each requirement has a check; each requirement and each check is named in `tasks.md` or reached from a task |
+| baseline | requirement (`prd.md`), design (`tech-spec.md`), layout (`layout.md`), check (`testing-spec.md`), task (`tasks.md`) | design: a requirement; layout: a design or requirement; check: a requirement; task: a design or requirement and a layout path | Each requirement has a check; each requirement and each check is named in `tasks.md` or reached from a task |
 | checks-first | check (`checks.md`), requirement (`spec.md`) | requirement: a check | Each requirement has a check and each check a requirement |
 | interview | decision (`interview.md`), requirement (`spec.md`) | requirement: a decision | The requirement's row has an acceptance cell |
 | lightweight | requirement and check (`spec.md`) | check: a requirement | Each requirement has a check and each check a requirement |
@@ -272,7 +275,9 @@ the pass rate of each case and host and its failed checks.
 
 Make a folder under `cases/<skill>/<name>/` with a `case.json`. A shape's case
 also has its `input.md`; add a passing and a failing trial to
-[fixtures/](fixtures/) and list them in `test_shapes.py`. For gap-check or
+[fixtures/](fixtures/) and list them in `test_shapes.py`. A trial recorded from a live run
+is kept there as `live-<shape>-<case>`, with its reports free of machine paths, and
+listed in `LIVE` with the checks it must fail. For gap-check or
 steer, add a `project/graph/` that lints (run `forma fmt` on new nodes). Plant
 gaps by editing the graph, then run `python3 -m unittest evals.test_cases`: it
 lists a planted gap the program does not find and a gap you did not plant.

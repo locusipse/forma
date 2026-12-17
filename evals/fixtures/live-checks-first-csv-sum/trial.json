@@ -1,0 +1,6 @@
+{
+  "skill": "checks-first",
+  "case": "csv-sum",
+  "host": "claude",
+  "run": 1
+}
