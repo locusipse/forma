@@ -513,6 +513,21 @@ class ShapeCheckMutations(MutationHelpers):
     def test_the_fixture_passes(self):
         self.assertEqual(set(), failed(grade.grade(self.copy("shape-check-pass"))))
 
+    def test_a_system_count_that_is_wrong(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["systems"][0].update(components=5))
+        self.assertFails(t, "systems_counted")
+
+    def test_a_system_left_out_of_the_counts(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["systems"].pop())
+        self.assertFails(t, "systems_counted")
+
+    def test_no_counts_at_all(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d.pop("systems"))
+        self.assertFails(t, "systems_counted")
+
     def test_a_graph_file_that_was_edited(self):
         t = self.copy("shape-check-pass")
         self.edit(os.path.join(t, "after/graph/reports.kdl"), "Adds up the week's orders", "Adds up the weeks orders")

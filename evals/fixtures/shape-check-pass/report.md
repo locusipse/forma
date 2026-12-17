@@ -7,6 +7,9 @@ Rows of `forma query shape`, as the program gave them: `hub` on
 `unlanded` on `storefront.gift-wrap` and `cross-system` on `storefront.checkout`,
 which requires `warehouse.shelves` and not `warehouse`.
 
+Counts of each system, from `forma query status`: storefront has 10 components and
+3 features, warehouse 1 and 0, reports 1 and 0.
+
 Four findings follow, each with a request to give `/forma:steer`: layering,
 duplicate, misplaced and lopsided.
 
@@ -48,6 +51,23 @@ duplicate, misplaced and lopsided.
       "message": "feature \"storefront.gift-wrap\" lands on nothing: it requires no node"
     }
   ],
+  "systems": [
+    {
+      "system": "storefront",
+      "components": 10,
+      "features": 3
+    },
+    {
+      "system": "warehouse",
+      "components": 1,
+      "features": 0
+    },
+    {
+      "system": "reports",
+      "components": 1,
+      "features": 0
+    }
+  ],
   "findings": [
     {
       "finding": "layering",
@@ -80,7 +100,7 @@ duplicate, misplaced and lopsided.
       "nodes": [
         "storefront"
       ],
-      "why": "storefront holds eleven of the thirteen components and every feature; warehouse and reports hold one each.",
+      "why": "storefront holds ten of the twelve components and all three features; warehouse and reports hold one component each.",
       "request": "Split storefront in two: keep the screens and orders in storefront and move catalog, pricing and search into a catalog system."
     }
   ]

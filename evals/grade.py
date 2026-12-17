@@ -459,6 +459,18 @@ def tree_bytes(path):
 
 
 FINDINGS = ("layering", "duplicate", "misplaced", "lopsided")
+COMPONENTS = ("service", "library", "data-model", "command-line")
+
+
+def system_counts(project):
+    """{system: (components, features)}: the nodes whose dotted name starts with the system's."""
+    found = tools.nodes(project)
+    out = {}
+    for s in found:
+        if s["kind"] == "system":
+            under = [n for n in found if n["name"].startswith(s["name"] + ".")]
+            out[s["name"]] = (sum(n["kind"] in COMPONENTS for n in under), sum(n["kind"] == "feature" for n in under))
+    return out
 
 
 def grade_shape_check(trial, case, data, checks):
@@ -471,6 +483,16 @@ def grade_shape_check(trial, case, data, checks):
     checks.append(check("rows_unchanged", reported == rows,
                         "" if reported == rows else "the report has %s rows, forma query shape %d, or they differ" % (
                             len(reported) if isinstance(reported, list) else "no", len(rows))))
+    want = system_counts(base)
+    got = {}
+    for s in entries(data, "systems"):
+        got[str(s.get("system"))] = (s.get("components"), s.get("features"))
+    wrong = ["%s: %s components and %s features, the graph has %s and %s" % (name, got[name][0], got[name][1], *want[name])
+             for name in want if name in got and got[name] != want[name]]
+    missing = [name for name in want if name not in got]
+    extra = [name for name in got if name not in want]
+    checks.append(check("systems_counted", not wrong and not missing and not extra,
+                        "; ".join(wrong + ["no count for " + n for n in missing] + ["not a system: " + n for n in extra])))
     lost = [p["code"] + " " + p["contains"] for p in expect.get("planted_rows", [])
             if not any(r["code"] == p["code"] and p["contains"] in r["message"] for r in rows)]
     gone = [p["code"] + " " + p["contains"] for p in expect.get("planted_rows", [])

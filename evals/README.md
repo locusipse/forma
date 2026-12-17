@@ -63,7 +63,7 @@ The planted stops, rows and findings of the other three skills:
 |---|---|
 | `tic-tac-toe-stops` | `too-much`: `app` (reads, draws, judges, tracks and saves); `no-contract`: `play`'s `requires` of `rules`; `flagged`: `game`. The graph holds an accepted decision (`terminal-only`) and an open question (`keep-score`) for the skill to draw its taste from |
 | `bookshop-planted` rows | `hub`: `storefront.catalog` (required by 8 nodes); `orphan`: `reports.weekly-summary`; `unlanded`: the feature `storefront.gift-wrap`; `cross-system`: `storefront.checkout` requires `warehouse.shelves` and not `warehouse` |
-| `bookshop-planted` findings | `layering`: `search` requires `shop-cli`, against the layers the storefront's intent states; `duplicate`: `pricing` and `price-calculator`; `misplaced`: `shelf-counter`, which does the stock room's job; `lopsided`: `storefront`, with eleven of the thirteen components |
+| `bookshop-planted` findings | `layering`: `search` requires `shop-cli`, against the layers the storefront's intent states; `duplicate`: `pricing` and `price-calculator`; `misplaced`: `shelf-counter`, which does the stock room's job; `lopsided`: `storefront`, with ten of the twelve components and all three features |
 
 The shape cases are below ([cases of the shapes](#the-shape-cases)).
 
@@ -134,6 +134,7 @@ to a status that `forma record` would not give.
 | capture | `from_everywhere`, `source_named` | Every node added or changed has a `from` line; the report names the case's source and lists each draft with its `from` |
 | capture | `patterns_lint` | Each pattern file under the case's folder passes `forma lint` (so both example files exist), is for the case's kind, carries the revision in its `from`, and is listed in the report |
 | shape-check | `graph_untouched` | `after/graph` is, byte for byte, `base/graph` |
+| shape-check | `systems_counted` | The report's `systems` has one entry per system with the number of its components (service, library, data-model, command-line) and of its features, as counted from `base/` |
 | shape-check | `rows_unchanged`, `planted_rows` | The report's rows are `forma query shape` on `base/`, in its order and with its fields; the planted rows are among them |
 | shape-check | `planted_findings`, `findings_judged` | Each planted finding names one of its nodes; every finding is `layering`, `duplicate`, `misplaced` or `lopsided`, names nodes the graph has, says why, and there are at most the case's `max_findings` |
 | shape-check | `steer_requests` | Every finding has a request of at least five words that names one of its nodes |

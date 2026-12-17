@@ -151,6 +151,7 @@ class ReportFormat(unittest.TestCase):
         self.assertLessEqual({"rows", "findings"}, set(block))
         self.assertEqual({"file", "line", "col", "code", "message"}, set(block["rows"][0]))
         self.assertEqual({"finding", "nodes", "why", "request"}, set(block["findings"][0]))
+        self.assertEqual({"system", "components", "features"}, set(block["systems"][0]))
         self.assertIn(block["findings"][0]["finding"], ("layering", "duplicate", "misplaced", "lopsided"))
         self.assertNotIn("impact", block)
 
@@ -179,6 +180,8 @@ GRADER_LINES = {
         "edits nothing", "byte for byte", "forma query shape", "exactly as the program gave them",
         "`orphan`", "`unlanded`", "`cross-system`", "`hub`",
         "`layering`", "`duplicate`", "`misplaced`", "`lopsided`",
+        "Count the systems", '"systems"', "from these counts, not from a feeling",
+        "is `lopsided`, and a report that leaves it out is wrong", "and must be reported",
         "a request the author can give Steer", "naming the nodes", '"rows"', '"findings"', '"why"', '"request"', '"nodes"',
     ],
 }

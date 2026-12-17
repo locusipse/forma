@@ -34,6 +34,23 @@ measure against) or `forma record` (no status moves). Leave every file of
 | `cross-system` | A node requires a part of another system instead of that system's exposed edge |
 | `hub` | A node is required by more than 5 architecture nodes |
 
+## Count the systems
+
+Before judging, count what each system holds. A system is a node of kind
+`system`; its components are the `service`, `library`, `data-model` and
+`command-line` nodes whose dotted name starts with its name, and its features
+are the `feature` nodes whose dotted name starts with its name. `outside` nodes
+and the system nodes themselves are not counted. Take the counts from
+`forma query status` (it lists every node with its kind and dotted name) or
+from the graph files, one line per system, and write them in the report as
+`systems`, before any finding. Judge `lopsided` from these counts, not from a
+feeling for the files' lengths.
+
+A system that holds most of the graph's components while the others hold one or
+none is `lopsided`, and a report that leaves it out is wrong. Say it plainly:
+one system with ten of twelve components and all the features, next to systems
+with one component each, is `lopsided`, and must be reported.
+
 ## The findings
 
 Read the graph the way a builder who knows only the graph would, and judge it
@@ -45,7 +62,7 @@ against how you would have built it, and do not read code.
 | `layering` | A dependency runs against the layers the systems' intents state: an `intent` says what may depend on what (the rules never on the screen, storage below the services), and a `requires` runs the other way |
 | `duplicate` | Two nodes have the same job: their intents, `owns` and exposed terms say the same thing under two names |
 | `misplaced` | A node sits in a system whose intent it does not serve: its job belongs to another system, or to a node of its own |
-| `lopsided` | One system holds most of the graph's jobs, most of its components and the features that land on them, while the others hold a few or none |
+| `lopsided` | One system holds most of the graph's components and the features that land on them, while the others hold one or none: read it from the counts of `systems` |
 
 Report a defect under one finding, and the same defect once. Do not report a
 node that is simply small. A mechanical row is not a finding too: an orphan or a
@@ -62,12 +79,14 @@ is a judgement the author may reject.
 ## Steps
 
 1. `forma lint`, then `forma query shape`.
-2. Read the graph and judge the four findings.
-3. Write the report and stop. Change no file of `graph/`.
+2. Count each system's components and features.
+3. Read the graph and judge the four findings, `lopsided` from the counts.
+4. Write the report and stop. Change no file of `graph/`.
 
 ## Report
 
-Write the rows first, as the program gave them, then the findings. Add these
+Write the rows first, as the program gave them, then the counts of each system,
+then the findings. Add these
 keys to the report's closing `json` block, with `base` null:
 
 ```json
@@ -77,6 +96,10 @@ keys to the report's closing `json` block, with `base` null:
   "lint": {"errors": 0, "warnings": 3},
   "rows": [
     {"file": "lending.kdl", "line": 3, "col": 1, "code": "cross-system", "message": "..."}
+  ],
+  "systems": [
+    {"system": "lending", "components": 4, "features": 2},
+    {"system": "notices", "components": 1, "features": 0}
   ],
   "findings": [
     {
@@ -89,7 +112,9 @@ keys to the report's closing `json` block, with `base` null:
 }
 ```
 
-`rows` is the `shape` list of `forma query shape`, unchanged. Each finding is
+`rows` is the `shape` list of `forma query shape`, unchanged. `systems` has one
+entry for each system of the graph, with the number of its components and of its
+features. Each finding is
 one of `layering`, `duplicate`, `misplaced` and `lopsided`, with its `nodes`,
 its `why` and its `request`. To make a change, the author gives a request to
 `/forma:steer`.
