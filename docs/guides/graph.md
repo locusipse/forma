@@ -976,3 +976,16 @@ the `uncited-supersede` errors and nothing changes.
 $ forma record engine.table-allocator answered
 engine.table-allocator: open -> answered (graph/engine.kdl)
 ```
+
+## Skills that change a graph
+
+The plugin has three skills that write the files above, so that nobody has to
+write KDL by hand: `author` (a dictated description in, a rough graph out),
+`gap-check` (the gaps of `forma query gaps` and three judgments, each as an
+edit) and `steer` (a requested change as edits). Each edits the files in
+`graph/` in place, runs `forma fmt` and `forma lint`, moves a record's status
+only with `forma record`, and reports `forma impact` against a copy of the
+graph it started from. Its work is an ordinary diff: read it, then accept,
+correct or reject it. The skills are in
+[plugins/forma/skills/](../../plugins/forma/skills/) and are checked by the
+[evals](../../evals/README.md).

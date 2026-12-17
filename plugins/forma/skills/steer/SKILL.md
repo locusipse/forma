@@ -1,0 +1,69 @@
+---
+name: steer
+description: Use Forma Steer to turn a requested change to a system into edits of its architecture graph files, and report what the change makes stale with forma impact.
+---
+
+# Steer
+
+Follow the shared [loop for changing a graph](../../references/graph-loop.md)
+and write edits as [the graph format](../../references/graph-format.md)
+describes. This skill turns one requested change ("let a player undo the last
+move", "remove the daily reminder") into edits of the graph, and shows what the
+edit touches. It changes the graph only; it does not write the code.
+
+Make the base first: the graph as it was before the change.
+
+## Make the change
+
+1. Read the request, then the graph. Find the smallest set of nodes the change
+   is about: the feature that states it, the components that must do it, the
+   records it settles. Use `forma query neighbours <ref>` or `forma query
+   thread <feature>` to see what lands on what.
+2. Edit only what the request needs:
+   - **A new behaviour** is a new `feature` (with `audience` and `accept`
+     lines) that requires the components it lands on, and the new term on the
+     component that provides it: an `exposes` with its contract, an
+     `invariant` the behaviour must keep.
+   - **A changed behaviour** is an edit of the node that states it: its
+     `accept` lines, `intent`, `exposes` or `invariant`. Keep the node's name
+     and ID.
+   - **A removed behaviour** is a removed feature, and the `exposes`, `uses`
+     and `accept` lines only it needed. Keep a term another node still uses.
+   - **A choice the request makes** that the graph had open is a `decision`
+     record (`status="accepted"`) that says what was chosen and why, about the
+     nodes it concerns. If an open `question` is now answered, move it with
+     `forma record <question> answered`; never edit a status by hand.
+   - **A choice the request leaves open** is a new `question` record. Do not
+     guess.
+3. Leave every other node as it is, bytes included. A tidy-up nobody asked
+   for is not part of the change. If the request cannot be made without
+   changing a node outside the obvious set, change it and say why in the
+   report.
+4. `forma fmt graph` for the new nodes' IDs, then `forma lint` until no errors.
+
+## Report the impact
+
+Run `forma impact --json . "$base"` after the last edit and put its output in
+the report unchanged, and the text form beside it. Then, in your own words,
+say what the report means for this request: which units must be rebuilt, which
+evals redone and why one you did not expect is in the list. If `forma impact`
+lists a node you did not mean to touch, find out why and fix the edit.
+
+## Report
+
+Add these keys to the closing `json` block:
+
+```json
+{
+  "skill": "steer",
+  "base": "/tmp/base.x1",
+  "request": "Let a player undo the last move.",
+  "lint": {"errors": 0, "warnings": 0},
+  "touched": ["tic-tac-toe.game", "tic-tac-toe.undo-last-move"],
+  "impact": {}
+}
+```
+
+`touched` lists the dotted names of the nodes the skill added or edited, and
+`impact` is the output of `forma impact --json`, unchanged. List the open
+choices the engineer must make before the change is done, if any.

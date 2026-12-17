@@ -1,0 +1,24 @@
+{
+  "skill": "steer",
+  "name": "lending-drop-audit",
+  "project_from": "examples/graph/lending-desk",
+  "request": "We will not build the loan audit trail. Take that feature out of the graph.",
+  "expect": {
+    "added_kinds": [
+      "decision"
+    ],
+    "min_added_features": 0,
+    "added_max": 1,
+    "changed_allowed": [
+      "lending.loans"
+    ],
+    "changed_required": [],
+    "removed_allowed": [
+      "lending.loan-audit-trail"
+    ],
+    "removed_required": [
+      "lending.loan-audit-trail"
+    ],
+    "statuses": {}
+  }
+}

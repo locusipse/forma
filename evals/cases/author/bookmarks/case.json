@@ -1,0 +1,25 @@
+{
+  "skill": "author",
+  "name": "bookmarks",
+  "input": "input.md",
+  "expect": {
+    "min_components": 2,
+    "min_features": 3,
+    "min_questions": 1,
+    "min_outside": 1,
+    "terms": [
+      [
+        "bookmark"
+      ],
+      [
+        "tag"
+      ],
+      [
+        "export"
+      ],
+      [
+        "title"
+      ]
+    ]
+  }
+}

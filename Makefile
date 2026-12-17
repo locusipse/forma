@@ -2,10 +2,12 @@
 
 GO_DIRS := cmd internal $(wildcard *.go)
 
-# make test: the package checks and the Go gate. Both run offline: kdl-go
-# is vendored.
+# make test: the package checks, the Go gate and the model-free layer of the
+# skill evals. All run offline: kdl-go is vendored. The live layer of the evals
+# calls models and is not part of it (evals/README.md).
 test: go-check
 	python3 -m unittest discover -s tests
+	python3 -m unittest discover -s evals -t . -p 'test_*.py'
 
 go-check:
 	@test -z "$$(gofmt -l $(GO_DIRS))" || { gofmt -l $(GO_DIRS); exit 1; }

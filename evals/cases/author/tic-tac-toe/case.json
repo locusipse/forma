@@ -1,0 +1,26 @@
+{
+  "skill": "author",
+  "name": "tic-tac-toe",
+  "input": "input.md",
+  "expect": {
+    "min_components": 2,
+    "min_features": 3,
+    "min_questions": 1,
+    "min_outside": 0,
+    "terms": [
+      [
+        "board"
+      ],
+      [
+        "win"
+      ],
+      [
+        "draw",
+        "tie"
+      ],
+      [
+        "square"
+      ]
+    ]
+  }
+}

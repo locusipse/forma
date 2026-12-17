@@ -1,0 +1,27 @@
+{
+  "skill": "steer",
+  "name": "lending-reminder",
+  "project_from": "examples/graph/lending-desk",
+  "request": "Settle the reminder timing: send one reminder on the due date, not two days before. Record the choice; the reason is that an early reminder gets forgotten.",
+  "expect": {
+    "added_kinds": [
+      "decision",
+      "feature"
+    ],
+    "min_added_features": 0,
+    "added_max": 3,
+    "changed_allowed": [
+      "reminder-timing",
+      "lending"
+    ],
+    "changed_required": [
+      "reminder-timing"
+    ],
+    "removed_allowed": [],
+    "removed_required": [],
+    "statuses": {
+      "reminder-timing": "answered"
+    },
+    "min_added_decisions": 1
+  }
+}
