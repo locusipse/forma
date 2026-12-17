@@ -30,6 +30,13 @@ had.
 | The signature of an operation the code offers | An `exposes` line on the node that owns it, with its `takes`, `gives`, `fails` and `promise` as the code has them. Each error name is a term the node exposes too |
 | A way of building a kind of node that is worth building the same way again, with code that does it well and code that does it badly | A pattern file |
 
+A captured data model is its own `data-model` node, with its `entity` lines and
+its `from`. Do not add it as an `entity` inside a node that exists. Capture adds
+nodes. The only existing node it changes is the one a signature is added to, and
+only when the request names that signature or its owner: it adds the `exposes`
+line, the `requires` it needs and the `from`, and edits no other line of that
+node and no other node. It never edits, renames or removes any other node.
+
 ## Say where it came from
 
 Every node or record the skill writes carries one `from` line, and so does the

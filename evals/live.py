@@ -116,6 +116,13 @@ def codex_otel(env):
             "-c", 'otel.exporter={otlp-http={endpoint="%s/v1/logs",protocol="binary"}}' % endpoint]
 
 
+# Claude Code runs a Bash call only when the whole command matches one allowed
+# pattern, so a command joined with cd, ;, && or a pipe is refused as one.
+BASH_RULE = ("Run each shell command in its own Bash call, alone: no cd, no ; or && and no pipes. "
+             "Stay in the current folder and give forma and the other commands the paths they need. "
+             "Read files with the Read tool, not cat.")
+
+
 def prompt(case, host, project, base_made):
     """What the host is told. The skill is named, the task given as the
     engineer would give it, and the report's place fixed."""
@@ -124,6 +131,8 @@ def prompt(case, host, project, base_made):
     else:
         use = ("Read %s/skills/%s/SKILL.md in full and follow it; it links the references it needs."
                % (PLUGIN, case.skill))
+    if host == "claude":
+        use = use + " " + BASH_RULE
     if case.skill in cases.SHAPES:
         return shape_prompt(case, use)
     lines = [use,

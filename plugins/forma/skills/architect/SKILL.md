@@ -33,14 +33,19 @@ node (`forma query thread <feature>` shows a feature's components). Do not read
 the other files of `graph/` to decide what to say about this node: a skill that
 holds the whole graph stops arguing about the node in front of it.
 
-## Work through the gaps
+## Walk every node
 
 1. `forma lint` must have no errors. If it has, report them and stop.
-2. Run `forma query gaps`. The rows are the to-do list. Start at the node with
-   the most of them; then take flagged nodes the gaps do not reach; then the
-   nodes the author names. Do not visit a node for the sake of it.
-3. At each node, say in two or three sentences what it is, then stop or move
-   on by the rules below.
+2. Run `forma query gaps`. The rows are where to start, not where to stop. Start
+   at the node with the most of them, then the flagged nodes.
+3. Then walk every architecture node of the graph, or of the system the author
+   names: the cursor moves from node to node until each has been on it once
+   (`forma query status` lists the nodes with their kind; follow `requires`
+   edges and `forma query thread` between them). Skipping a node because it has
+   no gap and no flag is how a node that holds too much goes unseen: judge
+   `too-much` at every node, not only at the ones the gaps point to.
+4. At each node, say in two or three sentences what it is, then stop or move
+   on by the rules below. `visited` in the report lists all of them.
 
 ## When to stop
 

@@ -126,7 +126,7 @@ to a status that `forma record` would not give.
 | gap-check, steer | `impact_matches` | The impact in the report is, field for field, `forma impact --json` computed on `base/` and `after/` |
 | architect | `mode_recorded` | The report's `mode` is `recorded`: no author answered |
 | architect | `stops_planted`, `stops_bounded` | Each planted (stop, node) is among the report's stops; every stop is `too-much`, `no-contract` or `flagged`, on a node the cursor visited, and there are at most the case's `max_stops` |
-| architect | `visited_exist` | Every node the cursor sat on is in the graph |
+| architect | `visited_exist`, `visited_all` | Every node the cursor sat on is in the graph, and it sat on every component (service, library, data model, command-line), not only those with a gap or a flag |
 | architect | `questions_recorded` | Each stop's question is new and `open`, is `about` the stop's node, has two options, one `recommend` and an `undo` |
 | architect | `edits_only_visited` | Only questions were added, each one a stop's; nothing was removed or changed |
 | capture | `touches_only_expected` | The nodes added and changed are of the kinds and names the case allows, and nothing is removed |

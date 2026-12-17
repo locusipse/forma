@@ -300,6 +300,11 @@ class ArchitectMutations(MutationHelpers):
         self.report_json(t, lambda d: d["visited"].append("tic-tac-toe.nowhere"))
         self.assertFails(t, "visited_exist")
 
+    def test_a_component_the_cursor_never_reached(self):
+        t = self.copy("architect-pass")
+        self.report_json(t, lambda d: d["visited"].remove("tic-tac-toe.rules"))
+        self.assertFails(t, "visited_all")
+
     def test_too_many_stops(self):
         t = self.copy("architect-pass")
         self.report_json(t, lambda d: d["stops"].extend(dict(d["stops"][0]) for _ in range(3)))

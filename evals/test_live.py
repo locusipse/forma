@@ -158,6 +158,20 @@ class GraphSkillPrompts(unittest.TestCase):
             self.assertIn(c.task(), text)
         self.assertIn("skills/architect/SKILL.md", live.prompt(c, "codex", "/p", "/b"))
 
+    def test_claude_is_told_to_run_each_command_alone_and_codex_is_not(self):
+        for c in cases.all_cases():
+            with self.subTest(case=c.name):
+                text = live.prompt(c, "claude", "/p", "/b")
+                self.assertIn(live.BASH_RULE, text)
+                for word in ("own Bash call", "no cd", "no pipes", "Read tool"):
+                    self.assertIn(word, text)
+                self.assertNotIn(live.BASH_RULE, live.prompt(c, "codex", "/p", "/b"))
+
+    def test_the_allow_list_is_not_widened_to_take_a_compound_command(self):
+        for pattern in live.CLAUDE_BASH:
+            for joiner in (";", "&&", "|"):
+                self.assertNotIn(joiner, pattern)
+
     def test_shape_check_is_told_to_make_no_base(self):
         c = cases.load("shape-check", "bookshop-planted")
         text = live.prompt(c, "claude", "/p", "/b")

@@ -163,12 +163,14 @@ GRADER_LINES = {
         "forma query node", "forma query neighbours", "forma query evals", "forma query gaps",
         "`too-much`", "`no-contract`", "`flagged`", "`recorded`", "`interactive`",
         "Edit only the nodes the cursor visited", "decide nothing", "one `question` record",
+        "walk every architecture node", "judge `too-much` at every node, not only at the ones the gaps point to",
         "two or more `option` lines", "a `recommend`", "`undo` set to `cheap`, `costly` or `one-way`",
         "Leave every question `open`", "change no other node", "forma query status",
         '"mode"', '"visited"', '"stops"', '"question"', '"edit"',
     ],
     "capture": [
-        "never commits", "Do not commit", "`from`", "outside `graph/`", "forma lint <the pattern file>",
+        "never commits", "Do not commit", "is its own `data-model` node",
+        "Do not add it as an `entity` inside a node that exists", "It never edits, renames or removes any other node", "`from`", "outside `graph/`", "forma lint <the pattern file>",
         "`purpose`, `kind`", "`good` and `bad`", "real source files", "does not build the examples",
         "`status=\"accepted\"`", "git rev-parse --short HEAD", "Never make a revision up",
         "`decision`, `data-model`, `signature` or `pattern`", '"source"', '"drafts"', '"file"',
@@ -226,6 +228,12 @@ class GraderLines(unittest.TestCase):
                 f.write(block + "\n")
             errors, _, out = tools.lint(os.path.join(tmp, "pattern.kdl"))
             self.assertEqual(0, errors, out)
+
+    def test_the_loop_tells_a_host_to_run_each_command_alone(self):
+        text = flat(loop())
+        self.assertIn("Run each shell command in a call of its own", text)
+        for bad in ("`cd`", "`;`", "`&&`", "pipe"):
+            self.assertIn(bad, text)
 
     def test_the_skills_follow_the_rules_that_hold_for_every_skill(self):
         for skill in ("architect", "capture"):

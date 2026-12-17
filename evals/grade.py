@@ -45,6 +45,7 @@ architect
     stops_bounded         the stops are of the three kinds, no more than
                           expect.max_stops, and each is on a node visited
     visited_exist         every node the cursor sat on is in the graph
+    visited_all           the cursor sat on every component of the graph
     questions_recorded    each stop has a question that is new, open, about the
                           stop's node, with two options, a recommend and an undo
     edits_only_visited    only questions were added, nothing was removed, and
@@ -281,6 +282,9 @@ def grade_architect(trial, case, data, checks):
     unknown = [v for v in visited if not has_name([n for _, n in names.values()], v)]
     checks.append(check("visited_exist", visited and not unknown,
                         "no node visited" if not visited else ("not in the graph: " + ", ".join(unknown) if unknown else "")))
+    unseen = [name for kind, name in names.values()
+              if kind in ("service", "library", "data-model", "command-line") and not has_name(visited, name)]
+    checks.append(check("visited_all", not unseen, "the cursor never sat on: " + ", ".join(unseen) if unseen else ""))
     try:
         computed = tools.impact(after, base)
     except tools.FormaError as e:

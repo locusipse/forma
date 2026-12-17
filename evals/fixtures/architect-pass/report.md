@@ -1,9 +1,8 @@
 # Architect: tic-tac-toe
 
 Nobody could answer, so I decided nothing and recorded each stop as a question.
-The cursor visited `play`, `rules`, `game` and `app`, in the order of the one gap
-`forma query gaps` lists (the edge of `play` to `rules`) and then the flagged
-node and the library that reads, draws, judges and saves.
+The cursor started at `play`, the one gap `forma query gaps` lists, then the
+flagged `game`, then walked the rest: `rules`, `app` and `board`.
 
 - `tic-tac-toe.play`: `requires "tic-tac-toe.rules"` names nothing it uses.
   Question `play-uses-rules`, recommending `outcome` and `next-player`.
@@ -29,7 +28,8 @@ node and the library that reads, draws, judges and saves.
     "tic-tac-toe.play",
     "tic-tac-toe.rules",
     "tic-tac-toe.game",
-    "tic-tac-toe.app"
+    "tic-tac-toe.app",
+    "tic-tac-toe.board"
   ],
   "stops": [
     {
