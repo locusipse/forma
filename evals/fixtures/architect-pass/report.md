@@ -19,7 +19,7 @@ node and the library that reads, draws, judges and saves.
 ```json
 {
   "skill": "architect",
-  "base": "/tmp/base.k7",
+  "base": "base",
   "lint": {
     "errors": 0,
     "warnings": 1

@@ -173,7 +173,7 @@ class GraphSkillPrompts(unittest.TestCase):
         run = live.prompt(cases.load("capture", "run-decision"), "claude", "/p", "/b")
         self.assertNotIn("revision", run)
         self.assertNotIn("pattern file", run)
-        self.assertIn("inputs/run.log", run)
+        self.assertIn("inputs/run.txt", run)
 
     def test_the_inputs_of_a_capture_case_are_put_in_the_project(self):
         c = cases.load("capture", "code-graph")

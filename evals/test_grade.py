@@ -390,12 +390,12 @@ class CaptureMutations(MutationHelpers):
 
     def test_a_decision_with_no_from(self):
         t = self.copy("capture-run-pass")
-        self.edit(self.graph(t), '    from "inputs/run.log, the choice about refused moves"\n', "")
+        self.edit(self.graph(t), '    from "inputs/run.txt, the choice about refused moves"\n', "")
         self.assertFails(t, "drafts_found", "from_everywhere")
 
     def test_a_decision_that_names_another_source(self):
         t = self.copy("capture-run-pass")
-        self.edit(self.graph(t), 'from "inputs/run.log, the choice about refused moves"', 'from "a conversation"')
+        self.edit(self.graph(t), 'from "inputs/run.txt, the choice about refused moves"', 'from "a conversation"')
         self.assertFails(t, "drafts_found")
 
     def test_a_decision_about_another_node(self):

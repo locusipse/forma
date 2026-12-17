@@ -10,7 +10,7 @@ Neither example has been built; build both before the pattern is used.
 ```json
 {
   "skill": "capture",
-  "base": "/tmp/base.k7",
+  "base": "base",
   "lint": {
     "errors": 0,
     "warnings": 1

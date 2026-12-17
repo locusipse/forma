@@ -19,7 +19,7 @@ history.
 ```json
 {
   "skill": "steer",
-  "base": "/tmp/base.m4",
+  "base": "base",
   "request": "Let a player take back the last move. Only the last move, and only before the other player has moved.",
   "lint": {
     "errors": 0,

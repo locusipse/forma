@@ -143,7 +143,7 @@ node "app" kind="library" id="LIB-01a281ee-7fab-716f-84d1-64a82b097214" {
 node "refused-move-message" kind="decision" status="accepted" id="ADR-01a2848b-e1c2-7663-b13d-4c45ccc1ccf4" {
     intent "A refused move says why and names the player who moves again."
     about "tic-tac-toe.play"
-    from "inputs/run.log, the choice about refused moves"
+    from "inputs/run.txt, the choice about refused moves"
     text #"""
         A refused move prints "That square is not free, X." naming the player who moves again, and the prompt is printed again. The first run printed nothing and the person at the keyboard thought the program had hung; the second printed a full usage text that pushed the board off the screen.
         """#

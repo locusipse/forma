@@ -91,12 +91,6 @@ def shape(project):
     return _query(project, "shape")["shape"]
 
 
-def queue(project):
-    """The open questions and proposals of `forma query queue`, each with the
-    dotted names it is `about`."""
-    return _query(project, "queue")["queue"]
-
-
 def nodes(project):
     """Every node as {id, kind, name}, in file order."""
     return [{k: n[k] for k in ("id", "kind", "name")} for n in _query(project, "status")["nodes"]]

@@ -426,7 +426,7 @@ never edits `.gitignore`.
 
 | File | Holds | Derived from the graph |
 |---|---|---|
-| `.forma/view.sqlite` | The nodes, edges, exposed names, evals and gaps of the graph, and the results a runner reported | Yes. Delete it and it is built again from the graph and `results.json` |
+| `.forma/view.sqlite` | The nodes, edges, exposed names, evals, gaps and shape rows of the graph, and the results a runner reported | Yes. Delete it and it is built again from the graph and `results.json` |
 | `.forma/results.json` | A copy of the last results file loaded with `forma results` | No. It is what a rebuild loads again; see [Evals and results](#evals-and-results) |
 | `.forma/notes.sqlite` | Notes people wrote about nodes | No. Never rebuilt, never committed, not part of the graph |
 

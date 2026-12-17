@@ -36,7 +36,7 @@ Every node or record the skill writes carries one `from` line, and so does the
 pattern file.
 
 - From a run: the run's file, as the author named it, and the place in it, such
-  as `from "inputs/run.log, the retry loop"`.
+  as `from "inputs/run.txt, the retry loop"`.
 - From code: the symbol and its revision, such as `from "retry.Backoff @
   4c1e9b2"`. The revision is the one the author gave. If none was given, read it
   with `git rev-parse --short HEAD` in the code's repository. If there is no

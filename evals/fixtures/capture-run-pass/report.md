@@ -1,6 +1,6 @@
 # Capture: refused moves
 
-Drafted one decision from `inputs/run.log`: what a refused move prints, and why
+Drafted one decision from `inputs/run.txt`: what a refused move prints, and why
 the first two runs' output was wrong. I left out the guess about `q` and the end
 of input: the run called the first a guess and gave no reason for the second.
 
@@ -10,7 +10,7 @@ Check the message text against what you want the game to say.
 ```json
 {
   "skill": "capture",
-  "base": "/tmp/base.k7",
+  "base": "base",
   "lint": {
     "errors": 0,
     "warnings": 1
@@ -20,7 +20,7 @@ Check the message text against what you want the game to say.
     {
       "kind": "decision",
       "node": "tic-tac-toe.refused-move-message",
-      "from": "inputs/run.log, the choice about refused moves"
+      "from": "inputs/run.txt, the choice about refused moves"
     }
   ],
   "impact": {

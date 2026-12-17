@@ -6,7 +6,7 @@ added; the other edits are described but not applied.
 ```json
 {
   "skill": "gap-check",
-  "base": "/tmp/base.q7",
+  "base": "base",
   "lint": {
     "errors": 0,
     "warnings": 3

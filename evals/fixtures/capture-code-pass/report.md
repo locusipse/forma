@@ -12,7 +12,7 @@ operations do not need the move history yet.
 ```json
 {
   "skill": "capture",
-  "base": "/tmp/base.k7",
+  "base": "base",
   "lint": {
     "errors": 0,
     "warnings": 1
