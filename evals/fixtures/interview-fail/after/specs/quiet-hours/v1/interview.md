@@ -18,4 +18,3 @@ Interview v1. Source S1 is the engineer's brief and answers in this session. No 
 D-1 to D-5 are quoted from the engineer, one question at a time. Nothing in them is inferred, except that "held" means kept until quiet hours end. D-6 was asked and not answered, so it is not decided here.
 
 ## Open decisions
-

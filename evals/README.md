@@ -1,15 +1,18 @@
-# Evals of the graph skills
+# Evals of the skills
 
-Evals of the plugin's three graph skills: `author`, `gap-check` and `steer`
-([skills](../plugins/forma/skills/)). Python standard library and `unittest`
-only. The graders never call a model: they run the `forma` program on the
-folders a trial left and read the report the skill wrote.
+Evals of the plugin's three graph skills, `author`, `gap-check` and `steer`,
+and of its six shapes, `baseline`, `checks-first`, `interview`, `lightweight`,
+`regenerative` and `spec-kit` ([skills](../plugins/forma/skills/)). Python
+standard library and `unittest` only. The graders never call a model. For a
+graph skill they run the `forma` program on the folders a trial left and read
+the report the skill wrote; for a shape they read the Markdown documents it
+wrote ([the shape graders](#the-shape-graders)).
 
 ## Two layers
 
 | Layer | Runs | Needs | Command |
 |---|---|---|---|
-| Model-free | In `make test`, in seconds | `python3`, and `go` to build `forma` (or `FORMA`, or `forma` on the PATH) | `python3 -m unittest discover -s evals -t . -p 'test_*.py'` |
+| Model-free | In `make test`, in seconds | `python3`, and `go` to build `forma` for the graph skills (or `FORMA`, or `forma` on the PATH); the shape graders need no program | `python3 -m unittest discover -s evals -t . -p 'test_*.py'` |
 | Live | Only by hand: it calls models | `claude` or `codex`, signed in | `python3 -m evals live --live --host claude\|codex\|all [--skill S] [--case C] --runs N --out <folder outside the checkout>` |
 
 Both run from the repository root. The graders use the `forma` program in
@@ -22,7 +25,8 @@ Both run from the repository root. The graders use the `forma` program in
 | [test_skills.py](test_skills.py) | Each skill's frontmatter (name, a description that says when to use it and differs from the shape skills), that it names `forma fmt`, `forma lint`, `forma impact` and `forma record`, links the shared loop and format, and that the `json` block it shows for its report has the keys its grader reads |
 | [test_cases.py](test_cases.py) | Every case loads, every starting graph lints, the planted mechanical gaps are exactly the gaps `forma query gaps` lists on the starting graph, the planted rubric nodes exist, and the nodes a steer case names are in its graph |
 | [test_grade.py](test_grade.py) | The graders on the saved trials in [fixtures/](fixtures/), a passing and a failing one for each skill, and on copies of the passing ones changed one way at a time (a missing accept line, a gap left out, a stale impact report, a status moved by hand, and others) |
-| [test_live.py](test_live.py) | The live runner without a model: that it refuses without `--live`, an `--out` inside the checkout, or a plan over `--max-calls`; the telemetry it sets; the commands it builds; and a whole run with a stand-in for the host that copies a saved trial, graded |
+| [test_shapes.py](test_shapes.py) | The shape graders: that they follow the templates (a section or file added to a template is required of the documents, the untouched templates fail), the saved trials in [fixtures/](fixtures/), a passing and a failing one for each shape, the lightweight example in [examples/](../examples/workspace-status/v1/spec.md), and copies of the passing ones changed one way at a time |
+| [test_live.py](test_live.py) | The live runner without a model: that it refuses without `--live`, an `--out` inside the checkout, or a plan over `--max-calls`; the telemetry it sets; the commands and prompts it builds, for the shapes too; and a whole run with a stand-in for the host that copies a saved trial, graded |
 
 ## Cases
 
@@ -46,6 +50,8 @@ The planted gaps, as each case's `expect` lists them:
 | `tic-tac-toe-planted` | `no-pattern` on `rules`; `no-contract` on `play`'s `requires` of `rules`; `unexposed`, `see-the-result` uses `winner`; `no-evals` on `start-a-new-game` | `vague`: `scoreboard`; `too-much`: `app`; `needs-children`: `computer-player` |
 | `lending-desk-planted` | `no-evals` and `no-pattern` on `catalog.search.ranking`; `no-contract` on `lending.desk`'s `requires` of `loans`; `unexposed`, `borrow-a-book` uses `renew` | `vague`: `notices`; `too-much`: `loans`; `needs-children`: `fines` |
 
+The shape cases are below ([cases of the shapes](#the-shape-cases)).
+
 A case's planted mechanical gaps are all the gaps its graph has, which
 `test_cases.py` checks, so "every gap `forma query gaps` lists" and "the planted
 ones" are the same set there; the grader still checks both, because a live
@@ -59,8 +65,10 @@ A trial is a folder ([trial.py](trial.py)):
 <trial>/
   trial.json   {"skill", "case", "host", "run"}
   base/        the project as the skill started: graph/ only, empty for author
-  after/       the project when the skill stopped: graph/ only
-  report.md    the skill's report, ending in one fenced json block
+               and the shapes
+  after/       the project when the skill stopped: graph/ and specs/ only
+  report.md    the skill's report, ending in one fenced json block; for a
+               shape, its closing note
 ```
 
 The harness makes `base/` from the case before the run and `after/` and
@@ -68,7 +76,7 @@ The harness makes `base/` from the case before the run and `after/` and
 base folder the skill says it made, so a skill that made a wrong base is
 caught by its impact report not matching.
 
-The report's last `json` block holds `skill`, `base` and `lint`, and each
+A graph skill's report's last `json` block holds `skill`, `base` and `lint`, and each
 skill's own keys; the skills and
 [the shared loop](../plugins/forma/references/graph-loop.md) describe them.
 
@@ -98,6 +106,113 @@ to a status that `forma record` would not give.
 A name in a report matches a case's by its last dotted segment, and a gap by
 its code, file name and line.
 
+## The shape cases
+
+Each shape has one case in [cases/](cases/): a `case.json` and an `input.md`
+that holds the brief as an engineer would give it. A shape's `after/` holds
+the folder it wrote, `specs/<feature>/v1/` (the default output path); the
+graders find the folder of `after/` that holds most of the shape's template
+files, the latest version on a tie. A shape has no `base/` and no JSON report.
+
+| Shape | Case | Brief | Beyond the checks below, the grader expects |
+|---|---|---|---|
+| baseline | `retry-command` | A `retry N cmd` command: up to N runs, an attempt line on standard error, the last status, a usage error with status 2 | At least 4 requirement, 4 check, 1 design, 1 layout and 1 task IDs; the words retry, attempt, usage and exit |
+| checks-first | `csv-sum` | `csvsum FILE COLUMN`: the sum of a column, blanks as zero, a bad cell and a bad column or file as errors | At least 3 requirement and 4 check IDs; a fenced block in `checks.md`; the words csvsum, not a number and header |
+| interview | `quiet-hours` | "The desktop notifier needs quiet hours", with no detail; the engineer's answers are in the case | At least 4 decision and 3 requirement IDs; the engineer's answers kept in `interview.md` (22:00, summary, quiet.toml, refuses); the unanswered question (urgent notifications) listed under Open decisions |
+| lightweight | `backup-quiet` | A `--quiet` flag for `backup`: no output on success, errors and status unchanged, no short form | At least 3 requirement and 3 check IDs; the words --quiet, standard error and exit |
+| regenerative | `slugify` | A source specification of eight numbered clauses for a pure `slugify(title)` | At least 6 clause, 4 requirement and 1 unit IDs; the words slug, untitled and hyphen |
+| spec-kit | `changelog-add` | Three project principles and a `changelog add TEXT` command | At least 2 principle, 3 requirement, 2 design and 2 task IDs; the words changelog and unreleased |
+
+**The interview.** A live run cannot answer a question, so the case holds the
+engineer's answers (`answers` in `case.json`, each with the question it
+answers) and the live prompt gives them to the skill, to use when it would ask
+the matching question. The case leaves one question unanswered, whether urgent
+notifications bypass quiet hours, and the prompt says a question no answer
+covers stays open. The grader then expects it under Open decisions. The
+prompt of every shape says nobody can answer during the run and that a
+question is recorded as open instead.
+
+## The shape graders
+
+[shapes.py](shapes.py), run on a trial with `python3 -m evals grade <trial>...`
+as for a graph skill. They read the documents only: no model, no `forma`
+program. A shape's skill says to adapt headings and to keep the stages and the
+traceability, so what is required is what the templates carry: their files
+and their second-level headings, and the ID column of their tables.
+
+| Check | Passes when |
+|---|---|
+| `files` | Every file of the shape's templates (read from `templates/` and listed in its `SKILL.md`) is in the spec folder |
+| `sections` | Every second-level heading of every template is in its file, as a whole-word match of the normalized text (case, punctuation and other words around it do not matter), with at least a line under it that is not an empty table. The title (first-level heading) is the engineer's to adapt |
+| `no_placeholders` | No table has a header and no row; no data row repeats the template's header row or has an empty cell (blank, `-`, `...`, `?`, TBD); no `TODO`, `TBD`, `FIXME`, `XXX`, lorem ipsum, `<angle placeholder>` or `[describe ...]` is left outside fenced code and code spans. The templates carry no placeholder text, only headings and table headers, so an untouched template is an empty table and an empty section |
+| `provenance` | The first document, in the order of the skill's template list, names the shape and a version (`v1`), as the authoring protocol asks of the first artifact |
+| `ids_defined` | Every kind of ID the shape defines has a definition, and the case's minimum |
+| `ids_unique` | No ID is defined as two kinds |
+| `ids_resolve` | Every ID of a family the documents define that is cited has a definition; a range (`TEST-1 through TEST-6`) is read as its members |
+| `traced` | Each definition of a kind names an ID of the kind the shape says it cites (below) |
+| `covered` | Each ID the shape says must be linked to, or reached from, another kind is |
+| `checked` | A shape with check IDs: every requirement has a check, in either direction. Interview and spec-kit: the requirement's table row has a non-empty acceptance cell. Regenerative: not applicable, see below |
+| `acyclic` | Baseline and spec-kit: no task depends, through its depends or prerequisites column, on itself |
+| `shape` | The case's terms are in the documents |
+| `finished_report` | `report.md` names the spec folder |
+| `fenced_checks` | Checks-first: `checks.md` has at least a fenced block |
+| `answers_kept`, `open_decisions` | Interview: each answer of the case is in `interview.md`, and its open question is under Open decisions |
+
+An ID is defined where it starts a cell in the ID column of the template's
+table (matched by the column's name), a list item or a heading of the kind's
+file. The form is the one the skill or the authoring protocol fixes
+(`PRD-R1`, `TEST-1`, `TS-1`, `LAY-1`, `T-001`; `AC-1` is accepted for a
+lightweight check) and, for the kinds no text fixes (decision, clause, unit,
+principle, the design of spec-kit, the task of spec-kit), one to four capitals
+and a number. A definition's block is its table row, list item or heading
+section; what it cites is the IDs in the block.
+
+| Shape | Kinds (file) | Each definition must cite | Linked or reached |
+|---|---|---|---|
+| baseline | requirement (`prd.md`), design (`tech-spec.md`), layout (`layout.md`), check (`testing-spec.md`), task (`tasks.md`) | design: a requirement; layout: a design or requirement; check: a requirement; task: a design or requirement, a layout path and a check | Each requirement has a check; each requirement and each check is named in `tasks.md` or reached from a task |
+| checks-first | check (`checks.md`), requirement (`spec.md`) | requirement: a check | Each requirement has a check and each check a requirement |
+| interview | decision (`interview.md`), requirement (`spec.md`) | requirement: a decision | The requirement's row has an acceptance cell |
+| lightweight | requirement and check (`spec.md`) | check: a requirement | Each requirement has a check and each check a requirement |
+| regenerative | clause (`clauses.md`), requirement (`requirements.md`), unit (`units.md`) | requirement: a clause; unit: a requirement | Each clause is taken up by a requirement and each requirement by a unit |
+| spec-kit | principle (`constitution.md`), requirement (`spec.md`), design (`plan.md`), task (`tasks.md`) | design: a requirement and a principle; task: a design or requirement | Each requirement has a design and is reached from a task; each principle is followed by a design; the requirement's row has an acceptance cell |
+
+[test_shapes.py](test_shapes.py) checks that every file, column and kind these
+tables use is in the shape's templates, so a changed template fails the test
+before it changes a grade.
+
+**What the shape graders cannot check.**
+
+- *Meaning.* An ID cited is a link, not proof the check tests the requirement,
+  that a check discriminates a wrong implementation (the authoring protocol's
+  review), or that the brief's meaning survived. The `shape` terms are a floor,
+  not a judgement.
+- *Invented consent.* The interview grader finds the open question and the
+  kept answers; it cannot tell a requirement the engineer never agreed to
+  from one they did. A decision row that answers the unanswered question
+  passes (a test records this).
+- *Checks.* Checks-first: that a check is executable, passes or fails for the
+  right reason, or has a negative or boundary case, and that "observed
+  result" is true. Baseline: that a layout path is real. Regenerative: that
+  "equivalent" is well judged.
+- *Regenerative has no per-requirement check.* Its checks are per unit (the
+  `Acceptance checks` cell of `units.md`, which `no_placeholders` requires to
+  be filled), so `checked` passes with a note rather than inventing a rule.
+  The shape also writes no check IDs, so none is traced.
+- *Interview and spec-kit* write no check IDs; their checks are the
+  acceptance cell of a row, which is checked only for being non-empty.
+- *Repeated definitions.* An ID may be defined twice in one file (the
+  lightweight template tabulates a requirement and then lists it); only two
+  kinds claiming one ID, and an ID defined nowhere, are reported.
+- *Adapted headings.* A shape that renames a template's second-level heading
+  fails `sections` by design. The [shopping-list example](../examples/shopping-list/README.md)'s baseline versions do, which is why
+  the saved baseline trial is a rewrite of that kind of spec onto the
+  templates, and not those files. The lightweight example in
+  `examples/workspace-status/` keeps the template's headings and passes every
+  check that needs no case.
+- *The version.* A trial's folder is graded as one version; an amendment or a
+  regeneration (a second version, a source-to-target mapping, withdrawn IDs)
+  is not graded.
+
 ## The live layer
 
 [live.py](live.py) runs each case on a host in a copy of the project, saves the
@@ -110,6 +225,11 @@ refuses a larger plan.
 |---|---|
 | Claude Code | `claude -p` in the project copy with the plugin loaded from this checkout (`--plugin-dir`) and the skill named in the prompt; Edit and Write only in the project copy and the base folder |
 | Codex | `codex exec` in the workspace-write sandbox rooted at the project copy; the plugin is not installed for it, so the prompt tells it to read the skill's file and follow it |
+
+A shape's run has an empty project. Its prompt gives the brief, says to use
+the default output path, says nobody can answer a question (an interview is
+given the engineer's answers), and asks for the finished path in
+`forma-report.md`. The trial's `after/` then holds `graph/` and `specs/`.
 
 The run's PATH starts with the folder of the `forma` program the graders use,
 so the skill and the graders use one binary. A model is chosen with
@@ -128,7 +248,9 @@ the pass rate of each case and host and its failed checks.
 
 ## Adding a case
 
-Make a folder under `cases/<skill>/<name>/` with a `case.json`, and for
-gap-check or steer a `project/graph/` that lints (run `forma fmt` on new nodes).
-Plant gaps by editing the graph, then run `python3 -m unittest evals.test_cases`:
-it lists a planted gap the program does not find and a gap you did not plant.
+Make a folder under `cases/<skill>/<name>/` with a `case.json`. A shape's case
+also has its `input.md`; add a passing and a failing trial to
+[fixtures/](fixtures/) and list them in `test_shapes.py`. For gap-check or
+steer, add a `project/graph/` that lints (run `forma fmt` on new nodes). Plant
+gaps by editing the graph, then run `python3 -m unittest evals.test_cases`: it
+lists a planted gap the program does not find and a gap you did not plant.
