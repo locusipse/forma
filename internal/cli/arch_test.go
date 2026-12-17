@@ -196,3 +196,23 @@ func shortID(id string) string {
 	i := strings.LastIndexByte(id, '-')
 	return id[:strings.IndexByte(id, '-')+1] + id[i+1:][len(id[i+1:])-8:]
 }
+
+// A path to a file is a pattern file: lint exits 0 on a complete one and 1
+// with the missing example named on one whose example file is not there.
+func TestLintPatternFile(t *testing.T) {
+	example := "../../examples/patterns/bounded-lookup/pattern.kdl"
+	if code, out, errw := run("lint", example); code != ExitOK || out != "0 errors, 0 warnings\n" || errw != "" {
+		t.Errorf("the example pattern: exit %d\n%s%s", code, out, errw)
+	}
+	dir := testutil.Copy(t, filepath.Dir(example))
+	if err := os.Remove(filepath.Join(dir, "bad", "lookup.go")); err != nil {
+		t.Fatal(err)
+	}
+	code, out, _ := run("lint", filepath.Join(dir, "pattern.kdl"))
+	if code != ExitProblems || !strings.Contains(out, "pattern.kdl:") || !strings.Contains(out, "[missing-example]") || !strings.Contains(out, "1 errors, 0 warnings") {
+		t.Errorf("a missing example file: exit %d\n%s", code, out)
+	}
+	if code, _, _ := run("lint", filepath.Join(dir, "none.kdl")); code != ExitUsage {
+		t.Errorf("a file that is not there: exit %d", code)
+	}
+}

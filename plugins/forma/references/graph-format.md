@@ -99,6 +99,30 @@ Write a new record with its first status (`open` for a question, `accepted`
 for a decision). After that only `forma record <ref> <status>` changes a
 status; never edit one by hand.
 
+## A pattern file
+
+A pattern says what a good node of one kind looks like. It is a separate KDL
+file, outside `graph/`, with real source files beside it as its examples. Check
+it with `forma lint <the file>`: the required lines are there and both example
+files exist. The program builds nothing.
+
+```kdl
+pattern "bounded-lookup" version="1" {
+    purpose "What a node of this kind is for."
+    kind "library"
+    skeleton "What it exposes, takes, gives and fails with."
+    rule "A rule a node that follows it must meet."
+    class "budget"
+    from "lookup.Find @ 4c1e9b2"
+    good "good/lookup.go"
+    bad "bad/lookup.go"
+}
+```
+
+`purpose`, `kind`, `skeleton`, `rule` (one or more), `good` and `bad` are
+required. `class` (`burn`, `budget` or `migrate`), `flagged` and `from` are
+optional. `good` and `bad` are paths inside the pattern file's folder.
+
 ## What lint says
 
 Errors fail the graph: an unknown kind, a feature with no audience, a

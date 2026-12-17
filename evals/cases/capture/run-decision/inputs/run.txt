@@ -1,0 +1,17 @@
+builder run 3 of tic-tac-toe.play (target: go)
+spec read: tic-tac-toe.play, 1 invariant, requires game (new-game, play-move) and rules
+
+[note]   The invariant says a move that is not a free square from one to nine is
+         refused and the same player moves again. It does not say what is shown.
+[choice] A refused move prints "That square is not free, X." naming the player
+         who moves again, and the prompt is printed again. Run 1 printed nothing
+         and the prompt came back at once; the person at the keyboard thought the
+         program had hung. Run 2 printed a full usage text, which pushed the board
+         off the screen.
+[choice] Input is read a line at a time and trimmed. A line that is empty counts
+         as not a free square.
+[guess]  "q" on its own ends the game with status 0. Not in the spec.
+[note]   Nothing in the spec says what happens at end of input. Exits with status 1
+         and prints nothing.
+
+tests: 9 passed, 0 failed

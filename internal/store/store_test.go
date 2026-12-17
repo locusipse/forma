@@ -3,9 +3,11 @@ package store
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -145,7 +147,7 @@ var exampleQueries = [][]string{
 	{"evals", "lending.loans"}, {"evals", "lending.borrow-a-book"}, {"evals", "catalog.search"}, {"evals", "mailer"},
 	{"evals", "lending.desk"}, {"status"}, {"status", "lending.loans"}, {"status", "catalog.search"}, {"status", "mailer"},
 	{"queue"}, {"queue", "lending"}, {"queue", "catalog"},
-	{"gaps"},
+	{"gaps"}, {"shape"},
 }
 
 func answers(t *testing.T, v View) []string {
@@ -546,7 +548,7 @@ node "svc" kind="service" {
 
 func TestQueryUsage(t *testing.T) {
 	v := exampleView(t)
-	for _, q := range [][]string{{"nope"}, {"node"}, {"node", "a", "b"}, {"gaps", "x"}, {"queue", "a", "b"}} {
+	for _, q := range [][]string{{"nope"}, {"node"}, {"node", "a", "b"}, {"gaps", "x"}, {"shape", "x"}, {"queue", "a", "b"}} {
 		if _, err := v.Query(q[0], q[1:]...); !errors.Is(err, ErrUsage) {
 			t.Errorf("%v: %v", q, err)
 		}
@@ -714,5 +716,140 @@ func TestOnlyStoreImportsTheDriver(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// shapeOf builds the view of a graph and returns the code and the node of
+// each shape row, in the order the query gives them.
+func shapeOf(t *testing.T, files map[string]string) []string {
+	t.Helper()
+	dir := t.TempDir()
+	writeGraph(t, dir, files)
+	path := filepath.Join(dir, ViewFile)
+	buildFrom(t, dir, path)
+	v, err := OpenView(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Close()
+	var out []string
+	for _, r := range ask(t, v, "shape")["shape"].([]any) {
+		o := r.(map[string]any)
+		if o["file"] == "" || o["line"].(float64) < 1 || o["col"].(float64) < 1 || o["message"] == "" {
+			t.Errorf("a shape row without its place: %v", o)
+		}
+		out = append(out, o["code"].(string)+" "+firstQuoted(o["message"].(string)))
+	}
+	return out
+}
+
+// firstQuoted is the first double-quoted word of a message: the node it is about.
+func firstQuoted(msg string) string {
+	i := strings.Index(msg, `"`)
+	j := strings.Index(msg[i+1:], `"`)
+	return msg[i+1 : i+1+j]
+}
+
+func TestQueryShapeRows(t *testing.T) {
+	got := shapeOf(t, map[string]string{
+		"atlas.kdl": `
+node "core" kind="system" { exposes "run" }
+node "other" kind="system" { exposes "go" }
+node "clock" kind="outside" { exposes "now" }
+node "dry-run" kind="feature" audience="product" { accept "x" { given "a" when "b" then "c" } }
+node "run-it" kind="feature" audience="product" {
+    requires "core.hub" { uses "serve" }
+    requires "core.agg" { uses "all" }
+    accept "x" { given "a" when "b" then "c" }
+}
+`,
+		"core.kdl": `
+node "hub" kind="library" { exposes "serve" }
+node "agg" kind="library" {
+    exposes "all"
+    node "a" kind="library" { requires "core.hub" { uses "serve" } }
+    node "b" kind="library" { requires "core.hub" { uses "serve" } }
+    node "c" kind="library" { requires "core.hub" { uses "serve" } }
+    node "d" kind="library" { requires "core.hub" { uses "serve" } }
+    node "e" kind="library" { requires "core.hub" { uses "serve" } }
+    node "f" kind="library" {
+        requires "core.hub" { uses "serve" }
+        requires "other.inner" { uses "peek" }
+    }
+}
+node "loner" kind="library" { exposes "x" }
+node "entry" kind="command-line" { requires "core.hub" { uses "serve" } }
+`,
+		"other.kdl": `
+node "inner" kind="library" { exposes "peek" }
+node "outer" kind="library" {
+    requires "clock" { uses "now" }
+    node "part" kind="library" { exposes "z" }
+}
+`,
+	})
+	want := []string{
+		"hub core.hub",
+		"orphan core.loner",
+		"cross-system core.agg.f",
+		"unlanded dry-run",
+		"orphan other.outer",
+	}
+	sort.Strings(got)
+	sort.Strings(want)
+	wantList(t, "shape rows", got, want)
+}
+
+func TestQueryShapeCleanGraph(t *testing.T) {
+	got := shapeOf(t, map[string]string{
+		"atlas.kdl": `
+node "core" kind="system" { exposes "run" }
+node "clock" kind="outside" { exposes "now" }
+node "run-it" kind="feature" audience="product" {
+    requires "core.engine" { uses "go" }
+    accept "x" { given "a" when "b" then "c" }
+}
+`,
+		"core.kdl": `
+node "engine" kind="library" {
+    requires "clock" { uses "now" }
+    exposes "go"
+    node "part" kind="library" { exposes "z" }
+}
+node "tool" kind="command-line" { requires "core.engine" { uses "go" } }
+`,
+	})
+	wantList(t, "shape rows of a clean graph", got, nil)
+}
+
+func TestQueryShapeHubThreshold(t *testing.T) {
+	files := func(n int) map[string]string {
+		var b strings.Builder
+		b.WriteString(`node "hub" kind="library" { exposes "serve" }` + "\n")
+		b.WriteString(`node "feat" kind="feature" audience="product" { requires "hub" { uses "serve" } }` + "\n")
+		for i := 0; i < n; i++ {
+			fmt.Fprintf(&b, "node \"user-%d\" kind=\"library\" { requires \"hub\" { uses \"serve\" } }\n", i)
+		}
+		return map[string]string{"atlas.kdl": b.String()}
+	}
+	for _, c := range []struct {
+		users int
+		hub   bool
+	}{{HubThreshold, false}, {HubThreshold + 1, true}} {
+		hub := false
+		for _, r := range shapeOf(t, files(c.users)) {
+			hub = hub || r == "hub hub"
+		}
+		if hub != c.hub {
+			t.Errorf("%d requiring nodes: hub row is %v, want %v", c.users, hub, c.hub)
+		}
+	}
+}
+
+func TestQueryShapeOfTheLendingDesk(t *testing.T) {
+	v := exampleView(t)
+	rows := ask(t, v, "shape")["shape"].([]any)
+	if len(rows) != 1 || rows[0].(map[string]any)["code"] != "cross-system" {
+		t.Errorf("the lending desk's loans reach into the catalog, and nothing else: %v", rows)
 	}
 }

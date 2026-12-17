@@ -1,13 +1,19 @@
 # Change a graph and hand back the diff
 
-The three graph skills (author, gap-check, steer) work the same way. The skill
-edits the graph files in place. The author then reads the result as an
-ordinary diff and accepts it, corrects it or rejects it. The skill never
-commits.
+The graph skills that change a graph (author, gap-check, steer, architect and
+capture) work the same way. The skill edits the graph files in place. The
+author then reads the result as an ordinary diff and accepts it, corrects it or
+rejects it. The skill never commits. Shape check, the sixth, edits nothing: it
+follows the first and last steps and the report, and has no base.
 
 The `forma` program must be on the PATH. If `forma lint` is not found, stop
 and say so: do not write the graph without it. The program calls no model; it
 checks, mints IDs and measures a change.
+
+Run each shell command in a call of its own, in the current folder: no `cd`,
+`;`, `&&` or pipe, because a host that allows `forma` and a few other commands
+allows each only when it is the whole command. Give a command the paths it
+needs, and read files with the host's read tool instead of `cat`.
 
 ## The loop
 
@@ -63,7 +69,7 @@ listed in the skill; every report also has:
 
 ```json
 {
-  "skill": "<author|gap-check|steer>",
+  "skill": "<author|gap-check|steer|architect|capture|shape-check>",
   "base": "<the base folder's path, or null when there was no graph>",
   "lint": {"errors": 0, "warnings": 0}
 }

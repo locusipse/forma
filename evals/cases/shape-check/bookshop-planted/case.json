@@ -1,0 +1,21 @@
+{
+  "skill": "shape-check",
+  "name": "bookshop-planted",
+  "project": "project",
+  "about": "A small bookshop graph in three systems and one outside node. Four mechanical rows are planted (a hub, an orphan, an unlanded feature, a cross-system requires) and the program lists exactly those. Four judged findings are planted: storefront's intent states layers and search requires the command-line above it (layering); pricing and price-calculator do the same job (duplicate); shelf-counter does the stock room's job inside the shop front (misplaced); the shop front holds ten of the twelve components and all three features (lopsided).",
+  "expect": {
+    "planted_rows": [
+      {"code": "hub", "contains": "storefront.catalog"},
+      {"code": "orphan", "contains": "reports.weekly-summary"},
+      {"code": "unlanded", "contains": "storefront.gift-wrap"},
+      {"code": "cross-system", "contains": "storefront.checkout"}
+    ],
+    "planted_findings": [
+      {"finding": "layering", "nodes_any": ["search", "shop-cli"]},
+      {"finding": "duplicate", "nodes_any": ["pricing", "price-calculator"]},
+      {"finding": "misplaced", "nodes_any": ["shelf-counter"]},
+      {"finding": "lopsided", "nodes_any": ["storefront"]}
+    ],
+    "max_findings": 8
+  }
+}

@@ -5,8 +5,8 @@ version 2: its systems, the components inside them, the features that land on
 them, and the decisions, proposals and open questions about them. The `forma`
 program reads the graph, checks it and gives each node its ID.
 
-This guide covers what the program does today: `forma lint`, `forma fmt` on a
-graph, `forma id`, the derived SQLite view with `forma view`, `forma query`
+This guide covers what the program does today: `forma lint` (of a graph and of
+a pattern file), `forma fmt` on a graph, `forma id`, the derived SQLite view with `forma view`, `forma query`
 and `forma note`, the server of the viewer with `forma serve`, the structure
 check, `forma check` with
 `graph/placement.kdl`, the eval data file and results file with `forma evals`
@@ -167,10 +167,11 @@ short form is the prefix and the last eight characters, `ADR-c5787d24`.
 
 An ID does not change when a node moves or is renamed.
 
-## `forma lint [dir]`
+## `forma lint [dir | pattern-file]`
 
 `dir` is the project folder, or the `graph/` folder itself; it defaults to the
-current folder. Lint prints every problem as
+current folder. A path to a file is checked as a [pattern file](#pattern-files)
+instead. Lint prints every problem as
 `file:line:column: severity: message [code]`, then a count. It exits 1 if
 there is any error, 0 if there are none, and 2 if it cannot find or read the
 graph.
@@ -206,6 +207,60 @@ Warnings never fail the graph:
 | `unexposed` | A `uses` names something the required node does not expose |
 | `no-pattern` | An architecture node other than a system or an outside node has no `pattern` |
 | `no-placement` | The graph has a `placement.kdl`, and an architecture node other than a system or an outside node has no `place` line in it |
+
+### Pattern files
+
+A pattern says what a good node of one kind looks like. It is a KDL file of its
+own, kept outside `graph/` (a `.kdl` file in the graph folder is read as part
+of the graph), with the source files of its examples beside it. `forma lint
+<file>` checks it, prints its problems as it does for a graph, and exits as it
+does. It never builds the examples: that belongs to whoever keeps the library of
+patterns. Pinning a project to a revision of such a library is not built.
+
+```kdl
+pattern "bounded-lookup" version="1" {
+    purpose "A library that finds records by a text query and says how many it may return."
+    kind "library"
+    skeleton """
+        exposes one lookup operation that takes the query and a limit
+        gives a list of the records found, never more than the limit
+        """
+    rule "The operation takes a limit and never returns more records than it."
+    rule "An empty query fails with a named error."
+    class "budget"
+    from "lookup.Find @ 4c1e9b2"
+    good "good/lookup.go"
+    bad "bad/lookup.go"
+}
+```
+
+The file holds one `pattern` line, with its name as the argument and
+`version=`, and these lines inside it:
+
+| Line | Needed | Holds |
+|---|---|---|
+| `purpose` | Yes | What a node of this kind is for |
+| `kind` | Yes | The kind of node it applies to: any kind but a record |
+| `skeleton` | Yes | The outline of a node that follows it |
+| `rule` | Yes, one or more | What a node that follows it must meet |
+| `good`, `bad` | Yes | The path of a good example and of a bad one, relative to the pattern file's folder and inside it |
+| `class` | No | The starting disposability class of such a node: `burn`, `budget` or `migrate` |
+| `flagged` | No | `#true` when such a node starts flagged |
+| `from` | No | Where the pattern came from, as on a node |
+
+[examples/patterns/](../../examples/patterns/) holds a complete one. The errors:
+
+| Code | Means |
+|---|---|
+| `syntax` | The file is not KDL version 2 |
+| `no-pattern-line`, `duplicate-pattern`, `unknown-line` | The file has no `pattern` line, has two, or holds a line that is not one; or the pattern holds a line it does not take |
+| `missing-name`, `missing-version` | The pattern has no name, or no `version=`, or either is empty |
+| `missing-purpose`, `missing-kind`, `missing-skeleton`, `missing-rule`, `missing-good`, `missing-bad` | A required line is missing |
+| `duplicate-line` | A line that may be written once is written twice |
+| `unknown-property`, `bad-value` | A property the line does not take; a value of the wrong type or empty, a `class` outside the three, a `flagged` that is not a boolean |
+| `unknown-kind` | `kind` is not a kind a pattern applies to |
+| `missing-example` | An example's path names no file beside the pattern file |
+| `example-outside` | An example's path is absolute or leaves the pattern file's folder |
 
 ## References
 
@@ -371,7 +426,7 @@ never edits `.gitignore`.
 
 | File | Holds | Derived from the graph |
 |---|---|---|
-| `.forma/view.sqlite` | The nodes, edges, exposed names, evals and gaps of the graph, and the results a runner reported | Yes. Delete it and it is built again from the graph and `results.json` |
+| `.forma/view.sqlite` | The nodes, edges, exposed names, evals, gaps and shape rows of the graph, and the results a runner reported | Yes. Delete it and it is built again from the graph and `results.json` |
 | `.forma/results.json` | A copy of the last results file loaded with `forma results` | No. It is what a rebuild loads again; see [Evals and results](#evals-and-results) |
 | `.forma/notes.sqlite` | Notes people wrote about nodes | No. Never rebuilt, never committed, not part of the graph |
 
@@ -405,6 +460,7 @@ their bytes) and the version of its own tables.
 | `evals` | An `accept`, `invariant`, `promise`, `budget` or `contract` |
 | `results` | The status a runner reported for an eval |
 | `gaps` | A warning of `forma lint` |
+| `shape` | A finding about the shape of the whole graph: an orphan, an unlanded feature, a cross-system requirement or a hub |
 | `meta` | The graph hash, the schema version, and the graph hash and runner of the loaded results |
 
 A node's *parent* is the node it is nested in or, for a node at the top of a
@@ -443,6 +499,20 @@ gives the same bytes.
 | `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`, and `stale_fail`: how many of the stale results had status `fail` (they are counted in `stale` too, so `stale_fail` is not added to the `total`; a stale result is neither `pass` nor `fail`, so a node with only stale results is not `fail`). With no ending, every node, in file order, as `nodes` |
 | `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
 | `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
+| `shape` | The whole graph's shape as rows, in the same format as `gaps` under the key `shape`: the codes `orphan`, `unlanded`, `cross-system` and `hub` (see below) |
+
+`shape` finds what only the whole graph shows. A row is placed at the node it is
+about, and its message names the node in quotes:
+
+| Code | A row when |
+|---|---|
+| `orphan` | An architecture node that no node requires, so no feature lands on it. A system, an outside node, a `command-line` (an entry point, which nothing is meant to require) and a node written inside another component (reached through its parent) are not reported |
+| `unlanded` | A feature that requires nothing |
+| `cross-system` | A node of the graph, other than a feature, that requires a node of another system and not that system's own node: it reaches past the system's exposed edge. One row for each such `requires`. A feature may land on a component of any system and is not reported |
+| `hub` | An architecture node, other than an outside node, that more than 5 other architecture nodes require (the threshold is `HubThreshold` in `internal/store/shape.go`). Features do not count: they say what a node is for, not what couples to it |
+
+A graph with none of these gives `{"shape": []}`. The rows are rebuilt with the
+view, so they always describe the graph in the files.
 
 `thread` of a node that is not a feature, and `dependents` of one that is not
 an architecture or outside node, exit 1, as does an ending that names no node
@@ -979,13 +1049,20 @@ engine.table-allocator: open -> answered (graph/engine.kdl)
 
 ## Skills that change a graph
 
-The plugin has three skills that write the files above, so that nobody has to
+The plugin has five skills that write the files above, so that nobody has to
 write KDL by hand: `author` (a dictated description in, a rough graph out),
 `gap-check` (the gaps of `forma query gaps` and three judgments, each as an
-edit) and `steer` (a requested change as edits). Each edits the files in
+edit), `steer` (a requested change as edits), `architect` (a walk through the
+graph with the author, one node at a time, that drafts what they agree and,
+with no author to answer, records each stop as a question) and `capture` (a
+saved run or code worth keeping drafted as a decision, a data model or a
+signature, each with `from`, or as a pattern file). Each edits the files in
 `graph/` in place, runs `forma fmt` and `forma lint`, moves a record's status
 only with `forma record`, and reports `forma impact` against a copy of the
 graph it started from. Its work is an ordinary diff: read it, then accept,
-correct or reject it. The skills are in
+correct or reject it. A sixth, `shape-check`, edits nothing: it returns the rows
+of `forma query shape` as the program gave them and four judged findings
+(`layering`, `duplicate`, `misplaced` and `lopsided`), each with a request to
+give `steer`. The skills are in
 [plugins/forma/skills/](../../plugins/forma/skills/) and are checked by the
 [evals](../../evals/README.md).

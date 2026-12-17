@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/locusipse/forma/internal/arch"
@@ -10,9 +11,10 @@ import (
 )
 
 // runLint reads the architecture graph of a project and reports every
-// problem as file:line:column: severity: message [code].
+// problem as file:line:column: severity: message [code]. Given a file instead
+// of a folder, it checks that file as a pattern file.
 func runLint(args []string, out, errw io.Writer) int {
-	fs := newFlags("lint", "[dir]", errw)
+	fs := newFlags("lint", "[dir | pattern-file]", errw)
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
@@ -24,6 +26,13 @@ func runLint(args []string, out, errw io.Writer) int {
 	root := "."
 	if len(pos) == 1 {
 		root = pos[0]
+	}
+	if info, err := os.Stat(root); err == nil && info.Mode().IsRegular() {
+		problems, err := arch.LintPattern(root)
+		if err != nil {
+			return fail(errw, err)
+		}
+		return report(problems, out)
 	}
 	dir, err := arch.Dir(root)
 	if err != nil {
@@ -41,6 +50,12 @@ func runLint(args []string, out, errw io.Writer) int {
 		problems = append(problems, placeProblems...)
 		arch.SortProblems(problems)
 	}
+	return report(problems, out)
+}
+
+// report prints the problems of a lint, one a line, and their count, and
+// exits 1 when any is an error.
+func report(problems []diag.Problem, out io.Writer) int {
 	errors, warnings := 0, 0
 	for _, p := range problems {
 		fmt.Fprintln(out, p)

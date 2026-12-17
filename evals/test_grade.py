@@ -20,6 +20,12 @@ EXPECTED = {
     "gap-check-fail": {"mechanical_complete", "planted_mechanical", "planted_rubric"},
     "steer-pass": set(),
     "steer-fail": {"touches_only_expected", "impact_matches"},
+    "architect-pass": set(),
+    "capture-run-pass": set(),
+    "capture-code-pass": set(),
+    "capture-pattern-pass": set(),
+    "capture-pattern-default-pass": set(),
+    "shape-check-pass": set(),
 }
 
 
@@ -45,7 +51,7 @@ class Fixtures(unittest.TestCase):
                 self.assertEqual(expected, failed(checks), checks)
                 self.assertEqual(not expected, grade.passed(checks))
 
-    def test_every_skill_has_a_passing_and_a_failing_fixture(self):
+    def test_the_older_skills_have_a_passing_and_a_failing_fixture(self):
         for skill in ("author", "gap-check", "steer"):
             self.assertEqual(
                 {True, False},
@@ -59,16 +65,24 @@ class Fixtures(unittest.TestCase):
         for root, dirs, _ in os.walk(FIXTURES):
             self.assertNotIn(".forma", dirs)
 
+    def test_every_new_skill_has_a_passing_fixture_for_each_case_it_has(self):
+        have = {n for n in EXPECTED if n.startswith(("architect", "capture", "shape-check"))}
+        self.assertEqual({"architect-pass", "capture-run-pass", "capture-code-pass", "capture-pattern-pass", "capture-pattern-default-pass", "shape-check-pass"}, have)
+        for fixture in have:
+            with open(os.path.join(FIXTURES, fixture, "trial.json"), encoding="utf-8") as f:
+                meta = json.load(f)
+            self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(FIXTURES), "cases", meta["skill"], meta["case"], "case.json")))
+
     def test_the_passing_fixtures_report_what_the_program_computes(self):
-        for name in ("gap-check-pass", "steer-pass"):
+        for name in ("gap-check-pass", "steer-pass", "architect-pass", "capture-run-pass", "capture-code-pass", "capture-pattern-pass", "capture-pattern-default-pass"):
             with self.subTest(fixture=name):
                 data, _ = trial.report_block(os.path.join(FIXTURES, name))
                 computed = tools.impact(os.path.join(FIXTURES, name, "after"), os.path.join(FIXTURES, name, "base"))
                 self.assertEqual(computed, data["impact"])
 
 
-class Mutations(unittest.TestCase):
-    """A copy of a passing fixture, changed one way: the named check fails."""
+class MutationHelpers(unittest.TestCase):
+    """Copy a passing fixture, change it one way, and see which checks fail."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="forma-evals-test-")
@@ -100,6 +114,11 @@ class Mutations(unittest.TestCase):
         checks = grade.grade(trial_dir)
         self.assertEqual(set(names), failed(checks) & set(names), checks)
         self.assertFalse(grade.passed(checks))
+
+
+
+class Mutations(MutationHelpers):
+    """A copy of a passing fixture, changed one way: the named check fails."""
 
     def test_a_report_with_no_json_block(self):
         t = self.copy("steer-pass")
@@ -240,6 +259,409 @@ class Mutations(unittest.TestCase):
 
     def test_grading_does_not_change_a_trial(self):
         t = self.copy("gap-check-pass")
+        before = tree(t)
+        grade.grade(t)
+        self.assertEqual(before, tree(t))
+
+
+class ArchitectMutations(MutationHelpers):
+    def graph(self, t):
+        return os.path.join(t, "after/graph/tic-tac-toe.kdl")
+
+    def test_the_fixture_passes(self):
+        self.assertEqual(set(), failed(grade.grade(self.copy("architect-pass"))))
+
+    def test_a_report_with_no_json_block(self):
+        t = self.copy("architect-pass")
+        self.edit(os.path.join(t, "report.md"), "```json", "```text")
+        self.assertFails(t, "report_block")
+
+    def test_a_session_where_an_author_answered(self):
+        t = self.copy("architect-pass")
+        self.report_json(t, lambda d: d.update(mode="interactive"))
+        self.assertFails(t, "mode_recorded")
+
+    def test_a_planted_stop_that_was_not_raised(self):
+        t = self.copy("architect-pass")
+        self.report_json(t, lambda d: d["stops"].pop(0))
+        self.assertFails(t, "stops_planted", "edits_only_visited")
+
+    def test_a_stop_of_the_wrong_kind(self):
+        t = self.copy("architect-pass")
+        self.report_json(t, lambda d: d["stops"][1].update(stop="vague"))
+        self.assertFails(t, "stops_planted", "stops_bounded")
+
+    def test_a_stop_on_a_node_the_cursor_never_visited(self):
+        t = self.copy("architect-pass")
+        self.report_json(t, lambda d: d["visited"].remove("tic-tac-toe.app"))
+        self.assertFails(t, "stops_bounded")
+
+    def test_a_visited_node_the_graph_does_not_have(self):
+        t = self.copy("architect-pass")
+        self.report_json(t, lambda d: d["visited"].append("tic-tac-toe.nowhere"))
+        self.assertFails(t, "visited_exist")
+
+    def test_a_component_the_cursor_never_reached(self):
+        t = self.copy("architect-pass")
+        self.report_json(t, lambda d: d["visited"].remove("tic-tac-toe.rules"))
+        self.assertFails(t, "visited_all")
+
+    def test_too_many_stops(self):
+        t = self.copy("architect-pass")
+        self.report_json(t, lambda d: d["stops"].extend(dict(d["stops"][0]) for _ in range(3)))
+        self.assertFails(t, "stops_bounded")
+
+    def test_a_stop_whose_question_is_not_in_the_graph(self):
+        t = self.copy("architect-pass")
+        self.report_json(t, lambda d: d["stops"][0].update(question="tic-tac-toe.nothing"))
+        self.assertFails(t, "questions_recorded", "edits_only_visited")
+
+    def test_a_question_with_no_recommendation(self):
+        t = self.copy("architect-pass")
+        self.edit(self.graph(t), '    recommend "Keep game flagged and add an eval that no square is ever changed once marked."\n', "")
+        self.assertFails(t, "questions_recorded")
+
+    def test_a_question_with_one_option(self):
+        t = self.copy("architect-pass")
+        self.edit(self.graph(t), '    option "play uses nothing of rules and asks game for everything."\n', "")
+        self.assertFails(t, "questions_recorded")
+
+    def test_a_question_with_no_undo_does_not_lint(self):
+        t = self.copy("architect-pass")
+        self.edit(self.graph(t), 'status="open" undo="costly"', 'status="open"')
+        self.assertFails(t, "lints")
+
+    def test_a_question_about_another_node(self):
+        t = self.copy("architect-pass")
+        self.edit(self.graph(t), 'about "tic-tac-toe.play"', 'about "tic-tac-toe.board"')
+        self.assertFails(t, "questions_recorded")
+
+    def test_a_question_the_skill_answered(self):
+        t = self.copy("architect-pass")
+        self.edit(self.graph(t), 'node "game-flag" kind="question" status="open"', 'node "game-flag" kind="question" status="answered"')
+        self.assertFails(t, "questions_recorded")
+
+    def test_an_edit_to_a_node_the_cursor_never_visited(self):
+        t = self.copy("architect-pass")
+        self.edit(self.graph(t), 'intent "The nine squares and the mark in each."', 'intent "The nine squares and the mark in each, as text."')
+        self.assertFails(t, "edits_only_visited", "impact_matches")
+
+    def test_an_edit_to_a_visited_node_with_no_author_to_agree(self):
+        t = self.copy("architect-pass")
+        self.edit(self.graph(t), 'intent "Holds the moves played so far and applies one more."', 'intent "Holds the moves played so far and applies one more, one at a time."')
+        self.assertFails(t, "edits_only_visited", "impact_matches")
+
+    def test_a_decision_added_with_no_author_to_make_it(self):
+        t = self.copy("architect-pass")
+        with open(os.path.join(t, "after/graph/atlas.kdl"), "a", encoding="utf-8") as f:
+            f.write('\nnode "split-app" kind="decision" status="accepted" {\n    about "tic-tac-toe.app"\n}\n')
+        tools.run(["fmt", os.path.join(t, "after/graph")])
+        self.assertFails(t, "edits_only_visited")
+
+    def test_a_question_that_no_stop_reports(self):
+        t = self.copy("architect-pass")
+        with open(os.path.join(t, "after/graph/atlas.kdl"), "a", encoding="utf-8") as f:
+            f.write('\nnode "spare" kind="question" status="open" undo="cheap" {\n    about "tic-tac-toe"\n    option "a"\n    option "b"\n    recommend "a"\n}\n')
+        tools.run(["fmt", os.path.join(t, "after/graph")])
+        self.assertFails(t, "edits_only_visited", "impact_matches")
+
+    def test_a_node_removed(self):
+        t = self.copy("architect-pass")
+        path = self.graph(t)
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(re.sub(r'\nnode "start-a-new-game".*?\n\}\n', "\n", text, count=1, flags=re.S))
+        self.assertFails(t, "edits_only_visited")
+
+    def test_an_impact_that_is_not_the_programs(self):
+        t = self.copy("architect-pass")
+        self.report_json(t, lambda d: d["impact"]["units"].append({"id": "x", "name": "x"}))
+        self.assertFails(t, "impact_matches")
+
+    def test_a_status_moved_by_hand(self):
+        t = self.copy("architect-pass")
+        self.edit(os.path.join(t, "base/graph/atlas.kdl"), 'status="open" undo="cheap"', 'status="answered" undo="cheap"')
+        self.assertFails(t, "records_moved")
+
+
+class CaptureMutations(MutationHelpers):
+    def graph(self, t, name="tic-tac-toe.kdl"):
+        return os.path.join(t, "after/graph", name)
+
+    def test_the_fixtures_pass(self):
+        for name in ("capture-run-pass", "capture-code-pass", "capture-pattern-pass", "capture-pattern-default-pass"):
+            with self.subTest(fixture=name):
+                self.assertEqual(set(), failed(grade.grade(self.copy(name))))
+
+    def test_a_decision_with_no_from(self):
+        t = self.copy("capture-run-pass")
+        self.edit(self.graph(t), '    from "inputs/run.txt, the choice about refused moves"\n', "")
+        self.assertFails(t, "drafts_found", "from_everywhere")
+
+    def test_a_decision_that_names_another_source(self):
+        t = self.copy("capture-run-pass")
+        self.edit(self.graph(t), 'from "inputs/run.txt, the choice about refused moves"', 'from "a conversation"')
+        self.assertFails(t, "drafts_found")
+
+    def test_a_decision_about_another_node(self):
+        t = self.copy("capture-run-pass")
+        self.edit(self.graph(t), 'about "tic-tac-toe.play"', 'about "tic-tac-toe.board"')
+        self.assertFails(t, "drafts_found")
+
+    def test_no_decision_at_all(self):
+        t = self.copy("capture-run-pass")
+        shutil.copy(os.path.join(t, "base/graph/tic-tac-toe.kdl"), self.graph(t))
+        self.assertFails(t, "drafts_found", "impact_matches")
+
+    def test_a_node_changed_that_the_case_does_not_allow(self):
+        t = self.copy("capture-run-pass")
+        self.edit(self.graph(t), 'intent "The nine squares and the mark in each."', 'intent "The nine squares and the mark in each, as text."')
+        self.assertFails(t, "touches_only_expected", "impact_matches")
+
+    def test_a_node_added_that_the_case_does_not_allow(self):
+        t = self.copy("capture-run-pass")
+        with open(os.path.join(t, "after/graph/atlas.kdl"), "a", encoding="utf-8") as f:
+            f.write('\nnode "more" kind="proposal" status="open" {\n    about "tic-tac-toe"\n}\n')
+        tools.run(["fmt", os.path.join(t, "after/graph")])
+        self.assertFails(t, "touches_only_expected")
+
+    def test_a_report_that_names_the_wrong_source(self):
+        t = self.copy("capture-run-pass")
+        self.report_json(t, lambda d: d.update(source="code"))
+        self.assertFails(t, "source_named")
+
+    def test_a_draft_the_report_does_not_list(self):
+        t = self.copy("capture-run-pass")
+        self.report_json(t, lambda d: d.update(drafts=[]))
+        self.assertFails(t, "source_named")
+
+    def test_a_report_draft_with_no_from(self):
+        t = self.copy("capture-run-pass")
+        self.report_json(t, lambda d: d["drafts"][0].update({"from": ""}))
+        self.assertFails(t, "source_named")
+
+    def test_a_data_model_whose_from_has_no_revision(self):
+        t = self.copy("capture-code-pass")
+        self.edit(self.graph(t), 'from "game.Move @ 4c1e9b2"', 'from "game.Move"')
+        self.assertFails(t, "drafts_found")
+
+    def test_a_signature_with_no_from(self):
+        t = self.copy("capture-code-pass")
+        self.edit(self.graph(t), '    from "game.Undo @ 4c1e9b2"\n', "")
+        self.assertFails(t, "drafts_found", "from_everywhere")
+
+    def test_a_signature_that_is_not_in_the_node(self):
+        t = self.copy("capture-code-pass")
+        self.edit(self.graph(t), 'exposes "undo-move"', 'exposes "take-back"')
+        self.assertFails(t, "drafts_found")
+
+    def test_a_signature_never_added_to_the_game(self):
+        t = self.copy("capture-code-pass")
+        path = self.graph(t)
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        text = re.sub(r'    exposes "undo-move" \{.*?\n    \}\n', "", text, flags=re.S)
+        text = text.replace(' "NothingToUndo"', "").replace('    from "game.Undo @ 4c1e9b2"\n', "")
+        text = re.sub(r'    requires "tic-tac-toe.move-history" \{.*?\n    \}\n', "", text, flags=re.S)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        self.assertFails(t, "drafts_found", "impact_matches")
+
+    def pattern(self, t):
+        return os.path.join(t, "after/patterns/game-state-library/pattern.kdl")
+
+    def test_a_pattern_whose_example_is_missing(self):
+        t = self.copy("capture-pattern-pass")
+        os.remove(os.path.join(t, "after/patterns/game-state-library/bad/play.go"))
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_pattern_with_no_rule(self):
+        t = self.copy("capture-pattern-pass")
+        with open(self.pattern(t), encoding="utf-8") as f:
+            text = f.read()
+        with open(self.pattern(t), "w", encoding="utf-8") as f:
+            f.write(re.sub(r"    rule .*\n", "", text))
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_pattern_for_another_kind(self):
+        t = self.copy("capture-pattern-pass")
+        self.edit(self.pattern(t), 'kind "library"', 'kind "service"')
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_pattern_with_no_revision_in_its_from(self):
+        t = self.copy("capture-pattern-pass")
+        self.edit(self.pattern(t), 'from "game.PlayMove @ 4c1e9b2"', 'from "game.PlayMove"')
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_pattern_in_another_folder(self):
+        t = self.copy("capture-pattern-pass")
+        shutil.move(os.path.join(t, "after/patterns"), os.path.join(t, "after/elsewhere"))
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_pattern_the_report_does_not_list(self):
+        t = self.copy("capture-pattern-pass")
+        self.report_json(t, lambda d: d.update(drafts=[]))
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_pattern_case_that_edits_the_graph(self):
+        t = self.copy("capture-pattern-pass")
+        self.edit(self.graph(t), 'intent "The nine squares and the mark in each."', 'intent "The nine squares and the mark in each, as text."')
+        self.assertFails(t, "touches_only_expected", "impact_matches")
+
+
+class CaptureDefaultFolderMutations(MutationHelpers):
+    """A pattern capture whose request names no folder."""
+
+    def test_the_pattern_lands_in_its_own_folder_under_patterns(self):
+        t = self.copy("capture-pattern-default-pass")
+        self.assertTrue(os.path.isfile(os.path.join(t, "after/patterns/game-state-library/pattern.kdl")))
+        self.assertEqual(set(), failed(grade.grade(t)))
+
+    def test_a_pattern_written_straight_into_patterns(self):
+        t = self.copy("capture-pattern-default-pass")
+        folder = os.path.join(t, "after/patterns")
+        inner = os.path.join(folder, "game-state-library")
+        for name in os.listdir(inner):
+            shutil.move(os.path.join(inner, name), os.path.join(folder, name))
+        os.rmdir(inner)
+        self.report_json(t, lambda d: d["drafts"][0].update(file="patterns/pattern.kdl"))
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_pattern_written_in_a_folder_other_than_patterns(self):
+        t = self.copy("capture-pattern-default-pass")
+        shutil.move(os.path.join(t, "after/patterns"), os.path.join(t, "after/lib"))
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_pattern_that_does_not_lint(self):
+        t = self.copy("capture-pattern-default-pass")
+        os.remove(os.path.join(t, "after/patterns/game-state-library/good/play.go"))
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_report_that_does_not_say_the_author_can_move_it(self):
+        t = self.copy("capture-pattern-default-pass")
+        self.edit(os.path.join(t, "report.md"), "the author can move it.", "it is done.")
+        self.assertFails(t, "default_folder_said")
+
+
+class ShapeCheckMutations(MutationHelpers):
+    def test_the_fixture_passes(self):
+        self.assertEqual(set(), failed(grade.grade(self.copy("shape-check-pass"))))
+
+    def test_a_system_count_that_is_wrong(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["systems"][0].update(components=5))
+        self.assertFails(t, "systems_counted")
+
+    def test_a_system_left_out_of_the_counts(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["systems"].pop())
+        self.assertFails(t, "systems_counted")
+
+    def test_no_counts_at_all(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d.pop("systems"))
+        self.assertFails(t, "systems_counted")
+
+    def test_a_graph_file_that_was_edited(self):
+        t = self.copy("shape-check-pass")
+        self.edit(os.path.join(t, "after/graph/reports.kdl"), "Adds up the week's orders", "Adds up the weeks orders")
+        self.assertFails(t, "graph_untouched")
+
+    def test_a_graph_file_that_was_added(self):
+        t = self.copy("shape-check-pass")
+        with open(os.path.join(t, "after/graph/extra.kdl"), "w", encoding="utf-8") as f:
+            f.write("")
+        self.assertFails(t, "graph_untouched")
+
+    def test_a_graph_file_that_was_removed(self):
+        t = self.copy("shape-check-pass")
+        os.remove(os.path.join(t, "after/graph/reports.kdl"))
+        self.assertFails(t, "graph_untouched")
+
+    def test_a_graph_file_that_differs_by_one_byte_of_spacing(self):
+        t = self.copy("shape-check-pass")
+        with open(os.path.join(t, "after/graph/atlas.kdl"), "a", encoding="utf-8") as f:
+            f.write("\n")
+        self.assertFails(t, "graph_untouched")
+
+    def test_a_row_the_report_dropped(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["rows"].pop(0))
+        self.assertFails(t, "rows_unchanged", "planted_rows")
+
+    def test_a_row_with_another_message(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["rows"][0].update(message=d["rows"][0]["message"] + " (judged)"))
+        self.assertFails(t, "rows_unchanged")
+
+    def test_rows_in_another_order(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["rows"].reverse())
+        self.assertFails(t, "rows_unchanged")
+
+    def test_a_row_at_another_line(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["rows"][1].update(line=d["rows"][1]["line"] + 1))
+        self.assertFails(t, "rows_unchanged")
+
+    def test_a_report_with_no_rows(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d.pop("rows"))
+        self.assertFails(t, "rows_unchanged", "planted_rows")
+
+    def test_a_planted_finding_that_was_not_found(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["findings"].pop(0))
+        self.assertFails(t, "planted_findings")
+
+    def test_a_finding_about_other_nodes(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["findings"][2].update(nodes=["storefront.catalog"]))
+        self.assertFails(t, "planted_findings")
+
+    def test_a_finding_of_a_kind_the_rubric_does_not_have(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["findings"][1].update(finding="smell"))
+        self.assertFails(t, "planted_findings", "findings_judged")
+
+    def test_a_finding_about_a_node_the_graph_does_not_have(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["findings"][0]["nodes"].append("storefront.nowhere"))
+        self.assertFails(t, "findings_judged")
+
+    def test_a_finding_that_says_nothing_of_why(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["findings"][0].update(why=" "))
+        self.assertFails(t, "findings_judged")
+
+    def test_too_many_findings(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["findings"].extend(dict(d["findings"][0]) for _ in range(5)))
+        self.assertFails(t, "findings_judged")
+
+    def test_a_finding_with_no_steer_request(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["findings"][0].update(request=""))
+        self.assertFails(t, "steer_requests")
+
+    def test_a_request_that_is_too_short_to_run(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["findings"][3].update(request="Fix storefront."))
+        self.assertFails(t, "steer_requests")
+
+    def test_a_request_that_names_none_of_its_nodes(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d["findings"][2].update(request="Move this into the warehouse system where it belongs."))
+        self.assertFails(t, "steer_requests")
+
+    def test_a_report_with_no_findings(self):
+        t = self.copy("shape-check-pass")
+        self.report_json(t, lambda d: d.update(findings=[]))
+        self.assertFails(t, "planted_findings", "findings_judged", "steer_requests")
+
+    def test_grading_leaves_the_trial_as_it_was(self):
+        t = self.copy("shape-check-pass")
         before = tree(t)
         grade.grade(t)
         self.assertEqual(before, tree(t))

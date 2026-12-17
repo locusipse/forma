@@ -1,0 +1,19 @@
+{
+  "skill": "capture",
+  "name": "code-graph",
+  "project_from": "evals/cases/architect/tic-tac-toe-stops/project",
+  "inputs": ["undo.go"],
+  "revision": "4c1e9b2",
+  "request": "Capture the move record and the undo operation from inputs/undo.go. It is the code we want to keep, at revision 4c1e9b2.",
+  "about": "A Go file with a Move record and a game's Undo operation that fails with a named error. The graph has the game library but no move history and no undo. The skill drafts the Move as a data model with from naming its symbol and the revision, and the undo operation as an exposes line on tic-tac-toe.game with from.",
+  "expect": {
+    "source": "code",
+    "added_kinds": ["data-model", "decision", "question"],
+    "added_max": 3,
+    "changed_allowed": ["tic-tac-toe.game"],
+    "drafts": [
+      {"kind": "data-model", "from_contains": ["Move", "4c1e9b2"]},
+      {"node": "game", "changed": true, "from_contains": ["Undo", "4c1e9b2"], "exposes_contains": ["undo"]}
+    ]
+  }
+}

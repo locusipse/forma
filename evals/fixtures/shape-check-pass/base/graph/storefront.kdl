@@ -1,0 +1,189 @@
+// The shop front: its screens, services, libraries and the features on them.
+
+node "catalog" kind="data-model" id="DM-01a28489-43ea-727b-a950-5825fc560f9a" {
+    pattern "relational-model" version="1"
+    intent "The books the shop sells: title, author and ISBN."
+    entity "Book" {
+        field "title" type="text"
+        field "isbn" type="text" unique=#true
+    }
+    invariant "No two books share an ISBN."
+    exposes "Book"
+}
+
+node "cart" kind="library" id="LIB-01a28489-43ea-727c-a0aa-ba84f3e8b769" {
+    pattern "pure-library" version="1"
+    intent "Holds the books a customer has picked and not yet bought."
+    requires "storefront.catalog" {
+        uses "Book"
+    }
+    exposes "add-to-cart" {
+        takes "Book"
+        gives "list-of Book"
+        promise "Adding a book that is in the cart twice puts two copies in it."
+    }
+}
+
+node "pricing" kind="library" id="LIB-01a28489-43ea-727d-adb4-ad8bd2c3c937" {
+    pattern "pure-library" version="1"
+    intent "Works out what a book costs after any discount."
+    requires "storefront.catalog" {
+        uses "Book"
+    }
+    exposes "price-of" {
+        takes "Book"
+        gives "number"
+        promise "The price is never below zero."
+    }
+}
+
+node "price-calculator" kind="library" id="LIB-01a28489-43ea-727e-bc2b-65552ddacacf" {
+    pattern "pure-library" version="1"
+    intent "Calculates the price of a book once the discounts are taken off."
+    requires "storefront.catalog" {
+        uses "Book"
+    }
+    exposes "calculate-price" {
+        takes "Book"
+        gives "number"
+        promise "The price is never below zero."
+    }
+}
+
+node "recommend" kind="library" id="LIB-01a28489-43ea-727f-b995-73dd477580a6" {
+    pattern "pure-library" version="1"
+    intent "Suggests books a customer may like from the ones in their cart."
+    requires "storefront.catalog" {
+        uses "Book"
+    }
+    exposes "suggest" {
+        takes "list-of Book"
+        gives "list-of Book"
+        promise "A suggestion is never a book already in the cart."
+    }
+}
+
+node "search" kind="library" id="LIB-01a28489-43ea-7280-891c-ae1c426a99a7" {
+    pattern "pure-library" version="1"
+    intent "Turns search text into a list of books."
+    requires "storefront.catalog" {
+        uses "Book"
+    }
+    requires "storefront.shop-cli" {
+        uses "render-results"
+    }
+    exposes "find-book" {
+        takes "text"
+        gives "list-of Book"
+        promise "Every word of a title finds the book."
+    }
+}
+
+node "shelf-counter" kind="library" id="LIB-01a28489-43ea-7281-a085-4547fc3d107d" {
+    pattern "pure-library" version="1"
+    intent "Counts the copies of a book on the shelf and takes one off the shelf when it is sold."
+    requires "storefront.catalog" {
+        uses "Book"
+    }
+    exposes "copies-left" {
+        takes "Book"
+        gives "whole"
+        promise "The count is never below zero."
+    }
+}
+
+node "orders" kind="service" id="SVC-01a28489-43ea-7282-88cd-cc6e5d20d02c" {
+    pattern "service" version="1"
+    intent "Keeps the orders customers have placed."
+    requires "storefront.catalog" {
+        uses "Book"
+    }
+    requires "storefront.pricing" {
+        uses "price-of"
+    }
+    exposes "place" {
+        takes "list-of Book"
+        gives "text"
+        promise "An order is kept once with the price it was placed at."
+    }
+}
+
+node "checkout" kind="service" id="SVC-01a28489-43ea-7283-a094-aa6bbefce23a" {
+    pattern "service" version="1"
+    intent "Takes the cart through payment and out of the stock room."
+    requires "storefront.cart" {
+        uses "add-to-cart"
+    }
+    requires "storefront.catalog" {
+        uses "Book"
+    }
+    requires "storefront.price-calculator" {
+        uses "calculate-price"
+    }
+    requires "storefront.shelf-counter" {
+        uses "copies-left"
+    }
+    requires "payments" {
+        uses "charge"
+    }
+    requires "warehouse.shelves" {
+        uses "take-copy"
+    }
+    exposes "pay" {
+        takes "list-of Book"
+        gives "text"
+        promise "A cart is paid for once."
+    }
+}
+
+node "shop-cli" kind="command-line" id="CLI-01a28489-43ea-7284-aa5c-f1c9f137d5a4" {
+    pattern "command-line" version="1"
+    intent "The screens: shows the catalog and takes the customer's choices."
+    requires "storefront.checkout" {
+        uses "pay"
+    }
+    requires "storefront.orders" {
+        uses "place"
+    }
+    requires "storefront.recommend" {
+        uses "suggest"
+    }
+    exposes "render-results" {
+        takes "list-of Book"
+        gives "text"
+        promise "Each book is shown on one line with its title."
+    }
+}
+
+node "find-a-book" kind="feature" audience="product" id="FEAT-01a28489-43ea-7285-b7d1-5dbd04abce33" {
+    intent "A customer finds a book by a word of its title."
+    requires "storefront.search" {
+        uses "find-book"
+    }
+    accept "A word of a title finds the book." {
+        given "a catalog with the book Dune"
+        when "the customer searches for dune"
+        then "Dune is in the results"
+    }
+}
+
+node "buy-a-book" kind="feature" audience="product" id="FEAT-01a28489-43ea-7286-951b-d41bc8d987a4" {
+    intent "A customer pays for the books in the cart."
+    requires "storefront.checkout" {
+        uses "pay"
+    }
+    accept "A paid cart empties." {
+        given "a cart with one book and a card that works"
+        when "the customer pays"
+        then "the order is placed and the cart is empty"
+    }
+}
+
+node "gift-wrap" kind="feature" audience="product" id="FEAT-01a28489-43ea-7287-bd6f-8c96d3fa2305" {
+    intent "A customer asks for a book to be wrapped as a present."
+    accept "A wrapped book is marked." {
+        given "an order with one book"
+        when "the customer asks for it to be wrapped"
+        then "the order says the book is to be wrapped"
+    }
+}

@@ -21,7 +21,7 @@ Rubric findings:
 ```json
 {
   "skill": "gap-check",
-  "base": "/tmp/base.k2",
+  "base": "base",
   "lint": {
     "errors": 0,
     "warnings": 2

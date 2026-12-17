@@ -1,0 +1,27 @@
+{
+  "skill": "capture",
+  "name": "code-pattern-default-folder",
+  "project_from": "evals/cases/architect/tic-tac-toe-stops/project",
+  "inputs": [
+    "play.go"
+  ],
+  "revision": "4c1e9b2",
+  "request": "inputs/play.go is the way we want every library that holds game state written. Capture it as a pattern. It is at revision 4c1e9b2.",
+  "about": "The same Go file as code-pattern, but the request names no folder. The skill does not ask: it writes the pattern file to patterns/<name>/ in the project, with its two example files beside it, says in the report that the author can move it, and leaves the graph as it was.",
+  "expect": {
+    "source": "code",
+    "added_kinds": [],
+    "added_max": 0,
+    "changed_allowed": [],
+    "drafts": [],
+    "patterns": {
+      "folder": "patterns",
+      "subfolder": true,
+      "min": 1,
+      "kind": "library",
+      "from_contains": [
+        "4c1e9b2"
+      ]
+    }
+  }
+}

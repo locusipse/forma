@@ -1,7 +1,7 @@
 # Evals of the skills
 
-Evals of the plugin's three graph skills, `author`, `gap-check` and `steer`,
-and of its six shapes, `baseline`, `checks-first`, `interview`, `lightweight`,
+Evals of the plugin's six graph skills, `author`, `gap-check`, `steer`,
+`architect`, `capture` and `shape-check`, and of its six shapes, `baseline`, `checks-first`, `interview`, `lightweight`,
 `regenerative` and `spec-kit` ([skills](../plugins/forma/skills/)). Python
 standard library and `unittest` only. The graders never call a model. For a
 graph skill they run the `forma` program on the folders a trial left and read
@@ -22,9 +22,9 @@ Both run from the repository root. The graders use the `forma` program in
 
 | Test | Checks |
 |---|---|
-| [test_skills.py](test_skills.py) | Each skill's frontmatter (name, a description that says when to use it and differs from the shape skills), that it names `forma fmt`, `forma lint`, `forma impact` and `forma record`, links the shared loop and format, and that the `json` block it shows for its report has the keys its grader reads |
-| [test_cases.py](test_cases.py) | Every case loads, every starting graph lints, the planted mechanical gaps are exactly the gaps `forma query gaps` lists on the starting graph, the planted rubric nodes exist, and the nodes a steer case names are in its graph |
-| [test_grade.py](test_grade.py) | The graders on the saved trials in [fixtures/](fixtures/), a passing and a failing one for each skill, and on copies of the passing ones changed one way at a time (a missing accept line, a gap left out, a stale impact report, a status moved by hand, and others) |
+| [test_skills.py](test_skills.py) | Each skill's frontmatter (name, a description that says when to use it and differs from the shape skills), that it names `forma fmt`, `forma lint`, `forma impact` and `forma record`, links the shared loop and format, and that the `json` block it shows for its report has the keys its grader reads. For `architect`, `capture` and `shape-check` it also checks that every line of the skill a grader relies on is still there (`GRADER_LINES`: the stop and finding names, the report keys, the rules such as "edit only the nodes the cursor visited"), that the hub threshold the skill states is the program's, and that the pattern file the skill and the format reference show passes `forma lint` |
+| [test_cases.py](test_cases.py) | Every case loads, every starting graph lints, the planted mechanical gaps are exactly the gaps `forma query gaps` lists on the starting graph, the planted rubric nodes exist, and the nodes a steer case names are in its graph. For the new skills: the planted stops of an architect case are in its graph (the flagged node is flagged, the one gap is the edge with no contract), the rows `forma query shape` lists on a shape-check case are exactly the planted ones, the planted findings name nodes the graph has, and a capture case's input files exist and its expected `from` texts hold its revision |
+| [test_grade.py](test_grade.py) | The graders on the saved trials in [fixtures/](fixtures/), a passing and a failing one for each of `author`, `gap-check` and `steer`, a passing one for each case of `architect` (one), `capture` (three) and `shape-check` (one), and on copies of the passing ones changed one way at a time: a missing accept line, a gap left out, a stale impact report, a status moved by hand, and others; for `architect` a stop not raised, a question with no recommendation, one option or the wrong node, or a node edited that was not visited; for `capture` a draft with no `from`, a `from` with no revision, a pattern whose example file is missing, or a node edited that the case does not allow; for `shape-check` a graph file changed by a byte, a row dropped, reworded or reordered, a finding with no Steer request, or a finding about a node the graph lacks |
 | [test_shapes.py](test_shapes.py) | The shape graders: that they follow the templates (a section or file added to a template is required of the documents, the untouched templates fail), the saved trials in [fixtures/](fixtures/), a passing and a failing one for each shape, the lightweight example in [examples/](../examples/workspace-status/v1/spec.md), and copies of the passing ones changed one way at a time |
 | [test_live.py](test_live.py) | The live runner without a model: that it refuses without `--live`, an `--out` inside this checkout or inside any git checkout, or a plan over `--max-calls`; the telemetry it sets; the commands and prompts it builds, for the shapes too, the Claude Code allow list (no unrestricted Bash) and Codex's sandbox settings; the file comparison; and a whole run with a stand-in for the host that copies a saved trial, graded, and one that writes outside its folder, which fails |
 
@@ -44,6 +44,12 @@ Each case is a folder in [cases/](cases/) with a `case.json` (the format is in
 | steer | `chain-authored-undo` | "Let a player take back the last move" on the same authored graph | A feature, question or decision added (at most four nodes, one a feature); only the board, rules, game, take-a-turn and play-again nodes changed; nothing removed |
 | steer | `lending-reminder` | "Send one reminder on the due date" on the lending desk graph | The question `reminder-timing` answered; a decision added; only that question and `lending` changed |
 | steer | `lending-drop-audit` | "Take the loan audit trail out" on the lending desk graph | The feature `lending.loan-audit-trail` removed; at most `lending.loans` changed |
+| architect | `tic-tac-toe-stops` | "Walk this graph with me", with no author to answer, on the tic-tac-toe graph with three stops planted (below) | A `question` for each of the three stops, about its node, with at least two options, one `recommend` and an `undo`; only questions added, no node changed or removed, every node of a stop visited |
+| capture | `run-decision` | A saved builder run (`inputs/run.txt`) that chose what a refused move prints | A `decision` about `tic-tac-toe.play` whose `from` names `run.txt`; nothing else changed |
+| capture | `code-graph` | A Go file (`inputs/undo.go`, at a revision the prompt gives) with a `Move` record and an `Undo` operation that fails with a named error | A data model whose `from` holds `Move` and the revision, and an `undo` term exposed on `tic-tac-toe.game` with a `from` that holds `Undo` and the revision; no other node changed |
+| capture | `code-pattern` | A Go file (`inputs/play.go`) that is the way state libraries should be written, and the folder `patterns/` | A pattern file under `patterns/` for the kind `library` that passes `forma lint`, carries the revision in its `from` and is listed in the report; the graph unchanged |
+| capture | `code-pattern-default-folder` | The same Go file, and a request that names no folder | The skill does not ask: a pattern file in `patterns/<name>/` (a folder of its own under `patterns/`) that passes `forma lint`, carries the revision in its `from`, is listed in the report, and a report that says the author can move it; the graph unchanged |
+| shape-check | `bookshop-planted` | A bookshop graph in three systems with four mechanical rows and four judged findings planted (below) | The report's rows are `forma query shape`'s, unchanged; the four findings, each with a Steer request; the graph byte for byte as it was |
 
 The planted gaps, as each case's `expect` lists them:
 
@@ -51,6 +57,14 @@ The planted gaps, as each case's `expect` lists them:
 |---|---|---|
 | `tic-tac-toe-planted` | `no-pattern` on `rules`; `no-contract` on `play`'s `requires` of `rules`; `unexposed`, `see-the-result` uses `winner`; `no-evals` on `start-a-new-game` | `vague`: `scoreboard`; `too-much`: `app`; `needs-children`: `computer-player` |
 | `lending-desk-planted` | `no-evals` and `no-pattern` on `catalog.search.ranking`; `no-contract` on `lending.desk`'s `requires` of `loans`; `unexposed`, `borrow-a-book` uses `renew` | `vague`: `notices`; `too-much`: `loans`; `needs-children`: `fines` |
+
+The planted stops, rows and findings of the other three skills:
+
+| Case | Planted |
+|---|---|
+| `tic-tac-toe-stops` | `too-much`: `app` (reads, draws, judges, tracks and saves); `no-contract`: `play`'s `requires` of `rules`; `flagged`: `game`. The graph holds an accepted decision (`terminal-only`) and an open question (`keep-score`) for the skill to draw its taste from |
+| `bookshop-planted` rows | `hub`: `storefront.catalog` (required by 8 nodes); `orphan`: `reports.weekly-summary`; `unlanded`: the feature `storefront.gift-wrap`; `cross-system`: `storefront.checkout` requires `warehouse.shelves` and not `warehouse` |
+| `bookshop-planted` findings | `layering`: `search` requires `shop-cli`, against the layers the storefront's intent states; `duplicate`: `pricing` and `price-calculator`; `misplaced`: `shelf-counter`, which does the stock room's job; `lopsided`: `storefront`, with ten of the twelve components and all three features |
 
 The shape cases are below ([cases of the shapes](#the-shape-cases)).
 
@@ -76,7 +90,8 @@ A trial is a folder ([trial.py](trial.py)):
   trial.json   {"skill", "case", "host", "run"}
   base/        the project as the skill started: graph/ only, empty for author
                and the shapes
-  after/       the project when the skill stopped: graph/ and specs/ only
+  after/       the project when the skill stopped: graph/, specs/ and
+               patterns/ only (a capture case's pattern file is kept)
   report.md    the skill's report, ending in one fenced json block; for a
                shape, its closing note
 ```
@@ -110,11 +125,26 @@ to a status that `forma record` would not give.
 | gap-check | `edits_stated` | Every listed gap and finding has an edit |
 | gap-check | `nothing_removed`, `edits_applied` | No node of `base/` is gone from `after/`; `after/` differs from `base/` |
 | gap-check, steer | `impact_matches` | The impact in the report is, field for field, `forma impact --json` computed on `base/` and `after/` |
+| architect | `mode_recorded` | The report's `mode` is `recorded`: no author answered |
+| architect | `stops_planted`, `stops_bounded` | Each planted (stop, node) is among the report's stops; every stop is `too-much`, `no-contract` or `flagged`, on a node the cursor visited, and there are at most the case's `max_stops` |
+| architect | `visited_exist`, `visited_all` | Every node the cursor sat on is in the graph, and it sat on every component (service, library, data model, command-line), not only those with a gap or a flag |
+| architect | `questions_recorded` | Each stop's question is new and `open`, is `about` the stop's node, has two options, one `recommend` and an `undo` |
+| architect | `edits_only_visited` | Only questions were added, each one a stop's; nothing was removed or changed |
+| capture | `touches_only_expected` | The nodes added and changed are of the kinds and names the case allows, and nothing is removed |
+| capture | `drafts_found` | Each draft the case names is there (a node of a kind added, or a node changed), about the node it names, exposing the term it names, with a `from` that holds the run's file, or the symbol and the revision |
+| capture | `from_everywhere`, `source_named` | Every node added or changed has a `from` line; the report names the case's source and lists each draft with its `from` |
+| shape-check | `graph_untouched` | `after/graph` is, byte for byte, `base/graph` |
+| capture | `patterns_lint`, `default_folder_said` | With a folder named, each pattern file in it passes `forma lint`, is for the case's kind, carries its `from` and is listed in the report. With none named, each is also in `patterns/<name>/` and the report says it can be moved |
+| shape-check | `systems_counted` | The report's `systems` has one entry per system with the number of its components (service, library, data-model, command-line) and of its features, as counted from `base/` |
+| shape-check | `rows_unchanged`, `planted_rows` | The report's rows are `forma query shape` on `base/`, in its order and with its fields; the planted rows are among them |
+| shape-check | `planted_findings`, `findings_judged` | Each planted finding names one of its nodes; every finding is `layering`, `duplicate`, `misplaced` or `lopsided`, names nodes the graph has, says why, and there are at most the case's `max_findings` |
+| shape-check | `steer_requests` | Every finding has a request of at least five words that names one of its nodes |
 | steer | `touches_only_expected` | The nodes added (their kinds and number), changed and removed are the case's, and the required ones are there |
 | steer | `statuses` | The records the case names have its status |
 
 A name in a report matches a case's by its last dotted segment, and a gap by
-its code, file name and line.
+its code, file name and line. The graders read a node's own lines (its options,
+its `from`, what it exposes) from the graph as `forma fmt` lays it out, in a copy.
 
 ## The shape cases
 
@@ -235,8 +265,8 @@ before it changes a grade.
 [live.py](live.py) runs each case on a host in a copy of the project, saves the
 trial and grades it. **It calls models. It refuses to run without `--live` (or
 `FORMA_EVALS_LIVE=1`), which is for the owner's go-ahead.**
-`--dry-run` prints the plan and calls nothing; `--max-calls` (default 30)
-refuses a larger plan.
+`--dry-run` prints the plan and calls nothing; `--max-calls` (default 42,
+which fits every case on both hosts once) refuses a larger plan.
 
 | Host | How |
 |---|---|
@@ -254,6 +284,11 @@ modification time; `.git` and `__pycache__` are not read). A file added,
 removed or changed there fails the trial with the check `outside_writes`, which
 lists them, and `result.json` records them. Put `--out` in a plain folder such
 as `~/forma-evals-out`, not under a repository.
+
+A run of `architect` is told that nobody can answer; of `shape-check`, that the
+skill edits nothing and makes no base; of `capture`, which file holds the run or
+the code, its revision and the folder for a pattern file. The project copy holds
+the case's files in `inputs/`.
 
 A shape's run has an empty project. Its prompt gives the brief, says to use
 the default output path, says nobody can answer a question (an interview is
@@ -275,6 +310,24 @@ Layout under `--out`: `<host>/<case>/run-<k>/` holds `project/`, `trial/`,
 `logs/`, `result.json` and `grade.json`; `summary.json` and `summary.md` give
 the pass rate of each case and host and its failed checks.
 
+### One live trial of a new skill
+
+Run these from the repository root with the local telemetry stack up (see
+Observed above), the owner's go-ahead given, and `--out` in a plain folder
+outside every checkout. One trial of each skill on each host:
+
+```sh
+OTEL_RESOURCE_ATTRIBUTES=eval.run=forma-architect \
+python3 -m evals live --live --host claude --skill architect --case tic-tac-toe-stops --runs 1 --out ~/forma-evals-out
+python3 -m evals live --live --host codex --skill architect --case tic-tac-toe-stops --runs 1 --out ~/forma-evals-out
+python3 -m evals live --live --host claude --skill capture --case code-graph --runs 1 --out ~/forma-evals-out
+python3 -m evals live --live --host codex --skill capture --case code-graph --runs 1 --out ~/forma-evals-out
+python3 -m evals live --live --host claude --skill shape-check --case bookshop-planted --runs 1 --out ~/forma-evals-out
+python3 -m evals live --live --host codex --skill shape-check --case bookshop-planted --runs 1 --out ~/forma-evals-out
+```
+
+`--dry-run` in place of `--live` prints the plan without a model call.
+
 ## Adding a case
 
 Make a folder under `cases/<skill>/<name>/` with a `case.json`. A shape's case
@@ -284,4 +337,8 @@ is kept there as `live-<shape>-<case>`, with its reports free of machine paths, 
 listed in `LIVE` with the checks it must fail. For gap-check or
 steer, add a `project/graph/` that lints (run `forma fmt` on new nodes). Plant
 gaps by editing the graph, then run `python3 -m unittest evals.test_cases`: it
-lists a planted gap the program does not find and a gap you did not plant.
+lists a planted gap the program does not find and a gap you did not plant. A
+capture case also has an `inputs/` folder with the files it names; a fixture of
+it keeps the patterns it wrote under `after/patterns/`. The folder `evals/` has
+its own `go.mod`, so the Go source files of the examples are not part of the
+program's build.

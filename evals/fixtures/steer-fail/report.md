@@ -7,7 +7,7 @@ due. The impact below was run before the last edit.
 ```json
 {
   "skill": "steer",
-  "base": "/tmp/base.z9",
+  "base": "base",
   "request": "Settle the reminder timing.",
   "lint": {
     "errors": 0,
