@@ -22,8 +22,9 @@ Status (2026-12-17): version 0.3.0 ships six shapes as Markdown skills, with
 amendment and regeneration of finished versions, and three skills for the
 architecture graph (below). The graph skills have model-free evals in
 `make test`; no live run of them has been recorded. `make test` checks package
-integrity and that each skill's links reach its templates and the authoring
-protocol; it does not check the links inside the artifacts a shape writes. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),
+integrity and that each shape skill's links reach its templates and the
+authoring protocol, and that each graph skill (`author`, `gap-check`, `steer`)
+links the graph loop and format references; it does not check the links inside the artifacts a shape writes. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),
 Codex CLI 0.174.0 loaded the installed plugin and authored a finished
 specification, and Claude Code 2.1.346 did the same on 2026-12-14. The
 repository is private; the documented installation is from a local checkout.

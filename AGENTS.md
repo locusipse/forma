@@ -29,8 +29,9 @@ driver `github.com/ncruces/go-sqlite3` (SQLite translated to Go; only
 test` runs offline. To move a pin, run `go get <module>@<tag>`, `go mod tidy`
 and `go mod vendor`; both modules are public, so no `GOPRIVATE` is needed. The
 binary is about 20 MB.
-Before reporting done, run `make test` (the package checks, then `gofmt`,
-`go vet` and `go test`) and `git diff --check`. For packaging
+Before reporting done, run `make test` (`gofmt`, `go vet` and `go test`, then
+the package checks, then the model-free layer of the skill evals) and
+`git diff --check`. For packaging
 changes also run the two-host smoke test described in the architecture.
 
 ## Workflow
