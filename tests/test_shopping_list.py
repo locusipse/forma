@@ -26,8 +26,8 @@ def fixtures(version):
             labels = [] if insertions == "no entries" else insertions.split(", ")
             entries = [label.removesuffix(" (final character U+00E9)") for label in labels]
         else:
-            requirement, _, check, _ = columns
-            ident, entries, expected = lightweight_example(check)
+            requirement, _, check, result = columns
+            ident, entries, expected = lightweight_example(check, result)
         if ident in rows:
             raise ValueError(f"{path}: duplicate {ident}")
         rows[ident] = (requirement, entries, b"" if expected == "empty" else bytes.fromhex(expected))
@@ -36,15 +36,15 @@ def fixtures(version):
     return rows
 
 
-def lightweight_example(check):
+def lightweight_example(check, result):
     # Parse the phrases actually used in this worked example. Reject unfamiliar
     # wording so a changed spec cannot silently reuse the old fixture.
     match = re.fullmatch(
-        r"(TEST-[0-9]+) With (.+?), (?:that invocation exports|expect) (.+)\.", check
+        r"(TEST-[0-9]+) With (.+?), invoke `groceries export`", check
     )
     if not match:
         raise ValueError(f"unrecognized shopping-list check: {check}")
-    ident, seed, result = match.groups()
+    ident, seed = match.groups()
     if seed == "no entries":
         entries = []
     elif seed.endswith(" twice"):

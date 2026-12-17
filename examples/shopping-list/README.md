@@ -17,9 +17,8 @@ From the Forma checkout, run `python3 tests/test_shopping_list.py`. It reads
 the insertions and expected bytes from all four published acceptance
 tables and reports the check IDs that reject each alternative exporter.
 The control emits the entries in order as UTF-8 with an LF after each entry.
-The baseline versions keep the Baseline templates' headings and tables, and
-the model-free grader of the shapes (`python3 -m unittest discover -s evals -t .`)
-passes them.
+All four versions keep their shape's template headings, and the model-free
+grader of the shapes (`python3 -m unittest discover -s evals -t .`) passes them.
 
 Five of the six faulty exporters fail at least one v1 check. The one that
 passes sorts entries by their UTF-8 bytes. In v1, `Tea` already sorts before

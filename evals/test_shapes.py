@@ -214,6 +214,13 @@ class PublishedExample(unittest.TestCase):
                 checks = shapes.check_documents("baseline", folder)
                 self.assertEqual(set(), failed(checks), checks)
 
+    def test_the_lightweight_versions_of_the_shopping_list_pass_the_template_checks(self):
+        for version in ("v2", "v4"):
+            with self.subTest(version=version):
+                folder = os.path.join(tools.ROOT, "examples", "shopping-list", "specs", "shopping-list-export", version)
+                checks = shapes.check_documents("lightweight", folder)
+                self.assertEqual(set(), failed(checks), checks)
+
 
 class Ids(unittest.TestCase):
     def test_a_range_is_written_out(self):

@@ -221,12 +221,11 @@ before it changes a grade.
 - *Renamed headings.* A second-level heading renamed or removed fails
   `sections`, as the skills' rule asks. The match is by whole words, so a
   heading that keeps the template's words and adds others still passes, as does
-  a heading added below one. The baseline versions of the
-  [shopping-list example](../examples/shopping-list/README.md) and the
-  lightweight example in `examples/workspace-status/` keep the templates'
-  headings and are graded as published specs (`PublishedExample` in
-  [test_shapes.py](test_shapes.py)); the shopping list's lightweight versions
-  do not yet and are not graded.
+  a heading added below one. The
+  [shopping-list example](../examples/shopping-list/README.md)'s four versions
+  (baseline v1 and v3, lightweight v2 and v4) and the lightweight example in
+  `examples/workspace-status/` keep the templates' headings and are graded as
+  published specs (`PublishedExample` in [test_shapes.py](test_shapes.py)).
 - *The version.* A trial's folder is graded as one version; an amendment or a
   regeneration (a second version, a source-to-target mapping, withdrawn IDs)
   is not graded.
