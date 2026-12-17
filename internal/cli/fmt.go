@@ -34,13 +34,16 @@ func runFmt(args []string, out, errw io.Writer) int {
 	for _, path := range files {
 		src, err := os.ReadFile(path)
 		if err != nil {
-			return fail(errw, err)
+			return fail(errw, fmt.Errorf("read %s: %w", path, err))
 		}
 		doc, problems, err := parseKDL(path, src)
-		if err != nil {
-			return fail(errw, err)
-		}
-		if len(problems) > 0 {
+		if err != nil || len(problems) > 0 {
+			if !arch.InGraphFolder(path) {
+				continue // not a graph file: fmt leaves it alone
+			}
+			if err != nil {
+				return fail(errw, err)
+			}
 			for _, p := range problems {
 				fmt.Fprintln(errw, p)
 			}
@@ -113,7 +116,7 @@ func parseKDL(path string, src []byte) (*kdl.Document, []diag.Problem, error) {
 			return nil, []diag.Problem{{
 				Loc:      diag.Loc{File: path, Line: perr.Pos.Line, Col: perr.Pos.Column},
 				Severity: diag.Error, Code: "syntax",
-				Msg: perr.Msg + " (the graph is KDL version 2)",
+				Msg: perr.Msg + " (the sources are KDL version 2)",
 			}}, nil
 		}
 		return nil, nil, fmt.Errorf("parse %s: %w", path, err)

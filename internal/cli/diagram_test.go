@@ -314,13 +314,20 @@ func TestDiagramOfTheGraphRefusals(t *testing.T) {
 		"a feature":       {dir, "borrow-a-book"},
 		"a record":        {dir, "use-sqlite"},
 		"no such node":    {dir, "nowhere"},
-		"graphviz":        {dir, "lending", "--format", "dot"},
-		"an unknown flag": {dir, "lending", "--of", "features"},
 		"three arguments": {dir, "lending", "extra"},
 	} {
 		code, out, _ := run(append([]string{"diagram"}, args...)...)
 		if code != ExitUsage || out != "" {
 			t.Errorf("%s: exit %d %q", name, code, out)
+		}
+	}
+
+	for _, args := range [][]string{
+		{dir, "lending", "--format", "dot"},
+		{dir, "lending", "--of", "features"},
+	} {
+		if code, _, errw := run(append([]string{"diagram"}, args...)...); code != ExitUsage || !strings.Contains(errw, "not defined") {
+			t.Errorf("removed intent-map flags %v: exit %d %q", args, code, errw)
 		}
 	}
 

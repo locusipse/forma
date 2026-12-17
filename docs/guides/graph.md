@@ -230,6 +230,8 @@ older form), or when every line outside comments is a `node`; any other file
 is left as it is. In a graph folder a line that is not a
 `node`, such as the typo `nod "b"`, is left as it is, and `forma lint`
 reports it. `placement.kdl` has no `node` lines: `forma fmt` leaves it as it is.
+A file in a graph folder that does not parse stops the run with exit 1; a
+file outside a graph folder that does not parse is left as it is.
 
 ## `forma id [dir] <ending>`
 
