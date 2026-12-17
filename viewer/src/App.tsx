@@ -14,6 +14,11 @@ export function App() {
   }, []);
   useEffect(ask, [ask]);
 
+  return <Screen answer={answer} ask={ask} onRefused={setAnswer} />;
+}
+
+/** What the page shows for the program's answer, or for none yet. */
+export function Screen({ answer, ask, onRefused }: { answer: Answer | undefined; ask: () => void; onRefused: (a: Answer) => void }) {
   if (!answer) return <div className="fv-empty">Looking for the program…</div>;
   if (answer.state === "none") {
     return (
@@ -52,5 +57,5 @@ export function App() {
       </div>
     );
   }
-  return <ArchApp doc={answer.doc} onReload={ask} onRefused={setAnswer} />;
+  return <ArchApp doc={answer.doc} onReload={ask} onRefused={onRefused} />;
 }
