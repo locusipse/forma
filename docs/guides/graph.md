@@ -11,8 +11,9 @@ and `forma note`, the server of the viewer with `forma serve`, the structure
 check, `forma check` with
 `graph/placement.kdl`, the eval data file and results file with `forma evals`
 and `forma results`, and the level four specs and the build plan with `forma
-spec` and `forma plan`, and the projections `forma render` and
-`forma diagram`. These are all of the program's commands.
+spec` and `forma plan`, the projections `forma render` and
+`forma diagram`, and the two commands for changing a graph, `forma impact`
+and `forma record`. These are all of the program's commands.
 
 ## The files
 
@@ -148,6 +149,9 @@ with a multi-line raw string.
 | `decision` | `status="accepted"` or `"superseded"`; at least one `about "<ref>"`; `superseded-by "<ref>"` when superseded. May have `supersedes "<ref>"`. |
 | `proposal` | `status="open"`, `"accepted"` or `"rejected"` |
 | `question` | `status="open"` or `"answered"`; at least one `option "<text>"`; `undo="cheap"`, `"costly"` or `"one-way"`. May have one `recommend "<text>"`; more is a `record-template` error. |
+
+A record's status is moved with `forma record`, not by hand
+([below](#changing-a-graph)).
 
 A record that lacks what its kind needs is a `record-template` error. A
 record cites another with `cites "<ref>"`. To cite a superseded decision it
@@ -869,3 +873,105 @@ If the units require each other in a ring, the plan is not written and the
 command exits 1, naming the ring (`forma: the units require each other in a
 cycle: a -> b -> c -> a`). `forma spec` still works on such a graph, because a
 spec needs no order.
+
+## Changing a graph
+
+Two commands help with a change to the graph files. Neither calls a model or
+runs another program, and neither writes anything under `generated/` or
+`.forma/`.
+
+### `forma impact [dir] <base> [--json]`
+
+Compares the graph of the project (`dir`, or the current folder) with the graph
+of `base`, a folder laid out as a project folder is (a `graph/` folder, or a
+folder that holds `atlas.kdl`), and reports what the difference touches. The
+command does not take a git ref: to compare with an earlier commit, put that
+commit's graph files in a folder first (`git worktree add` or `git archive`
+do). It reads both graphs, refuses one with lint errors as `forma view` does
+(the problems on the error stream, exit 1, naming which graph it is) and exits
+2 if either folder has no graph. Otherwise it exits 0, whether or not the
+graphs differ.
+
+The report lists, each sorted so that the same two graphs give the same text:
+
+- **Nodes added, removed and changed**, by ID, kind and dotted name. Nodes are
+  matched by ID. A node is changed when its own content differs: its name, its
+  kind, its properties and every line inside it except the nodes nested in it,
+  which are nodes of their own. That includes its records' status and its
+  accept lines. The order of properties, comments and spacing do not count.
+- **Units gone stale** (see [Units](#units)). A unit goes stale when it is
+  added, removed or changed, when a feature that lands on it is, or when a
+  node nested in it that is neither a unit nor a record is. Every unit that
+  requires a stale unit then goes stale too, through however many `requires`
+  lines, the same lines `forma plan` orders the build by. A decision, a
+  proposal or a question is not built, so a change to one makes no unit stale.
+  A unit that is removed is listed under the nodes, not as stale, because there
+  is nothing left to rebuild.
+- **Evals to redo**, by the IDs `forma evals` gives them: the evals of a stale
+  unit (its own, and the accept lines of the features that land on it, as its
+  spec lists them), the evals only the current graph has, those only the base
+  has, and those in both whose content differs. Each carries why: `unit`,
+  `added`, `removed` or `changed`.
+
+```
+nodes added (0)
+nodes removed (0)
+nodes changed (1)
+  LIB-01a2...  library  engine.math.vector
+units gone stale (2)
+  LIB-01a2...  engine.math
+  LIB-01a2...  engine.math.vector
+evals to redo (3)
+  LIB-01a2...:accept:1  unit
+  ...
+```
+
+With `--json` the report is one document, indented by two spaces, whose lists
+are always present:
+
+```json
+{
+  "forma": "impact",
+  "version": 1,
+  "nodes": {
+    "added": [],
+    "removed": [],
+    "changed": [{"id": "LIB-...", "kind": "library", "name": "engine.math.vector"}]
+  },
+  "units": [{"id": "LIB-...", "name": "engine.math"}],
+  "evals": [{"id": "LIB-...:accept:1", "why": "unit"}]
+}
+```
+
+### `forma record [dir] <ref> <status> [--by <ref>]`
+
+Moves a record to another status by rewriting its `status` in the file that
+holds it. `ref` is a name or an ID ending, as `forma id` takes. The moves are
+the only ones the program makes, and any other is refused:
+
+| Kind | Moves |
+|---|---|
+| `question` | `open` to `answered` |
+| `proposal` | `open` to `accepted` or `rejected` |
+| `decision` | `accepted` to `superseded` |
+
+It refuses a node that is not a record, a status the record's kind does not
+take from its present status, and a graph with lint errors. A refusal prints
+the reason on the error stream, exits 1 and leaves every file as it was.
+
+Every other byte of the file stays as it was: the status is the one value
+rewritten, and it is written in quotes. After the write the program reads the
+graph again, and if the move left it with errors it puts the old file back and
+says so. It does not commit: the person or the skill that runs it commits.
+
+A decision that becomes `superseded` needs a `superseded-by` line, which lint
+requires. `--by <ref>` names the decision that replaces it, and the program
+adds `superseded-by "<its name>"` after the decision's last `about` line.
+Records that cite the decision must say so (`cites "<ref>" superseded=#true`,
+see [Records](#records)); give them that first, or the move is refused with
+the `uncited-supersede` errors and nothing changes.
+
+```
+$ forma record engine.table-allocator answered
+engine.table-allocator: open -> answered (graph/engine.kdl)
+```
