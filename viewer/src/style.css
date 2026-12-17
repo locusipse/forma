@@ -16,7 +16,6 @@ body { margin: 0; }
 .fv-label { font-weight: 600; }
 .fv-sub { color: #666; font-size: 12px; }
 .fv-tag { display: inline-block; font-size: 11px; padding: 0 5px; margin: 2px 2px 0 0; border-radius: 3px; background: #eee; }
-.fv-parked, .fv-node.fv-parked { opacity: 0.55; border-style: dashed !important; }
 .fv-tag.fv-stale, .fv-node.fv-stale { background: #fde7c4; }
 .fv-tag.fv-new { background: #dbeafe; }
 .fv-tag.fv-frozen { background: #e0e7ff; }
