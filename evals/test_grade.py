@@ -24,6 +24,7 @@ EXPECTED = {
     "capture-run-pass": set(),
     "capture-code-pass": set(),
     "capture-pattern-pass": set(),
+    "capture-pattern-default-pass": set(),
     "shape-check-pass": set(),
 }
 
@@ -66,14 +67,14 @@ class Fixtures(unittest.TestCase):
 
     def test_every_new_skill_has_a_passing_fixture_for_each_case_it_has(self):
         have = {n for n in EXPECTED if n.startswith(("architect", "capture", "shape-check"))}
-        self.assertEqual({"architect-pass", "capture-run-pass", "capture-code-pass", "capture-pattern-pass", "shape-check-pass"}, have)
+        self.assertEqual({"architect-pass", "capture-run-pass", "capture-code-pass", "capture-pattern-pass", "capture-pattern-default-pass", "shape-check-pass"}, have)
         for fixture in have:
             with open(os.path.join(FIXTURES, fixture, "trial.json"), encoding="utf-8") as f:
                 meta = json.load(f)
             self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(FIXTURES), "cases", meta["skill"], meta["case"], "case.json")))
 
     def test_the_passing_fixtures_report_what_the_program_computes(self):
-        for name in ("gap-check-pass", "steer-pass", "architect-pass", "capture-run-pass", "capture-code-pass", "capture-pattern-pass"):
+        for name in ("gap-check-pass", "steer-pass", "architect-pass", "capture-run-pass", "capture-code-pass", "capture-pattern-pass", "capture-pattern-default-pass"):
             with self.subTest(fixture=name):
                 data, _ = trial.report_block(os.path.join(FIXTURES, name))
                 computed = tools.impact(os.path.join(FIXTURES, name, "after"), os.path.join(FIXTURES, name, "base"))
@@ -389,7 +390,7 @@ class CaptureMutations(MutationHelpers):
         return os.path.join(t, "after/graph", name)
 
     def test_the_fixtures_pass(self):
-        for name in ("capture-run-pass", "capture-code-pass", "capture-pattern-pass"):
+        for name in ("capture-run-pass", "capture-code-pass", "capture-pattern-pass", "capture-pattern-default-pass"):
             with self.subTest(fixture=name):
                 self.assertEqual(set(), failed(grade.grade(self.copy(name))))
 
@@ -507,6 +508,40 @@ class CaptureMutations(MutationHelpers):
         t = self.copy("capture-pattern-pass")
         self.edit(self.graph(t), 'intent "The nine squares and the mark in each."', 'intent "The nine squares and the mark in each, as text."')
         self.assertFails(t, "touches_only_expected", "impact_matches")
+
+
+class CaptureDefaultFolderMutations(MutationHelpers):
+    """A pattern capture whose request names no folder."""
+
+    def test_the_pattern_lands_in_its_own_folder_under_patterns(self):
+        t = self.copy("capture-pattern-default-pass")
+        self.assertTrue(os.path.isfile(os.path.join(t, "after/patterns/game-state-library/pattern.kdl")))
+        self.assertEqual(set(), failed(grade.grade(t)))
+
+    def test_a_pattern_written_straight_into_patterns(self):
+        t = self.copy("capture-pattern-default-pass")
+        folder = os.path.join(t, "after/patterns")
+        inner = os.path.join(folder, "game-state-library")
+        for name in os.listdir(inner):
+            shutil.move(os.path.join(inner, name), os.path.join(folder, name))
+        os.rmdir(inner)
+        self.report_json(t, lambda d: d["drafts"][0].update(file="patterns/pattern.kdl"))
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_pattern_written_in_a_folder_other_than_patterns(self):
+        t = self.copy("capture-pattern-default-pass")
+        shutil.move(os.path.join(t, "after/patterns"), os.path.join(t, "after/lib"))
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_pattern_that_does_not_lint(self):
+        t = self.copy("capture-pattern-default-pass")
+        os.remove(os.path.join(t, "after/patterns/game-state-library/good/play.go"))
+        self.assertFails(t, "patterns_lint")
+
+    def test_a_report_that_does_not_say_the_author_can_move_it(self):
+        t = self.copy("capture-pattern-default-pass")
+        self.edit(os.path.join(t, "report.md"), "the author can move it.", "it is done.")
+        self.assertFails(t, "default_folder_said")
 
 
 class ShapeCheckMutations(MutationHelpers):

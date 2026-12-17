@@ -189,7 +189,7 @@ class ShapeCheckCases(unittest.TestCase):
 class CaptureCases(unittest.TestCase):
     def test_the_cases_the_check_asks_for_exist(self):
         names = {c.name for c in cases.all_cases("capture")}
-        self.assertLessEqual({"run-decision", "code-graph", "code-pattern"}, names)
+        self.assertLessEqual({"run-decision", "code-graph", "code-pattern", "code-pattern-default-folder"}, names)
         self.assertEqual({"run", "code"}, {c.expect["source"] for c in cases.all_cases("capture")})
 
     def test_each_input_is_a_file_the_task_names(self):
@@ -227,10 +227,19 @@ class CaptureCases(unittest.TestCase):
         for c in cases.all_cases("capture"):
             if "patterns" in c.expect:
                 with self.subTest(case=c.name):
-                    self.assertEqual(c.folder, c.expect["patterns"]["folder"])
                     self.assertEqual(0, c.expect["added_max"])
                     self.assertEqual([], c.expect["changed_allowed"])
-                    self.assertIn(c.folder + "/", c.task())
+                    if c.expect["patterns"].get("subfolder"):
+                        self.assertIsNone(c.folder)
+                        self.assertNotIn("patterns/", c.task())
+                    else:
+                        self.assertEqual(c.folder, c.expect["patterns"]["folder"])
+                        self.assertIn(c.folder + "/", c.task())
+
+    def test_one_pattern_case_names_no_folder(self):
+        c = cases.load("capture", "code-pattern-default-folder")
+        self.assertIsNone(c.folder)
+        self.assertNotIn("folder", c.task())
 
 
 if __name__ == "__main__":

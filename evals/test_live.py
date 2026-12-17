@@ -184,6 +184,9 @@ class GraphSkillPrompts(unittest.TestCase):
         self.assertIn("revision 4c1e9b2", code)
         self.assertIn("pattern file under patterns/", code)
         self.assertIn("inputs/play.go", code)
+        bare = live.prompt(cases.load("capture", "code-pattern-default-folder"), "claude", "/p", "/b")
+        self.assertNotIn("pattern file under", bare)
+        self.assertNotIn("patterns/", bare)
         run = live.prompt(cases.load("capture", "run-decision"), "claude", "/p", "/b")
         self.assertNotIn("revision", run)
         self.assertNotIn("pattern file", run)
@@ -370,6 +373,7 @@ class Trial(unittest.TestCase):
         for skill, case, fixture in (("architect", "tic-tac-toe-stops", "architect-pass"),
                                      ("shape-check", "bookshop-planted", "shape-check-pass"),
                                      ("capture", "code-pattern", "capture-pattern-pass"),
+                                     ("capture", "code-pattern-default-folder", "capture-pattern-default-pass"),
                                      ("capture", "run-decision", "capture-run-pass")):
             for host in ("claude", "codex"):
                 with self.subTest(skill=skill, case=case, host=host):

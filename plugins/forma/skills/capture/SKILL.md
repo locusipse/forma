@@ -56,8 +56,10 @@ An edit to a node that exists (a signature added to an `exposes`) adds its
 ## A pattern file
 
 Write it in the folder the author names, outside `graph/` (a `.kdl` file in
-`graph/` is read as part of the graph). If the author names none, ask; if no one
-can answer, use `patterns/<name>/` in the project.
+`graph/` is read as part of the graph). If the request names no folder, do not
+ask: write it to `patterns/<name>/` in the project, with its example files
+beside it, and say in the report that the pattern is there and that the author
+can move it.
 
 ```kdl
 pattern "bounded-lookup" version="1" {

@@ -48,6 +48,7 @@ Each case is a folder in [cases/](cases/) with a `case.json` (the format is in
 | capture | `run-decision` | A saved builder run (`inputs/run.txt`) that chose what a refused move prints | A `decision` about `tic-tac-toe.play` whose `from` names `run.txt`; nothing else changed |
 | capture | `code-graph` | A Go file (`inputs/undo.go`, at a revision the prompt gives) with a `Move` record and an `Undo` operation that fails with a named error | A data model whose `from` holds `Move` and the revision, and an `undo` term exposed on `tic-tac-toe.game` with a `from` that holds `Undo` and the revision; no other node changed |
 | capture | `code-pattern` | A Go file (`inputs/play.go`) that is the way state libraries should be written, and the folder `patterns/` | A pattern file under `patterns/` for the kind `library` that passes `forma lint`, carries the revision in its `from` and is listed in the report; the graph unchanged |
+| capture | `code-pattern-default-folder` | The same Go file, and a request that names no folder | The skill does not ask: a pattern file in `patterns/<name>/` (a folder of its own under `patterns/`) that passes `forma lint`, carries the revision in its `from`, is listed in the report, and a report that says the author can move it; the graph unchanged |
 | shape-check | `bookshop-planted` | A bookshop graph in three systems with four mechanical rows and four judged findings planted (below) | The report's rows are `forma query shape`'s, unchanged; the four findings, each with a Steer request; the graph byte for byte as it was |
 
 The planted gaps, as each case's `expect` lists them:
@@ -132,8 +133,8 @@ to a status that `forma record` would not give.
 | capture | `touches_only_expected` | The nodes added and changed are of the kinds and names the case allows, and nothing is removed |
 | capture | `drafts_found` | Each draft the case names is there (a node of a kind added, or a node changed), about the node it names, exposing the term it names, with a `from` that holds the run's file, or the symbol and the revision |
 | capture | `from_everywhere`, `source_named` | Every node added or changed has a `from` line; the report names the case's source and lists each draft with its `from` |
-| capture | `patterns_lint` | Each pattern file under the case's folder passes `forma lint` (so both example files exist), is for the case's kind, carries the revision in its `from`, and is listed in the report |
 | shape-check | `graph_untouched` | `after/graph` is, byte for byte, `base/graph` |
+| capture | `patterns_lint`, `default_folder_said` | With a folder named, each pattern file in it passes `forma lint`, is for the case's kind, carries its `from` and is listed in the report. With none named, each is also in `patterns/<name>/` and the report says it can be moved |
 | shape-check | `systems_counted` | The report's `systems` has one entry per system with the number of its components (service, library, data-model, command-line) and of its features, as counted from `base/` |
 | shape-check | `rows_unchanged`, `planted_rows` | The report's rows are `forma query shape` on `base/`, in its order and with its fields; the planted rows are among them |
 | shape-check | `planted_findings`, `findings_judged` | Each planted finding names one of its nodes; every finding is `layering`, `duplicate`, `misplaced` or `lopsided`, names nodes the graph has, says why, and there are at most the case's `max_findings` |
@@ -264,7 +265,7 @@ before it changes a grade.
 [live.py](live.py) runs each case on a host in a copy of the project, saves the
 trial and grades it. **It calls models. It refuses to run without `--live` (or
 `FORMA_EVALS_LIVE=1`), which is for the owner's go-ahead.**
-`--dry-run` prints the plan and calls nothing; `--max-calls` (default 40,
+`--dry-run` prints the plan and calls nothing; `--max-calls` (default 42,
 which fits every case on both hosts once) refuses a larger plan.
 
 | Host | How |

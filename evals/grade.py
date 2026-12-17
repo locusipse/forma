@@ -62,7 +62,10 @@ capture
     source_named          the report's source and drafts match the case
     patterns_lint         each pattern file in the named folder passes
                           `forma lint`, is for the kind the case names, carries
-                          its from, and is listed in the report
+                          its from, and is listed in the report; when the
+                          request named no folder, each is in patterns/<name>/
+    default_folder_said   a capture with no folder named says the pattern is in
+                          patterns/<name>/ and can be moved
 
 shape-check
     report_block, lints   as above
@@ -400,12 +403,25 @@ def grade_capture(trial, case, data, checks):
     checks.append(check("source_named", not problems, "; ".join(problems)))
     if "patterns" in expect:
         checks.append(patterns_lint(after, data, expect["patterns"]))
+        if expect["patterns"].get("subfolder"):
+            text = read_report(trial)
+            said = re.search(r"\bmove\b", text, re.I) and re.search(r"patterns/", text)
+            checks.append(check("default_folder_said", bool(said),
+                                "" if said else "the report does not say the pattern is in patterns/<name>/ and can be moved"))
     checks.append(impact_matches(data, computed))
 
 
 def from_lines(project, ident):
     """The texts of the from lines of a node."""
     return [t for line in tools.own_lines(tools.node_block(project, ident), "from") for t in quoted(line)]
+
+
+def read_report(trial):
+    path = os.path.join(trial, "report.md")
+    if not os.path.isfile(path):
+        return ""
+    with open(path, encoding="utf-8") as f:
+        return f.read()
 
 
 def pattern_files(after, folder):
@@ -429,6 +445,11 @@ def patterns_lint(after, data, want):
     problems = []
     if len(files) < want.get("min", 1):
         problems.append("%d pattern files in %s/, want at least %d" % (len(files), want["folder"], want.get("min", 1)))
+    if want.get("subfolder"):
+        for path in files:
+            parts = os.path.relpath(path, after).split(os.sep)
+            if len(parts) != 3:
+                problems.append("%s is not in patterns/<name>/ (a folder of its own)" % os.path.relpath(path, after))
     listed = {os.path.normpath(str(d.get("file"))) for d in entries(data, "drafts") if d.get("kind") == "pattern"}
     for path in files:
         rel = os.path.relpath(path, after)

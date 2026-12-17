@@ -172,6 +172,7 @@ GRADER_LINES = {
     "capture": [
         "never commits", "Do not commit", "is its own `data-model` node",
         "Do not add it as an `entity` inside a node that exists", "It never edits, renames or removes any other node", "`from`", "outside `graph/`", "forma lint <the pattern file>",
+        "do not ask: write it to `patterns/<name>/` in the project", "the author can move it",
         "`purpose`, `kind`", "`good` and `bad`", "real source files", "does not build the examples",
         "`status=\"accepted\"`", "git rev-parse --short HEAD", "Never make a revision up",
         "`decision`, `data-model`, `signature` or `pattern`", '"source"', '"drafts"', '"file"',
