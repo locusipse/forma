@@ -1,0 +1,95 @@
+---
+name: shape-check
+description: Use Forma Shape check to review the shape of a whole architecture graph without reading code: it reports the rows of forma query shape and judged findings, each with a Steer request, and edits nothing.
+---
+
+# Shape check
+
+Follow the shared [loop for changing a graph](../../references/graph-loop.md)
+for how to find the graph and write the report, and read the files as
+[the graph format](../../references/graph-format.md) describes. Shape check is the one graph
+skill that edits nothing. It reads the graph as a whole, the way a reviewer
+reads a design, and returns a report. Fixing a finding is a separate change, and
+the author decides which: each finding comes with a request to give Steer. A
+restructuring of the whole graph is too large to approve as one diff.
+
+There is no base: nothing is edited, so there is nothing to compare. Do not run
+`forma fmt` (it would rewrite files), `forma impact` (there is no base to
+measure against) or `forma record` (no status moves). Leave every file of
+`graph/` as it was, byte for byte. The query keeps a view in `.forma/` beside
+`graph/`; leave it out of any commit.
+
+## The rows
+
+1. `forma lint` must have no errors. If it has, report them and stop: a graph
+   that does not lint cannot be checked.
+2. Run `forma query shape`. Keep its rows exactly as the program gave them, in
+   its order and with their code, file, line, column and message, and give no
+   row a different position. Do not add, drop or reword one.
+
+| Row | The program says it when |
+|---|---|
+| `orphan` | An architecture node is required by nothing, so no feature lands on it |
+| `unlanded` | A feature requires nothing, so it lands on nothing |
+| `cross-system` | A node requires a part of another system instead of that system's exposed edge |
+| `hub` | A node is required by more than 5 architecture nodes |
+
+## The findings
+
+Read the graph the way a builder who knows only the graph would, and judge it
+against these four questions only. Judge against the graph's own words, not
+against how you would have built it, and do not read code.
+
+| Finding | The graph has it when |
+|---|---|
+| `layering` | A dependency runs against the layers the systems' intents state: an `intent` says what may depend on what (the rules never on the screen, storage below the services), and a `requires` runs the other way |
+| `duplicate` | Two nodes have the same job: their intents, `owns` and exposed terms say the same thing under two names |
+| `misplaced` | A node sits in a system whose intent it does not serve: its job belongs to another system, or to a node of its own |
+| `lopsided` | One system holds most of the graph's jobs, most of its components and the features that land on them, while the others hold a few or none |
+
+Report a defect under one finding, and the same defect once. Do not report a
+node that is simply small. A mechanical row is not a finding too: an orphan or a
+cross-system row stays a row. Report at most the few findings a builder would be
+most likely to go wrong on.
+
+For each finding give the dotted names of the nodes it is about, a line on why
+(quoting the intent or the edge that shows it), and a request the author can
+give Steer as it stands: one change, in the words the author would use, naming
+the nodes. "Move `notices` into `lending`, where its intent says it belongs" is
+a request. "Fix the layering" is not. Write the request even where the finding
+is a judgement the author may reject.
+
+## Steps
+
+1. `forma lint`, then `forma query shape`.
+2. Read the graph and judge the four findings.
+3. Write the report and stop. Change no file of `graph/`.
+
+## Report
+
+Write the rows first, as the program gave them, then the findings. Add these
+keys to the report's closing `json` block, with `base` null:
+
+```json
+{
+  "skill": "shape-check",
+  "base": null,
+  "lint": {"errors": 0, "warnings": 3},
+  "rows": [
+    {"file": "lending.kdl", "line": 3, "col": 1, "code": "cross-system", "message": "..."}
+  ],
+  "findings": [
+    {
+      "finding": "misplaced",
+      "nodes": ["lending.notices"],
+      "why": "Its intent is to print labels, which no part of lending's intent covers.",
+      "request": "Move the notices library out of lending into its own system, and keep what requires it."
+    }
+  ]
+}
+```
+
+`rows` is the `shape` list of `forma query shape`, unchanged. Each finding is
+one of `layering`, `duplicate`, `misplaced` and `lopsided`, with its `nodes`,
+its `why` and its `request`. To make a change, the author gives a request to
+`/forma:steer`.

@@ -1,0 +1,122 @@
+---
+name: capture
+description: Use Forma Capture to turn a saved run or code worth keeping into a drafted decision, data model or signature in the architecture graph, or a pattern file in a folder you name, each carrying from.
+---
+
+# Capture
+
+Follow the shared [loop for changing a graph](../../references/graph-loop.md)
+and write edits as [the graph format](../../references/graph-format.md)
+describes. The loop of generating, reviewing, capturing and generating again
+only improves the next run if what a run or a piece of code taught is written
+down. This skill drafts that, as one diff, for the author to accept, correct or
+reject. It never commits.
+
+Make the base first: the graph as it was handed in.
+
+## What is captured
+
+The author names the source: a saved run (a file with its output, its log or a
+review of it), or code (a file, the symbol that is worth keeping and its
+revision). Read that source and, in the graph, only the nodes it concerns
+(`forma query node <ref>` and `forma query neighbours <ref>`). Capture what the
+source shows. Do not capture a whole file, and do not add what it ought to have
+had.
+
+| The source shows | Draft |
+|---|---|
+| A choice a run made, or one a bad run shows was needed: a name, a limit, a way of failing, a trade | A `decision` (`status="accepted"`) about the smallest node it concerns, whose `text` says what was chosen, why, and what in the run shows it. If the source does not make the reason clear, a `question` instead, with its options and an `undo` |
+| The shape of the data the code keeps: its records, fields and relations | A `data-model` node with its `entity` lines, or the `entity` lines added to the data model that already holds them |
+| The signature of an operation the code offers | An `exposes` line on the node that owns it, with its `takes`, `gives`, `fails` and `promise` as the code has them. Each error name is a term the node exposes too |
+| A way of building a kind of node that is worth building the same way again, with code that does it well and code that does it badly | A pattern file |
+
+## Say where it came from
+
+Every node or record the skill writes carries one `from` line, and so does the
+pattern file.
+
+- From a run: the run's file, as the author named it, and the place in it, such
+  as `from "inputs/run.log, the retry loop"`.
+- From code: the symbol and its revision, such as `from "retry.Backoff @
+  4c1e9b2"`. The revision is the one the author gave. If none was given, read it
+  with `git rev-parse --short HEAD` in the code's repository. If there is no
+  repository and none was given, write the symbol with `@ unknown` and say so in
+  the report. Never make a revision up.
+
+An edit to a node that exists (a signature added to an `exposes`) adds its
+`from` to that node, and changes no other line of it.
+
+## A pattern file
+
+Write it in the folder the author names, outside `graph/` (a `.kdl` file in
+`graph/` is read as part of the graph). If the author names none, ask; if no one
+can answer, use `patterns/<name>/` in the project.
+
+```kdl
+pattern "bounded-lookup" version="1" {
+    purpose "A library that finds records by a text query and says how many it may return."
+    kind "library"
+    skeleton """
+        exposes one lookup operation that takes the query and a limit
+        gives a list of the records found, never more than the limit
+        """
+    rule "The operation takes a limit and never returns more records than it."
+    rule "An empty query fails with a named error."
+    class "budget"
+    from "lookup.Find @ 4c1e9b2"
+    good "good/lookup.go"
+    bad "bad/lookup.go"
+}
+```
+
+- `purpose`, `kind` (the kind of node it applies to), `skeleton`, at least one
+  `rule`, `good` and `bad` are required. `class` and `flagged` set the starting
+  disposability class and flag of a node that follows it; write them only when
+  the source supports them. `version` is `"1"` for a new pattern.
+- `good` and `bad` are paths to real source files beside the pattern file, in
+  its folder. The good example is the code worth keeping, or the part of it
+  that shows the rules, copied as it is. The bad example is the run's wrong
+  output, or the smallest code that breaks the rules. Write both as files.
+- Run `forma lint <the pattern file>` until it has no errors. It checks the
+  fields and that both example files exist. It does not build the examples: say
+  in the report that the author must, and do not claim they compile.
+- Do not write `pattern` lines on nodes of the graph: pinning a project to a
+  pattern is the author's call.
+
+## Steps
+
+1. Make the base. `forma lint` must have no errors; if it has, report them and
+   stop.
+2. Read the source, decide the drafts, and write them: graph edits in place, a
+   pattern file in its folder.
+3. `forma fmt graph` for the new nodes' IDs, then `forma lint` until no errors,
+   and `forma lint` on each pattern file.
+4. `forma impact --json . "$base"` and the text form for the report.
+5. Leave statuses alone: a new decision is written `accepted`, a new question
+   `open`, and only `forma record` moves one later. Hand back the diff and the
+   files, and stop. Do not commit.
+
+## Report
+
+Add these keys to the report's closing `json` block:
+
+```json
+{
+  "skill": "capture",
+  "base": "/tmp/base.x1",
+  "lint": {"errors": 0, "warnings": 2},
+  "source": "code",
+  "drafts": [
+    {"kind": "signature", "node": "tic-tac-toe.game", "from": "game.Undo @ 4c1e9b2"},
+    {"kind": "pattern", "file": "patterns/bounded-lookup/pattern.kdl", "from": "lookup.Find @ 4c1e9b2"}
+  ],
+  "impact": {}
+}
+```
+
+`source` is `run` or `code`. Each draft has a `kind` of `decision`, `data-model`,
+`signature` or `pattern`, the `from` it carries, and the dotted name of its
+`node` (a signature names the node it was added to) or, for a pattern, its
+`file` relative to the project. `impact` is the output of `forma impact --json`,
+unchanged. In the text, say what the author should check against the source and
+which examples need building.

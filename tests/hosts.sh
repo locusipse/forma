@@ -9,6 +9,6 @@ claude plugin marketplace add /src
 claude plugin install forma@forma
 claude plugin list | grep 'forma@forma'
 claude plugin validate /src/plugins/forma
-for name in baseline lightweight checks-first interview spec-kit regenerative author gap-check steer; do
-    test -f "$HOME/.codex/plugins/cache/forma/forma/0.3.0/skills/$name/SKILL.md"
+for name in baseline lightweight checks-first interview spec-kit regenerative author gap-check steer architect capture shape-check; do
+    test -f "$HOME/.codex/plugins/cache/forma/forma/0.4.0/skills/$name/SKILL.md"
 done

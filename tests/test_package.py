@@ -6,7 +6,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins/forma"
 SHAPES = {"baseline", "lightweight", "checks-first", "interview", "spec-kit", "regenerative"}
-GRAPH_SKILLS = {"author", "gap-check", "steer"}
+GRAPH_SKILLS = {"author", "gap-check", "steer", "architect", "capture", "shape-check"}
 
 
 class Package(unittest.TestCase):
@@ -17,7 +17,7 @@ class Package(unittest.TestCase):
         for name in ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
             manifest = json.loads((PLUGIN / name).read_text())
             self.assertEqual(entry["name"], manifest["name"])
-            self.assertEqual("0.3.0", manifest["version"])
+            self.assertEqual("0.4.0", manifest["version"])
 
     def test_each_discovered_skill_reaches_its_templates_and_protocol(self):
         skills = list((PLUGIN / "skills").glob("*/SKILL.md"))
