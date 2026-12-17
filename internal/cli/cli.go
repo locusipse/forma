@@ -30,29 +30,20 @@ var commands map[string]command
 
 func init() {
 	commands = map[string]command{
-		"validate":  {"Check the atlas, maps and targets; report every problem with file, line and column", runValidate},
-		"fmt":       {"Rewrite source files in one canonical layout and assign missing rule ids", runFmt},
-		"project":   {"Write one spec per unit in a spec shape, a prompt bundle for the prose, and a lock file", runProject},
-		"partition": {"Cut one target into ordered units of work, and merge the case writer's cases", runPartition},
-		"check":     {"Check a source tree against a target: imports across undeclared boundaries, changed frozen interfaces; in a project with graph/, the structure check", runCheck},
-		"diagram":   {"Draw the domain graph or the feature graph of an intent map as Mermaid or Graphviz, with the imports found in code, or one node of an architecture graph as Mermaid", runDiagram},
-		"status":    {"List the partitions, units, prose and spec files that are out of date", runStatus},
-		"graph":     {"Write the systems, domains, features, units and their staleness as one JSON file for the viewer", runGraph},
-		"diff":      {"Compare a map with an earlier version node by node: the version bump and the units to regenerate", runDiff},
-		"trace":     {"Follow a rule id to its units, spec files and tests; --missing lists rules no test names", runTrace},
-		"extract":   {"Draft a map from the import graph of existing code", runExtract},
-		"lint":      {"Check the architecture graph in graph/: kinds, ids, references and records; report every problem", runLint},
-		"id":        {"Print the node whose id ends with the given text, with or without its prefix", runID},
-		"view":      {"Build the SQLite view of the architecture graph in .forma/view.sqlite; it refuses a graph with lint errors", runView},
-		"query":     {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, status, queue, gaps", runQuery},
-		"serve":     {"Serve the graph to a page on 127.0.0.1: a JSON API over the view and the notes, and the files of a built page", runServe},
-		"evals":     {"Write the eval data file generated/evals.json for a workflow runner: every accept line, invariant, promise, budget and contract", runEvals},
-		"results":   {"Load the results file a workflow runner wrote into the view, so a node's eval status can be queried", runResults},
-		"note":      {"Add, list and export the notes on the graph's nodes, kept in .forma/notes.sqlite", runNote},
-		"render":    {"Write a quick view of the architecture graph as a document in generated/: product, as a PRD", runRender},
-		"spec":      {"Write the level four spec of every component of the architecture graph into generated/specs/; it refuses a graph with lint errors", runUnitSpecs},
-		"plan":      {"Write the build plan of the architecture graph, the components in waves with their specs and feature changes, to generated/plan.json; it refuses a graph with lint errors or a requires cycle", runUnitPlan},
-		"score":     {"Report the six measures of one or more builds from a projection", runScore},
+		"fmt":     {"Rewrite the graph's files in one canonical layout and assign missing node ids", runFmt},
+		"check":   {"The structure check: the imports of the code the placement file names must be ones the graph allows", runCheck},
+		"diagram": {"Draw the architecture graph, or one opened node of it, as Mermaid", runDiagram},
+		"lint":    {"Check the architecture graph in graph/: kinds, ids, references and records; report every problem", runLint},
+		"id":      {"Print the node whose id ends with the given text, with or without its prefix", runID},
+		"view":    {"Build the SQLite view of the architecture graph in .forma/view.sqlite; it refuses a graph with lint errors", runView},
+		"query":   {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, status, queue, gaps", runQuery},
+		"serve":   {"Serve the graph to a page on 127.0.0.1: a JSON API over the view and the notes, and the files of a built page", runServe},
+		"evals":   {"Write the eval data file generated/evals.json for a workflow runner: every accept line, invariant, promise, budget and contract", runEvals},
+		"results": {"Load the results file a workflow runner wrote into the view, so a node's eval status can be queried", runResults},
+		"note":    {"Add, list and export the notes on the graph's nodes, kept in .forma/notes.sqlite", runNote},
+		"render":  {"Write a quick view of the architecture graph as a document in generated/: product, as a PRD", runRender},
+		"spec":    {"Write the level four spec of every component of the architecture graph into generated/specs/; it refuses a graph with lint errors", runUnitSpecs},
+		"plan":    {"Write the build plan of the architecture graph, the components in waves with their specs and feature changes, to generated/plan.json; it refuses a graph with lint errors or a requires cycle", runUnitPlan},
 	}
 }
 
@@ -82,7 +73,7 @@ func Run(args []string, out, errw io.Writer) int {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "forma: intent maps to specs. It never calls a model.")
+	fmt.Fprintln(w, "forma: the architecture graph in graph/ and what is built from it. It never calls a model.")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Usage: forma <command> [flags] [arguments]")
 	fmt.Fprintln(w)

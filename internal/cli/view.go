@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/locusipse/forma/internal/arch"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 	"github.com/locusipse/forma/internal/store"
 )
 
@@ -86,7 +86,7 @@ func (p graphProject) loadRefusing(refusal string, errw io.Writer) (g *arch.Grap
 // A lintErrors is the refusal of a graph that has lint errors: every problem
 // it has, warnings too, and how many of each.
 type lintErrors struct {
-	problems         []intent.Problem
+	problems         []diag.Problem
 	errors, warnings int
 }
 
@@ -116,7 +116,7 @@ func (p graphProject) readGraph() (*arch.Graph, store.Snapshot, error) {
 	}
 	refused := &lintErrors{problems: problems}
 	for _, pr := range problems {
-		if pr.Severity == intent.Error {
+		if pr.Severity == diag.Error {
 			refused.errors++
 		} else {
 			refused.warnings++
@@ -362,7 +362,7 @@ func runNote(args []string, out, errw io.Writer) int {
 	}
 	hasErrors := false
 	for _, pr := range problems {
-		hasErrors = hasErrors || pr.Severity == intent.Error
+		hasErrors = hasErrors || pr.Severity == diag.Error
 	}
 	switch verb {
 	case "add":

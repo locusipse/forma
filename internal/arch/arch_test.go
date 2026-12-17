@@ -11,7 +11,7 @@ import (
 
 	kdl "github.com/locusipse/kdl-go"
 
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 	"github.com/locusipse/forma/internal/testutil"
 )
 
@@ -19,7 +19,7 @@ const example = "../../examples/graph/lending-desk"
 
 // build writes the files into a new graph folder after giving each node its
 // id, so a case need not write them, and loads the folder.
-func build(t *testing.T, files map[string]string) (*Graph, []intent.Problem) {
+func build(t *testing.T, files map[string]string) (*Graph, []diag.Problem) {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "graph")
 	raw := map[string]string{}
@@ -38,7 +38,7 @@ func build(t *testing.T, files map[string]string) (*Graph, []intent.Problem) {
 	return g, problems
 }
 
-func codes(problems []intent.Problem, sev intent.Severity) []string {
+func codes(problems []diag.Problem, sev diag.Severity) []string {
 	var out []string
 	for _, p := range problems {
 		if p.Severity == sev {
@@ -49,7 +49,7 @@ func codes(problems []intent.Problem, sev intent.Severity) []string {
 	return out
 }
 
-func has(problems []intent.Problem, code string) bool {
+func has(problems []diag.Problem, code string) bool {
 	for _, p := range problems {
 		if p.Code == code {
 			return true
@@ -109,13 +109,13 @@ func TestCheck1UnknownKind(t *testing.T) {
 node "core" kind="system" { invariant "x" }
 node "gizmo" kind="widget"
 `})
-	var got []intent.Problem
+	var got []diag.Problem
 	for _, p := range problems {
 		if p.Code == "unknown-kind" {
 			got = append(got, p)
 		}
 	}
-	if len(got) != 1 || got[0].Severity != intent.Error || got[0].Loc.Line != 3 {
+	if len(got) != 1 || got[0].Severity != diag.Error || got[0].Loc.Line != 3 {
 		t.Fatalf("want one unknown-kind error on line 3, got %v", problems)
 	}
 	// a node with no kind at all is no kind of the set either
@@ -147,7 +147,7 @@ func TestCheck1Layout(t *testing.T) {
 		"stray.kdl": `node "lib" kind="library" { pattern "p" version="1"; invariant "x" }`,
 		"other.kdl": ``,
 	})
-	if n := len(codes(problems, intent.Error)); n != 1 || !has(problems, "unknown-system-file") {
+	if n := len(codes(problems, diag.Error)); n != 1 || !has(problems, "unknown-system-file") {
 		t.Errorf("a file named for no system: %v", problems)
 	}
 	g, problems := build(t, map[string]string{
@@ -174,7 +174,7 @@ var marker = regexp.MustCompile(`// VIOLATION ([a-z -]+)`)
 func TestCheck2Violations(t *testing.T) {
 	dir := "testdata/violations/graph"
 	var want []string
-	files, err := intent.KDLFiles(dir)
+	files, err := diag.KDLFiles(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,65 +242,65 @@ func TestCheck2Rules(t *testing.T) {
 	cases := []struct {
 		name, extra string
 		code        string // the error it must produce; "" for none
-		sev         intent.Severity
+		sev         diag.Severity
 	}{
 		{"clean", ``, "", ""},
-		{"feature with no audience", `node "f" kind="feature" { invariant "x" }`, "no-audience", intent.Error},
+		{"feature with no audience", `node "f" kind="feature" { invariant "x" }`, "no-audience", diag.Error},
 		{"feature for the product", `node "f" kind="feature" audience="product" { invariant "x" }`, "", ""},
 		{"feature for the inside", `node "f" kind="feature" audience="internal" { invariant "x" }`, "", ""},
-		{"audience on a library", `node "l" kind="library" audience="product" { pattern "p" version="1"; invariant "x" }`, "unknown-property", intent.Error},
-		{"requires a missing name", `node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "nothing" { uses "run" } }`, "unknown-reference", intent.Error},
-		{"requires a missing id", `node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "SYS-0123abcd" { uses "run" } }`, "unknown-reference", intent.Error},
-		{"about a missing id", `node "d" kind="decision" status="accepted" { about "ADR-deadbeef" }`, "unknown-reference", intent.Error},
-		{"cites a superseded decision unmarked", `node "p" kind="proposal" status="open" { cites "old" }`, "uncited-supersede", intent.Error},
+		{"audience on a library", `node "l" kind="library" audience="product" { pattern "p" version="1"; invariant "x" }`, "unknown-property", diag.Error},
+		{"requires a missing name", `node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "nothing" { uses "run" } }`, "unknown-reference", diag.Error},
+		{"requires a missing id", `node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "SYS-0123abcd" { uses "run" } }`, "unknown-reference", diag.Error},
+		{"about a missing id", `node "d" kind="decision" status="accepted" { about "ADR-deadbeef" }`, "unknown-reference", diag.Error},
+		{"cites a superseded decision unmarked", `node "p" kind="proposal" status="open" { cites "old" }`, "uncited-supersede", diag.Error},
 		{"cites a superseded decision marked", `node "p" kind="proposal" status="open" { cites "old" superseded=#true }`, "", ""},
-		{"cites a superseded decision, marked false", `node "p" kind="proposal" status="open" { cites "old" superseded=#false }`, "uncited-supersede", intent.Error},
+		{"cites a superseded decision, marked false", `node "p" kind="proposal" status="open" { cites "old" superseded=#false }`, "uncited-supersede", diag.Error},
 		{"cites an accepted decision", `node "p" kind="proposal" status="open" { cites "dec" }`, "", ""},
-		{"decision with no about", `node "d" kind="decision" status="accepted"`, "record-template", intent.Error},
-		{"decision with no status", `node "d" kind="decision" { about "core" }`, "record-template", intent.Error},
-		{"superseded with no successor", `node "d" kind="decision" status="superseded" { about "core" }`, "record-template", intent.Error},
-		{"bad status", `node "d" kind="decision" status="done" { about "core" }`, "bad-value", intent.Error},
-		{"proposal with no status", `node "p" kind="proposal"`, "record-template", intent.Error},
-		{"question with no option", `node "q" kind="question" status="open" undo="cheap"`, "record-template", intent.Error},
-		{"question with no undo", `node "q" kind="question" status="open" { option "a" }`, "record-template", intent.Error},
-		{"question with a bad undo", `node "q" kind="question" status="open" undo="never" { option "a" }`, "bad-value", intent.Error},
-		{"question with two recommends", `node "q" kind="question" status="open" undo="cheap" { option "a"; option "b"; recommend "a"; recommend "b" }`, "record-template", intent.Error},
-		{"supersedes a service", `node "d" kind="decision" status="accepted" { about "core"; supersedes "core" }`, "wrong-kind", intent.Error},
+		{"decision with no about", `node "d" kind="decision" status="accepted"`, "record-template", diag.Error},
+		{"decision with no status", `node "d" kind="decision" { about "core" }`, "record-template", diag.Error},
+		{"superseded with no successor", `node "d" kind="decision" status="superseded" { about "core" }`, "record-template", diag.Error},
+		{"bad status", `node "d" kind="decision" status="done" { about "core" }`, "bad-value", diag.Error},
+		{"proposal with no status", `node "p" kind="proposal"`, "record-template", diag.Error},
+		{"question with no option", `node "q" kind="question" status="open" undo="cheap"`, "record-template", diag.Error},
+		{"question with no undo", `node "q" kind="question" status="open" { option "a" }`, "record-template", diag.Error},
+		{"question with a bad undo", `node "q" kind="question" status="open" undo="never" { option "a" }`, "bad-value", diag.Error},
+		{"question with two recommends", `node "q" kind="question" status="open" undo="cheap" { option "a"; option "b"; recommend "a"; recommend "b" }`, "record-template", diag.Error},
+		{"supersedes a service", `node "d" kind="decision" status="accepted" { about "core"; supersedes "core" }`, "wrong-kind", diag.Error},
 		{"superseded-by an outside node", `node "o" kind="outside"
-node "d" kind="decision" status="superseded" { about "core"; superseded-by "o" }`, "wrong-kind", intent.Error},
+node "d" kind="decision" status="superseded" { about "core"; superseded-by "o" }`, "wrong-kind", diag.Error},
 		{"supersedes a decision", `node "d" kind="decision" status="accepted" { about "core"; supersedes "old" }`, "", ""},
-		{"requires a decision", `node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "dec" { uses "run" } }`, "wrong-kind", intent.Error},
+		{"requires a decision", `node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "dec" { uses "run" } }`, "wrong-kind", diag.Error},
 		{"requires a feature", `node "f" kind="feature" audience="product" { invariant "x" }
-node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "f" { uses "run" } }`, "wrong-kind", intent.Error},
+node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "f" { uses "run" } }`, "wrong-kind", diag.Error},
 		{"requires an outside node", `node "o" kind="outside" { exposes "send" }
 node "l" kind="library" { pattern "p" version="1"; invariant "x"; requires "o" { uses "send" } }`, "", ""},
 		{"about a feature", `node "f" kind="feature" audience="product" { invariant "x" }
 node "d" kind="decision" status="accepted" { about "f" "dec" }`, "", ""},
 		{"complete question", `node "q" kind="question" status="answered" undo="one-way" { option "a"; option "b"; recommend "a" }`, "", ""},
-		{"a node with no evals", `node "n" kind="service" { pattern "p" version="1" }`, "no-evals", intent.Warning},
-		{"requires with no uses", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; requires "core" }`, "no-contract", intent.Warning},
-		{"uses what is not exposed", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; requires "core" { uses "walk" } }`, "unexposed", intent.Warning},
-		{"a library with no pattern", `node "n" kind="library" { invariant "x" }`, "no-pattern", intent.Warning},
+		{"a node with no evals", `node "n" kind="service" { pattern "p" version="1" }`, "no-evals", diag.Warning},
+		{"requires with no uses", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; requires "core" }`, "no-contract", diag.Warning},
+		{"uses what is not exposed", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; requires "core" { uses "walk" } }`, "unexposed", diag.Warning},
+		{"a library with no pattern", `node "n" kind="library" { invariant "x" }`, "no-pattern", diag.Warning},
 		{"takes a neutral type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "text" "whole" "number" "truth" "bytes"; gives "text" } }`, "", ""},
 		{"takes an exposed term", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "Thing"; exposes "f" { takes "Thing"; gives "Thing"; fails "Thing" } }`, "", ""},
 		{"takes a term another node exposes", `node "m" kind="outside" { exposes "Thing" }
 node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "Thing" } }`, "", ""},
 		{"takes a list of an exposed term", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "Thing"; exposes "f" { takes "list-of Thing"; gives "optional list-of text" } }`, "", ""},
-		{"takes an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "Thing" } }`, "unknown-type", intent.Error},
-		{"gives an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { gives "Thing" } }`, "unknown-type", intent.Error},
-		{"fails with an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { fails "Thing" } }`, "unknown-type", intent.Error},
-		{"takes a list of an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "list-of Thing" } }`, "unknown-type", intent.Error},
-		{"takes a neutral type in capitals", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "Text" } }`, "unknown-type", intent.Error},
-		{"takes a wrapper alone", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "optional" } }`, "unknown-type", intent.Error},
-		{"takes two types in one word", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "text whole" } }`, "unknown-type", intent.Error},
+		{"takes an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "Thing" } }`, "unknown-type", diag.Error},
+		{"gives an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { gives "Thing" } }`, "unknown-type", diag.Error},
+		{"fails with an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { fails "Thing" } }`, "unknown-type", diag.Error},
+		{"takes a list of an unknown type", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "list-of Thing" } }`, "unknown-type", diag.Error},
+		{"takes a neutral type in capitals", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "Text" } }`, "unknown-type", diag.Error},
+		{"takes a wrapper alone", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "optional" } }`, "unknown-type", diag.Error},
+		{"takes two types in one word", `node "n" kind="service" { pattern "p" version="1"; invariant "x"; exposes "f" { takes "text whole" } }`, "unknown-type", diag.Error},
 		{"a field of a neutral type", `node "d" kind="data-model" { pattern "p" version="1"; invariant "x"; entity "E" { field "a" type="text" } }`, "", ""},
 		{"a field of an exposed entity", `node "d" kind="data-model" { pattern "p" version="1"; invariant "x"; exposes "E"; entity "E" { field "a" type="list-of E" } }`, "", ""},
-		{"a field of an entity that is not exposed", `node "d" kind="data-model" { pattern "p" version="1"; invariant "x"; entity "E" { field "a" type="E" } }`, "unknown-type", intent.Error},
-		{"a field of an unknown type", `node "d" kind="data-model" { pattern "p" version="1"; invariant "x"; entity "E" { field "a" type="Thing" } }`, "unknown-type", intent.Error},
+		{"a field of an entity that is not exposed", `node "d" kind="data-model" { pattern "p" version="1"; invariant "x"; entity "E" { field "a" type="E" } }`, "unknown-type", diag.Error},
+		{"a field of an unknown type", `node "d" kind="data-model" { pattern "p" version="1"; invariant "x"; entity "E" { field "a" type="Thing" } }`, "unknown-type", diag.Error},
 		{"requires a part of another node", `node "p" kind="library" { pattern "p" version="1"; invariant "x"; exposes "e"; node "c" kind="library" { pattern "p" version="1"; invariant "x"; exposes "f" } }
-node "o" kind="library" { pattern "p" version="1"; invariant "x"; requires "p.c" { uses "f" } }`, "nested-reach", intent.Error},
+node "o" kind="library" { pattern "p" version="1"; invariant "x"; requires "p.c" { uses "f" } }`, "nested-reach", diag.Error},
 		{"a feature requires a part of another node", `node "p" kind="library" { pattern "p" version="1"; invariant "x"; node "c" kind="library" { pattern "p" version="1"; invariant "x"; exposes "f" } }
-node "f" kind="feature" audience="product" { invariant "x"; requires "p.c" { uses "f" } }`, "nested-reach", intent.Error},
+node "f" kind="feature" audience="product" { invariant "x"; requires "p.c" { uses "f" } }`, "nested-reach", diag.Error},
 		{"requires the parent of a part", `node "p" kind="library" { pattern "p" version="1"; invariant "x"; exposes "e"; node "c" kind="library" { pattern "p" version="1"; invariant "x"; requires "p" { uses "e" } } }
 node "o" kind="library" { pattern "p" version="1"; invariant "x"; requires "p" { uses "e" } }`, "", ""},
 		{"a parent requires its part", `node "p" kind="library" { pattern "p" version="1"; invariant "x"; requires "p.c" { uses "f" }; node "c" kind="library" { pattern "p" version="1"; invariant "x"; exposes "f" } }`, "", ""},
@@ -312,14 +312,14 @@ node "o" kind="library" { pattern "p" version="1"; invariant "x"; requires "p" {
     node "b" kind="library" { pattern "p" version="1"; invariant "x"; exposes "f" } }`, "", ""},
 		{"a node of a system requires its own part", `node "s" kind="system" { invariant "x"; node "c" kind="library" { pattern "p" version="1"; invariant "x"; exposes "f" }; node "u" kind="library" { pattern "p" version="1"; invariant "x"; requires "s.c" { uses "f" } } }`, "", ""},
 		{"an outside node needs neither", `node "o" kind="outside"`, "", ""},
-		{"a record under a record", `node "d" kind="decision" status="accepted" { about "core"; node "x" kind="library" }`, "unknown-child", intent.Error},
-		{"a name with a dot", `node "a.b" kind="outside"`, "bad-value", intent.Error},
+		{"a record under a record", `node "d" kind="decision" status="accepted" { about "core"; node "x" kind="library" }`, "unknown-child", diag.Error},
+		{"a name with a dot", `node "a.b" kind="outside"`, "bad-value", diag.Error},
 		{"a flagged service", `node "n" kind="service" class="migrate" flagged=#true state="kept" { pattern "p" version="1"; invariant "x" }`, "", ""},
-		{"a bad class", `node "n" kind="service" class="forever" { pattern "p" version="1"; invariant "x" }`, "bad-value", intent.Error},
-		{"a bad id", `node "n" kind="outside" id="OUT-1234"`, "bad-id", intent.Error},
-		{"an upper case id", `node "n" kind="outside" id="OUT-01A27F55-3574-7402-997D-E2304A7A1B68"`, "bad-id", intent.Error},
-		{"a version 4 id", `node "n" kind="outside" id="OUT-01a27f55-3574-4402-997d-e2304a7a1b68"`, "bad-id", intent.Error},
-		{"a prefix that is no kind's", `node "n" kind="outside" id="XYZ-01a27f55-3574-7402-997d-e2304a7a1b68"`, "bad-id", intent.Error},
+		{"a bad class", `node "n" kind="service" class="forever" { pattern "p" version="1"; invariant "x" }`, "bad-value", diag.Error},
+		{"a bad id", `node "n" kind="outside" id="OUT-1234"`, "bad-id", diag.Error},
+		{"an upper case id", `node "n" kind="outside" id="OUT-01A27F55-3574-7402-997D-E2304A7A1B68"`, "bad-id", diag.Error},
+		{"a version 4 id", `node "n" kind="outside" id="OUT-01a27f55-3574-4402-997d-e2304a7a1b68"`, "bad-id", diag.Error},
+		{"a prefix that is no kind's", `node "n" kind="outside" id="XYZ-01a27f55-3574-7402-997d-e2304a7a1b68"`, "bad-id", diag.Error},
 		{"a commented-out node is ignored", `/-node "n" kind="widget"`, "", ""},
 	}
 	for _, c := range cases {
@@ -340,7 +340,7 @@ node "o" kind="library" { pattern "p" version="1"; invariant "x"; requires "p" {
 			if !found {
 				t.Errorf("want %s %s, got %v", c.sev, c.code, problems)
 			}
-			if c.sev == intent.Warning && len(codes(problems, intent.Error)) > 0 {
+			if c.sev == diag.Warning && len(codes(problems, diag.Error)) > 0 {
 				t.Errorf("a warning must not come with errors: %v", problems)
 			}
 		})
@@ -354,7 +354,7 @@ func TestCheck2SystemInBothFiles(t *testing.T) {
 		"atlas.kdl": clean,
 		"core.kdl":  `node "core" kind="system" { invariant "x" }`,
 	})
-	if got := codes(problems, intent.Error); len(got) != 1 || got[0] != "duplicate-name" {
+	if got := codes(problems, diag.Error); len(got) != 1 || got[0] != "duplicate-name" {
 		t.Fatalf("want one duplicate-name, got %v", problems)
 	}
 	for _, p := range problems {
@@ -378,7 +378,7 @@ func TestCheck2UnknownSystemFile(t *testing.T) {
 // A warning never fails the graph: lint exits 0 on a graph with only warnings.
 func TestCheck2WarningsDoNotFail(t *testing.T) {
 	_, problems := build(t, with(`node "n" kind="library" { }`))
-	if len(codes(problems, intent.Warning)) == 0 || len(codes(problems, intent.Error)) != 0 {
+	if len(codes(problems, diag.Warning)) == 0 || len(codes(problems, diag.Error)) != 0 {
 		t.Fatalf("%v", problems)
 	}
 }

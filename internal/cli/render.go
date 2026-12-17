@@ -11,20 +11,20 @@ import (
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/archview"
 	"github.com/locusipse/forma/internal/atomicfile"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 )
 
 // loadChecked reads the graph of a project for a command that writes a
 // projection. A graph with lint errors gives no projection: its problems are
 // written to errw, then the refusal, and ok is false.
-func loadChecked(p graphProject, errw io.Writer, refusal string) (g *arch.Graph, problems []intent.Problem, code int, ok bool) {
+func loadChecked(p graphProject, errw io.Writer, refusal string) (g *arch.Graph, problems []diag.Problem, code int, ok bool) {
 	g, problems, err := arch.Load(p.dir)
 	if err != nil {
 		return nil, nil, fail(errw, err), false
 	}
 	errors, warnings := 0, 0
 	for _, pr := range problems {
-		if pr.Severity == intent.Error {
+		if pr.Severity == diag.Error {
 			errors++
 		} else {
 			warnings++
@@ -85,8 +85,8 @@ func runRender(args []string, out, errw io.Writer) int {
 }
 
 // isGraphProject reports whether a folder holds an architecture graph:
-// a graph/ folder, or an atlas.kdl written for the graph and not an intent
-// map's.
+// a graph/ folder, or an atlas.kdl written for the graph and not an older
+// form that opens with an `atlas` line.
 func isGraphProject(path string) bool {
 	dir, err := arch.Dir(path)
 	if err != nil {
@@ -95,9 +95,8 @@ func isGraphProject(path string) bool {
 	return dir != path || arch.InGraphFolder(filepath.Join(dir, arch.AtlasFile))
 }
 
-// graphDiagramArgs says whether forma diagram was asked to draw the
-// architecture graph, and of which folder and node. The intent map's
-// diagram takes one folder; the graph's takes `[dir] [node]`. The first
+// graphDiagramArgs says which folder and node forma diagram was asked to
+// draw, `[dir] [node]`. The first
 // argument is a folder only if it holds a graph (graph/atlas.kdl, or it is a
 // graph folder itself); otherwise, when the current folder holds a graph, it
 // is a node, whatever files or folders of that name exist.
@@ -117,13 +116,7 @@ func graphDiagramArgs(pos []string) (root, node string, ok bool) {
 
 // runGraphDiagram prints the Mermaid diagram of one opened node, or writes
 // it to outFile.
-func runGraphDiagram(root, node, format, outFile string, other []string, out, errw io.Writer) int {
-	if format != "mermaid" {
-		return fail(errw, fmt.Errorf("the graph's diagram is Mermaid; --format %s is for an intent map", format))
-	}
-	if len(other) > 0 {
-		return fail(errw, fmt.Errorf("--%s is for an intent map, not the graph", strings.Join(other, ", --")))
-	}
+func runGraphDiagram(root, node, outFile string, out, errw io.Writer) int {
 	p, err := openGraphProject(root)
 	if err != nil {
 		return fail(errw, err)

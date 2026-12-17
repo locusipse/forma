@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/locusipse/forma/internal/arch"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 	"github.com/locusipse/forma/internal/store"
 )
 
@@ -532,7 +532,7 @@ func (s *server) apiNotes(w http.ResponseWriter, r *http.Request) {
 	}
 	hasErrors := false
 	for _, pr := range problems {
-		hasErrors = hasErrors || pr.Severity == intent.Error
+		hasErrors = hasErrors || pr.Severity == diag.Error
 	}
 	if r.Method == http.MethodPost {
 		s.postNote(w, r, g)

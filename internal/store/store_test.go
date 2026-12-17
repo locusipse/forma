@@ -13,7 +13,7 @@ import (
 	kdl "github.com/locusipse/kdl-go"
 
 	"github.com/locusipse/forma/internal/arch"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 	"github.com/locusipse/forma/internal/testutil"
 )
 
@@ -67,7 +67,7 @@ func buildWith(t *testing.T, dir, view string, results func(Snapshot) *Results) 
 		t.Fatal(err)
 	}
 	for _, p := range problems {
-		if p.Severity == intent.Error {
+		if p.Severity == diag.Error {
 			t.Fatalf("the graph has an error: %v", p)
 		}
 	}
@@ -525,7 +525,7 @@ node "svc" kind="service" {
 	}
 	var want []string
 	for _, p := range problems {
-		if p.Severity == intent.Warning {
+		if p.Severity == diag.Warning {
 			want = append(want, p.Code)
 		}
 	}

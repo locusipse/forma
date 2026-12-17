@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/locusipse/forma/internal/arch"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 )
 
 // runLint reads the architecture graph of a project and reports every
@@ -44,7 +44,7 @@ func runLint(args []string, out, errw io.Writer) int {
 	errors, warnings := 0, 0
 	for _, p := range problems {
 		fmt.Fprintln(out, p)
-		if p.Severity == intent.Error {
+		if p.Severity == diag.Error {
 			errors++
 		} else {
 			warnings++

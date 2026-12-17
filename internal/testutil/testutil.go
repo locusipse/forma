@@ -5,33 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/locusipse/forma/internal/intent"
-	"github.com/locusipse/forma/internal/project"
 )
-
-// Example is the tic-tac-toe fixture, from a package folder under internal/.
-const Example = "../../examples/intent-maps/tic-tac-toe"
-
-// System loads a system's folder and fails the test if it does not
-// validate; warnings do not fail it.
-func System(t *testing.T, dir string) *project.System {
-	t.Helper()
-	p, err := project.Find(project.Args{Dir: dir})
-	if err != nil {
-		t.Fatal(err)
-	}
-	problems, err := p.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, pr := range problems {
-		if pr.Severity == intent.Error {
-			t.Fatalf("the fixture does not validate: %v", problems)
-		}
-	}
-	return p.Systems[0]
-}
 
 // Copy copies a folder into a new temporary one and returns its path.
 func Copy(t *testing.T, src string) string {

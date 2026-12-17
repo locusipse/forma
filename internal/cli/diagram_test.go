@@ -315,7 +315,7 @@ func TestDiagramOfTheGraphRefusals(t *testing.T) {
 		"a record":        {dir, "use-sqlite"},
 		"no such node":    {dir, "nowhere"},
 		"graphviz":        {dir, "lending", "--format", "dot"},
-		"an intent flag":  {dir, "lending", "--of", "features"},
+		"an unknown flag": {dir, "lending", "--of", "features"},
 		"three arguments": {dir, "lending", "extra"},
 	} {
 		code, out, _ := run(append([]string{"diagram"}, args...)...)
@@ -332,24 +332,6 @@ func TestDiagramOfTheGraphRefusals(t *testing.T) {
 	}
 	if _, err := os.Stat(file); err == nil {
 		t.Error("the refused diagram wrote its file")
-	}
-}
-
-// The intent map's diagram is still the one named by a folder of an intent
-// map, whether or not the folder holds an atlas.kdl.
-func TestDiagramKeepsTheIntentMap(t *testing.T) {
-	dir := copyExample(t)
-	code, out, errw := run("diagram", dir)
-	if code != ExitOK || !strings.HasPrefix(out, "flowchart TB") {
-		t.Errorf("intent map: exit %d\n%s%s", code, out, errw)
-	}
-	if code, out, _ := run("diagram", dir, "--out", filepath.Join(dir, "x.mmd")); code != ExitUsage || out != "" {
-		t.Errorf("--out on an intent map: exit %d %q", code, out)
-	}
-	// atlas.kdl at the root of an intent map's folder is not a graph's
-	code, _, errw = run("diagram", "../../examples/intent-maps/desktop")
-	if code != ExitUsage || !strings.Contains(errw, "works on one system") {
-		t.Errorf("intent atlas: exit %d\n%s", code, errw)
 	}
 }
 

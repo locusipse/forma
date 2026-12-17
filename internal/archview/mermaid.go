@@ -3,8 +3,6 @@ package archview
 import (
 	"strconv"
 	"strings"
-
-	"github.com/locusipse/forma/internal/diagram"
 )
 
 // label makes text safe inside a quoted Mermaid label. Mermaid has no
@@ -68,7 +66,7 @@ func (s *idSet) of(key string) string {
 	if id, ok := s.byKey[key]; ok {
 		return id
 	}
-	base := diagram.NodeID(key)
+	base := nodeID(key)
 	id := base
 	for n := 2; s.used[id]; n++ {
 		id = base + "_" + strconv.Itoa(n)
@@ -76,4 +74,19 @@ func (s *idSet) of(key string) string {
 	s.used[id] = true
 	s.byKey[key] = id
 	return id
+}
+
+// nodeID is the Mermaid identifier of a name: letters and digits kept, every
+// other character an underscore, behind a prefix that keeps a name such as
+// end from being read as a keyword.
+func nodeID(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		} else {
+			b.WriteByte('_')
+		}
+	}
+	return "n_" + b.String()
 }

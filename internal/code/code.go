@@ -118,7 +118,7 @@ type Tree struct {
 	module  string
 	modDir  string // the folder of the go.mod; Root, or a folder above it
 	// C++ named modules: the file that declares each module interface (or
-	// interface partition, as name:part), and the module each file is part of.
+	// one part of an interface, written name:part), and the module each file is part of.
 	modules    map[string]string
 	fileModule map[string]string
 }
@@ -264,7 +264,7 @@ func (t *Tree) readModules() error {
 				continue
 			}
 			t.fileModule[f] = m[2]
-			if m[1] != "" || m[3] != "" { // an interface, or a partition
+			if m[1] != "" || m[3] != "" { // an interface, or a part of one
 				t.modules[m[2]+m[3]] = f
 			}
 			break
@@ -278,7 +278,7 @@ func (t *Tree) readModules() error {
 }
 
 // resolveModule finds the file that declares an imported C++ module, a
-// partition of the importing file's own module (:part), or a header unit.
+// part (:part) of the importing file's own module, or a header unit.
 func (t *Tree) resolveModule(from, spec string, files map[string]bool) string {
 	if strings.HasPrefix(spec, "\"") {
 		return t.resolveC(from, strings.Trim(spec, "\""), files)

@@ -10,7 +10,7 @@ import (
 
 	kdl "github.com/locusipse/kdl-go"
 
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 )
 
 // AtlasFile is the file of level one: the systems, the outside nodes, what
@@ -23,7 +23,7 @@ type Node struct {
 	Kind     string
 	ID       string // as written; "" if the node has none
 	Path     string // the dotted name that refs use, such as engine.ecs
-	Loc      intent.Loc
+	Loc      diag.Loc
 	Parent   *Node
 	Children []*Node // the nested nodes
 	KDL      *kdl.Node
@@ -71,8 +71,9 @@ func IsGraphDoc(doc *kdl.Document) bool {
 }
 
 // InGraphFolder reports whether a .kdl file sits in a graph folder: a folder
-// that holds atlas.kdl written for the graph. An atlas.kdl of an intent map
-// opens with an `atlas` line and does not make its folder a graph's.
+// that holds atlas.kdl written for the graph. An atlas.kdl that opens
+// with an `atlas` line is an older form and does not make its folder a
+// graph's.
 func InGraphFolder(path string) bool {
 	src, err := os.ReadFile(filepath.Join(filepath.Dir(path), AtlasFile))
 	if err != nil {
@@ -93,8 +94,8 @@ func InGraphFolder(path string) bool {
 // Load reads every .kdl file of dir, builds the graph from the files that
 // parse and lints it. The problems are sorted by file, line and column. The
 // error is for a file that cannot be read.
-func Load(dir string) (*Graph, []intent.Problem, error) {
-	files, err := intent.KDLFiles(dir)
+func Load(dir string) (*Graph, []diag.Problem, error) {
+	files, err := diag.KDLFiles(dir)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -117,15 +118,15 @@ func Load(dir string) (*Graph, []intent.Problem, error) {
 			if !errors.As(err, &perr) {
 				return nil, nil, fmt.Errorf("parse %s: %w", path, err)
 			}
-			l.problems = append(l.problems, intent.Problem{
-				Loc: intent.Loc{File: path, Line: perr.Pos.Line, Col: perr.Pos.Column}, Severity: intent.Error,
+			l.problems = append(l.problems, diag.Problem{
+				Loc: diag.Loc{File: path, Line: perr.Pos.Line, Col: perr.Pos.Column}, Severity: diag.Error,
 				Code: "syntax", Msg: perr.Msg + " (the graph is KDL version 2)"})
 			continue
 		}
 		l.files = append(l.files, parsedFile{path, doc})
 	}
 	if !hasAtlas {
-		l.add(intent.Loc{File: filepath.Join(dir, AtlasFile), Line: 1, Col: 1}, intent.Error, "missing-atlas",
+		l.add(diag.Loc{File: filepath.Join(dir, AtlasFile), Line: 1, Col: 1}, diag.Error, "missing-atlas",
 			"the graph has no %s", AtlasFile)
 	}
 	l.build()
@@ -136,7 +137,7 @@ func Load(dir string) (*Graph, []intent.Problem, error) {
 
 // SortProblems orders problems by file, line and column, keeping the order
 // of those at one place.
-func SortProblems(problems []intent.Problem) {
+func SortProblems(problems []diag.Problem) {
 	sort.SliceStable(problems, func(i, j int) bool {
 		a, b := problems[i].Loc, problems[j].Loc
 		if a.File != b.File {
@@ -191,19 +192,19 @@ type loader struct {
 	g        *Graph
 	files    []parsedFile
 	systems  map[string]bool // names of the nodes of kind system at the top of a file
-	problems []intent.Problem
+	problems []diag.Problem
 }
 
-func (l *loader) add(loc intent.Loc, sev intent.Severity, code, format string, args ...any) {
-	l.problems = append(l.problems, intent.Problem{Loc: loc, Severity: sev, Code: code, Msg: fmt.Sprintf(format, args...)})
+func (l *loader) add(loc diag.Loc, sev diag.Severity, code, format string, args ...any) {
+	l.problems = append(l.problems, diag.Problem{Loc: loc, Severity: sev, Code: code, Msg: fmt.Sprintf(format, args...)})
 }
 
-func (l *loader) err(loc intent.Loc, code, format string, args ...any) {
-	l.add(loc, intent.Error, code, format, args...)
+func (l *loader) err(loc diag.Loc, code, format string, args ...any) {
+	l.add(loc, diag.Error, code, format, args...)
 }
 
-func at(file string, p kdl.Position) intent.Loc {
-	return intent.Loc{File: file, Line: p.Line, Col: p.Column}
+func at(file string, p kdl.Position) diag.Loc {
+	return diag.Loc{File: file, Line: p.Line, Col: p.Column}
 }
 
 func contains(list []string, s string) bool {
@@ -263,7 +264,7 @@ func (l *loader) build() {
 			if l.systems[stem] {
 				prefix = stem
 			} else if len(kdl.Active(f.doc.Nodes)) > 0 {
-				l.err(intent.Loc{File: f.path, Line: 1, Col: 1}, "unknown-system-file",
+				l.err(diag.Loc{File: f.path, Line: 1, Col: 1}, "unknown-system-file",
 					"the file is named for %q, which is no system of the graph", stem)
 			}
 		}

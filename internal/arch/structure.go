@@ -7,12 +7,12 @@ import (
 	"strings"
 
 	"github.com/locusipse/forma/internal/code"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 )
 
 // A Finding is one import the graph does not allow.
 type Finding struct {
-	Loc  intent.Loc
+	Loc  diag.Loc
 	Code string
 	Msg  string
 }
@@ -126,7 +126,7 @@ func CheckStructure(g *Graph, pl *Placement, tree *code.Tree, base string) []Fin
 		if from == nil || to == nil || g.mayImport(r, from, to) {
 			continue
 		}
-		loc := intent.Loc{File: filepath.ToSlash(filepath.Join(tree.Root, imp.File)), Line: imp.Line, Col: imp.Col}
+		loc := diag.Loc{File: filepath.ToSlash(filepath.Join(tree.Root, imp.File)), Line: imp.Line, Col: imp.Col}
 		out = append(out, Finding{loc, "undeclared-import",
 			fmt.Sprintf("%s imports %s without a requires path", from.Path, to.Path)})
 	}

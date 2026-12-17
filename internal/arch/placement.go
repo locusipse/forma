@@ -12,7 +12,7 @@ import (
 	kdl "github.com/locusipse/kdl-go"
 
 	"github.com/locusipse/forma/internal/code"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 )
 
 // PlacementFile is the file that says which files of the project belong to
@@ -28,7 +28,7 @@ type Place struct {
 	Node     *Node
 	Path     string // as written
 	Language string
-	Loc      intent.Loc
+	Loc      diag.Loc
 
 	clean  string // slash-separated, no trailing slash; "" for the project folder
 	folder bool
@@ -46,7 +46,7 @@ type Placement struct {
 // against the graph. It returns a nil Placement when the folder has no
 // placement file. The problems are sorted by line and column; a line with an
 // error is not part of the Placement.
-func LoadPlacement(g *Graph) (*Placement, []intent.Problem, error) {
+func LoadPlacement(g *Graph) (*Placement, []diag.Problem, error) {
 	file := filepath.Join(g.Dir, PlacementFile)
 	src, err := os.ReadFile(file)
 	if errors.Is(err, os.ErrNotExist) {
@@ -56,9 +56,9 @@ func LoadPlacement(g *Graph) (*Placement, []intent.Problem, error) {
 		return nil, nil, fmt.Errorf("read %s: %w", file, err)
 	}
 	pl := &Placement{File: file}
-	var problems []intent.Problem
-	add := func(loc intent.Loc, sev intent.Severity, code, format string, args ...any) {
-		problems = append(problems, intent.Problem{Loc: loc, Severity: sev, Code: code, Msg: fmt.Sprintf(format, args...)})
+	var problems []diag.Problem
+	add := func(loc diag.Loc, sev diag.Severity, code, format string, args ...any) {
+		problems = append(problems, diag.Problem{Loc: loc, Severity: sev, Code: code, Msg: fmt.Sprintf(format, args...)})
 	}
 	doc, err := kdl.ParseVersion(src, kdl.V2)
 	if err != nil {
@@ -66,7 +66,7 @@ func LoadPlacement(g *Graph) (*Placement, []intent.Problem, error) {
 		if !errors.As(err, &perr) {
 			return nil, nil, fmt.Errorf("parse %s: %w", file, err)
 		}
-		add(intent.Loc{File: file, Line: perr.Pos.Line, Col: perr.Pos.Column}, intent.Error, "syntax",
+		add(diag.Loc{File: file, Line: perr.Pos.Line, Col: perr.Pos.Column}, diag.Error, "syntax",
 			"%s (the graph is KDL version 2)", perr.Msg)
 		return pl, problems, nil
 	}
@@ -75,7 +75,7 @@ func LoadPlacement(g *Graph) (*Placement, []intent.Problem, error) {
 	for _, kn := range kdl.Active(doc.Nodes) {
 		loc := at(file, kn.Pos)
 		if kn.Name != "place" {
-			add(loc, intent.Error, "unknown-child", "%s holds only place lines, not %q", PlacementFile, kn.Name)
+			add(loc, diag.Error, "unknown-child", "%s holds only place lines, not %q", PlacementFile, kn.Name)
 			continue
 		}
 		if p := pl.place(g, kn, file, placed, byPath, add); p != nil {
@@ -91,7 +91,7 @@ func LoadPlacement(g *Graph) (*Placement, []intent.Problem, error) {
 			continue
 		}
 		if !hasPlaceLine(doc, g, n) {
-			add(n.Loc, intent.Warning, "no-placement", "%q is placed in no line of %s", n.Path, PlacementFile)
+			add(n.Loc, diag.Warning, "no-placement", "%q is placed in no line of %s", n.Path, PlacementFile)
 		}
 	}
 	SortProblems(problems)
@@ -120,11 +120,11 @@ func hasPlaceLine(doc *kdl.Document, g *Graph, n *Node) bool {
 // when the line has another error, so that a later line naming either is
 // reported as a duplicate.
 func (pl *Placement) place(g *Graph, kn *kdl.Node, file string, placed map[*Node]*Place, byPath map[string]*Place,
-	add func(intent.Loc, intent.Severity, string, string, ...any)) *Place {
+	add func(diag.Loc, diag.Severity, string, string, ...any)) *Place {
 	loc := at(file, kn.Pos)
 	bad := false
-	fail := func(l intent.Loc, code, format string, args ...any) {
-		add(l, intent.Error, code, format, args...)
+	fail := func(l diag.Loc, code, format string, args ...any) {
+		add(l, diag.Error, code, format, args...)
 		bad = true
 	}
 	var args []*kdl.Entry

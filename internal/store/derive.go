@@ -13,7 +13,7 @@ import (
 	kdl "github.com/locusipse/kdl-go"
 
 	"github.com/locusipse/forma/internal/arch"
-	"github.com/locusipse/forma/internal/intent"
+	"github.com/locusipse/forma/internal/diag"
 )
 
 // A Snapshot is the rows of the view: everything the named queries read,
@@ -104,7 +104,7 @@ type GapRow struct {
 // relative to dir and their bytes. Two folders with the same files have the
 // same hash wherever they are.
 func GraphHash(dir string) (string, error) {
-	files, err := intent.KDLFiles(dir)
+	files, err := diag.KDLFiles(dir)
 	if err != nil {
 		return "", err
 	}
@@ -124,7 +124,7 @@ func GraphHash(dir string) (string, error) {
 // Derive reads the rows of the view from a graph that has no lint errors.
 // The warnings in problems become the gaps; hash is recorded as the hash of
 // the files the graph was read from.
-func Derive(g *arch.Graph, problems []intent.Problem, hash string) Snapshot {
+func Derive(g *arch.Graph, problems []diag.Problem, hash string) Snapshot {
 	d := &deriver{g: g, ids: map[*arch.Node]string{}, snap: Snapshot{Hash: hash}}
 	systems := map[string]*arch.Node{}
 	for _, n := range g.Nodes {
@@ -143,7 +143,7 @@ func Derive(g *arch.Graph, problems []intent.Problem, hash string) Snapshot {
 	}
 	gap := 0
 	for _, p := range problems {
-		if p.Severity != intent.Warning {
+		if p.Severity != diag.Warning {
 			continue
 		}
 		d.snap.Gaps = append(d.snap.Gaps, GapRow{File: d.rel(p.Loc.File), Line: p.Loc.Line, Col: p.Loc.Col, Code: p.Code, Msg: p.Msg, Ord: gap})
