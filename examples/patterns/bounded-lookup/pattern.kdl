@@ -1,0 +1,20 @@
+// A pattern file: what a good node of one kind looks like. A node follows it
+// with `pattern "bounded-lookup" version="1"`. The two examples are source
+// files beside this one. Check it with forma lint <this file>.
+
+pattern "bounded-lookup" version="1" {
+    purpose "A library that finds records by a text query and says how many it may return."
+    kind "library"
+    skeleton """
+        exposes one lookup operation that takes the query and a limit
+        gives a list of the records found, never more than the limit
+        fails with a named error for an empty query
+        """
+    rule "The operation takes a limit and never returns more records than it."
+    rule "An empty query fails with a named error and returns no records."
+    rule "The same query on the same data gives the records in the same order."
+    class "budget"
+    from "lookup.Find @ 4c1e9b2"
+    good "good/lookup.go"
+    bad "bad/lookup.go"
+}
