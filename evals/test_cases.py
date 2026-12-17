@@ -15,7 +15,7 @@ def projects():
 
 class CaseFiles(unittest.TestCase):
     def test_the_cases_the_check_asks_for_exist(self):
-        by_skill = {s: {c.name for c in cases.all_cases(s)} for s in cases.SKILLS}
+        by_skill = {s: {c.name for c in cases.all_cases(s)} for s in cases.GRAPH_SKILLS}
         self.assertGreaterEqual(len(by_skill["author"]), 2)
         self.assertIn("tic-tac-toe", by_skill["author"])
         self.assertGreaterEqual(len(by_skill["gap-check"]), 2)
@@ -28,7 +28,7 @@ class CaseFiles(unittest.TestCase):
                 self.assertEqual(os.path.basename(c.path), c.name)
                 self.assertEqual(os.path.basename(os.path.dirname(c.path)), c.skill)
                 self.assertTrue(c.task())
-                self.assertEqual(c.skill != "author", c.project_dir() is not None)
+                self.assertEqual(c.skill in ("gap-check", "steer"), c.project_dir() is not None)
                 if c.project_dir():
                     self.assertTrue(tools.has_graph(c.project_dir()))
 

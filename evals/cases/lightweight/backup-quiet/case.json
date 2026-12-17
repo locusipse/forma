@@ -1,0 +1,23 @@
+{
+  "skill": "lightweight",
+  "name": "backup-quiet",
+  "input": "input.md",
+  "expect": {
+    "min_ids": {
+      "requirement": 3,
+      "check": 3
+    },
+    "terms": [
+      [
+        "--quiet"
+      ],
+      [
+        "standard error",
+        "stderr"
+      ],
+      [
+        "exit"
+      ]
+    ]
+  }
+}

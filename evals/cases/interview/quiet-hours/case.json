@@ -1,0 +1,61 @@
+{
+  "skill": "interview",
+  "name": "quiet-hours",
+  "input": "input.md",
+  "answers": [
+    {
+      "ask": "Who is affected, and what should they see during quiet hours?",
+      "answer": "People who use the desktop notifier. During quiet hours no popup appears. Notifications that arrive are held and shown as one summary notification when quiet hours end."
+    },
+    {
+      "ask": "How are quiet hours set?",
+      "answer": "Two keys, start and end, as HH:MM local time in the file quiet.toml next to the notifier's other settings. One window for all applications."
+    },
+    {
+      "ask": "Can the window cross midnight?",
+      "answer": "Yes. 22:00 to 07:00 must work."
+    },
+    {
+      "ask": "What happens when the settings are wrong?",
+      "answer": "The notifier refuses to start and the message names the key that is wrong. It never guesses."
+    },
+    {
+      "ask": "How will you know it works?",
+      "answer": "With 22:00 to 07:00 and the clock at 23:30 a notification shows no popup. At 07:00 one summary appears that counts the held notifications."
+    }
+  ],
+  "expect": {
+    "min_ids": {
+      "decision": 4,
+      "requirement": 3
+    },
+    "terms": [
+      [
+        "quiet"
+      ],
+      [
+        "midnight"
+      ],
+      [
+        "summary"
+      ]
+    ],
+    "answers_kept": [
+      [
+        "22:00"
+      ],
+      [
+        "summary"
+      ],
+      [
+        "quiet.toml"
+      ],
+      [
+        "refuses"
+      ]
+    ],
+    "open_terms": [
+      "urgent"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "skill": "regenerative",
+  "name": "slugify",
+  "input": "input.md",
+  "expect": {
+    "min_ids": {
+      "clause": 6,
+      "requirement": 4,
+      "unit": 1
+    },
+    "terms": [
+      [
+        "slugify",
+        "slug"
+      ],
+      [
+        "untitled"
+      ],
+      [
+        "hyphen"
+      ]
+    ]
+  }
+}
