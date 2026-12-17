@@ -1,14 +1,15 @@
 """Live runs: one trial of a skill on a host, graded with the same graders.
 
-THIS CALLS MODELS. It refuses to run unless asked twice over: the flag --live
-(or FORMA_EVALS_LIVE=1) on the command line, and a plan that fits --max-calls.
+THIS CALLS MODELS. It runs the graph skills and the six shapes. It refuses to
+run unless asked twice over: the flag --live (or FORMA_EVALS_LIVE=1) on the
+command line, and a plan that fits --max-calls.
 --dry-run prints the plan and calls nothing.
 
     python3 -m evals live --live --host claude --skill steer --runs 1 --out <dir>
 
 For each host, case and run it makes, under --out:
 
-    <host>/<case>/run-<k>/project/   a copy of the case's project: where the skill works
+    <host>/<case>/run-<k>/project/   a copy of the case's project (empty for a shape): where the skill works
     <host>/<case>/run-<k>/trial/     the trial folder the graders read (see trial.py)
     <host>/<case>/run-<k>/logs/      the prompt, the host's output, its error output
     <host>/<case>/run-<k>/result.json   exit code, duration, host version, usage
@@ -23,11 +24,24 @@ Hosts:
 
     claude   `claude -p` in the project copy, the plugin loaded from this
              checkout with --plugin-dir, the skill named in the prompt.
-             Writes (Edit and Write) are allowed in the project copy and the
-             base folder only; Bash is allowed as it is.
-    codex    `codex exec` in the workspace-write sandbox rooted at the project
-             copy. The plugin is not installed for it: the prompt tells it to
-             read the skill's file and follow it, as the shipped skill would be.
+             Reads, Glob, Grep and the Skill tool; Edit and Write only in the
+             project copy and the base folder; Bash only for the commands the
+             skills need (CLAUDE_BASH: forma, read-only git, git worktree and
+             git archive, mkdir, cp, ls, cat, diff). Anything else is denied.
+    codex    `codex exec` in the workspace-write sandbox: it writes only in the
+             project copy and the base folder, not in /tmp or $TMPDIR, and has
+             no network inside the sandbox. The plugin is not installed for
+             it: the prompt tells it to read the skill's file and follow it, as
+             the shipped skill would be.
+
+Containment, beyond the permissions: the runner refuses to start when --out
+(and so every project copy) is inside a git checkout, so a model's git
+command cannot reach a repository; it removes GIT_DIR and the like from the
+host's environment; and after each trial it compares every file of this
+checkout and of --out outside the run's own folder with what it was before.
+A file added, removed or changed there fails the trial (the check
+`outside_writes`), because no permission rule can promise that `cp`, `mkdir`
+or `git worktree` did not write where they were told to.
 
 Observation: every run sets the OpenTelemetry variables, so the run shows in
 the local stack. Claude Code reads them itself; Codex reads none and is given
@@ -47,7 +61,16 @@ from . import cases, grade, tools, trial as trials
 TIMEOUT = 1500
 DEFAULT_ENDPOINT = "http://127.0.0.1:4318"
 PLUGIN = os.path.join(tools.ROOT, "plugins", "forma")
-CLAUDE_TOOLS = ["Bash", "Read", "Glob", "Grep", "Skill"]
+CLAUDE_TOOLS = ["Read", "Glob", "Grep", "Skill"]
+# The commands the skills need, as Claude Code permission patterns. git is
+# read-only except worktree and archive, which make a base from a commit.
+CLAUDE_BASH = ["Bash(forma:*)",
+               "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)",
+               "Bash(git rev-parse:*)", "Bash(git ls-files:*)", "Bash(git worktree:*)",
+               "Bash(git archive:*)",
+               "Bash(mkdir:*)", "Bash(cp:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(diff:*)"]
+GIT_VARIABLES = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")
+IGNORED_DIRS = (".git", "__pycache__")
 
 
 class Refused(Exception):
@@ -101,6 +124,8 @@ def prompt(case, host, project, base_made):
     else:
         use = ("Read %s/skills/%s/SKILL.md in full and follow it; it links the references it needs."
                % (PLUGIN, case.skill))
+    if case.skill in cases.SHAPES:
+        return shape_prompt(case, use)
     lines = [use,
              "The project is the current folder; its graph is in graph/ (it may not exist yet).",
              "Make the base copy the skill describes in %s." % base_made,
@@ -115,13 +140,35 @@ def prompt(case, host, project, base_made):
     return "\n".join(lines)
 
 
+def shape_prompt(case, use):
+    """A shape writes a spec folder, not a graph: the default output path, and
+    a closing note that names it. Nobody answers a question during a run, so
+    the prompt says what to do with one; an interview is given the engineer's
+    answers instead."""
+    lines = [use,
+             "The project is the current folder; it holds no spec yet. Use the default output path.",
+             "Nobody can answer a question during this run. Where the skill would ask the engineer, "
+             "record the question as open in the spec instead of answering it.",
+             "Write the finished path to forma-report.md in the current folder.",
+             "Do not commit anything.",
+             "", "The brief, as the engineer gave it:", "", case.task()]
+    if case.answers:
+        lines += ["", "The engineer's answers, to use when the skill would ask the matching question. "
+                  "A question none of them answers stays open; do not answer it for the engineer:", ""]
+        lines += ["- Q: %s\n  A: %s" % (a["ask"], a["answer"]) for a in case.answers]
+    return "\n".join(lines)
+
+
 def claude_command(text, project, base_made, model=None):
-    """Writes are allowed in the project copy and the base folder only (Edit
-    covers Write); Bash is allowed as it is, so a shell write outside them is
-    not blocked, and the graders' base and after folders would not show it."""
-    allowed = CLAUDE_TOOLS + ["Edit(/%s/**)" % os.path.realpath(d) for d in (project, base_made)]
+    """Reads and searches are free; Edit and Write are allowed in the project
+    copy and the base folder only; Bash only for CLAUDE_BASH. Any other tool or
+    command is denied (dontAsk). A permitted command can still be given a path
+    outside the folders, which is why run_one also compares the files outside
+    the run afterwards."""
+    folders = [os.path.realpath(d) for d in (project, base_made)]
+    writes = ["%s(/%s/**)" % (tool, d) for d in folders for tool in ("Edit", "Write")]
     cmd = ["claude", "-p", "--plugin-dir", PLUGIN, "--permission-mode", "dontAsk",
-           "--allowedTools", *allowed, "--add-dir", base_made,
+           "--allowedTools", *CLAUDE_TOOLS, *CLAUDE_BASH, *writes, "--add-dir", base_made,
            "--setting-sources", "local", "--strict-mcp-config", "--no-session-persistence",
            "--output-format", "json"]
     if model:
@@ -133,7 +180,13 @@ def codex_command(text, project, base_made, logs, env, model=None):
     cmd = ["codex", "exec", "--ignore-user-config"]
     if model:
         cmd += ["-m", model]
+    # workspace-write: writable are the project copy and the base folder; the
+    # two settings below take /tmp and $TMPDIR out of the writable roots and
+    # the last keeps the sandbox off the network.
     cmd += ["-c", 'approval_policy="never"', "-s", "workspace-write", "-C", project, "--add-dir", base_made]
+    cmd += ["-c", "sandbox_workspace_write.exclude_slash_tmp=true",
+            "-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+            "-c", "sandbox_workspace_write.network_access=false"]
     cmd += codex_otel(env)
     cmd += ["--skip-git-repo-check", "--ephemeral", "--json", "-o", os.path.join(logs, "last.txt"), text]
     return cmd
@@ -150,6 +203,59 @@ def inside_checkout(path):
     return (os.path.realpath(path) + os.sep).startswith(root)
 
 
+def git_checkout_above(path, own=()):
+    """The nearest folder at or above path that holds a .git (a folder, or a
+    file for a worktree), other than one in own (the checkouts the runner made
+    itself); None when there is none."""
+    own = {os.path.realpath(o) for o in own}
+    here = os.path.realpath(path)
+    while True:
+        if os.path.lexists(os.path.join(here, ".git")) and here not in own:
+            return here
+        parent = os.path.dirname(here)
+        if parent == here:
+            return None
+        here = parent
+
+
+def fingerprint(root, skip=()):
+    """Every file and folder under root with its size and modification time,
+    leaving out .git, __pycache__ and the folders in skip."""
+    skip = {os.path.realpath(d) for d in skip}
+    seen = {}
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in IGNORED_DIRS
+                       and os.path.realpath(os.path.join(dirpath, d)) not in skip]
+        for d in dirnames:
+            seen[os.path.join(dirpath, d)] = None
+        for f in filenames:
+            try:
+                st = os.lstat(os.path.join(dirpath, f))
+            except OSError:
+                continue
+            seen[os.path.join(dirpath, f)] = (st.st_size, st.st_mtime_ns)
+    return seen
+
+
+def changes(before, after):
+    """What differs between two fingerprints, as sorted lines."""
+    out = ["added " + p for p in after.keys() - before.keys()]
+    out += ["removed " + p for p in before.keys() - after.keys()]
+    out += ["changed " + p for p in before.keys() & after.keys() if before[p] != after[p]]
+    return sorted(out, key=lambda line: line.split(" ", 1)[1])
+
+
+def watched_roots(out):
+    """The folders a run must leave as they are, besides its own: this
+    checkout and --out."""
+    return [tools.ROOT, out]
+
+
+def run_environment(env):
+    """The environment of a host: nothing that points git at a repository."""
+    return {k: v for k, v in env.items() if k not in GIT_VARIABLES}
+
+
 def version(cli):
     try:
         return subprocess.run([cli, "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
@@ -161,6 +267,9 @@ def run_one(host, case, k, out, env):
     root = os.path.join(out, host, case.name, "run-%d" % k)
     project, tdir, logs = (os.path.join(root, d) for d in ("project", "trial", "logs"))
     base_made = os.path.join(root, "base-made")
+    above = git_checkout_above(root)
+    if above:
+        raise Refused("the run folder %s is inside the git checkout %s" % (root, above))
     for d in (project, logs, base_made):
         shutil.rmtree(d, ignore_errors=True)
         os.makedirs(d)
@@ -171,9 +280,10 @@ def run_one(host, case, k, out, env):
     model = os.environ.get("FORMA_EVALS_%s_MODEL" % host.upper())
     cmd = (claude_command(text, project, base_made, model) if host == "claude"
            else codex_command(text, project, base_made, logs, env, model))
+    before = {r: fingerprint(r, skip=[root]) for r in watched_roots(out)}
     start = time.monotonic()
     try:
-        proc = subprocess.run(cmd, cwd=project, env=env, capture_output=True, text=True,
+        proc = subprocess.run(cmd, cwd=project, env=run_environment(env), capture_output=True, text=True,
                               stdin=subprocess.DEVNULL, timeout=TIMEOUT)
         code, stdout, stderr = proc.returncode, proc.stdout, proc.stderr
     except subprocess.TimeoutExpired:
@@ -181,6 +291,7 @@ def run_one(host, case, k, out, env):
     except OSError as e:
         code, stdout, stderr = "unavailable", "", str(e)
     duration = round(time.monotonic() - start, 1)
+    outside = [line for r, was in before.items() for line in changes(was, fingerprint(r, skip=[root]))]
     for name, body in (("prompt.txt", text), ("stdout", stdout), ("stderr", stderr)):
         with open(os.path.join(logs, name), "w", encoding="utf-8") as f:
             f.write(body)
@@ -189,10 +300,15 @@ def run_one(host, case, k, out, env):
         shutil.copy(report, os.path.join(tdir, "report.md"))
     trials.snapshot(project, os.path.join(tdir, "after"))
     result = {"host": host, "case": case.name, "run": k, "exit": code, "duration_s": duration,
-              "version": version(host), "command": [c if c != text else "<prompt>" for c in cmd]}
+              "version": version(host), "command": [c if c != text else "<prompt>" for c in cmd],
+              "outside_writes": outside}
     with open(os.path.join(root, "result.json"), "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
-    checks = grade.grade(tdir)
+    checks = grade.grade(tdir) + [{"name": "outside_writes", "ok": not outside, "detail":
+                                   "; ".join(outside[:20]) + (" ..." if len(outside) > 20 else "")}]
+    if outside:
+        print("%s %s run %d wrote outside its folder: %s" % (host, case.name, k, "; ".join(outside[:20])),
+              file=sys.stderr)
     with open(os.path.join(root, "grade.json"), "w", encoding="utf-8") as f:
         json.dump(checks, f, indent=2)
     return result, checks
@@ -230,6 +346,11 @@ def main(args, env=os.environ):
     if not args.out or inside_checkout(args.out):
         print("refused: --out must name a folder outside this checkout", file=sys.stderr)
         return 2
+    above = git_checkout_above(args.out)
+    if above:
+        print("refused: --out is inside the git checkout %s; a run's project copy must not be in any checkout" % above,
+              file=sys.stderr)
+        return 2
     if len(runs) > args.max_calls:
         print("refused: the plan has %d model calls, --max-calls is %d" % (len(runs), args.max_calls), file=sys.stderr)
         return 2
@@ -239,7 +360,11 @@ def main(args, env=os.environ):
     os.makedirs(args.out, exist_ok=True)
     rows = []
     for host, case, k in runs:
-        result, checks = run_one(host, case, k, args.out, env)
+        try:
+            result, checks = run_one(host, case, k, args.out, env)
+        except Refused as e:
+            print("refused: %s" % e, file=sys.stderr)
+            return 2
         failed = [c["name"] for c in checks if not c["ok"]]
         print("%s %s run %d: %s%s" % (host, case.name, k, "pass" if not failed else "FAIL",
                                        (" (" + ", ".join(failed) + ")") if failed else ""))

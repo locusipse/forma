@@ -56,6 +56,41 @@ class Refusals(unittest.TestCase):
         self.assertIn("outside this checkout", err)
         self.assertFalse(os.path.exists(os.path.join(tools.ROOT, "runs")))
 
+    def test_it_refuses_an_out_folder_inside_any_git_checkout(self):
+        for kind in ("folder", "file"):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as repo:
+                if kind == "folder":
+                    os.mkdir(os.path.join(repo, ".git"))
+                else:
+                    with open(os.path.join(repo, ".git"), "w") as f:
+                        f.write("gitdir: /elsewhere\n")
+                out = os.path.join(repo, "deep", "runs")
+                code, _, err = main(args(live=True, out=out), {})
+                self.assertEqual(2, code)
+                self.assertIn("git checkout", err)
+                self.assertFalse(os.path.exists(out))
+
+    def test_a_checkout_the_runner_made_itself_is_not_refused(self):
+        with tempfile.TemporaryDirectory() as repo:
+            os.mkdir(os.path.join(repo, ".git"))
+            project = os.path.join(repo, "project")
+            self.assertEqual(os.path.realpath(repo), live.git_checkout_above(project))
+            self.assertIsNone(live.git_checkout_above(project, own=[repo]))
+
+    def test_a_folder_outside_every_checkout_is_not_refused(self):
+        self.assertIsNone(live.git_checkout_above(self.out))
+
+    def test_it_refuses_a_run_folder_inside_a_checkout_before_making_anything(self):
+        with tempfile.TemporaryDirectory() as repo:
+            os.mkdir(os.path.join(repo, ".git"))
+            with self.assertRaises(live.Refused):
+                live.run_one("claude", cases.load("steer", "tic-tac-toe-undo"), 1, repo, live.telemetry_env({}))
+            self.assertEqual([".git"], os.listdir(repo))
+
+    def test_git_variables_are_not_passed_to_a_host(self):
+        env = live.run_environment({"PATH": "/bin", "GIT_DIR": "/x/.git", "GIT_WORK_TREE": "/x", "HOME": "/h"})
+        self.assertEqual({"PATH": "/bin", "HOME": "/h"}, env)
+
     def test_it_refuses_without_an_out_folder(self):
         code, _, err = main(args(live=True), {})
         self.assertEqual(2, code)
@@ -69,11 +104,46 @@ class Refusals(unittest.TestCase):
         code, out, _ = main(args(dry_run=True, host="claude", skill="steer", runs=2), {})
         self.assertEqual(0, code)
         self.assertIn("claude steer/tic-tac-toe-undo run 2", out)
-        self.assertTrue(out.rstrip().endswith("6 model calls"))
+        self.assertIn("claude steer/chain-authored-undo run 1", out)
+        self.assertTrue(out.rstrip().endswith("8 model calls"))
 
     def test_the_plan_is_every_host_case_and_run(self):
         self.assertEqual(2 * len(cases.all_cases()) * 3, len(live.plan(args(runs=3))))
         self.assertEqual(1, len(live.plan(args(host="codex", case="bookmarks"))))
+
+
+class ShapePrompts(unittest.TestCase):
+    def test_a_shape_is_given_the_brief_the_default_path_and_a_place_for_the_closing_note(self):
+        for c in cases.all_cases():
+            if c.skill not in cases.SHAPES:
+                continue
+            with self.subTest(case=c.skill):
+                for host in ("claude", "codex"):
+                    text = live.prompt(c, host, "/p", "/b")
+                    self.assertIn(c.task(), text)
+                    self.assertIn("default output path", text)
+                    self.assertIn("forma-report.md", text)
+                    self.assertNotIn("base copy", text)
+                    self.assertNotIn("graph", text)
+                self.assertIn("skills/%s/SKILL.md" % c.skill, live.prompt(c, "codex", "/p", "/b"))
+
+    def test_the_interview_is_given_the_engineers_answers_and_told_to_leave_the_rest_open(self):
+        c = cases.load("interview", "quiet-hours")
+        text = live.prompt(c, "claude", "/p", "/b")
+        for a in c.answers:
+            self.assertIn(a["answer"], text)
+            self.assertIn(a["ask"], text)
+        self.assertIn("stays open", text)
+
+    def test_only_the_interview_is_given_answers(self):
+        for c in cases.all_cases():
+            self.assertEqual(c.skill == "interview", "engineer's answers" in live.prompt(c, "claude", "/p", "/b"))
+
+    def test_the_plan_covers_every_shape_and_fits_the_default_limit(self):
+        runs = live.plan(args())
+        self.assertEqual(set(cases.SHAPES), {c.skill for _, c, _ in runs} & set(cases.SHAPES))
+        self.assertLessEqual(len(runs), 30)
+        self.assertEqual(6 * 2, len([r for r in runs if r[1].skill in cases.SHAPES]))
 
 
 class Observation(unittest.TestCase):
@@ -107,14 +177,48 @@ class Commands(unittest.TestCase):
                 self.assertNotIn("--dangerously-skip-permissions", cmd)
                 self.assertIn(c.task(), text)
 
+    def allowed_tools(self, project="/p", base="/b"):
+        cmd = live.claude_command("go", project, base)
+        return cmd[cmd.index("--allowedTools") + 1:cmd.index("--add-dir")]
+
     def test_claude_may_write_only_in_the_project_and_the_base_folder(self):
         with tempfile.TemporaryDirectory() as project, tempfile.TemporaryDirectory() as base:
-            cmd = live.claude_command("go", project, base)
-            allowed = cmd[cmd.index("--allowedTools") + 1:cmd.index("--add-dir")]
-            edits = [a for a in allowed if a.startswith("Edit(")]
-            self.assertEqual(["Edit(/%s/**)" % os.path.realpath(d) for d in (project, base)], edits)
-            self.assertNotIn("Write", allowed)
+            allowed = self.allowed_tools(project, base)
+            for tool in ("Edit", "Write"):
+                self.assertEqual(["%s(/%s/**)" % (tool, os.path.realpath(d)) for d in (project, base)],
+                                 [a for a in allowed if a.startswith(tool + "(")])
+            for bare in ("Edit", "Write"):
+                self.assertNotIn(bare, allowed)
             self.assertIn("Skill", allowed)
+
+    def test_claude_is_given_no_unrestricted_bash_and_only_the_commands_the_skills_need(self):
+        allowed = self.allowed_tools()
+        self.assertNotIn("Bash", allowed)
+        self.assertEqual(sorted(live.CLAUDE_BASH), sorted(a for a in allowed if a.startswith("Bash")))
+        self.assertEqual(["Read", "Glob", "Grep", "Skill"], [a for a in allowed if "(" not in a])
+        commands = {a[len("Bash("):-len(":*)")] for a in live.CLAUDE_BASH}
+        self.assertEqual({"forma", "git worktree", "git archive", "mkdir", "cp", "ls", "cat", "diff"},
+                         commands - {"git status", "git diff", "git log", "git show", "git rev-parse", "git ls-files"})
+        for a in live.CLAUDE_BASH:
+            self.assertTrue(a.startswith("Bash(") and a.endswith(":*)"), a)
+        # Nothing that writes to a repository, installs, runs a script or reaches the network.
+        for banned in ("git commit", "git push", "git add", "git checkout", "git reset", "git clean", "git init",
+                       "rm", "mv", "sh", "bash", "python", "python3", "curl", "tar", "sed", "chmod", "git config"):
+            self.assertNotIn("Bash(%s:*)" % banned, allowed)
+        cmd = live.claude_command("go", "/p", "/b")
+        self.assertEqual("dontAsk", cmd[cmd.index("--permission-mode") + 1])
+
+    def test_codex_writes_only_in_the_project_and_the_base_folder_with_no_tmp_and_no_network(self):
+        cmd = live.codex_command("go", "/p", "/b", "/l", live.telemetry_env({}))
+        self.assertEqual("workspace-write", cmd[cmd.index("-s") + 1])
+        self.assertEqual("/p", cmd[cmd.index("-C") + 1])
+        self.assertEqual(["/b"], [cmd[i + 1] for i, a in enumerate(cmd) if a == "--add-dir"])
+        for setting in ("sandbox_workspace_write.exclude_slash_tmp=true",
+                        "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+                        "sandbox_workspace_write.network_access=false"):
+            self.assertIn(setting, cmd)
+        self.assertNotIn("danger-full-access", cmd)
+        self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", cmd)
 
     def test_codex_is_told_to_read_the_skill_file(self):
         c = cases.load("gap-check", "tic-tac-toe-planted")
@@ -141,18 +245,38 @@ class Trial(unittest.TestCase):
                 return subprocess.CompletedProcess(cmd, 0, "9.9.9\n", "")
             if cmd[0] in ("claude", "codex"):
                 project = kw["cwd"]
-                shutil.rmtree(os.path.join(project, "graph"), ignore_errors=True)
-                shutil.copytree(os.path.join(FIXTURES, fixture, "after", "graph"), os.path.join(project, "graph"))
+                for name in ("graph", "specs"):
+                    shutil.rmtree(os.path.join(project, name), ignore_errors=True)
+                    if os.path.isdir(os.path.join(FIXTURES, fixture, "after", name)):
+                        shutil.copytree(os.path.join(FIXTURES, fixture, "after", name), os.path.join(project, name))
                 shutil.copy(os.path.join(FIXTURES, fixture, "report.md"), os.path.join(project, "forma-report.md"))
                 return subprocess.CompletedProcess(cmd, 0, "{}", "")
             return real(cmd, **kw)
         return fake
 
-    def run_case(self, host, skill, name, fixture):
+    def run_case(self, host, skill, name, fixture, strays=()):
+        """strays: files the stand-in writes, as a host that left its folder
+        would: a dict of path to text (a path may be an existing file)."""
         out = tempfile.mkdtemp(prefix="forma-evals-out-")
         self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        self.watched = tempfile.mkdtemp(prefix="forma-evals-watched-")
+        self.addCleanup(shutil.rmtree, self.watched, ignore_errors=True)
+        with open(os.path.join(self.watched, "kept.txt"), "w") as f:
+            f.write("as it was")
         case = cases.load(skill, name)
-        with mock.patch.object(live.subprocess, "run", side_effect=self.stand_in(fixture)):
+        fake = self.stand_in(fixture)
+
+        def host_that_strays(cmd, **kw):
+            proc = fake(cmd, **kw)
+            if cmd[0] in ("claude", "codex") and "--version" not in cmd:
+                for path, text in strays:
+                    with open(path.replace("WATCHED", self.watched), "w") as f:
+                        f.write(text)
+            return proc
+        # The checkout and --out are not watched in a test: a temporary folder stands in.
+        with mock.patch.object(live.subprocess, "run", side_effect=host_that_strays), \
+                mock.patch.object(live, "watched_roots", return_value=[self.watched]), \
+                contextlib.redirect_stderr(io.StringIO()):
             result, checks = live.run_one(host, case, 1, out, live.telemetry_env({}))
         return out, result, checks
 
@@ -168,15 +292,88 @@ class Trial(unittest.TestCase):
                     self.assertTrue(os.path.exists(os.path.join(tdir, name)), name)
                 for name in ("result.json", "grade.json", "logs/prompt.txt", "logs/stdout"):
                     self.assertTrue(os.path.exists(os.path.join(root, name)), name)
-                self.assertEqual(checks, grade.grade(tdir))
+                self.assertEqual(checks[:-1], grade.grade(tdir))
+                self.assertEqual({"name": "outside_writes", "ok": True, "detail": ""}, checks[-1])
                 with open(os.path.join(tdir, "base/graph/tic-tac-toe.kdl"), "rb") as a, \
                         open(os.path.join(cases.load("steer", "tic-tac-toe-undo").project_dir(), "graph/tic-tac-toe.kdl"), "rb") as b:
                     self.assertEqual(b.read(), a.read())
+
+    def test_a_run_of_a_shape_leaves_the_spec_folder_in_the_trial_and_it_is_graded(self):
+        for shape, case in (("baseline", "retry-command"), ("interview", "quiet-hours")):
+            for host in ("claude", "codex"):
+                with self.subTest(shape=shape, host=host):
+                    out, result, checks = self.run_case(host, shape, case, shape + "-pass")
+                    self.assertTrue(grade.passed(checks), checks)
+                    tdir = os.path.join(out, host, case, "run-1", "trial")
+                    self.assertTrue(os.path.isfile(os.path.join(tdir, "after", "specs", case, "v1", "spec.md" if shape == "interview" else "prd.md")))
+                    self.assertTrue(os.path.isfile(os.path.join(tdir, "report.md")))
+                    self.assertFalse(os.path.exists(os.path.join(tdir, "after", "graph")))
+
+    def test_a_shape_run_that_wrote_a_wrong_spec_fails_its_checks(self):
+        _, _, checks = self.run_case("claude", "lightweight", "backup-quiet", "lightweight-fail")
+        self.assertEqual({"sections", "no_placeholders", "traced"}, {c["name"] for c in checks if not c["ok"]})
 
     def test_a_trial_of_a_skill_that_did_the_wrong_thing_fails(self):
         _, _, checks = self.run_case("claude", "steer", "lending-reminder", "steer-fail")
         self.assertEqual({"touches_only_expected", "impact_matches"}, {c["name"] for c in checks if not c["ok"]})
 
+    def test_a_file_written_outside_the_trial_folder_fails_the_trial_even_when_the_skill_passed(self):
+        for what, strays in (("a new file", [("WATCHED/stray.txt", "x")]),
+                             ("a changed file", [("WATCHED/kept.txt", "changed")])):
+            with self.subTest(what=what):
+                out, result, checks = self.run_case("claude", "steer", "tic-tac-toe-undo", "steer-pass", strays)
+                self.assertFalse(grade.passed(checks))
+                self.assertEqual(["outside_writes"], [c["name"] for c in checks if not c["ok"]])
+                detail = checks[-1]["detail"]
+                self.assertIn("stray.txt" if "new" in what else "kept.txt", detail)
+                self.assertEqual(1, len(result["outside_writes"]))
+                with open(os.path.join(out, "claude", "tic-tac-toe-undo", "run-1", "grade.json"), encoding="utf-8") as f:
+                    self.assertIn("outside_writes", [c["name"] for c in json.load(f) if not c["ok"]])
+
+    def test_a_run_that_stays_in_its_folder_has_nothing_outside(self):
+        _, result, checks = self.run_case("codex", "steer", "tic-tac-toe-undo", "steer-pass")
+        self.assertEqual([], result["outside_writes"])
+        self.assertTrue(grade.passed(checks))
+
+    def test_the_watch_covers_this_checkout_and_the_out_folder(self):
+        self.assertEqual([tools.ROOT, "/out"], live.watched_roots("/out"))
+
+
+class Fingerprints(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="forma-evals-fp-")
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        os.makedirs(os.path.join(self.root, "a", "own"))
+        os.makedirs(os.path.join(self.root, ".git"))
+        for rel in ("a/one.txt", "a/own/inside.txt", ".git/HEAD"):
+            with open(os.path.join(self.root, rel), "w") as f:
+                f.write("1")
+
+    def test_added_removed_and_changed_files_are_found_and_the_skipped_folder_and_git_are_not_read(self):
+        skip = [os.path.join(self.root, "a", "own")]
+        before = live.fingerprint(self.root, skip)
+        self.assertNotIn(os.path.join(self.root, "a", "own", "inside.txt"), before)
+        self.assertNotIn(os.path.join(self.root, ".git", "HEAD"), before)
+        self.assertEqual([], live.changes(before, live.fingerprint(self.root, skip)))
+        with open(os.path.join(self.root, "a", "own", "inside.txt"), "w") as f:
+            f.write("allowed")
+        with open(os.path.join(self.root, ".git", "HEAD"), "w") as f:
+            f.write("ignored")
+        self.assertEqual([], live.changes(before, live.fingerprint(self.root, skip)))
+        with open(os.path.join(self.root, "a", "one.txt"), "w") as f:
+            f.write("longer")
+        open(os.path.join(self.root, "new"), "w").close()
+        os.mkdir(os.path.join(self.root, "newdir"))
+        got = live.changes(before, live.fingerprint(self.root, skip))
+        self.assertEqual(["changed " + os.path.join(self.root, "a", "one.txt"),
+                          "added " + os.path.join(self.root, "new"),
+                          "added " + os.path.join(self.root, "newdir")], sorted(got, key=lambda l: (l.split()[0] != "changed", l)))
+        os.remove(os.path.join(self.root, "a", "one.txt"))
+        self.assertIn("removed " + os.path.join(self.root, "a", "one.txt"),
+                      live.changes(before, live.fingerprint(self.root, skip)))
+
+
+class Summary(unittest.TestCase):
     def test_the_summary_counts_runs_and_failed_checks(self):
         out = tempfile.mkdtemp(prefix="forma-evals-out-")
         self.addCleanup(shutil.rmtree, out, ignore_errors=True)

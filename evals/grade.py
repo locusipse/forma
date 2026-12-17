@@ -15,6 +15,10 @@ author
     questions_open    every question is still open: a skill decides nothing
     records_moved     no record has a status the program would not have given
 
+the six shapes (baseline, checks-first, interview, lightweight, regenerative,
+spec-kit)
+    the checks of shapes.py on the documents in after/, and finished_report
+
 gap-check
     report_block, lints, records_moved   as above
     mechanical_complete   the report lists every row of `forma query gaps` on
@@ -36,7 +40,7 @@ steer
 """
 import os
 
-from . import tools, trial as trials
+from . import cases, shapes, tools, trial as trials
 
 RECORD_KINDS = ("question", "proposal", "decision")
 MOVES = {("question", "open", "answered"), ("proposal", "open", "accepted"),
@@ -66,6 +70,8 @@ def after_of(trial):
 
 def grade(trial):
     case, _ = trials.read(trial)
+    if case.skill in cases.SHAPES:
+        return shapes.grade_shape(trial, case)
     checks = []
     data, why = trials.report_block(trial)
     checks.append(check("report_block", data is not None and data.get("skill") == case.skill,

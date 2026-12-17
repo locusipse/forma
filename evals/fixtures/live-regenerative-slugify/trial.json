@@ -1,0 +1,6 @@
+{
+  "skill": "regenerative",
+  "case": "slugify",
+  "host": "claude",
+  "run": 1
+}

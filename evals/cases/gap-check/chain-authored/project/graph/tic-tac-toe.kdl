@@ -1,0 +1,158 @@
+node "board" kind="data-model" id="DM-01a28203-d640-74dd-aad6-d849dbd76c2d" {
+    intent "The nine squares and the mark each one holds."
+    owns "the contents of the nine squares"
+    entity "Board" {
+        field "squares" type="list-of text"
+    }
+    exposes "Board" {
+        promise "Squares are numbered one to nine, one the top left and nine the bottom right."
+    }
+}
+
+node "rules" kind="library" id="LIB-01a28203-d640-74de-85d4-90e934778a1b" {
+    intent "Decides whether a move is allowed and what state a board is in."
+    requires "tic-tac-toe.board" {
+        uses "Board"
+    }
+    exposes "NotFree"
+    exposes "place" {
+        takes "Board"
+        takes "whole"
+        takes "text"
+        gives "Board"
+        fails "NotFree"
+        promise "A mark goes only on a free square from one to nine; otherwise the board is unchanged."
+    }
+    exposes "outcome" {
+        takes "Board"
+        gives "text"
+        promise "Three equal marks across, down or diagonally is a win for that mark; a full board with none is a draw; anything else is in progress."
+    }
+}
+
+node "game" kind="command-line" id="CLI-01a28203-d640-74df-bf2d-1271ff0ebf8e" {
+    intent "Runs a game: reads a square number from each player in turn, prints the board after every move and announces the result."
+    owns "whose turn it is"
+    owns "the current game's board"
+    requires "terminal" {
+        uses "typed-line"
+        uses "printed-text"
+    }
+    requires "tic-tac-toe.board" {
+        uses "Board"
+    }
+    requires "tic-tac-toe.rules" {
+        uses "place"
+        uses "outcome"
+        uses "NotFree"
+    }
+    exposes "play" {
+        promise "A refused input never costs the player their turn."
+    }
+    invariant "No move is accepted once a game has been won or drawn."
+}
+
+node "take-a-turn" kind="feature" audience="product" id="FEAT-01a28203-d640-74e0-8a10-031aa34b2a9e" {
+    intent "The player whose turn it is picks a free square by number and the board is shown."
+    requires "tic-tac-toe.game" {
+        uses "play"
+    }
+    accept "A move is placed and the board printed" {
+        given "A new game"
+        when "X types 5"
+        then "The board is printed with X in the centre and it is O's turn"
+    }
+    accept "Players alternate" {
+        given "X has played 5"
+        when "O types 1"
+        then "The board shows O in the top left and it is X's turn"
+    }
+}
+
+node "win-a-game" kind="feature" audience="product" id="FEAT-01a28203-d640-74e1-935e-0b4bb4e316c5" {
+    intent "Three in a row ends the game and names the winner."
+    requires "tic-tac-toe.game" {
+        uses "play"
+    }
+    accept "A row wins" {
+        given "X holds squares 1 and 2 and it is X's turn"
+        when "X types 3"
+        then "The board is printed, the game says X won and no further move is taken"
+    }
+    accept "A diagonal wins" {
+        given "O holds squares 3 and 5 and it is O's turn"
+        when "O types 7"
+        then "The game says O won and stops taking moves"
+    }
+}
+
+node "draw-a-game" kind="feature" audience="product" id="FEAT-01a28203-d640-74e2-9a31-6864716f3b6a" {
+    intent "A full board with no three in a row ends the game as a draw."
+    requires "tic-tac-toe.game" {
+        uses "play"
+    }
+    accept "A full board is a draw" {
+        given "Eight squares are filled and no line is complete"
+        when "The ninth square is filled without completing a line"
+        then "The game says it is a draw and stops taking moves"
+    }
+}
+
+node "retry-bad-square" kind="feature" audience="product" id="FEAT-01a28203-d640-74e3-80c0-aa4b98ac45bc" {
+    intent "An input that is not a free square is refused and the same player tries again."
+    requires "tic-tac-toe.game" {
+        uses "play"
+    }
+    accept "A taken square is refused" {
+        given "X has played 5 and it is O's turn"
+        when "O types 5"
+        then "The game says the square is not free and asks O again"
+    }
+    accept "Non-numbers and out-of-range numbers are refused" {
+        given "It is X's turn"
+        when "X types 'hello' or 0 or 10"
+        then "The game says it is not a free square and it is still X's turn"
+    }
+}
+
+node "play-again" kind="feature" audience="product" id="FEAT-01a28203-d640-74e4-b89f-4269333755a0" {
+    intent "When a game is over the players start a fresh one without quitting the program."
+    requires "tic-tac-toe.game" {
+        uses "play"
+    }
+    accept "A new game after a result" {
+        given "A game has ended in a win or a draw"
+        when "The players choose to play again"
+        then "An empty board is shown and X moves first"
+    }
+}
+
+node "keep-score" kind="question" status="open" undo="cheap" id="Q-01a28203-d640-74e5-8aef-ae49d2cd8d01" {
+    about "tic-tac-toe.game"
+    option "Keep a running score across games in one session."
+    option "Keep no score."
+    recommend "Keep no score."
+    text #"""
+        Should the game keep score between games? The description has not decided.
+        """#
+}
+
+node "play-computer" kind="question" status="open" undo="costly" id="Q-01a28203-d640-74e6-8334-96c5c04a7a69" {
+    about "tic-tac-toe"
+    option "Two humans only."
+    option "Offer a computer opponent for one side."
+    recommend "Two humans only."
+    text #"""
+        Should the game ever play against the computer? The description leaves it for later.
+        """#
+}
+
+node "how-to-quit" kind="question" status="open" undo="cheap" id="Q-01a28203-d640-74e7-8200-f32502e71c0e" {
+    about "tic-tac-toe.game"
+    option "Ask after each game whether to play again, and quit on a no."
+    option "A quit command typed at any prompt."
+    option "Interrupt the program (Ctrl-C) only."
+    text #"""
+        The players can start a fresh game without quitting, but the description does not say how they choose between another game and leaving, or how they start the next one.
+        """#
+}

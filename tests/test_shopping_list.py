@@ -12,18 +12,22 @@ def fixtures(version):
     baseline = version in ("v1", "v3")
     path = SPECS / version / ("testing-spec.md" if baseline else "spec.md")
     rows = {}
-    prefix = "| TEST-" if baseline else "| PRD-R"
+    prefix = "| PRD-R"
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.startswith(prefix):
             continue
         columns = [part.strip() for part in line.strip("|").split("|")]
         if baseline:
-            ident, requirement, insertions, expected = columns
+            requirement, ident, fixture, expected = columns
+            match = re.fullmatch(r"Seed (.+); run `groceries export`", fixture)
+            if not match:
+                raise ValueError(f"{path}: unrecognized fixture: {fixture}")
+            insertions = match.group(1)
             labels = [] if insertions == "no entries" else insertions.split(", ")
             entries = [label.removesuffix(" (final character U+00E9)") for label in labels]
         else:
-            requirement, _, check, _ = columns
-            ident, entries, expected = lightweight_example(check)
+            requirement, _, check, result = columns
+            ident, entries, expected = lightweight_example(check, result)
         if ident in rows:
             raise ValueError(f"{path}: duplicate {ident}")
         rows[ident] = (requirement, entries, b"" if expected == "empty" else bytes.fromhex(expected))
@@ -32,15 +36,15 @@ def fixtures(version):
     return rows
 
 
-def lightweight_example(check):
+def lightweight_example(check, result):
     # Parse the phrases actually used in this worked example. Reject unfamiliar
     # wording so a changed spec cannot silently reuse the old fixture.
     match = re.fullmatch(
-        r"(TEST-[0-9]+) With (.+?), (?:that invocation exports|expect) (.+)\.", check
+        r"(TEST-[0-9]+) With (.+?), invoke `groceries export`", check
     )
     if not match:
         raise ValueError(f"unrecognized shopping-list check: {check}")
-    ident, seed, result = match.groups()
+    ident, seed = match.groups()
     if seed == "no entries":
         entries = []
     elif seed.endswith(" twice"):

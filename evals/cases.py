@@ -2,9 +2,10 @@
 
 A case is a folder evals/cases/<skill>/<name>/ with a case.json:
 
-    skill     author, gap-check or steer
+    skill     author, gap-check, steer or one of the six shapes
     name      the folder's name
-    input     author: the file holding the dictated description
+    input     author and the shapes: the file holding the dictated
+              description or brief
     project   gap-check, steer: a folder of the case that holds graph/, the
               graph the skill starts from
     project_from
@@ -12,7 +13,9 @@ A case is a folder evals/cases/<skill>/<name>/ with a case.json:
               folder only), for a graph that is already an example
     request   steer: the requested change
     about     what is planted, in words
-    expect    what the grader requires (see grade.py)
+    answers   interview: the engineer's answers, [{"ask", "answer"}], which
+              the live prompt gives the skill in place of the engineer
+    expect    what the grader requires (see grade.py and shapes.py)
 """
 import json
 import os
@@ -21,7 +24,9 @@ import shutil
 from . import tools
 
 CASES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cases")
-SKILLS = ("author", "gap-check", "steer")
+GRAPH_SKILLS = ("author", "gap-check", "steer")
+SHAPES = ("baseline", "checks-first", "interview", "lightweight", "regenerative", "spec-kit")
+SKILLS = GRAPH_SKILLS + SHAPES
 
 
 class Case:
@@ -31,6 +36,7 @@ class Case:
         self.skill = data["skill"]
         self.name = data["name"]
         self.expect = data.get("expect", {})
+        self.answers = data.get("answers", [])
 
     def project_dir(self):
         """The folder holding the starting graph, or None for author."""
@@ -41,9 +47,9 @@ class Case:
         return None
 
     def task(self):
-        """The text the skill is given: the description or the request, or
+        """The text the skill is given: the description, brief or request, or
         for gap-check a fixed request."""
-        if self.skill == "author":
+        if self.skill == "author" or self.skill in SHAPES:
             with open(os.path.join(self.path, self.data["input"]), encoding="utf-8") as f:
                 return f.read().strip()
         if self.skill == "steer":

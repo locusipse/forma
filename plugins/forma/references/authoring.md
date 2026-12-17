@@ -22,7 +22,9 @@ A removed ID has a withdrawn entry pointing to its replacement where relevant.
 
 After drafting, walk from each requirement to its source and at least one
 observable acceptance check, then walk back from every check to a requirement.
-Resolve every cited ID in that version. Detect duplicates, missing requirements,
+Resolve every cited ID in that version: in the review, list each cited ID with
+the file and line that defines it, and never write that all IDs resolve without
+that list. An ID with no line is defined or removed from the citations. Detect duplicates, missing requirements,
 unexplained additions, contradictory outcomes and checks that pass even when
 the feature is broken. Check the shape-specific conditions in the selected
 skill. For existing code, verify cited paths and distinguish observed behavior

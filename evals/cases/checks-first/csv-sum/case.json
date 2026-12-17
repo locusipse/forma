@@ -1,0 +1,23 @@
+{
+  "skill": "checks-first",
+  "name": "csv-sum",
+  "input": "input.md",
+  "expect": {
+    "min_ids": {
+      "requirement": 3,
+      "check": 4
+    },
+    "min_fenced": 1,
+    "terms": [
+      [
+        "csvsum"
+      ],
+      [
+        "not a number"
+      ],
+      [
+        "header"
+      ]
+    ]
+  }
+}

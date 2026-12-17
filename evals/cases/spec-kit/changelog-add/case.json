@@ -1,0 +1,21 @@
+{
+  "skill": "spec-kit",
+  "name": "changelog-add",
+  "input": "input.md",
+  "expect": {
+    "min_ids": {
+      "principle": 2,
+      "requirement": 3,
+      "design": 2,
+      "task": 2
+    },
+    "terms": [
+      [
+        "changelog"
+      ],
+      [
+        "unreleased"
+      ]
+    ]
+  }
+}

@@ -22,7 +22,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "cases":
         for c in cases.all_cases(args.skill):
-            print("%-10s %s" % (c.skill, c.name))
+            print("%-12s %s" % (c.skill, c.name))
         return 0
     if args.command == "grade":
         failed = 0

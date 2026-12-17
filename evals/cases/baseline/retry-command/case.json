@@ -1,0 +1,28 @@
+{
+  "skill": "baseline",
+  "name": "retry-command",
+  "input": "input.md",
+  "expect": {
+    "min_ids": {
+      "requirement": 4,
+      "check": 4,
+      "design": 1,
+      "layout": 1,
+      "task": 1
+    },
+    "terms": [
+      [
+        "retry"
+      ],
+      [
+        "attempt"
+      ],
+      [
+        "usage"
+      ],
+      [
+        "exit"
+      ]
+    ]
+  }
+}

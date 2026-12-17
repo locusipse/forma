@@ -2,9 +2,11 @@
 
     <trial>/
       trial.json   {"skill", "case", "host", "run"}
-      base/        the project as the skill started (graph/ only; empty for author)
-      after/       the project when the skill stopped (graph/ only)
-      report.md    the skill's report, ending in one fenced json block
+      base/        the project as the skill started (graph/ only; empty for author
+                   and the shapes)
+      after/       the project when the skill stopped (graph/ and specs/ only)
+      report.md    a graph skill's report, ending in one fenced json block; a
+                   shape's closing note, which names the finished folder
 
 The harness makes base/ before the run, from the case, and after/ from the
 project once the run ends. The grader trusts base/, never the base folder the
@@ -35,12 +37,13 @@ def read(trial):
 
 
 def snapshot(project, dest):
-    """Copy a project's graph/ into dest, leaving dest empty of graph when
-    the project has none."""
+    """Copy a project's graph/ and specs/ into dest, leaving dest without
+    them when the project has none."""
     shutil.rmtree(dest, ignore_errors=True)
     os.makedirs(dest)
-    if os.path.isdir(os.path.join(project, "graph")):
-        shutil.copytree(os.path.join(project, "graph"), os.path.join(dest, "graph"))
+    for name in ("graph", "specs"):
+        if os.path.isdir(os.path.join(project, name)):
+            shutil.copytree(os.path.join(project, name), os.path.join(dest, name))
 
 
 def report_block(trial):

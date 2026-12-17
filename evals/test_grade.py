@@ -8,7 +8,7 @@ import shutil
 import tempfile
 import unittest
 
-from . import grade, tools, trial
+from . import grade, test_shapes, tools, trial
 
 FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 
@@ -52,7 +52,7 @@ class Fixtures(unittest.TestCase):
                 {not EXPECTED[n] for n in EXPECTED if n.rsplit("-", 1)[0] == skill})
 
     def test_the_fixtures_on_disk_are_the_ones_listed(self):
-        self.assertEqual(set(EXPECTED), {n for n in os.listdir(FIXTURES) if os.path.isdir(os.path.join(FIXTURES, n))})
+        self.assertEqual(set(EXPECTED) | set(test_shapes.EXPECTED) | set(test_shapes.LIVE), {n for n in os.listdir(FIXTURES) if os.path.isdir(os.path.join(FIXTURES, n))})
 
     def test_a_fixture_leaves_no_view_behind(self):
         grade.grade(os.path.join(FIXTURES, "steer-pass"))

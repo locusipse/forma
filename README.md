@@ -20,7 +20,7 @@ the plugin write and change the graph for you. See the
 
 Status (2026-12-17): version 0.3.0 ships six shapes as Markdown skills, with
 amendment and regeneration of finished versions, and three skills for the
-architecture graph (below). The graph skills have model-free evals in
+architecture graph (below). The graph skills and the shapes have model-free evals in
 `make test`; the live layer, which calls models, runs only with `--live`
 ([how](evals/README.md#the-live-layer)). `make test` checks package
 integrity and that each shape skill's links reach its templates and the
@@ -95,7 +95,7 @@ operations produce a new version and preserve requirement IDs.
 | [Shopping-list example](examples/shopping-list/README.md) | A worked example across versions |
 | [The architecture graph](docs/guides/graph.md) | The `forma` program: the graph's files and every command |
 | [Lending desk graph](examples/graph/lending-desk/) | The worked example the commands' tests use |
-| [Graph skill evals](evals/README.md) | The cases, graders and live runner of `author`, `gap-check` and `steer` |
+| [Skill evals](evals/README.md) | The cases, graders and live runner of `author`, `gap-check` and `steer` and of the six shapes |
 
 The [Planar license notice](licenses/planar.txt) accompanies the adapted
 Baseline method.
