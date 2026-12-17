@@ -322,3 +322,155 @@ func TestImpactRefusals(t *testing.T) {
 		})
 	}
 }
+
+// writeUnits writes a project with one system and the given nodes, and
+// returns its folder.
+func writeUnits(t *testing.T, nodes string) string {
+	t.Helper()
+	dir := t.TempDir()
+	testutil.Write(t, dir, map[string]string{
+		"graph/atlas.kdl": `node "app" kind="system" id="SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e" {
+    intent "Holds the units of the test."
+}
+`,
+		"graph/app.kdl": nodes,
+	})
+	return dir
+}
+
+// Two units whose names are equal ignoring case would share one spec file on a
+// case-insensitive file system, so impact reports nothing and exits 1, whichever
+// graph has them.
+func TestImpactRefusesNamesEqualIgnoringCase(t *testing.T) {
+	const parser = `node "parser" kind="library" id="LIB-01a27fdb-b6e4-71d7-a702-1b1484378766" {
+    intent "Reads text."
+}
+`
+	const clash = parser + `node "Parser" kind="library" id="LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab" {
+    intent "Reads text, too."
+}
+`
+	plain, clashing := writeUnits(t, parser), writeUnits(t, clash)
+	for _, tt := range []struct {
+		name      string
+		dir, base string
+	}{
+		{"the current graph clashes", clashing, plain},
+		{"the base graph clashes", plain, clashing},
+		{"both graphs clash", clashing, clashing},
+	} {
+		for _, flags := range [][]string{{}, {"--json"}} {
+			t.Run(tt.name+strings.Join(flags, " "), func(t *testing.T) {
+				args := append(append([]string{"impact"}, flags...), tt.dir, tt.base)
+				code, out, errw := run(args...)
+				if code != ExitProblems {
+					t.Errorf("exit %d, want %d", code, ExitProblems)
+				}
+				if out != "" {
+					t.Errorf("a report was written: %q", out)
+				}
+				for _, want := range []string{`"app.Parser"`, `"app.parser"`, "equal ignoring case", "the impact is not reported"} {
+					if !strings.Contains(errw, want) {
+						t.Errorf("stderr lacks %q:\n%s", want, errw)
+					}
+				}
+			})
+		}
+	}
+}
+
+// A unit that holds other nodes: a unit nested in it, an outside node nested in
+// it and a question about it, nested in it too. The outer unit requires the
+// nested unit when requiresInner is set.
+func nestedUnits(requiresInner bool) string {
+	requires := ""
+	if requiresInner {
+		requires = `
+    requires "app.outer.inner" {
+        uses "Ping"
+    }`
+	}
+	return `node "outer" kind="library" id="LIB-01a27fdb-b6e4-71d7-a702-1b1484378766" {
+    intent "Holds the others."` + requires + `
+    exposes "Ping" {
+        promise "It answers."
+    }
+    node "inner" kind="library" id="LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab" {
+        intent "A part."
+        exposes "Ping" {
+            promise "It answers."
+        }
+    }
+    node "gate" kind="outside" id="OUT-01a27fdb-b6e4-71d9-beb0-5e919304b20e" {
+        intent "A third-party gate."
+    }
+    node "whether" kind="question" status="open" undo="cheap" id="Q-01a27fdb-b6e4-71da-abb6-3660624226e8" {
+        about "app.outer"
+        option "Yes."
+        option "No."
+        text "Is it enough?"
+    }
+}
+
+node "caller" kind="library" id="LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd" {
+    intent "Uses the outer unit."
+    requires "app.outer" {
+        uses "Ping"
+    }
+}
+`
+}
+
+// A unit nested in another unit is a unit of its own: changing it does not
+// change the outer one, which goes stale only when it requires the nested unit.
+// Any other node nested in a unit, but a record, changes the unit that holds it.
+func TestImpactNestedUnits(t *testing.T) {
+	tests := []struct {
+		name          string
+		requiresInner bool
+		old, new      string
+		changed       []string
+		units         []string
+	}{
+		{name: "a nested unit changes, the outer unit does not require it",
+			old: `intent "A part."`, new: `intent "A part, changed."`,
+			changed: []string{"app.outer.inner"},
+			units:   []string{"app.outer.inner"}},
+		{name: "a nested unit changes, the outer unit requires it",
+			requiresInner: true,
+			old:           `intent "A part."`, new: `intent "A part, changed."`,
+			changed: []string{"app.outer.inner"},
+			units:   []string{"app.caller", "app.outer", "app.outer.inner"}},
+		{name: "an outside node nested in a unit changes",
+			old: `intent "A third-party gate."`, new: `intent "A third-party gate, changed."`,
+			changed: []string{"app.outer.gate"},
+			units:   []string{"app.caller", "app.outer"}},
+		{name: "a question nested in a unit changes",
+			old: `status="open"`, new: `status="answered"`,
+			changed: []string{"app.outer.whether"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			base := writeUnits(t, nestedUnits(tt.requiresInner))
+			if code, out, errw := run("lint", base); code != ExitOK {
+				t.Fatalf("the base graph does not lint: exit %d\n%s%s", code, out, errw)
+			}
+			changed := nestedUnits(tt.requiresInner)
+			if strings.Count(changed, tt.old) != 1 {
+				t.Fatalf("%q is in the graph %d times, want once", tt.old, strings.Count(changed, tt.old))
+			}
+			cur := writeUnits(t, strings.Replace(changed, tt.old, tt.new, 1))
+			rep := runImpactJSON(t, cur, base)
+			if got := rep.names(rep.Nodes.Changed); !reflect.DeepEqual(got, tt.changed) {
+				t.Errorf("changed\n got %v\nwant %v", got, tt.changed)
+			}
+			want := tt.units
+			if want == nil {
+				want = []string{}
+			}
+			if got := rep.unitNames(); !reflect.DeepEqual(got, want) {
+				t.Errorf("stale units\n got %v\nwant %v", got, want)
+			}
+		})
+	}
+}
