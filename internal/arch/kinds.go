@@ -1,7 +1,6 @@
 // Package arch reads the architecture graph: the nodes of a project written
 // in the graph/ folder, their kinds and IDs, and the lint that fails a
-// graph that is malformed. It is separate from package graph, which writes
-// the JSON the viewer reads.
+// graph that is malformed.
 package arch
 
 // Kind families.
