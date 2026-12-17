@@ -26,7 +26,7 @@ Both run from the repository root. The graders use the `forma` program in
 | [test_cases.py](test_cases.py) | Every case loads, every starting graph lints, the planted mechanical gaps are exactly the gaps `forma query gaps` lists on the starting graph, the planted rubric nodes exist, and the nodes a steer case names are in its graph |
 | [test_grade.py](test_grade.py) | The graders on the saved trials in [fixtures/](fixtures/), a passing and a failing one for each skill, and on copies of the passing ones changed one way at a time (a missing accept line, a gap left out, a stale impact report, a status moved by hand, and others) |
 | [test_shapes.py](test_shapes.py) | The shape graders: that they follow the templates (a section or file added to a template is required of the documents, the untouched templates fail), the saved trials in [fixtures/](fixtures/), a passing and a failing one for each shape, the lightweight example in [examples/](../examples/workspace-status/v1/spec.md), and copies of the passing ones changed one way at a time |
-| [test_live.py](test_live.py) | The live runner without a model: that it refuses without `--live`, an `--out` inside the checkout, or a plan over `--max-calls`; the telemetry it sets; the commands and prompts it builds, for the shapes too; and a whole run with a stand-in for the host that copies a saved trial, graded |
+| [test_live.py](test_live.py) | The live runner without a model: that it refuses without `--live`, an `--out` inside this checkout or inside any git checkout, or a plan over `--max-calls`; the telemetry it sets; the commands and prompts it builds, for the shapes too, the Claude Code allow list (no unrestricted Bash) and Codex's sandbox settings; the file comparison; and a whole run with a stand-in for the host that copies a saved trial, graded, and one that writes outside its folder, which fails |
 
 ## Cases
 
@@ -223,8 +223,20 @@ refuses a larger plan.
 
 | Host | How |
 |---|---|
-| Claude Code | `claude -p` in the project copy with the plugin loaded from this checkout (`--plugin-dir`) and the skill named in the prompt; Edit and Write only in the project copy and the base folder |
-| Codex | `codex exec` in the workspace-write sandbox rooted at the project copy; the plugin is not installed for it, so the prompt tells it to read the skill's file and follow it |
+| Claude Code | `claude -p` in the project copy with the plugin loaded from this checkout (`--plugin-dir`) and the skill named in the prompt, in `dontAsk` mode with an allow list: Read, Glob, Grep and Skill; Edit and Write only in the project copy and the base folder; and Bash only for `forma`, read-only `git` (`status`, `diff`, `log`, `show`, `rev-parse`, `ls-files`) with `git worktree` and `git archive` for making a base, `mkdir`, `cp`, `ls`, `cat` and `diff` (`CLAUDE_BASH` in [live.py](live.py), patterns such as `Bash(forma:*)`). Any other command is denied |
+| Codex | `codex exec` in the workspace-write sandbox: writable are the project copy and the base folder (both in the run's folder), not `/tmp` or `$TMPDIR` (`sandbox_workspace_write.exclude_slash_tmp` and `exclude_tmpdir_env_var`), and the sandbox has no network (`network_access=false`); it reads anywhere. The plugin is not installed for it, so the prompt tells it to read the skill's file and follow it |
+
+**Containment.** A permitted command can still be given a path outside the
+project (`cp`, `mkdir` and `git worktree` write where they are told), so the
+runner adds three more things. It refuses to start when `--out`, and so every
+project copy, is inside any git checkout, so no git command of a run can reach
+a repository; it takes `GIT_DIR` and the like out of the host's environment;
+and after each trial it compares every file of this checkout and of `--out`,
+apart from the run's own folder, with what it was before (size and
+modification time; `.git` and `__pycache__` are not read). A file added,
+removed or changed there fails the trial with the check `outside_writes`, which
+lists them, and `result.json` records them. Put `--out` in a plain folder such
+as `~/forma-evals-out`, not under a repository.
 
 A shape's run has an empty project. Its prompt gives the brief, says to use
 the default output path, says nobody can answer a question (an interview is
