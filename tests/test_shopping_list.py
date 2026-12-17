@@ -12,13 +12,17 @@ def fixtures(version):
     baseline = version in ("v1", "v3")
     path = SPECS / version / ("testing-spec.md" if baseline else "spec.md")
     rows = {}
-    prefix = "| TEST-" if baseline else "| PRD-R"
+    prefix = "| PRD-R"
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.startswith(prefix):
             continue
         columns = [part.strip() for part in line.strip("|").split("|")]
         if baseline:
-            ident, requirement, insertions, expected = columns
+            requirement, ident, fixture, expected = columns
+            match = re.fullmatch(r"Seed (.+); run `groceries export`", fixture)
+            if not match:
+                raise ValueError(f"{path}: unrecognized fixture: {fixture}")
+            insertions = match.group(1)
             labels = [] if insertions == "no entries" else insertions.split(", ")
             entries = [label.removesuffix(" (final character U+00E9)") for label in labels]
         else:

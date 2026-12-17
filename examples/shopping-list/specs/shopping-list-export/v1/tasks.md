@@ -1,11 +1,17 @@
 # Tasks
 
-| Task | Work | Depends on | Design | Touches | Checks |
-|---|---|---|---|---|---|
-| T-001 | Implement dispatch and the writer | none | TS-1, TS-2 | LAY-1 | TEST-1 through TEST-6 |
-| T-002 | Run byte comparisons through the implemented command | T-001 | TS-1, TS-2 | LAY-2 | TEST-1 through TEST-6 |
+## Tasks, dependencies and shared paths
 
-The graph is T-001 → T-002. The tasks write different paths. The second uses the first task’s executable.
+| Task ID | Depends on | Cites | Touches | Checks |
+|---|---|---|---|---|
+| T-001 | none | TS-1, TS-2 (PRD-R1 through PRD-R6) | LAY-1 | TEST-1 through TEST-6 |
+| T-002 | T-001 | TS-1, TS-2 | LAY-2 | TEST-1 through TEST-6 |
+
+T-001 implements dispatch and the writer. T-002 runs byte comparisons through the implemented command.
+
+## Task graph
+
+T-001 then T-002. The tasks write different paths. The second uses the first task’s executable.
 
 ## Review
 
