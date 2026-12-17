@@ -21,7 +21,8 @@ the plugin write and change the graph for you. See the
 Status (2026-12-17): version 0.3.0 ships six shapes as Markdown skills, with
 amendment and regeneration of finished versions, and three skills for the
 architecture graph (below). The graph skills have model-free evals in
-`make test`; no live run of them has been recorded. `make test` checks package
+`make test`; the live layer, which calls models, runs only with `--live`
+([how](evals/README.md#the-live-layer)). `make test` checks package
 integrity and that each shape skill's links reach its templates and the
 authoring protocol, and that each graph skill (`author`, `gap-check`, `steer`)
 links the graph loop and format references; it does not check the links inside the artifacts a shape writes. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),

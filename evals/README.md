@@ -102,9 +102,9 @@ its code, file name and line.
 
 [live.py](live.py) runs each case on a host in a copy of the project, saves the
 trial and grades it. **It calls models. It refuses to run without `--live` (or
-`FORMA_EVALS_LIVE=1`), which is for the owner's go-ahead, and none has been run
-for these cases.** `--dry-run` prints the plan and calls nothing;
-`--max-calls` (default 30) refuses a larger plan.
+`FORMA_EVALS_LIVE=1`), which is for the owner's go-ahead.**
+`--dry-run` prints the plan and calls nothing; `--max-calls` (default 30)
+refuses a larger plan.
 
 | Host | How |
 |---|---|
