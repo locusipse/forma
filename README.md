@@ -17,7 +17,7 @@ a build plan from it. The program never calls a model. See the
 
 ## Status
 
-Status (2026-12-14): version 0.2.0 ships six shapes as Markdown skills, with
+Status (2026-12-16): version 0.2.0 ships six shapes as Markdown skills, with
 amendment and regeneration of finished versions. `make test` checks package
 integrity and that each skill's links reach its templates and the authoring
 protocol; it does not check the links inside the artifacts a shape writes. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),
