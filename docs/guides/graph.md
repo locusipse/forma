@@ -963,7 +963,7 @@ the reason on the error stream, exits 1 and leaves every file as it was.
 Every other byte of the file stays as it was: the status is the one value
 rewritten, and it is written in quotes. After the write the program reads the
 graph again, and if the move left it with errors it puts the old file back and
-says so. It does not commit: the person or the skill that runs it commits.
+says so. It does not commit: the person commits.
 
 A decision that becomes `superseded` needs a `superseded-by` line, which lint
 requires. `--by <ref>` names the decision that replaces it, and the program
