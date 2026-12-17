@@ -46,9 +46,24 @@ class CaseFiles(unittest.TestCase):
                 self.assertFalse(os.path.exists(os.path.join(tmp, "src")))
 
 
+def planted_cases():
+    """The gap-check cases whose graph has gaps planted in it. A case with
+    nothing planted (a graph another skill wrote) has whatever gaps it has;
+    the grader still expects every one of them reported."""
+    return [c for c in cases.all_cases("gap-check")
+            if c.expect["planted_mechanical"] or c.expect["planted_rubric"]]
+
+
 class PlantedGaps(unittest.TestCase):
-    def test_the_planted_mechanical_gaps_are_all_the_gaps_there_are(self):
+    def test_a_case_that_plants_nothing_plants_nothing_of_either_kind(self):
         for c in cases.all_cases("gap-check"):
+            if c.name not in {p.name for p in planted_cases()}:
+                with self.subTest(case=c.name):
+                    self.assertEqual(([], []), (c.expect["planted_mechanical"], c.expect["planted_rubric"]))
+                    self.assertIn("Nothing planted", c.data["about"])
+
+    def test_the_planted_mechanical_gaps_are_all_the_gaps_there_are(self):
+        for c in planted_cases():
             with self.subTest(case=c.name):
                 rows = tools.gaps(c.project_dir())
                 planted = set()
@@ -59,7 +74,7 @@ class PlantedGaps(unittest.TestCase):
                 self.assertEqual({(r["code"], r["line"]) for r in rows}, planted)
 
     def test_each_planted_rubric_node_exists_and_has_a_known_finding(self):
-        for c in cases.all_cases("gap-check"):
+        for c in planted_cases():
             with self.subTest(case=c.name):
                 names = {n["name"].split(".")[-1] for n in tools.nodes(c.project_dir())}
                 found = set()
@@ -69,7 +84,7 @@ class PlantedGaps(unittest.TestCase):
                 self.assertEqual({"vague", "too-much", "needs-children"}, found)
 
     def test_the_mechanical_gaps_cover_each_warning_code(self):
-        codes = {p["code"] for c in cases.all_cases("gap-check") for p in c.expect["planted_mechanical"]}
+        codes = {p["code"] for c in planted_cases() for p in c.expect["planted_mechanical"]}
         self.assertEqual({"no-evals", "no-contract", "unexposed", "no-pattern"}, codes)
 
 

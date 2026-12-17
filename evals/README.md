@@ -39,7 +39,9 @@ Each case is a folder in [cases/](cases/) with a `case.json` (the format is in
 | author | `bookmarks` | A dictated description of a bookmark command: add with a fetched title, find by tag, export to HTML; silent on duplicates and on an unreachable page | At least 2 components, 3 features, 1 question and 1 outside node; the words bookmark, tag, export and title |
 | gap-check | `tic-tac-toe-planted` | A tic-tac-toe graph with seven planted gaps (below) | Every gap of `forma query gaps` reported, the planted ones, and the three rubric findings |
 | gap-check | `lending-desk-planted` | The [lending desk example](../examples/graph/lending-desk/)'s graph with seven planted gaps | The same |
+| gap-check | `chain-authored` | The graph the author skill wrote from the tic-tac-toe description (one run of the author case, kept as it came), with nothing planted | Every gap of `forma query gaps` reported, with edits; no planted gap and no rubric finding is required |
 | steer | `tic-tac-toe-undo` | "Let a player take back the last move" on the tic-tac-toe graph | A feature added; `game` changed; only `game` and `play` changed; nothing removed |
+| steer | `chain-authored-undo` | "Let a player take back the last move" on the same authored graph | A feature, question or decision added (at most four nodes, one a feature); only the board, rules, game, take-a-turn and play-again nodes changed; nothing removed |
 | steer | `lending-reminder` | "Send one reminder on the due date" on the lending desk graph | The question `reminder-timing` answered; a decision added; only that question and `lending` changed |
 | steer | `lending-drop-audit` | "Take the loan audit trail out" on the lending desk graph | The feature `lending.loan-audit-trail` removed; at most `lending.loans` changed |
 
@@ -52,8 +54,16 @@ The planted gaps, as each case's `expect` lists them:
 
 The shape cases are below ([cases of the shapes](#the-shape-cases)).
 
-A case's planted mechanical gaps are all the gaps its graph has, which
-`test_cases.py` checks, so "every gap `forma query gaps` lists" and "the planted
+The two `chain-authored` cases are the ones of a recorded chained run: the
+author skill's output for the tic-tac-toe case is the starting graph of a
+gap-check and of a steer, so the three can be run again one after another. The
+authored graph has gaps of its own (the pattern gaps among them) that nobody
+planted, so for a case that plants nothing `test_cases.py` checks only that the
+planted lists are empty and the case says so, and the grader's
+`mechanical_complete` still requires every gap `forma query gaps` lists.
+
+In a case that plants gaps, the planted ones are all the gaps its graph has,
+which `test_cases.py` checks, so "every gap `forma query gaps` lists" and "the planted
 ones" are the same set there; the grader still checks both, because a live
 graph that a skill's earlier edit changed is not.
 

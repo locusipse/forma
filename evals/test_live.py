@@ -104,7 +104,8 @@ class Refusals(unittest.TestCase):
         code, out, _ = main(args(dry_run=True, host="claude", skill="steer", runs=2), {})
         self.assertEqual(0, code)
         self.assertIn("claude steer/tic-tac-toe-undo run 2", out)
-        self.assertTrue(out.rstrip().endswith("6 model calls"))
+        self.assertIn("claude steer/chain-authored-undo run 1", out)
+        self.assertTrue(out.rstrip().endswith("8 model calls"))
 
     def test_the_plan_is_every_host_case_and_run(self):
         self.assertEqual(2 * len(cases.all_cases()) * 3, len(live.plan(args(runs=3))))
