@@ -1,0 +1,73 @@
+# Change a graph and hand back the diff
+
+The three graph skills (author, gap-check, steer) work the same way. The skill
+edits the graph files in place. The author then reads the result as an
+ordinary diff and accepts it, corrects it or rejects it. The skill never
+commits.
+
+The `forma` program must be on the PATH. If `forma lint` is not found, stop
+and say so: do not write the graph without it. The program calls no model; it
+checks, mints IDs and measures a change.
+
+## The loop
+
+1. **Find the project.** Its graph is in `graph/` (the folder that holds
+   `atlas.kdl`). Work in the project folder the engineer names, else the
+   current one. Edit only files under `graph/`, and only the nodes the job
+   needs.
+2. **Make a base before the first edit.** The base is a folder that holds the
+   graph the skill started from. Copy it:
+
+   ```sh
+   base=$(mktemp -d)
+   cp -R graph "$base/graph"
+   ```
+
+   To start from a commit instead (the engineer names a ref, or the working
+   copy already differs from it), `git archive <ref> graph | tar -x -C "$base"`
+   makes the same folder. Say in the report where the base is and what it
+   holds. If the project has no graph yet, there is no base: every node is new
+   and `forma impact` does not apply.
+3. **Edit** the files in place, following [the graph format](graph-format.md).
+   Write new nodes without `id`.
+4. **Mint IDs.** `forma fmt graph` gives every node without an ID one and
+   changes nothing else. Do not write an ID yourself.
+5. **Lint.** `forma lint` must report no errors. Fix every error the edit
+   caused and run it again. Warnings are not errors: report the ones that
+   remain.
+6. **Measure.** With a base, run `forma impact --json . "$base"` (flags come
+   before the folders) and keep its output; run `forma impact . "$base"` for
+   the text the engineer reads. Run it after the last edit, never before: the
+   report must describe the files as they are handed back.
+7. **Move a record's status with `forma record <ref> <status>`**, and with
+   nothing else. A question goes from open to answered, a proposal from open to
+   accepted or rejected, a decision from accepted to superseded (with `--by`).
+   Never edit a status by hand, and never move one the engineer did not
+   settle. The program refuses any other move; do not work around the refusal.
+8. **Report** and stop. Hand back the diff for the author to accept, correct
+   or reject. Do not commit, and do not revert an edit the author has not
+   rejected.
+
+A skill that cannot decide something the graph needs adds a `question` record
+about the smallest node that covers it, with the options it considered, its
+recommendation and what it costs to undo. It does not invent the answer.
+
+## The report
+
+Write the report to the file the engineer names (default `forma-report.md` in
+the project folder, outside `graph/`). Start with what changed in a few
+lines, then what the engineer must decide, then the text output of `forma
+lint` and `forma impact`. End the file with one fenced `json` block, the last
+in the file, so a program can read it. Its keys are the skill's own and are
+listed in the skill; every report also has:
+
+```json
+{
+  "skill": "<author|gap-check|steer>",
+  "base": "<the base folder's path, or null when there was no graph>",
+  "lint": {"errors": 0, "warnings": 0}
+}
+```
+
+Where the skill ran `forma impact`, the block's `impact` key holds the output
+of `forma impact --json` unchanged, not a summary of it.
