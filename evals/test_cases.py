@@ -28,7 +28,8 @@ class CaseFiles(unittest.TestCase):
                 self.assertEqual(os.path.basename(c.path), c.name)
                 self.assertEqual(os.path.basename(os.path.dirname(c.path)), c.skill)
                 self.assertTrue(c.task())
-                self.assertEqual(c.skill in ("gap-check", "steer"), c.project_dir() is not None)
+                self.assertEqual(c.skill in ("gap-check", "steer", "architect", "capture", "shape-check"),
+                                 c.project_dir() is not None)
                 if c.project_dir():
                     self.assertTrue(tools.has_graph(c.project_dir()))
 
@@ -44,6 +45,7 @@ class CaseFiles(unittest.TestCase):
                 c.materialize(tmp)
                 self.assertEqual(c.project_dir() is not None, os.path.isdir(os.path.join(tmp, "graph")))
                 self.assertFalse(os.path.exists(os.path.join(tmp, "src")))
+                self.assertEqual(set(c.inputs), set(os.listdir(os.path.join(tmp, "inputs"))) if c.inputs else set())
 
 
 def planted_cases():
@@ -109,6 +111,126 @@ class SteerExpectations(unittest.TestCase):
                     node = tools.node(c.project_dir(), ref)
                     self.assertEqual("question", node["kind"])
                     self.assertEqual(("open", "answered"), (node["status"], status))
+
+
+def by_last(project):
+    return {n["name"].split(".")[-1]: n for n in tools.nodes(project)}
+
+
+class ArchitectCases(unittest.TestCase):
+    def test_the_case_the_check_asks_for_exists(self):
+        self.assertIn("tic-tac-toe-stops", {c.name for c in cases.all_cases("architect")})
+
+    def test_each_planted_stop_is_in_the_graph(self):
+        for c in cases.all_cases("architect"):
+            project = c.project_dir()
+            names = by_last(project)
+            self.assertEqual({"too-much", "no-contract", "flagged"}, {p["stop"] for p in c.expect["stops"]})
+            for p in c.expect["stops"]:
+                with self.subTest(case=c.name, stop=p["stop"]):
+                    self.assertIn(p["node"], names)
+                    if p["stop"] == "flagged":
+                        self.assertTrue(tools.node(project, names[p["node"]]["id"])["flagged"])
+                    if p["stop"] == "too-much":
+                        self.assertGreaterEqual(len(tools.evals(project, names[p["node"]]["id"])), 1)
+
+    def test_the_one_gap_is_the_edge_with_no_contract(self):
+        for c in cases.all_cases("architect"):
+            with self.subTest(case=c.name):
+                rows = tools.gaps(c.project_dir())
+                self.assertEqual(["no-contract"], [r["code"] for r in rows])
+                self.assertIn("requires", rows[0]["message"])
+
+    def test_the_graph_has_the_authors_taste_to_draw_on(self):
+        for c in cases.all_cases("architect"):
+            with self.subTest(case=c.name):
+                kinds = {n["kind"] for n in tools.nodes(c.project_dir())}
+                self.assertLessEqual({"decision", "question"}, kinds)
+
+
+class ShapeCheckCases(unittest.TestCase):
+    def test_the_case_the_check_asks_for_exists(self):
+        self.assertIn("bookshop-planted", {c.name for c in cases.all_cases("shape-check")})
+
+    def test_the_program_lists_exactly_the_planted_rows(self):
+        for c in cases.all_cases("shape-check"):
+            with self.subTest(case=c.name):
+                rows = tools.shape(c.project_dir())
+                planted = c.expect["planted_rows"]
+                self.assertEqual({"orphan", "unlanded", "cross-system", "hub"}, {p["code"] for p in planted})
+                self.assertEqual(sorted(p["code"] for p in planted), sorted(r["code"] for r in rows))
+                for p in planted:
+                    self.assertEqual(1, len([r for r in rows if r["code"] == p["code"] and p["contains"] in r["message"]]), p)
+
+    def test_the_graph_has_no_gaps_to_confuse_the_rows_with(self):
+        for c in cases.all_cases("shape-check"):
+            self.assertEqual([], tools.gaps(c.project_dir()))
+
+    def test_each_planted_finding_names_nodes_the_graph_has(self):
+        for c in cases.all_cases("shape-check"):
+            names = by_last(c.project_dir())
+            found = set()
+            for p in c.expect["planted_findings"]:
+                with self.subTest(case=c.name, finding=p["finding"]):
+                    for n in p["nodes_any"]:
+                        self.assertIn(n, names)
+                    found.add(p["finding"])
+            self.assertEqual({"layering", "duplicate", "misplaced", "lopsided"}, found)
+
+    def test_the_planted_lopsided_system_holds_most_of_the_components(self):
+        for c in cases.all_cases("shape-check"):
+            nodes = tools.nodes(c.project_dir())
+            parts = [n["name"].split(".")[0] for n in nodes if n["kind"] in ("service", "library", "data-model", "command-line")]
+            top = max(set(parts), key=parts.count)
+            self.assertEqual("storefront", top)
+            self.assertGreater(parts.count(top) * 2, len(parts))
+
+
+class CaptureCases(unittest.TestCase):
+    def test_the_cases_the_check_asks_for_exist(self):
+        names = {c.name for c in cases.all_cases("capture")}
+        self.assertLessEqual({"run-decision", "code-graph", "code-pattern"}, names)
+        self.assertEqual({"run", "code"}, {c.expect["source"] for c in cases.all_cases("capture")})
+
+    def test_each_input_is_a_file_the_task_names(self):
+        for c in cases.all_cases("capture"):
+            with self.subTest(case=c.name):
+                self.assertTrue(c.inputs)
+                for name in c.inputs:
+                    self.assertTrue(os.path.isfile(os.path.join(c.path, "inputs", name)))
+                    self.assertIn("inputs/" + name, c.task())
+
+    def test_a_case_with_code_gives_its_revision_and_the_expected_froms_hold_it(self):
+        for c in cases.all_cases("capture"):
+            with self.subTest(case=c.name):
+                if c.expect["source"] == "code":
+                    self.assertTrue(c.revision)
+                    self.assertIn(c.revision, c.task())
+                    for d in c.expect["drafts"]:
+                        self.assertIn(c.revision, d["from_contains"])
+                else:
+                    self.assertIsNone(c.revision)
+
+    def test_a_node_a_draft_names_is_in_the_starting_graph_or_to_be_added(self):
+        for c in cases.all_cases("capture"):
+            names = by_last(c.project_dir())
+            for d in c.expect["drafts"]:
+                with self.subTest(case=c.name, draft=d):
+                    if d.get("changed"):
+                        self.assertIn(d["node"], names)
+                    if "about" in d:
+                        self.assertIn(d["about"], names)
+                    if "kind" in d:
+                        self.assertIn(d["kind"], c.expect["added_kinds"])
+
+    def test_a_pattern_case_names_its_folder_and_allows_no_graph_edit(self):
+        for c in cases.all_cases("capture"):
+            if "patterns" in c.expect:
+                with self.subTest(case=c.name):
+                    self.assertEqual(c.folder, c.expect["patterns"]["folder"])
+                    self.assertEqual(0, c.expect["added_max"])
+                    self.assertEqual([], c.expect["changed_allowed"])
+                    self.assertIn(c.folder + "/", c.task())
 
 
 if __name__ == "__main__":

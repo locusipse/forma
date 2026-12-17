@@ -37,8 +37,44 @@ steer
                             the case allows (expect.*), and the required ones
                             are there
     statuses              the records named in expect.statuses have that status
+
+architect
+    report_block, lints, records_moved, impact_matches   as above
+    mode_recorded         no author answered, and the report says so
+    stops_planted         each planted (stop, node) is among the report's stops
+    stops_bounded         the stops are of the three kinds, no more than
+                          expect.max_stops, and each is on a node visited
+    visited_exist         every node the cursor sat on is in the graph
+    questions_recorded    each stop has a question that is new, open, about the
+                          stop's node, with two options, a recommend and an undo
+    edits_only_visited    only questions were added, nothing was removed, and
+                          only visited nodes changed; every added question is a
+                          stop's
+
+capture
+    report_block, lints, records_moved, impact_matches   as above
+    touches_only_expected   the nodes added and changed are those the case allows
+    drafts_found          each draft the case names is there, about the node
+                          it names, exposing what it must, and has a from that
+                          holds what it must
+    from_everywhere       every node added or changed has a from line
+    source_named          the report's source and drafts match the case
+    patterns_lint         each pattern file in the named folder passes
+                          `forma lint`, is for the kind the case names, carries
+                          its from, and is listed in the report
+
+shape-check
+    report_block, lints   as above
+    graph_untouched       after/graph is byte for byte base/graph
+    rows_unchanged        the report's rows are `forma query shape` on base/
+    planted_rows          the planted rows are among them
+    planted_findings      each planted finding names one of its nodes
+    findings_judged       every finding is of the four kinds, names nodes the
+                          graph has, says why, and is at most expect.max_findings
+    steer_requests        every finding has a request that names one of its nodes
 """
 import os
+import re
 
 from . import cases, shapes, tools, trial as trials
 
@@ -196,6 +232,276 @@ def impact_matches(data, computed):
     return check("impact_matches", False, "differs from forma impact in: " + ", ".join(diffs))
 
 
+def nodes_named(project):
+    """{id: (kind, dotted name)} of every node."""
+    return {n["id"]: (n["kind"], n["name"]) for n in tools.nodes(project)}
+
+
+def question_facts(project, ident, name):
+    """What a question has: its status and undo, and the options, the
+    recommend line and the nodes it is about, read from its own lines."""
+    node = tools.node(project, ident)
+    block = tools.node_block(project, ident)
+    return {"status": node.get("status"), "undo": node.get("undo"),
+            "options": len(tools.own_lines(block, "option")),
+            "recommend": len(tools.own_lines(block, "recommend")),
+            "about": [a for line in tools.own_lines(block, "about") for a in quoted(line)]}
+
+
+def quoted(text):
+    return re.findall(r'"((?:[^"\\]|\\.)*)"', text)
+
+
+def has_name(refs, wanted):
+    """Whether a list of dotted names holds the wanted one, by last segment."""
+    return any(last(r) == last(wanted) for r in refs)
+
+
+def grade_architect(trial, case, data, checks):
+    base, after = base_of(trial), after_of(trial)
+    expect = case.expect
+    visited = [v for v in data.get("visited", []) if isinstance(v, str)] if isinstance(data.get("visited"), list) else []
+    stops = entries(data, "stops")
+    checks.append(check("mode_recorded", data.get("mode") == "recorded",
+                        "mode is %r: no author answered in this run" % data.get("mode") if data.get("mode") != "recorded" else ""))
+    have = {(e.get("stop"), last(e.get("node"))) for e in stops}
+    lost = ["%s %s" % (p["stop"], p["node"]) for p in expect.get("planted_stops", expect.get("stops", []))
+            if (p["stop"], last(p["node"])) not in have]
+    checks.append(check("stops_planted", not lost, "not raised: " + ", ".join(lost) if lost else ""))
+    problems = []
+    if len(stops) > expect.get("max_stops", 99):
+        problems.append("%d stops, at most %d" % (len(stops), expect["max_stops"]))
+    for e in stops:
+        if e.get("stop") not in STOPS:
+            problems.append("a stop of kind %r" % e.get("stop"))
+        elif not has_name(visited, str(e.get("node"))):
+            problems.append("the stop on %s is on a node the cursor never visited" % e.get("node"))
+    checks.append(check("stops_bounded", not problems, "; ".join(problems)))
+    names = nodes_named(after)
+    unknown = [v for v in visited if not has_name([n for _, n in names.values()], v)]
+    checks.append(check("visited_exist", visited and not unknown,
+                        "no node visited" if not visited else ("not in the graph: " + ", ".join(unknown) if unknown else "")))
+    try:
+        computed = tools.impact(after, base)
+    except tools.FormaError as e:
+        for name in ("questions_recorded", "edits_only_visited", "impact_matches"):
+            checks.append(check(name, False, str(e)))
+        return
+    n = computed["nodes"]
+    added = {x["id"]: x for x in n["added"]}
+    problems = []
+    for e in stops:
+        want = [i for i, x in added.items() if x["kind"] == "question" and last(x["name"]) == last(e.get("question"))]
+        if not want:
+            problems.append("%s: no new question named %s" % (e.get("node"), e.get("question")))
+            continue
+        facts = question_facts(after, want[0], e.get("question"))
+        wrong = []
+        if facts["status"] != "open":
+            wrong.append("status %s" % facts["status"])
+        if facts["options"] < 2:
+            wrong.append("%d options" % facts["options"])
+        if facts["recommend"] != 1:
+            wrong.append("%d recommend lines" % facts["recommend"])
+        if facts["undo"] not in ("cheap", "costly", "one-way"):
+            wrong.append("undo %r" % facts["undo"])
+        if not has_name(facts["about"], str(e.get("node"))):
+            wrong.append("about %s, not %s" % (", ".join(facts["about"]) or "nothing", e.get("node")))
+        if wrong:
+            problems.append("%s: %s" % (e.get("question"), "; ".join(wrong)))
+    checks.append(check("questions_recorded", stops and not problems,
+                        "no stops" if not stops else "; ".join(problems)))
+    problems = []
+    others = [x["name"] for x in n["added"] if x["kind"] != "question"]
+    if others:
+        problems.append("added nodes that are not questions: " + ", ".join(others))
+    reported = {last(e.get("question")) for e in stops}
+    extra = [x["name"] for x in n["added"] if x["kind"] == "question" and last(x["name"]) not in reported]
+    if extra:
+        problems.append("questions that no stop reports: " + ", ".join(extra))
+    if n["removed"]:
+        problems.append("removed: " + ", ".join(x["name"] for x in n["removed"]))
+    stray = [x["name"] for x in n["changed"] if not has_name(visited, x["name"])]
+    if stray:
+        problems.append("changed without being visited: " + ", ".join(stray))
+    if n["changed"]:
+        problems.append("changed nodes with no author to agree: " + ", ".join(x["name"] for x in n["changed"]))
+    checks.append(check("edits_only_visited", not problems, "; ".join(problems)))
+    checks.append(impact_matches(data, computed))
+
+
+STOPS = ("too-much", "no-contract", "flagged")
+
+
+def grade_capture(trial, case, data, checks):
+    base, after = base_of(trial), after_of(trial)
+    expect = case.expect
+    try:
+        computed = tools.impact(after, base)
+    except tools.FormaError as e:
+        for name in ("touches_only_expected", "drafts_found", "from_everywhere", "impact_matches"):
+            checks.append(check(name, False, str(e)))
+        return
+    n = computed["nodes"]
+    problems = []
+    bad = [x["name"] for x in n["added"] if x["kind"] not in expect.get("added_kinds", [])]
+    if bad:
+        problems.append("added nodes of a kind the case does not allow: " + ", ".join(bad))
+    if len(n["added"]) > expect.get("added_max", 0):
+        problems.append("%d nodes added, at most %d" % (len(n["added"]), expect.get("added_max", 0)))
+    stray = [x["name"] for x in n["changed"] if x["name"] not in expect.get("changed_allowed", [])]
+    if stray:
+        problems.append("changed outside the expected nodes: " + ", ".join(stray))
+    if n["removed"]:
+        problems.append("removed: " + ", ".join(x["name"] for x in n["removed"]))
+    checks.append(check("touches_only_expected", not problems, "; ".join(problems)))
+    drafted = n["added"] + n["changed"]
+    froms = {x["id"]: from_lines(after, x["id"]) for x in drafted}
+    problems = []
+    for want in expect.get("drafts", []):
+        found = False
+        for x in drafted:
+            if "kind" in want and not (x["kind"] == want["kind"] and x in n["added"]):
+                continue
+            if "node" in want and last(x["name"]) != last(want["node"]):
+                continue
+            block = tools.node_block(after, x["id"])
+            if want.get("changed") and x not in n["changed"]:
+                continue
+            text = " ".join(froms[x["id"]]).lower()
+            if not all(w.lower() in text for w in want.get("from_contains", [])):
+                continue
+            exposed = " ".join(tools.own_lines(block, "exposes"))
+            if not all(re.search(r"\b" + re.escape(w), exposed, re.I) for w in want.get("exposes_contains", [])):
+                continue
+            if "about" in want and not has_name([a for line in tools.own_lines(block, "about") for a in quoted(line)], want["about"]):
+                continue
+            found = True
+        if not found:
+            problems.append("no %s %s with a from that holds %s" % (
+                want.get("kind", "draft"), want.get("node", ""), ", ".join(want.get("from_contains", [])) or "anything"))
+    checks.append(check("drafts_found", not problems, "; ".join(problems)))
+    bare = [x["name"] for x in drafted if not froms[x["id"]]]
+    checks.append(check("from_everywhere", not bare, "no from line on: " + ", ".join(bare) if bare else ""))
+    problems = []
+    if data.get("source") != expect.get("source"):
+        problems.append("source is %r, want %r" % (data.get("source"), expect.get("source")))
+    listed = {last(d.get("node")) for d in entries(data, "drafts") if d.get("node")}
+    missing = [x["name"] for x in drafted if x["kind"] != "question" and last(x["name"]) not in listed]
+    if missing:
+        problems.append("drafts the report does not list: " + ", ".join(missing))
+    unfrom = [str(d.get("node") or d.get("file")) for d in entries(data, "drafts") if not str(d.get("from", "")).strip()]
+    if unfrom:
+        problems.append("report drafts with no from: " + ", ".join(unfrom))
+    checks.append(check("source_named", not problems, "; ".join(problems)))
+    if "patterns" in expect:
+        checks.append(patterns_lint(after, data, expect["patterns"]))
+    checks.append(impact_matches(data, computed))
+
+
+def from_lines(project, ident):
+    """The texts of the from lines of a node."""
+    return [t for line in tools.own_lines(tools.node_block(project, ident), "from") for t in quoted(line)]
+
+
+def pattern_files(after, folder):
+    """The pattern files under after/<folder>: .kdl files whose first line of
+    code starts a pattern."""
+    out = []
+    for root, _, files in os.walk(os.path.join(after, folder)):
+        for name in sorted(files):
+            if not name.endswith(".kdl"):
+                continue
+            path = os.path.join(root, name)
+            with open(path, encoding="utf-8") as f:
+                code = [l for l in f.read().splitlines() if l.strip() and not l.lstrip().startswith("//")]
+            if code and code[0].startswith("pattern "):
+                out.append(path)
+    return sorted(out)
+
+
+def patterns_lint(after, data, want):
+    files = pattern_files(after, want["folder"])
+    problems = []
+    if len(files) < want.get("min", 1):
+        problems.append("%d pattern files in %s/, want at least %d" % (len(files), want["folder"], want.get("min", 1)))
+    listed = {os.path.normpath(str(d.get("file"))) for d in entries(data, "drafts") if d.get("kind") == "pattern"}
+    for path in files:
+        rel = os.path.relpath(path, after)
+        code, out, err = tools.run(["lint", path])
+        if code != 0:
+            problems.append("%s: %s" % (rel, (out + err).strip().splitlines()[-1] if (out + err).strip() else "forma lint failed"))
+            continue
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        if not re.search(r'^\s*kind\s+"%s"' % re.escape(want["kind"]), text, re.M):
+            problems.append("%s is not a pattern for the kind %s" % (rel, want["kind"]))
+        for w in want.get("from_contains", []):
+            m = re.search(r'^\s*from\s+"([^"]*)"', text, re.M)
+            if not m or w.lower() not in m.group(1).lower():
+                problems.append("%s has no from with %s" % (rel, w))
+        if os.path.normpath(rel) not in listed:
+            problems.append("%s is not listed in the report's drafts" % rel)
+    return check("patterns_lint", not problems, "; ".join(problems))
+
+
+def tree_bytes(path):
+    out = {}
+    for root, _, files in os.walk(path):
+        for name in files:
+            with open(os.path.join(root, name), "rb") as f:
+                out[os.path.relpath(os.path.join(root, name), path)] = f.read()
+    return out
+
+
+FINDINGS = ("layering", "duplicate", "misplaced", "lopsided")
+
+
+def grade_shape_check(trial, case, data, checks):
+    base, after = base_of(trial), after_of(trial)
+    expect = case.expect
+    same = tree_bytes(os.path.join(base, "graph")) == tree_bytes(os.path.join(after, "graph"))
+    checks.append(check("graph_untouched", same, "" if same else "a file of graph/ differs from base/"))
+    rows = tools.shape(base)
+    reported = data.get("rows")
+    checks.append(check("rows_unchanged", reported == rows,
+                        "" if reported == rows else "the report has %s rows, forma query shape %d, or they differ" % (
+                            len(reported) if isinstance(reported, list) else "no", len(rows))))
+    lost = [p["code"] + " " + p["contains"] for p in expect.get("planted_rows", [])
+            if not any(r["code"] == p["code"] and p["contains"] in r["message"] for r in rows)]
+    gone = [p["code"] + " " + p["contains"] for p in expect.get("planted_rows", [])
+            if not any(r.get("code") == p["code"] and p["contains"] in str(r.get("message")) for r in (reported if isinstance(reported, list) else []) if isinstance(r, dict))]
+    checks.append(check("planted_rows", not lost and not gone,
+                        "; ".join(["the program does not list " + x for x in lost] + ["the report lacks " + x for x in gone])))
+    findings = entries(data, "findings")
+    lost = [p["finding"] for p in expect.get("planted_findings", [])
+            if not any(f.get("finding") == p["finding"] and any(has_name(f.get("nodes", []) if isinstance(f.get("nodes"), list) else [], a) for a in p["nodes_any"])
+                       for f in findings)]
+    checks.append(check("planted_findings", not lost, "not found: " + ", ".join(lost) if lost else ""))
+    names = [name for _, name in nodes_named(base).values()]
+    problems = []
+    if len(findings) > expect.get("max_findings", 99):
+        problems.append("%d findings, at most %d" % (len(findings), expect["max_findings"]))
+    for f in findings:
+        label = "%s %s" % (f.get("finding"), f.get("nodes"))
+        if f.get("finding") not in FINDINGS:
+            problems.append("a finding of kind %r" % f.get("finding"))
+        fnodes = f.get("nodes") if isinstance(f.get("nodes"), list) else []
+        if not fnodes or any(not has_name(names, str(x)) for x in fnodes):
+            problems.append("%s names no node, or one the graph lacks" % label)
+        if not str(f.get("why", "")).strip():
+            problems.append("%s has no why" % label)
+    checks.append(check("findings_judged", findings and not problems, "no findings" if not findings else "; ".join(problems)))
+    bad = []
+    for f in findings:
+        request = str(f.get("request", "")).strip()
+        fnodes = f.get("nodes") if isinstance(f.get("nodes"), list) else []
+        if len(request.split()) < 5 or not any(last(x).lower() in request.lower() for x in fnodes):
+            bad.append("%s %s" % (f.get("finding"), fnodes))
+    checks.append(check("steer_requests", findings and not bad, "no findings" if not findings else
+                        ("a request that is missing, too short or names none of its nodes: " + "; ".join(bad) if bad else "")))
+
+
 def grade_steer(trial, case, data, checks):
     base, after = base_of(trial), after_of(trial)
     expect = case.expect
@@ -262,4 +568,5 @@ def records_moved(trial, case):
     return check("records_moved", not bad, "moves forma record does not make: " + "; ".join(bad) if bad else "")
 
 
-GRADERS = {"author": grade_author, "gap-check": grade_gap_check, "steer": grade_steer}
+GRADERS = {"author": grade_author, "gap-check": grade_gap_check, "steer": grade_steer,
+           "architect": grade_architect, "capture": grade_capture, "shape-check": grade_shape_check}

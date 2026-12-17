@@ -3,12 +3,13 @@ describes. No model, no forma program."""
 import json
 import os
 import re
+import tempfile
 import unittest
 
 from . import tools, trial
 
 PLUGIN = os.path.join(tools.ROOT, "plugins", "forma")
-SKILLS = ("author", "gap-check", "steer")
+SKILLS = ("author", "gap-check", "steer", "architect", "capture", "shape-check")
 SHAPES = ("baseline", "checks-first", "interview", "lightweight", "regenerative", "spec-kit")
 
 
@@ -20,6 +21,12 @@ def read(skill):
 def loop():
     with open(os.path.join(PLUGIN, "references", "graph-loop.md"), encoding="utf-8") as f:
         return f.read()
+
+
+def flat(text):
+    """The text with every run of white space as one space, so a phrase that a
+    line break splits is still found."""
+    return re.sub(r"\s+", " ", text)
 
 
 def frontmatter(text):
@@ -119,6 +126,119 @@ class ReportFormat(unittest.TestCase):
         block = self.block("steer")
         self.assertLessEqual({"request", "touched", "impact"}, set(block))
         self.assertIn("unchanged", read("steer"))
+
+    def test_architect_lists_where_the_cursor_was_and_each_stop(self):
+        block = self.block("architect")
+        self.assertLessEqual({"mode", "visited", "stops", "impact"}, set(block))
+        self.assertIn(block["mode"], ("recorded", "interactive"))
+        self.assertEqual({"node", "stop", "question", "edit"}, set(block["stops"][0]))
+        self.assertIn(block["stops"][0]["stop"], ("too-much", "no-contract", "flagged"))
+        self.assertIn("unchanged", read("architect"))
+
+    def test_capture_lists_its_source_and_each_draft_with_its_from(self):
+        block = self.block("capture")
+        self.assertLessEqual({"source", "drafts", "impact"}, set(block))
+        self.assertIn(block["source"], ("run", "code"))
+        for draft in block["drafts"]:
+            self.assertLessEqual({"kind", "from"}, set(draft))
+            self.assertTrue("node" in draft or "file" in draft)
+            self.assertIn(draft["kind"], ("decision", "data-model", "signature", "pattern"))
+        self.assertIn("unchanged", read("capture"))
+
+    def test_shape_check_has_no_base_and_lists_the_rows_and_the_findings(self):
+        block = self.block("shape-check")
+        self.assertIsNone(block["base"])
+        self.assertLessEqual({"rows", "findings"}, set(block))
+        self.assertEqual({"file", "line", "col", "code", "message"}, set(block["rows"][0]))
+        self.assertEqual({"finding", "nodes", "why", "request"}, set(block["findings"][0]))
+        self.assertIn(block["findings"][0]["finding"], ("layering", "duplicate", "misplaced", "lopsided"))
+        self.assertNotIn("impact", block)
+
+
+# The lines of each skill that its grader and its cases rely on: the words a
+# trial is graded against, the keys of the report, and the rules the skill
+# says to follow. A change to one of them changes the grader with it.
+GRADER_LINES = {
+    "architect": [
+        "forma query node", "forma query neighbours", "forma query evals", "forma query gaps",
+        "`too-much`", "`no-contract`", "`flagged`", "`recorded`", "`interactive`",
+        "Edit only the nodes the cursor visited", "decide nothing", "one `question` record",
+        "two or more `option` lines", "a `recommend`", "`undo` set to `cheap`, `costly` or `one-way`",
+        "Leave every question `open`", "change no other node", "forma query status",
+        '"mode"', '"visited"', '"stops"', '"question"', '"edit"',
+    ],
+    "capture": [
+        "never commits", "Do not commit", "`from`", "outside `graph/`", "forma lint <the pattern file>",
+        "`purpose`, `kind`", "`good` and `bad`", "real source files", "does not build the examples",
+        "`status=\"accepted\"`", "git rev-parse --short HEAD", "Never make a revision up",
+        "`decision`, `data-model`, `signature` or `pattern`", '"source"', '"drafts"', '"file"',
+    ],
+    "shape-check": [
+        "edits nothing", "byte for byte", "forma query shape", "exactly as the program gave them",
+        "`orphan`", "`unlanded`", "`cross-system`", "`hub`",
+        "`layering`", "`duplicate`", "`misplaced`", "`lopsided`",
+        "a request the author can give Steer", "naming the nodes", '"rows"', '"findings"', '"why"', '"request"', '"nodes"',
+    ],
+}
+
+
+class GraderLines(unittest.TestCase):
+    def test_every_line_a_grader_relies_on_is_in_its_skill(self):
+        for skill, phrases in GRADER_LINES.items():
+            text = flat(read(skill))
+            for phrase in phrases:
+                with self.subTest(skill=skill, phrase=phrase):
+                    self.assertIn(flat(phrase), text)
+
+    def test_the_skills_the_lines_cover_are_the_new_ones(self):
+        self.assertEqual({"architect", "capture", "shape-check"}, set(GRADER_LINES))
+
+    def test_shape_check_names_the_threshold_the_program_uses(self):
+        with open(os.path.join(tools.ROOT, "internal", "store", "shape.go"), encoding="utf-8") as f:
+            source = f.read()
+        threshold = re.search(r"HubThreshold = (\d+)", source).group(1)
+        self.assertRegex(read("shape-check"), r"required by more than %s architecture nodes" % threshold)
+        for code in ("orphan", "unlanded", "cross-system", "hub"):
+            self.assertIn('"%s"' % code, source)
+
+    def test_capture_shows_a_pattern_file_the_program_accepts(self):
+        text = read("capture")
+        block = re.search(r"```kdl\n(.*?)\n```", text, re.S).group(1)
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "good"))
+            os.makedirs(os.path.join(tmp, "bad"))
+            for name in ("good", "bad"):
+                open(os.path.join(tmp, name, "lookup.go"), "w").close()
+            with open(os.path.join(tmp, "pattern.kdl"), "w", encoding="utf-8") as f:
+                f.write(block + "\n")
+            errors, _, out = tools.lint(os.path.join(tmp, "pattern.kdl"))
+            self.assertEqual(0, errors, out)
+
+    def test_the_reference_shows_a_pattern_file_the_program_accepts(self):
+        with open(os.path.join(PLUGIN, "references", "graph-format.md"), encoding="utf-8") as f:
+            block = re.search(r"## A pattern file.*?```kdl\n(.*?)\n```", f.read(), re.S).group(1)
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "good"))
+            os.makedirs(os.path.join(tmp, "bad"))
+            for name in ("good", "bad"):
+                open(os.path.join(tmp, name, "lookup.go"), "w").close()
+            with open(os.path.join(tmp, "pattern.kdl"), "w", encoding="utf-8") as f:
+                f.write(block + "\n")
+            errors, _, out = tools.lint(os.path.join(tmp, "pattern.kdl"))
+            self.assertEqual(0, errors, out)
+
+    def test_the_skills_follow_the_rules_that_hold_for_every_skill(self):
+        for skill in ("architect", "capture"):
+            with self.subTest(skill=skill):
+                text = flat(read(skill))
+                self.assertIn("forma record", text)
+                self.assertRegex(text, r"[Nn]ever commits|do not commit|Do not commit")
+        text = flat(read("shape-check"))
+        self.assertIn("Do not run `forma fmt`", text)
+        for skill in SKILLS:
+            with self.subTest(skill=skill):
+                for word in ("subagent", "task tool", "dispatch"):
+                    self.assertNotIn(word, read(skill).lower())
 
 
 if __name__ == "__main__":

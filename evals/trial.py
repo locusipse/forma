@@ -4,7 +4,7 @@
       trial.json   {"skill", "case", "host", "run"}
       base/        the project as the skill started (graph/ only; empty for author
                    and the shapes)
-      after/       the project when the skill stopped (graph/ and specs/ only)
+      after/       the project when the skill stopped (graph/, specs/ and patterns/ only)
       report.md    a graph skill's report, ending in one fenced json block; a
                    shape's closing note, which names the finished folder
 
@@ -37,11 +37,11 @@ def read(trial):
 
 
 def snapshot(project, dest):
-    """Copy a project's graph/ and specs/ into dest, leaving dest without
-    them when the project has none."""
+    """Copy a project's graph/, specs/ and patterns/ into dest, leaving dest
+    without them when the project has none."""
     shutil.rmtree(dest, ignore_errors=True)
     os.makedirs(dest)
-    for name in ("graph", "specs"):
+    for name in ("graph", "specs", "patterns"):
         if os.path.isdir(os.path.join(project, name)):
             shutil.copytree(os.path.join(project, name), os.path.join(dest, name))
 

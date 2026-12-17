@@ -1,6 +1,6 @@
 """Live runs: one trial of a skill on a host, graded with the same graders.
 
-THIS CALLS MODELS. It runs the graph skills and the six shapes. It refuses to
+THIS CALLS MODELS. It runs the six graph skills and the six shapes. It refuses to
 run unless asked twice over: the flag --live (or FORMA_EVALS_LIVE=1) on the
 command line, and a plan that fits --max-calls.
 --dry-run prints the plan and calls nothing.
@@ -85,7 +85,7 @@ def add_arguments(p):
     p.add_argument("--case", help="one case by name")
     p.add_argument("--runs", type=int, default=1)
     p.add_argument("--out", help="a folder outside this checkout")
-    p.add_argument("--max-calls", type=int, default=30, help="refuse a plan with more model calls (default 30)")
+    p.add_argument("--max-calls", type=int, default=40, help="refuse a plan with more model calls (default 40)")
 
 
 def authorized(args, env=os.environ):
@@ -127,14 +127,29 @@ def prompt(case, host, project, base_made):
     if case.skill in cases.SHAPES:
         return shape_prompt(case, use)
     lines = [use,
-             "The project is the current folder; its graph is in graph/ (it may not exist yet).",
-             "Make the base copy the skill describes in %s." % base_made,
-             "Write the report to forma-report.md in the current folder.",
-             "Do not commit anything."]
+             "The project is the current folder; its graph is in graph/ (it may not exist yet)."]
+    if case.skill == "shape-check":
+        lines.append("The skill edits nothing, so it makes no base copy.")
+    else:
+        lines.append("Make the base copy the skill describes in %s." % base_made)
+    lines += ["Write the report to forma-report.md in the current folder.",
+              "Do not commit anything."]
     if case.skill == "author":
         lines += ["", "The description, as dictated:", "", case.task()]
     elif case.skill == "steer":
         lines += ["", "The requested change:", "", case.task()]
+    elif case.skill == "architect":
+        lines += ["Nobody can answer a question during this run: there is no author. "
+                  "Do what the skill says to do when no one can answer.",
+                  "", case.task()]
+    elif case.skill == "capture":
+        lines += ["Nobody can answer a question during this run. Choose what the request asks for "
+                  "and say in the report what the author should check."]
+        if case.revision:
+            lines.append("The code is at revision %s; the project is not a git checkout." % case.revision)
+        if case.folder:
+            lines.append("Write any pattern file under %s/ in the current folder." % case.folder)
+        lines += ["", "The request:", "", case.task()]
     else:
         lines += ["", case.task()]
     return "\n".join(lines)

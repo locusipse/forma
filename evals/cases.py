@@ -2,7 +2,8 @@
 
 A case is a folder evals/cases/<skill>/<name>/ with a case.json:
 
-    skill     author, gap-check, steer or one of the six shapes
+    skill     author, gap-check, steer, architect, capture, shape-check or one
+              of the six shapes
     name      the folder's name
     input     author and the shapes: the file holding the dictated
               description or brief
@@ -12,6 +13,10 @@ A case is a folder evals/cases/<skill>/<name>/ with a case.json:
               the same, taken from a folder of the repository (the graph/
               folder only), for a graph that is already an example
     request   steer: the requested change
+    inputs    capture: files of the case's inputs/ folder that are put in the
+              project's inputs/ folder (a saved run, a file of code)
+    revision  capture: the revision the code is at, which the prompt gives
+    folder    capture: the folder the prompt names for a pattern file
     about     what is planted, in words
     answers   interview: the engineer's answers, [{"ask", "answer"}], which
               the live prompt gives the skill in place of the engineer
@@ -24,7 +29,7 @@ import shutil
 from . import tools
 
 CASES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cases")
-GRAPH_SKILLS = ("author", "gap-check", "steer")
+GRAPH_SKILLS = ("author", "gap-check", "steer", "architect", "capture", "shape-check")
 SHAPES = ("baseline", "checks-first", "interview", "lightweight", "regenerative", "spec-kit")
 SKILLS = GRAPH_SKILLS + SHAPES
 
@@ -37,6 +42,9 @@ class Case:
         self.name = data["name"]
         self.expect = data.get("expect", {})
         self.answers = data.get("answers", [])
+        self.inputs = data.get("inputs", [])
+        self.revision = data.get("revision")
+        self.folder = data.get("folder")
 
     def project_dir(self):
         """The folder holding the starting graph, or None for author."""
@@ -52,13 +60,21 @@ class Case:
         if self.skill == "author" or self.skill in SHAPES:
             with open(os.path.join(self.path, self.data["input"]), encoding="utf-8") as f:
                 return f.read().strip()
-        if self.skill == "steer":
+        if self.skill in ("steer", "capture"):
             return self.data["request"]
+        if self.skill == "architect":
+            return "Walk this graph with me and raise what is worth stopping for."
+        if self.skill == "shape-check":
+            return "Check the shape of this graph."
         return "Check this graph for gaps."
 
     def materialize(self, dest):
-        """Put the starting project in dest (graph/ only; empty for author)."""
+        """Put the starting project in dest (graph/ and the case's inputs/;
+        empty for author)."""
         os.makedirs(dest, exist_ok=True)
+        for name in self.inputs:
+            os.makedirs(os.path.join(dest, "inputs"), exist_ok=True)
+            shutil.copy(os.path.join(self.path, "inputs", name), os.path.join(dest, "inputs", name))
         src = self.project_dir()
         if src is not None:
             shutil.copytree(os.path.join(src, "graph"), os.path.join(dest, "graph"), dirs_exist_ok=True)

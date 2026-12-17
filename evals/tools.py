@@ -86,6 +86,17 @@ def gaps(project):
     return _query(project, "gaps")["gaps"]
 
 
+def shape(project):
+    """The rows of `forma query shape`: code, file, line, col, message."""
+    return _query(project, "shape")["shape"]
+
+
+def queue(project):
+    """The open questions and proposals of `forma query queue`, each with the
+    dotted names it is `about`."""
+    return _query(project, "queue")["queue"]
+
+
 def nodes(project):
     """Every node as {id, kind, name}, in file order."""
     return [{k: n[k] for k in ("id", "kind", "name")} for n in _query(project, "status")["nodes"]]
@@ -106,3 +117,49 @@ def impact(project, base):
     if code != 0:
         raise FormaError("forma impact: " + err.strip())
     return json.loads(out)
+
+
+def formatted(project):
+    """The text of each file of the project's graph/ as `forma fmt` lays it
+    out, by file name: the layout a reader of a node's lines can rely on. The
+    project itself is not changed."""
+    tmp = _copy(project)
+    try:
+        run(["fmt", os.path.join(tmp, "graph")])
+        out = {}
+        for name in sorted(os.listdir(os.path.join(tmp, "graph"))):
+            if name.endswith(".kdl"):
+                with open(os.path.join(tmp, "graph", name), encoding="utf-8") as f:
+                    out[name] = f.read()
+        return out
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def node_block(project, ident):
+    """The lines of the node with this full ID, from its opening line to its
+    closing brace, as a list of lines, or None. The graph is read as `forma
+    fmt` lays it out, so the node's own lines are exactly one level in."""
+    marker = 'id="%s"' % ident
+    for text in formatted(project).values():
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            if line.lstrip().startswith("node ") and marker in line:
+                indent = line[:len(line) - len(line.lstrip())]
+                if not line.rstrip().endswith("{"):
+                    return [line]
+                for j in range(i + 1, len(lines)):
+                    if lines[j] == indent + "}":
+                        return lines[i:j + 1]
+    return None
+
+
+def own_lines(block, name):
+    """The text after `name` of each line of the node itself (not of a node
+    written inside it) that starts with that word."""
+    if not block:
+        return []
+    indent = len(block[0]) - len(block[0].lstrip())
+    prefix = " " * (indent + 4) + name
+    return [line[len(prefix):].strip() for line in block[1:]
+            if line.startswith(prefix) and (len(line) == len(prefix) or line[len(prefix)] in " {")]

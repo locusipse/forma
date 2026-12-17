@@ -1,0 +1,14 @@
+// What the owner reads.
+
+node "weekly-summary" kind="library" id="LIB-01a28489-43e5-7574-93db-ac1576d8b0ac" {
+    pattern "pure-library" version="1"
+    intent "Adds up the week's orders into one page of text."
+    requires "storefront" {
+        uses "place-order"
+    }
+    exposes "summarise" {
+        takes "number"
+        gives "text"
+        promise "The page lists each day of the week once."
+    }
+}

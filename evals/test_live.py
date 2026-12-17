@@ -142,8 +142,51 @@ class ShapePrompts(unittest.TestCase):
     def test_the_plan_covers_every_shape_and_fits_the_default_limit(self):
         runs = live.plan(args())
         self.assertEqual(set(cases.SHAPES), {c.skill for _, c, _ in runs} & set(cases.SHAPES))
-        self.assertLessEqual(len(runs), 30)
+        self.assertLessEqual(len(runs), args().max_calls)
         self.assertEqual(6 * 2, len([r for r in runs if r[1].skill in cases.SHAPES]))
+        self.assertEqual(set(cases.GRAPH_SKILLS), {c.skill for _, c, _ in runs} & set(cases.GRAPH_SKILLS))
+
+
+class GraphSkillPrompts(unittest.TestCase):
+    def test_the_architect_is_told_that_nobody_can_answer(self):
+        c = cases.load("architect", "tic-tac-toe-stops")
+        for host in ("claude", "codex"):
+            text = live.prompt(c, host, "/p", "/b")
+            self.assertIn("Nobody can answer", text)
+            self.assertIn("no author", text)
+            self.assertIn("Make the base copy", text)
+            self.assertIn(c.task(), text)
+        self.assertIn("skills/architect/SKILL.md", live.prompt(c, "codex", "/p", "/b"))
+
+    def test_shape_check_is_told_to_make_no_base(self):
+        c = cases.load("shape-check", "bookshop-planted")
+        text = live.prompt(c, "claude", "/p", "/b")
+        self.assertIn("edits nothing", text)
+        self.assertNotIn("Make the base copy", text)
+        self.assertIn("forma-report.md", text)
+
+    def test_capture_is_given_its_revision_and_its_folder_where_the_case_has_them(self):
+        code = live.prompt(cases.load("capture", "code-pattern"), "claude", "/p", "/b")
+        self.assertIn("revision 4c1e9b2", code)
+        self.assertIn("pattern file under patterns/", code)
+        self.assertIn("inputs/play.go", code)
+        run = live.prompt(cases.load("capture", "run-decision"), "claude", "/p", "/b")
+        self.assertNotIn("revision", run)
+        self.assertNotIn("pattern file", run)
+        self.assertIn("inputs/run.log", run)
+
+    def test_the_inputs_of_a_capture_case_are_put_in_the_project(self):
+        c = cases.load("capture", "code-graph")
+        with tempfile.TemporaryDirectory() as tmp:
+            c.materialize(tmp)
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "inputs", "undo.go")))
+            self.assertTrue(os.path.isfile(os.path.join(tmp, "graph", "atlas.kdl")))
+
+    def test_the_claude_allow_list_lets_a_skill_lint_a_pattern_file_and_write_it_in_the_project(self):
+        self.assertIn("Bash(forma:*)", live.CLAUDE_BASH)
+        with tempfile.TemporaryDirectory() as project, tempfile.TemporaryDirectory() as base:
+            cmd = live.claude_command("go", project, base)
+            self.assertIn("Write(/%s/**)" % os.path.realpath(project), cmd)
 
 
 class Observation(unittest.TestCase):
@@ -245,7 +288,7 @@ class Trial(unittest.TestCase):
                 return subprocess.CompletedProcess(cmd, 0, "9.9.9\n", "")
             if cmd[0] in ("claude", "codex"):
                 project = kw["cwd"]
-                for name in ("graph", "specs"):
+                for name in ("graph", "specs", "patterns"):
                     shutil.rmtree(os.path.join(project, name), ignore_errors=True)
                     if os.path.isdir(os.path.join(FIXTURES, fixture, "after", name)):
                         shutil.copytree(os.path.join(FIXTURES, fixture, "after", name), os.path.join(project, name))
@@ -308,6 +351,26 @@ class Trial(unittest.TestCase):
                     self.assertTrue(os.path.isfile(os.path.join(tdir, "after", "specs", case, "v1", "spec.md" if shape == "interview" else "prd.md")))
                     self.assertTrue(os.path.isfile(os.path.join(tdir, "report.md")))
                     self.assertFalse(os.path.exists(os.path.join(tdir, "after", "graph")))
+
+    def test_a_run_of_each_new_graph_skill_leaves_a_trial_the_graders_pass(self):
+        for skill, case, fixture in (("architect", "tic-tac-toe-stops", "architect-pass"),
+                                     ("shape-check", "bookshop-planted", "shape-check-pass"),
+                                     ("capture", "code-pattern", "capture-pattern-pass"),
+                                     ("capture", "run-decision", "capture-run-pass")):
+            for host in ("claude", "codex"):
+                with self.subTest(skill=skill, case=case, host=host):
+                    out, result, checks = self.run_case(host, skill, case, fixture)
+                    self.assertTrue(grade.passed(checks), checks)
+                    tdir = os.path.join(out, host, case, "run-1", "trial")
+                    self.assertTrue(os.path.isfile(os.path.join(tdir, "report.md")))
+                    self.assertTrue(os.path.isfile(os.path.join(tdir, "base", "graph", "atlas.kdl")))
+
+    def test_a_pattern_file_a_run_wrote_is_kept_in_the_trial(self):
+        out, _, _ = self.run_case("claude", "capture", "code-pattern", "capture-pattern-pass")
+        tdir = os.path.join(out, "claude", "code-pattern", "run-1", "trial")
+        self.assertTrue(os.path.isfile(os.path.join(tdir, "after", "patterns", "game-state-library", "pattern.kdl")))
+        self.assertFalse(os.path.exists(os.path.join(tdir, "base", "patterns")))
+        self.assertFalse(os.path.exists(os.path.join(tdir, "after", "inputs")))
 
     def test_a_shape_run_that_wrote_a_wrong_spec_fails_its_checks(self):
         _, _, checks = self.run_case("claude", "lightweight", "backup-quiet", "lightweight-fail")
