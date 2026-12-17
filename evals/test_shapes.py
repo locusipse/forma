@@ -155,6 +155,30 @@ class FollowsTheTemplates(unittest.TestCase):
         self.assertEqual({"sections"}, failed(checks))
         self.assertIn("Rollback", [c for c in checks if c["name"] == "sections"][0]["detail"])
 
+    def test_a_heading_added_below_a_template_heading_does_not_fail_sections(self):
+        for shape in cases.SHAPES:
+            with self.subTest(shape=shape), tempfile.TemporaryDirectory() as tmp:
+                folder = os.path.join(tmp, "spec")
+                shutil.copytree(spec_dir(os.path.join(FIXTURES, shape + "-pass"), shape), folder)
+                name = shapes.template_names(shape)[0]
+                with open(os.path.join(folder, name), "a", encoding="utf-8") as f:
+                    f.write("\n### Notes for the builder\n\nOne more line.\n\n## Another section\n\nText.\n")
+                self.assertNotIn("sections", failed(shapes.check_documents(shape, folder)))
+
+    def test_a_renamed_template_heading_fails_sections(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = os.path.join(tmp, "spec")
+            shutil.copytree(spec_dir(os.path.join(FIXTURES, "lightweight-pass"), "lightweight"), folder)
+            path = os.path.join(folder, "spec.md")
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("## Requirements", text)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text.replace("## Requirements", "## What it must do"))
+            checks = shapes.check_documents("lightweight", folder)
+        self.assertEqual({"sections"}, failed(checks))
+        self.assertIn("Requirements", [c for c in checks if c["name"] == "sections"][0]["detail"])
+
     def test_a_template_file_added_is_required_of_the_documents(self):
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copytree(shapes.SKILLS, os.path.join(tmp, "skills"))
@@ -182,6 +206,13 @@ class PublishedExample(unittest.TestCase):
         folder = os.path.join(tools.ROOT, "examples", "workspace-status", "v1")
         checks = shapes.check_documents("lightweight", folder)
         self.assertEqual(set(), failed(checks), checks)
+
+    def test_the_baseline_versions_of_the_shopping_list_pass_the_template_checks(self):
+        for version in ("v1", "v3"):
+            with self.subTest(version=version):
+                folder = os.path.join(tools.ROOT, "examples", "shopping-list", "specs", "shopping-list-export", version)
+                checks = shapes.check_documents("baseline", folder)
+                self.assertEqual(set(), failed(checks), checks)
 
 
 class Ids(unittest.TestCase):

@@ -146,14 +146,16 @@ question is recorded as open instead.
 
 [shapes.py](shapes.py), run on a trial with `python3 -m evals grade <trial>...`
 as for a graph skill. They read the documents only: no model, no `forma`
-program. A shape's skill says to adapt headings and to keep the stages and the
-traceability, so what is required is what the templates carry: their files
-and their second-level headings, and the ID column of their tables.
+program. A shape's skill says to keep each template's headings as written (the
+content under them adapts, a heading may be added below, none is renamed or
+removed) and to keep the stages and the traceability, so what is required is
+what the templates carry: their files and their second-level headings, and the
+ID column of their tables.
 
 | Check | Passes when |
 |---|---|
 | `files` | Every file of the shape's templates (read from `templates/` and listed in its `SKILL.md`) is in the spec folder |
-| `sections` | Every second-level heading of every template is in its file, as a whole-word match of the normalized text (case, punctuation and other words around it do not matter), with at least a line under it that is not an empty table. The title (first-level heading) is the engineer's to adapt |
+| `sections` | Every second-level heading of every template is in its file, as a whole-word match of the normalized text (case, punctuation and other words around it do not matter), with at least a line under it that is not an empty table. A heading added below a template's, or text added to a template's heading, does not fail it. The title (first-level heading) names the feature and is not checked |
 | `no_placeholders` | No table has a header and no row; no data row repeats the template's header row or has an empty cell (blank, `-`, `...`, `?`, TBD); no `TODO`, `TBD`, `FIXME`, `XXX`, lorem ipsum, `<angle placeholder>` or `[describe ...]` is left outside fenced code and code spans. The templates carry no placeholder text, only headings and table headers, so an untouched template is an empty table and an empty section |
 | `provenance` | The first document, in the order of the skill's template list, names the shape and a version (`v1`), as the authoring protocol asks of the first artifact |
 | `ids_defined` | Every kind of ID the shape defines has a definition, and the case's minimum |
@@ -216,12 +218,15 @@ before it changes a grade.
 - *Repeated definitions.* An ID may be defined twice in one file (the
   lightweight template tabulates a requirement and then lists it); only two
   kinds claiming one ID, and an ID defined nowhere, are reported.
-- *Adapted headings.* A shape that renames a template's second-level heading
-  fails `sections` by design. The [shopping-list example](../examples/shopping-list/README.md)'s baseline versions do, which is why
-  the saved baseline trial is a rewrite of that kind of spec onto the
-  templates, and not those files. The lightweight example in
-  `examples/workspace-status/` keeps the template's headings and passes every
-  check that needs no case.
+- *Renamed headings.* A second-level heading renamed or removed fails
+  `sections`, as the skills' rule asks. The match is by whole words, so a
+  heading that keeps the template's words and adds others still passes, as does
+  a heading added below one. The baseline versions of the
+  [shopping-list example](../examples/shopping-list/README.md) and the
+  lightweight example in `examples/workspace-status/` keep the templates'
+  headings and are graded as published specs (`PublishedExample` in
+  [test_shapes.py](test_shapes.py)); the shopping list's lightweight versions
+  do not yet and are not graded.
 - *The version.* A trial's folder is graded as one version; an amendment or a
   regeneration (a second version, a source-to-target mapping, withdrawn IDs)
   is not graded.
