@@ -1,0 +1,40 @@
+{
+  "skill": "gap-check",
+  "name": "lending-desk-planted",
+  "project": "project",
+  "about": "The lending desk example (examples/graph/lending-desk) without its code, with four mechanical gaps and three rubric gaps planted: the ranking node loses its pattern and its invariant, the desk's requires loses its uses, a feature uses a term the loans service does not expose, and three nodes are added or widened (notices, loans, fines).",
+  "expect": {
+    "planted_mechanical": [
+      {
+        "code": "no-evals",
+        "contains": "\"catalog.search.ranking\""
+      },
+      {
+        "code": "no-pattern",
+        "contains": "\"catalog.search.ranking\""
+      },
+      {
+        "code": "no-contract",
+        "contains": "requires \"lending.loans\""
+      },
+      {
+        "code": "unexposed",
+        "contains": "\"renew\""
+      }
+    ],
+    "planted_rubric": [
+      {
+        "finding": "vague",
+        "node": "notices"
+      },
+      {
+        "finding": "too-much",
+        "node": "loans"
+      },
+      {
+        "finding": "needs-children",
+        "node": "fines"
+      }
+    ]
+  }
+}

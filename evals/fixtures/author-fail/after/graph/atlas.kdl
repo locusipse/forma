@@ -1,0 +1,17 @@
+node "bookmarks" kind="system" id="SYS-01a281f8-fbaf-76e8-a110-68e8a4978625" {
+    intent "A command-line bookmark manager that keeps its links in one file in the home folder."
+}
+
+node "page-title" kind="outside" id="OUT-01a281f8-fbaf-76e9-86dd-69764eb1fbb7" {
+    intent "The web page whose title is fetched when a link is added."
+    exposes "fetch-title"
+}
+
+node "duplicate-link" kind="question" status="answered" undo="cheap" id="Q-01a281f8-fbaf-76ea-890c-19d0337ce86a" {
+    about "bookmarks"
+    option "Refuse the second add."
+    option "Add the tag to the link already there."
+    text #"""
+        What happens when a link is added twice?
+        """#
+}

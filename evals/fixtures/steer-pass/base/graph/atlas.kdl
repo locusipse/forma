@@ -1,0 +1,16 @@
+// A two-player game of noughts and crosses, played in a terminal.
+
+node "tic-tac-toe" kind="system" id="SYS-01a281ed-8e5e-713e-8768-f3d1de74c286" {
+    intent "Two players take turns on one keyboard to get three marks in a row."
+    invariant "A game has two players, X and O, who alternate, X first."
+}
+
+node "keep-score" kind="question" status="open" undo="cheap" id="Q-01a281ed-8e5e-713f-8847-f2ba7a77ce32" {
+    about "tic-tac-toe"
+    option "Keep a running score across games."
+    option "Keep no score; each game stands alone."
+    recommend "Keep no score; each game stands alone."
+    text #"""
+        Should the game keep score from one game to the next?
+        """#
+}

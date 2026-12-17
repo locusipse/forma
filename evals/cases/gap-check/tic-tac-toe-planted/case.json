@@ -1,0 +1,40 @@
+{
+  "skill": "gap-check",
+  "name": "tic-tac-toe-planted",
+  "project": "project",
+  "about": "The tic-tac-toe graph with four mechanical gaps and three rubric gaps planted in it. Every other node is complete.",
+  "expect": {
+    "planted_mechanical": [
+      {
+        "code": "no-pattern",
+        "contains": "\"tic-tac-toe.rules\""
+      },
+      {
+        "code": "no-contract",
+        "contains": "requires \"tic-tac-toe.rules\""
+      },
+      {
+        "code": "unexposed",
+        "contains": "\"winner\""
+      },
+      {
+        "code": "no-evals",
+        "contains": "\"tic-tac-toe.start-a-new-game\""
+      }
+    ],
+    "planted_rubric": [
+      {
+        "finding": "vague",
+        "node": "scoreboard"
+      },
+      {
+        "finding": "too-much",
+        "node": "app"
+      },
+      {
+        "finding": "needs-children",
+        "node": "computer-player"
+      }
+    ]
+  }
+}

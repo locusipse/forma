@@ -1,0 +1,25 @@
+{
+  "skill": "steer",
+  "name": "tic-tac-toe-undo",
+  "project": "project",
+  "request": "Let a player take back the last move. Only the last move, and only before the other player has moved.",
+  "expect": {
+    "added_kinds": [
+      "feature",
+      "question",
+      "decision"
+    ],
+    "min_added_features": 1,
+    "added_max": 4,
+    "changed_allowed": [
+      "tic-tac-toe.game",
+      "tic-tac-toe.play"
+    ],
+    "changed_required": [
+      "tic-tac-toe.game"
+    ],
+    "removed_allowed": [],
+    "removed_required": [],
+    "statuses": {}
+  }
+}

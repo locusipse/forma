@@ -1,0 +1,32 @@
+node "store" kind="data-model" id="DM-01a281f8-fbbc-73e4-9a21-f5f1aed0b868" {
+    intent "The links, their titles and their tags, kept in one file."
+    entity "Link" {
+        field "url" type="text"
+        field "title" type="text"
+        field "tags" type="list-of text"
+    }
+    invariant "A link appears once."
+    exposes "Link"
+}
+
+node "bookmark" kind="command-line" id="CLI-01a281f8-fbbc-73e5-aafb-11a0e54cc3de" {
+    intent "The bookmark add, find and export commands."
+    requires "bookmarks.store" {
+        uses "Link"
+    }
+}
+
+node "add-a-link" kind="feature" audience="product" id="FEAT-01a281f8-fbbc-73e6-8f19-b26ceadc7e0a" {
+    intent "Add a link with tags; its title is fetched from the page."
+    requires "bookmarks.bookmark"
+}
+
+node "find-links" kind="feature" audience="product" id="FEAT-01a281f8-fbbc-73e7-812e-98139e58aa5d" {
+    intent "List the links that match a word or a tag, newest first."
+    requires "bookmarks.bookmark"
+    accept "A tag finds its links." {
+        given "two links, one tagged read"
+        when "the user finds read"
+        then "only the tagged link is listed"
+    }
+}

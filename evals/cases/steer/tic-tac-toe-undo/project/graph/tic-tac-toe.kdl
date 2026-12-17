@@ -1,0 +1,113 @@
+// The components of the game, and the features that land on them.
+
+node "board" kind="data-model" id="DM-01a281ed-8e65-766c-97f7-8528a6789e2c" {
+    pattern "relational-model" version="1"
+    intent "The nine squares and the mark in each."
+    entity "Square" {
+        field "position" type="whole"
+        field "mark" type="text"
+    }
+    invariant "A board has nine squares, numbered one to nine, each empty or marked X or O."
+    exposes "Square"
+}
+
+node "rules" kind="library" id="LIB-01a281ed-8e65-766d-9c39-0f3594455a5b" {
+    pattern "pure-library" version="1"
+    intent "Decides whose turn it is and whether the game is won, drawn or still going."
+    requires "tic-tac-toe.board" {
+        uses "Square"
+    }
+    exposes "next-player" {
+        takes "list-of Square"
+        gives "text"
+        promise "X moves on an empty board, and the players alternate after that."
+    }
+    exposes "outcome" {
+        takes "list-of Square"
+        gives "text"
+        promise "A line of three equal marks is a win for that mark; a full board with no line is a draw; anything else is still going."
+    }
+}
+
+node "game" kind="library" id="LIB-01a281ed-8e65-766e-b832-7a397c4ca002" {
+    pattern "pure-library" version="1"
+    intent "Holds the moves played so far and applies one more."
+    requires "tic-tac-toe.board" {
+        uses "Square"
+    }
+    requires "tic-tac-toe.rules" {
+        uses "next-player"
+        uses "outcome"
+    }
+    exposes "new-game" {
+        gives "list-of Square"
+        promise "A new game has nine empty squares."
+    }
+    exposes "play-move" {
+        takes "list-of Square" "whole"
+        gives "list-of Square"
+        fails "SquareTaken" "GameOver"
+        promise "A move on an empty square, while the game is going, marks it for the player whose turn it is; any other move changes nothing."
+    }
+    invariant "A square once marked is never changed."
+    exposes "SquareTaken" "GameOver"
+}
+
+node "play" kind="command-line" id="CLI-01a281ed-8e65-766f-8e7d-33caeceb1127" {
+    pattern "command-line" version="1"
+    intent "The command two players run: it shows the board and reads each move."
+    requires "tic-tac-toe.game" {
+        uses "new-game"
+        uses "play-move"
+    }
+    requires "tic-tac-toe.rules" {
+        uses "outcome"
+    }
+    invariant "A move that is not a free square from one to nine is refused and the same player moves again."
+}
+
+node "place-a-mark" kind="feature" audience="product" id="FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e" {
+    intent "A player marks a free square on their turn."
+    requires "tic-tac-toe.game" {
+        uses "play-move"
+    }
+    accept "A player marks a free square." {
+        given "an empty board and X to move"
+        when "X plays square five"
+        then "square five shows X and O is to move"
+    }
+    accept "A taken square is refused." {
+        given "square five holds X"
+        when "O plays square five"
+        then "the move is refused and O is still to move"
+    }
+}
+
+node "see-the-result" kind="feature" audience="product" id="FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813" {
+    intent "The players are told when the game is won or drawn."
+    requires "tic-tac-toe.rules" {
+        uses "outcome"
+    }
+    accept "Three in a row wins." {
+        given "X holds squares one and two"
+        when "X plays square three"
+        then "the game reports X as the winner and accepts no more moves"
+    }
+    accept "A full board with no line is a draw." {
+        given "eight squares are marked with no line and one is free"
+        when "the last square is marked and makes no line"
+        then "the game reports a draw"
+    }
+}
+
+node "start-a-new-game" kind="feature" audience="product" id="FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff" {
+    intent "The players start again from an empty board."
+    requires "tic-tac-toe.game" {
+        uses "new-game"
+    }
+    accept "A new game is empty." {
+        given "a finished game"
+        when "the players start a new game"
+        then "all nine squares are empty and X is to move"
+    }
+}

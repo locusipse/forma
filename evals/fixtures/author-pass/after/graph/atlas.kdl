@@ -1,0 +1,23 @@
+node "tic-tac-toe" kind="system" id="SYS-01a281f8-cc63-7200-b8b5-8bf8aa668809" {
+    intent "Two players take turns at one keyboard, in a terminal, to get three marks in a row."
+    invariant "A game has two players, X and O, who alternate, X first."
+}
+
+node "keep-score" kind="question" status="open" undo="cheap" id="Q-01a281f8-cc63-7201-9eac-f70f0d9460e3" {
+    about "tic-tac-toe"
+    option "Keep a running score across games."
+    option "Keep no score; each game stands alone."
+    text #"""
+        Should the game keep score from one game to the next? The description leaves it for later.
+        """#
+}
+
+node "play-the-computer" kind="question" status="open" undo="costly" id="Q-01a281f8-cc63-7202-a70e-c9e3592ae2dd" {
+    about "tic-tac-toe"
+    option "Two people only."
+    option "Offer a computer opponent."
+    recommend "Two people only."
+    text #"""
+        Should one player ever be the computer? The description leaves it for later.
+        """#
+}
