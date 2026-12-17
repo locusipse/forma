@@ -9,16 +9,15 @@ acceptance checks. Finished versions stay in the project and can be read by
 any engineer or build tool. Forma has no database or service, and it does
 not run or track the work a spec describes.
 
-Forma is gaining a second way in, change P-94: an intent map, written in
-KDL, states what a system does and where its boundaries lie, and a `forma`
-program in Go checks it and generates specs from it. The program never
-calls a model. The plugin's `sort`, `draft-map`, `ingest`, `target`, `steer`
-and `shape` skills draft and correct maps with the person. See
-[Intent maps](docs/guides/intent-maps.md) for what is built so far.
+Forma has a second way in: an architecture graph, written in KDL in a
+project's `graph/` folder, states its systems, components and features, and
+a `forma` program in Go checks it, draws views of it and generates specs and
+a build plan from it. The program never calls a model. See the
+[architecture graph guide](docs/guides/graph.md).
 
 ## Status
 
-Status (2026-12-14): version 0.1.0 ships six shapes as Markdown skills, with
+Status (2026-12-14): version 0.2.0 ships six shapes as Markdown skills, with
 amendment and regeneration of finished versions. `make test` checks package
 integrity and that each skill's links reach its templates and the authoring
 protocol; it does not check the links inside the artifacts a shape writes. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),
@@ -71,8 +70,8 @@ operations produce a new version and preserve requirement IDs.
 | [Reviewing a changed specification](docs/guides/versions.md) | Comparing amended or regenerated versions |
 | [Verify authoring through a host](docs/guides/host-authoring.md) | An installed-host trial on existing code, and its recorded result |
 | [Shopping-list example](examples/shopping-list/README.md) | A worked example across versions |
-| [Intent maps](docs/guides/intent-maps.md) | The `forma` program: checking a map and formatting it |
-| [Tic-tac-toe intent map](examples/intent-maps/tic-tac-toe/) | The design's worked example, used as the first fixture |
+| [The architecture graph](docs/guides/graph.md) | The `forma` program: the graph's files and every command |
+| [Lending desk graph](examples/graph/lending-desk/) | The worked example the commands' tests use |
 
 The [Planar license notice](licenses/planar.txt) accompanies the adapted
 Baseline method.
