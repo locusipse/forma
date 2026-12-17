@@ -12,13 +12,16 @@ not run or track the work a spec describes.
 Forma has a second way in: an architecture graph, written in KDL in a
 project's `graph/` folder, states its systems, components and features, and
 a `forma` program in Go checks it, draws views of it and generates specs and
-a build plan from it. The program never calls a model. See the
+a build plan from it. The program never calls a model. Three more skills in
+the plugin write and change the graph for you. See the
 [architecture graph guide](docs/guides/graph.md).
 
 ## Status
 
-Status (2026-12-16): version 0.2.0 ships six shapes as Markdown skills, with
-amendment and regeneration of finished versions. `make test` checks package
+Status (2026-12-17): version 0.3.0 ships six shapes as Markdown skills, with
+amendment and regeneration of finished versions, and three skills for the
+architecture graph (below). The graph skills have model-free evals in
+`make test`; no live run of them has been recorded. `make test` checks package
 integrity and that each skill's links reach its templates and the authoring
 protocol; it does not check the links inside the artifacts a shape writes. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),
 Codex CLI 0.174.0 loaded the installed plugin and authored a finished
@@ -55,6 +58,24 @@ if the spec belongs in an established project.
 | Spec Kit | Project principles should guide specification, planning and tasks. |
 | Regenerative | An implementation unit must be reproducible from clauses and canonical requirements. |
 
+### The graph skills
+
+The architecture graph has its own skills. They need the `forma` program on
+the PATH (`make build` writes `bin/forma`). Each edits the files in `graph/` in
+place, gives new nodes their IDs with `forma fmt`, runs `forma lint`, and
+reports `forma impact` against a copy of the graph it started from, so you read
+the result as an ordinary diff and accept, correct or reject it. None commits,
+and a record's status moves only with `forma record`.
+
+| Skill | Use it to |
+|---|---|
+| `author` | Turn a dictated description into a rough graph: the system, its parts, the features with accept lines, and the questions the description leaves open |
+| `gap-check` | Find what a graph lacks: the gaps `forma query gaps` lists, and nodes too vague to build from, that hold too much or that need child nodes, each as an edit |
+| `steer` | Turn a requested change into edits of the graph files and show what it makes stale |
+
+In Claude Code they are `/forma:author`, `/forma:gap-check` and `/forma:steer`.
+[evals/](evals/README.md) holds their cases and graders.
+
 To amend a finished spec, name its version and the change. To try another
 shape, invoke the destination skill and give it the source version. Both
 operations produce a new version and preserve requirement IDs.
@@ -72,6 +93,7 @@ operations produce a new version and preserve requirement IDs.
 | [Shopping-list example](examples/shopping-list/README.md) | A worked example across versions |
 | [The architecture graph](docs/guides/graph.md) | The `forma` program: the graph's files and every command |
 | [Lending desk graph](examples/graph/lending-desk/) | The worked example the commands' tests use |
+| [Graph skill evals](evals/README.md) | The cases, graders and live runner of `author`, `gap-check` and `steer` |
 
 The [Planar license notice](licenses/planar.txt) accompanies the adapted
 Baseline method.
