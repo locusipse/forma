@@ -169,3 +169,54 @@ func TestLintPatternFolder(t *testing.T) {
 		t.Errorf("a folder that is not there: exit %d", code)
 	}
 }
+
+// A graph folder that still holds the KDL files that forma read before node
+// folders gets a one-line hint to the converter, whether it holds node
+// folders too, none, or is not a graph folder at all.
+func TestLintHintsAtTheConverterForKDLFiles(t *testing.T) {
+	const hint = "tools/convert"
+	kdl := []byte("node \"a\" kind=\"system\"\n")
+
+	// beside node folders: a warning, and the graph is read as it is
+	dir := testutil.Copy(t, graphExample)
+	if err := os.WriteFile(filepath.Join(dir, "graph", "atlas.kdl"), kdl, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, _ := run("lint", dir)
+	if code != ExitOK || !strings.Contains(out, "[kdl-files]") || !strings.Contains(out, "1 .kdl file,") || !strings.Contains(out, hint) {
+		t.Errorf("node folders and a KDL file: exit %d\n%s", code, out)
+	}
+
+	// with no node folder at all
+	only := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(only, "graph"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"atlas.kdl", "engine.kdl"} {
+		if err := os.WriteFile(filepath.Join(only, "graph", f), kdl, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	code, out, _ = run("lint", only)
+	if code != ExitProblems || !strings.Contains(out, "[no-product]") || !strings.Contains(out, "2 .kdl files") || !strings.Contains(out, hint) {
+		t.Errorf("only KDL files: exit %d\n%s", code, out)
+	}
+
+	// a folder that is not a graph folder: the error that names no graph
+	bare := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bare, "atlas.kdl"), kdl, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, _, errw := run("lint", bare)
+	if code != ExitUsage || !strings.Contains(errw, "no graph in") || !strings.Contains(errw, hint) {
+		t.Errorf("a folder of KDL files: exit %d %q", code, errw)
+	}
+	if lines := strings.Count(strings.TrimSpace(errw), "\n") + 1; lines != 1 {
+		t.Errorf("the hint is %d lines, want one: %q", lines, errw)
+	}
+
+	// no hint where there is no KDL file
+	if _, out, _ := run("lint", graphExample); strings.Contains(out, hint) {
+		t.Errorf("the example graph gets a hint:\n%s", out)
+	}
+}
