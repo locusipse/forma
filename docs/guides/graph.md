@@ -44,34 +44,10 @@ the node's parent.
 A working example is in [examples/graph/lending-desk/](../../examples/graph/lending-desk/).
 A second, larger one with no code is [examples/graph/game-engine/](../../examples/graph/game-engine/):
 a small game engine whose components are fine-grained where the inside matters.
-A graph written in the older KDL form is converted once with the tool in
-[tools/convert/](../../tools/convert/); the program no longer reads KDL. Run
-`go run . graph <graph folder>` in that folder to convert a graph in place, or
-`go run . pattern <pattern.kdl>` for a pattern file (`main.go` lists the
-flags). The converter keeps every ID and writes only what the KDL said, with
-these changes of form:
-
-- The comment that opens `atlas.kdl` becomes the product node's
-  `background.md`, a listed prose file (the lines without their slashes). The
-  converter reads only `//` lines there and refuses an `atlas.kdl` that opens
-  with a `/* */` block comment. A comment that opens another file, or that
-  stands between nodes, is dropped.
-- Only a node whose own block was commented out is written with
-  `"status": "parked"`; the nodes written inside it are parked by the rule that
-  parking a node parks what is nested under it. A record that was commented
-  out, or written inside a commented-out node, is refused: a record is never
-  parked, so it would come out active.
-- The converted graph does not keep the order in which siblings and evals were
-  written. Siblings follow the order of their IDs (the order they were
-  minted), and the evals of a node follow its manifest (invariants, accept
-  entries, then each exposure's promise and budget), not the order of the
-  lines in the KDL. The same nodes and evals are there; only their order
-  differs.
-
-`forma lint` and every command that finds a graph give a one-line hint that
-points to the converter when the graph folder, or the folder given where a
-graph is expected, still holds `.kdl` files (the warning `kdl-files` where node
-folders are there beside them).
+`forma lint` and every command that finds a graph say in one line that the
+program does not read `.kdl` files, when the graph folder, or the folder given
+where a graph is expected, still holds them (the warning `kdl-files` where
+node folders are there beside them).
 
 ## Node folders and the manifest schema
 
@@ -349,7 +325,7 @@ Warnings never fail the graph:
 | `unexposed` | A `uses` names something the required node does not expose |
 | `no-pattern` | An architecture node other than a system or an outside node has no `pattern` |
 | `no-placement` | The graph has a `placement.json`, and an architecture node other than a system or an outside node has no entry in it |
-| `kdl-files` | The graph folder holds `.kdl` files, which the program no longer reads; the message points to the converter |
+| `kdl-files` | The graph folder holds `.kdl` files, which the program does not read |
 
 A parked node is not checked for these warnings.
 
