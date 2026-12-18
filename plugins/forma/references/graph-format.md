@@ -1,133 +1,183 @@
 # The graph files, in brief
 
-A project keeps its architecture graph in `graph/`, written in KDL version 2.
-This page is what a skill needs to write it; the repository's graph guide has
-the full rules. Run `forma lint` after every edit: it is the authority.
+A project keeps its architecture graph in `graph/`, one folder for each node,
+each with a JSON manifest. This page is what a skill needs to write it; the
+repository's graph guide has the full rules. Run `forma lint` after every
+edit: it is the authority.
 
 ## Files
 
-- `graph/atlas.kdl` is required. It holds the system nodes, the outside nodes
-  (what the system uses and does not own), what requires what between them,
-  and records about the whole product.
-- `graph/<system>.kdl`, named for a system, holds that system's components,
-  the features that land on them, and the records about them. Inside it a
-  node's name is qualified by the system's name, so `board` in
-  `tic-tac-toe.kdl` is `tic-tac-toe.board`. Write every reference
-  (`requires`, `about`, `cites`) to such a node with the qualified name, from
-  inside the file too: `requires "tic-tac-toe.board"`.
-- A file holds only `node` lines. A line commented out with `/-` is ignored.
-- `graph/placement.kdl` maps nodes to code. Leave it alone unless asked.
+- `graph/<ID>/node.json` is one node. The folder is named by the node's ID and
+  the folders are flat: a node's place in the graph is its `parent` field, not
+  the folder it is in. Move a node by changing `parent`; rename it by changing
+  `name`.
+- Every other file in a node's folder is listed in its manifest's `files`, as
+  `{"path": "text.md", "type": "prose"}`. The types are `prose`, `example`,
+  `exact-text`, `verdict`, `diagram` and `migration`. An unlisted file, a
+  listed file that is missing and a type outside the list are lint errors.
+  Names that start with a dot are ignored.
+- There is one node of kind `product`, with no parent. Every system and
+  outside node has it as its parent; every other node has the system or the
+  component it is a part of. A record's parent is the scope it was written
+  in.
+- A reference inside a manifest (`parent`, `requires[].node`, `about`,
+  `supersedes`, `supersededBy`, `cites[].ref`, a placement's `node`) is a full
+  ID, never a name.
+- `graph/placement.json` maps nodes to code. Leave it alone unless asked.
 
 ## A node
 
-```kdl
-node "search" kind="library" {
-    intent "Turns search text into a list of books."
-    requires "catalog.model" {
-        uses "Book"
-    }
-    exposes "find-book" {
-        takes "text"
-        gives "list-of Book"
-        promise "Every word of a title finds the book."
-    }
-    invariant "A title match ranks above a match on another field."
+`graph/<ID>/node.json`:
 
-    node "ranking" kind="library" {
-        intent "Orders the books found, best match first."
+```json
+{
+  "forma": "node",
+  "version": 1,
+  "kind": "library",
+  "name": "ranking",
+  "parent": "<ID of the node it is part of>",
+  "intent": "Orders the books found, best match first.",
+  "requires": [
+    { "node": "<ID of the node it uses>", "uses": [{ "name": "Book" }] }
+  ],
+  "exposes": [
+    {
+      "names": ["find-book"],
+      "takes": ["text"],
+      "gives": "list-of Book",
+      "promise": "Every word of a title finds the book."
     }
+  ],
+  "invariants": ["A title match ranks above a match on another field."],
+  "files": []
 }
 ```
 
-A node has a name (no dots), a kind and an ID. Leave `id` off a new node:
-`forma fmt` mints it. Never write or change an ID by hand. A node written
-inside another is part of it and is named after it with a dot
-(`catalog.search.ranking`).
+A node has a name (a plain label with no dot, unique among the nodes of its
+parent), a kind and an ID. The program works out the full dotted name from the
+parents (`catalog.search.ranking`); that is what a person types, not what a
+manifest holds.
+
+**New nodes.** Write a new node's folder under any name (`graph/draft-ranking/`)
+with no `id`. `forma fmt` mints the ID, writes it in the manifest and renames
+the folder to it, and prints the ID. Never write or change an ID by hand. A
+child's `parent` needs the parent's ID, so write the nodes a layer at a time:
+parents first, `forma fmt`, then the nodes that name them (take each ID from
+what `forma fmt` printed: `assigned id ...`; `forma id <name>` finds a node
+only once the graph lints).
 
 | Kind | Holds |
 |---|---|
+| `product` | The one root of the graph; its prose file is the product's background |
 | `system` | Something that runs or ships |
 | `service`, `library`, `command-line`, `data-model` | The components inside a system |
 | `outside` | A third-party service or resource; never regenerated |
-| `feature` | What someone or something can do. Needs `audience="product"` or `"internal"`. Owns and exposes nothing; `requires` the components it lands on |
+| `feature` | What someone or something can do. Needs `"audience": "product"` or `"internal"`. Owns and exposes nothing; `requires` the components it lands on |
 | `decision`, `proposal`, `question` | Records |
 
-## Lines inside a node
+## Fields of a manifest
 
-| Line | Meaning |
+| Field | Meaning |
 |---|---|
-| `intent "<text>"` | What the node is for |
-| `owns "<thing>"...` | What it alone is responsible for |
-| `exposes "<term>" { promise ...; takes ...; gives ...; fails ...; budget "<measure>" under="<limit>" }` | What it shows to others, with its contract |
-| `requires "<ref>" { uses "<term>" }` | A node it may use, and which of that node's exposed terms it relies on |
-| `invariant "<text>"` | What must always hold |
-| `accept "<text>" { given "..."; when "..."; then "..." }` | On a feature: a line that proves the behaviour |
-| `pattern "<name>" version="<v>"` | The pattern it follows. Never invent one: use a pattern a sibling of the same kind already names, or leave the line out |
-| `entity "<Name>" { field "<n>" type="<type>"; belongs-to "<Name>" }` | On a data model |
+| `intent` | What the node is for |
+| `owns` | A list of what it alone is responsible for |
+| `exposes` | A list of what it shows to others. Each has `names` (one or more terms that share the contract), and optionally `promise`, `takes` and `fails` (lists), `gives` (one string) and `budget` (`{"measure", "under"}`, both required) |
+| `requires` | A list of `{"node", "uses"}`: a node it may use, and which of that node's exposed terms it relies on |
+| `invariants` | A list of what must always hold |
+| `accept` | On a feature: a list of `{"name", "given", "when", "then"}` that prove the behaviour; each of the three is a list of at least one line |
+| `pattern` | `{"name", "version"}`. Never invent one: use a pattern a sibling of the same kind already names, or leave the field out |
+| `entities` | On a data model: a list of `{"name", "fields": [{"name", "type"}], "belongsTo": ["<Name>"]}` |
+| `status` | `"parked"` leaves the node, and what is under it, out of the build plan and the projections; the node stays in the graph. An active node may not require a parked one |
+| `files` | The other files of the folder, each `{"path", "type"}` |
 
 A type is `text`, `whole`, `number`, `truth` or `bytes`, `list-of <type>`,
 `optional <type>`, or a term some node exposes. A data model's entity is a
-term only when the data model exposes it. A name after `fails` is a type
-too: expose each error name as a term (`exposes "SquareTaken"`) on the node
+term only when the data model exposes it. A name in `fails` is a type
+too: expose each error name as a term (`"names": ["SquareTaken"]`) on the node
 that raises it. Anything else is an `unknown-type` error.
 
 A `requires` may name a component or an outside node, not a feature or a
-record, and not a node written inside another node unless the requirer is
-inside that parent: require the parent and let the parent expose it.
+record, and not a node that is part of another component unless the requirer is
+under that parent: require the parent and let the parent expose it.
 
 ## Records
 
-```kdl
-node "keep-score" kind="question" status="open" undo="cheap" {
-    about "tic-tac-toe"
-    option "Keep a running score across games."
-    option "Keep no score."
-    recommend "Keep no score."
-    text #"""
-        Should the game keep score from one game to the next?
-        """#
+A record is a node folder whose manifest has `"kind"` of `question`,
+`decision` or `proposal`. Its `about` lists the IDs of the nodes it concerns,
+and its text is a prose file the manifest lists:
+
+```json
+{
+  "forma": "node",
+  "version": 1,
+  "kind": "question",
+  "name": "keep-score",
+  "parent": "<ID of the scope it was written in>",
+  "status": "open",
+  "undo": "cheap",
+  "about": ["<ID of the smallest node it concerns>"],
+  "options": ["Keep a running score across games.", "Keep no score."],
+  "recommend": "Keep no score.",
+  "files": [{ "path": "text.md", "type": "prose" }]
 }
 ```
+
+with `text.md` holding `Should the game keep score from one game to the next?`.
 
 | Kind | Needs |
 |---|---|
-| `question` | `status="open"` or `"answered"`, at least one `option`, `undo="cheap"`, `"costly"` or `"one-way"`, at most one `recommend`, and `about "<ref>"` for the smallest node it concerns |
-| `decision` | `status="accepted"` or `"superseded"` and at least one `about`; a superseded one has `superseded-by` |
-| `proposal` | `status="open"`, `"accepted"` or `"rejected"` |
+| `question` | `status` `open` or `answered`, at least one of `options`, `undo` of `cheap`, `costly` or `one-way`, at most one `recommend`, and `about` |
+| `decision` | `status` `accepted` or `superseded` and at least one `about`; a superseded one has `supersededBy` (an ID) |
+| `proposal` | `status` `open`, `accepted` or `rejected`, and `about` |
 
-Write a new record with its first status (`open` for a question, `accepted`
-for a decision). After that only `forma record <ref> <status>` changes a
-status; never edit one by hand.
+A record cites another with `cites`: `[{"ref": "<ID>", "superseded": true}]`;
+`superseded` is true only when the cited decision is superseded. Write a new
+record with its first status (`open` for a question, `accepted` for a
+decision). After that only `forma record <ref> <status>` changes a status;
+never edit one by hand.
 
-## A pattern file
+## A pattern folder
 
-A pattern says what a good node of one kind looks like. It is a separate KDL
-file, outside `graph/`, with real source files beside it as its examples. Check
-it with `forma lint <the file>`: the required lines are there and both example
-files exist. The program builds nothing.
+A pattern says what a good node of one kind looks like. It is a folder named
+by the pattern, outside `graph/`, that holds `pattern.json`, a prose file for
+its purpose and the real source files of its examples. Check it with `forma
+lint <the folder>`: the required fields are there and every listed file
+exists. The program builds nothing.
 
-```kdl
-pattern "bounded-lookup" version="1" {
-    purpose "What a node of this kind is for."
-    kind "library"
-    skeleton "What it exposes, takes, gives and fails with."
-    rule "A rule a node that follows it must meet."
-    class "budget"
-    from "lookup.Find @ 4c1e9b2"
-    good "good/lookup.go"
-    bad "bad/lookup.go"
+```json
+{
+  "forma": "pattern",
+  "version": 1,
+  "name": "bounded-lookup",
+  "patternVersion": "1",
+  "kind": "library",
+  "skeleton": "What it exposes, takes, gives and fails with.",
+  "rules": ["A rule a node that follows it must meet."],
+  "class": "budget",
+  "from": "lookup.Find @ 4c1e9b2",
+  "purpose": "purpose.md",
+  "good": "good/lookup.go",
+  "bad": "bad/lookup.go",
+  "files": [
+    { "path": "purpose.md", "type": "prose" },
+    { "path": "good/lookup.go", "type": "example" },
+    { "path": "bad/lookup.go", "type": "example" }
+  ]
 }
 ```
 
-`purpose`, `kind`, `skeleton`, `rule` (one or more), `good` and `bad` are
-required. `class` (`burn`, `budget` or `migrate`), `flagged` and `from` are
-optional. `good` and `bad` are paths inside the pattern file's folder.
+`name`, `patternVersion`, `kind`, `skeleton`, `rules` (one or more), `purpose`,
+`good` and `bad` are required, and each of the last three is a listed file
+(`purpose` as `prose`, the others as `example`). `class` (`burn`, `budget` or
+`migrate`), `flagged` and `from` are optional.
 
 ## What lint says
 
-Errors fail the graph: an unknown kind, a feature with no audience, a
-reference to nothing, a bad type, a record missing what its kind needs, a
-reach into a nested node. Warnings do not fail it and are the mechanical gaps
-that `forma query gaps` lists: `no-evals` (no `accept`, `invariant`,
-`promise` or `budget`), `no-contract` (a `requires` with no `uses`),
-`unexposed` (a `uses` the required node does not expose) and `no-pattern`.
+Errors fail the graph: a kind that is not one of the set, a feature with no
+audience, a reference to nothing, a bad type, a record missing what its kind
+needs, a reach into a part of another component, an active node that requires
+a parked one, a file the manifest does not list. Warnings do not fail it and
+are the mechanical gaps that `forma query gaps` lists: `no-evals` (no
+`accept`, `invariants`, `promise` or `budget`), `no-contract` (a `requires`
+with no `uses`), `unexposed` (a `uses` the required node does not expose) and
+`no-pattern`.

@@ -9,8 +9,8 @@ acceptance checks. Finished versions stay in the project and can be read by
 any engineer or build tool. Forma has no database or service, and it does
 not run or track the work a spec describes.
 
-Forma has a second way in: an architecture graph, written in KDL in a
-project's `graph/` folder, states its systems, components and features, and
+Forma has a second way in: an architecture graph, written as one folder
+with a JSON manifest for each node in a project's `graph/` folder, states its systems, components and features, and
 a `forma` program in Go checks it, draws views of it and generates specs and
 a build plan from it. The program never calls a model. Six more skills in
 the plugin write, change and review the graph for you. See the

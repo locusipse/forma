@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Use Forma Architect to walk an architecture graph with the author, one node at a time, arguing a position at each stop and drafting the edits the author agrees as a diff of the graph files.
+description: Use Forma Architect to walk an architecture graph with the author, one node at a time, arguing a position at each stop and drafting the edits the author agrees as a diff of the graph.
 ---
 
 # Architect
@@ -26,11 +26,11 @@ from `forma query` on that node, and from nothing else:
    the names each uses. Read a neighbour only through its exposed edge: what it
    `exposes`. Its inside is not on the cursor.
 3. `forma query evals <ref>`: its checks.
-4. The rows of `forma query gaps` that fall on this node's file and line.
+4. The rows of `forma query gaps` that fall on this node's folder.
 
 Move the cursor along a `requires` edge, or to the feature that lands on the
 node (`forma query thread <feature>` shows a feature's components). Do not read
-the other files of `graph/` to decide what to say about this node: a skill that
+the other node folders of `graph/` to decide what to say about this node: a skill that
 holds the whole graph stops arguing about the node in front of it.
 
 ## Walk every node
@@ -91,7 +91,7 @@ anything down.
 
 If nobody can answer (the request says so, or the session is not interactive),
 decide nothing. At each stop add one `question` record about the node, the
-smallest it concerns: two or more `option` lines, a `recommend` with the
+smallest it concerns: two or more `options`, a `recommend` with the
 position you argued, and `undo` set to `cheap`, `costly` or `one-way`. Keep each
 question to one choice. A question is the whole edit: change no other node, and
 do not apply the edit the recommendation would make. Leave every question

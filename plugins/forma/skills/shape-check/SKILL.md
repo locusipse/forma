@@ -95,7 +95,7 @@ keys to the report's closing `json` block, with `base` null:
   "base": null,
   "lint": {"errors": 0, "warnings": 3},
   "rows": [
-    {"file": "lending.kdl", "line": 3, "col": 1, "code": "cross-system", "message": "..."}
+    {"file": "SVC-.../node.json", "line": 1, "col": 1, "code": "cross-system", "message": "..."}
   ],
   "systems": [
     {"system": "lending", "components": 4, "features": 2},

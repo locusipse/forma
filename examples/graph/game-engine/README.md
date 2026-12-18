@@ -10,13 +10,12 @@ commands.
 
 | File | Holds |
 |---|---|
-| `graph/atlas.kdl` | The `engine` system and the two outside nodes it listens to, the clock and the input devices |
-| `graph/engine.kdl` | The components, the features that land on them, and the records |
-| `graph/placement.kdl` | The Go package folder of each component under `src/` |
+| `graph/<ID>/node.json` | One node each: the product, the `engine` system, the two outside nodes it listens to (the clock and the input devices), the components, the features that land on them, and the records. A record's text is a `text.md` beside its manifest |
+| `graph/placement.json` | The Go package folder of each component under `src/` |
 
 The components are fine-grained where the inside matters and coarse elsewhere:
 
-- `engine.math`, with the vector, matrix and transform nested in it. The three
+- `engine.math`, with the vector, matrix and transform under it. The three
   parts require no node. The math requires them and passes along the types and
   operations the rest of the engine uses, so a node outside the math requires
   `engine.math` and never one of its parts.
@@ -85,7 +84,7 @@ git ([.gitignore](.gitignore)).
 
 ## `src/` is generated
 
-`graph/placement.kdl` names package folders under `src/` that do not exist.
+`graph/placement.json` names package folders under `src/` that do not exist.
 A runner generates them from the specs in `generated/specs/`, one package for
 each component, with a `go.mod` in the project folder. Then:
 

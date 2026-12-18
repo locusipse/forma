@@ -78,7 +78,7 @@ with its edit in a line. Add these keys to the closing `json` block:
   "base": "/tmp/base.x1",
   "lint": {"errors": 0, "warnings": 2},
   "mechanical": [
-    {"code": "no-evals", "file": "atlas.kdl", "line": 4, "node": "cart", "edit": "Added an invariant ..."}
+    {"code": "no-evals", "file": "SYS-.../node.json", "line": 1, "node": "cart", "edit": "Added an invariant ..."}
   ],
   "rubric": [
     {"finding": "vague", "node": "tic-tac-toe.scoreboard", "edit": "Sharpened the intent ..."}

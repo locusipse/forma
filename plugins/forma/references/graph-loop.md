@@ -17,8 +17,8 @@ needs, and read files with the host's read tool instead of `cat`.
 
 ## The loop
 
-1. **Find the project.** Its graph is in `graph/` (the folder that holds
-   `atlas.kdl`). Work in the project folder the engineer names, else the
+1. **Find the project.** Its graph is in `graph/` (the folder of node folders,
+   one `<ID>/node.json` for each node). Work in the project folder the engineer names, else the
    current one. Edit only files under `graph/`, and only the nodes the job
    needs.
 2. **Make a base before the first edit.** The base is a folder that holds the
@@ -35,9 +35,12 @@ needs, and read files with the host's read tool instead of `cat`.
    holds. If the project has no graph yet, there is no base: every node is new
    and `forma impact` does not apply.
 3. **Edit** the files in place, following [the graph format](graph-format.md).
-   Write new nodes without `id`.
-4. **Mint IDs.** `forma fmt graph` gives every node without an ID one and
-   changes nothing else. Do not write an ID yourself.
+   Write new nodes without `id`, in a folder of any name, a layer at a time:
+   a node's `parent` and every reference is an ID, so mint a parent before
+   writing what names it.
+4. **Mint IDs.** `forma fmt graph` gives every node without an ID one, names
+   its folder by it, prints it and changes nothing else. Do not write an ID
+   yourself.
 5. **Lint.** `forma lint` must report no errors. Fix every error the edit
    caused and run it again. Warnings are not errors: report the ones that
    remain.

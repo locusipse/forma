@@ -1,15 +1,16 @@
 # The architecture graph
 
-A project can describe its architecture as a graph of nodes written in KDL
-version 2: its systems, the components inside them, the features that land on
-them, and the decisions, proposals and open questions about them. The `forma`
-program reads the graph, checks it and gives each node its ID.
+A project can describe its architecture as a graph of nodes: its product, its
+systems, the components inside them, the features that land on them, and the
+decisions, proposals and open questions about them. Each node is a folder that
+holds a JSON manifest. The `forma` program reads the graph, checks it and gives
+each node its ID.
 
 This guide covers what the program does today: `forma lint` (of a graph and of
-a pattern file), `forma fmt` on a graph, `forma id`, the derived SQLite view with `forma view`, `forma query`
-and `forma note`, the server of the viewer with `forma serve`, the structure
-check, `forma check` with
-`graph/placement.kdl`, the eval data file and results file with `forma evals`
+a pattern folder), `forma fmt` on a graph, `forma id`, the derived SQLite view
+with `forma view`, `forma query` and `forma note`, the server of the viewer
+with `forma serve`, the structure check, `forma check` with
+`graph/placement.json`, the eval data file and results file with `forma evals`
 and `forma results`, and the level four specs and the build plan with `forma
 spec` and `forma plan`, the projections `forma render` and
 `forma diagram`, and the two commands for changing a graph, `forma impact`
@@ -17,40 +18,36 @@ and `forma record`. These are all of the program's commands.
 
 ## The files
 
-A project keeps its graph in a `graph/` folder:
+A project keeps its graph in a `graph/` folder, one folder for each node:
 
 ```text
 lending-desk/
 └── graph/
-    ├── atlas.kdl      level one: the systems, the outside nodes, what
-    │                  requires what between them, records about the product
-    ├── catalog.kdl    the components, features and records of catalog
-    ├── lending.kdl    the same for lending
-    └── placement.kdl  which files of the project belong to which node
-                       (optional; see [Placement](#placement-and-the-structure-check))
+    ├── PROD-01a27f54-e1b4-7c16-8ac0-73e3b151f328/
+    │   ├── node.json      the product: the root of the graph
+    │   └── background.md  a file the manifest lists
+    ├── SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf/
+    │   └── node.json      a system
+    ├── LIB-01a27f54-e1bd-7800-a951-b0111119df74/
+    │   └── node.json      a component of a system
+    ├── ...
+    └── placement.json     which files of the project belong to which node
+                           (optional; see [Placement](#placement-and-the-structure-check))
 ```
 
-`atlas.kdl` is required. Every other file but `placement.kdl` is named for a
-system, and a system cannot be named `placement`. It is one
-graph: a name or an ID is found in any file. A system's file can also hold the
-system's own node, as long as the atlas does not.
+Every folder of `graph/` is named by the ID of the node it holds and holds a
+`node.json`; `placement.json` is the one file in `graph/` that is not a node.
+The folders are flat: a node's place in the hierarchy is its `parent` field,
+not the folder it sits in. It is one graph: a name or an ID is found whatever
+the node's parent.
 
-A file holds only `node` lines. A line commented out with `/-` is ignored.
 A working example is in [examples/graph/lending-desk/](../../examples/graph/lending-desk/).
 A second, larger one with no code is [examples/graph/game-engine/](../../examples/graph/game-engine/):
 a small game engine whose components are fine-grained where the inside matters.
+A graph written in the older KDL form is converted once with the tool in
+[tools/convert/](../../tools/convert/); the program no longer reads KDL.
 
 ## Node folders and the manifest schema
-
-The graph's next stored form is one folder per node, `graph/<ID>/`, that
-holds `node.json` and the files the manifest lists. `forma lint`, `forma fmt`,
-`forma id` and `forma record` read a graph folder of node folders (one with no
-`atlas.kdl`) as one graph ([below](#names-parents-and-the-product-node)); the
-other commands still read the KDL files above, and the folders are not yet the
-graph's source for them. The rules for records, parked nodes and staleness are
-[written below](#records-status-and-staleness-in-node-folders) and tested
-against the folders; the commands that use them move to the folders with the
-rest.
 
 The JSON Schemas are in [schema/](../../schema/): `node.schema.json` for a
 node or a record, and `pattern.schema.json` for a pattern's `pattern.json`.
@@ -61,8 +58,8 @@ decision, a proposal and a question each name at least one node in `about`.
 
 An entry of `exposes` lists its terms in `names` (one or more). Terms that
 share one promise or budget are one entry. It has at most one `promise` and
-one `budget`; a budget is `{"measure", "under"}`. `takes` and `fails` are
-lists; `gives` is one string, the operation's one result.
+one `budget`; a budget is `{"measure", "under"}` and both are required. `takes`
+and `fails` are lists; `gives` is one string, the operation's one result.
 
 The program ignores every name that starts with a dot, in the graph folder,
 in a node's folder and in a pattern's folder: such a file or folder is not
@@ -81,7 +78,7 @@ field, such as `requires[0].node`, and fails a folder where:
 |---|---|
 | `syntax` | `node.json` is not JSON; the line and column are the error's |
 | `duplicate-key` | An object repeats a key, so the file would not mean what it shows |
-| `schema` | A field is missing, unknown, of the wrong type or not allowed for the kind |
+| `schema` | A field is missing, unknown, of the wrong type or not allowed for the kind: this holds an ID that is not a lowercase version 7 UUID with a known prefix, a prefix that is not the kind's, a feature with no `audience` and a kind outside the set |
 | `unknown-file-type` | A listed file's type is outside the closed list |
 | `unlisted-file` | The folder holds a file the manifest does not list |
 | `missing-file` | A listed file is not in the folder |
@@ -90,7 +87,7 @@ field, such as `requires[0].node`, and fails a folder where:
 | `folder` | The folder has no manifest, or is not named by the node's ID |
 | `parked-product` | The product node has `"status": "parked"` |
 
-### Records, status and staleness in node folders
+### Records, status and staleness
 
 A decision, a proposal and a question are node folders like the others. A
 record's manifest names the nodes it is about by ID in `about` (at least one),
@@ -115,19 +112,23 @@ Every node but a record may carry `"status": "parked"`. A parked node is left
 out of the build plan and of the projections, and it stays in the graph: a
 name or an ID ending finds it and every query answers for it. It is no unit,
 so the plan has no wave for it, no unit waits on it and a parked feature lands
-no change. Parking a node does not park what is under it. The product node may
-not be parked.
+no change. Parking a node parks what is nested under it, at any depth: a node
+is parked when its own status is `parked` or any node above it is. An active
+node may not require a parked one (`parked-reference`): park it too, or unpark
+what it requires. The product node may not be parked.
 
 A node is stale when anything in its folder changes: the manifest or any file
-the folder holds, except names that start with a dot. Its full name counts
-too, because a unit's spec is named by it. A decision binds the nodes it names
-and everything under them, so a decision that is added, changed, superseded or
-removed makes stale the units it concerns; a proposal or a question stales
-nothing. Parking or unparking a node makes stale the units that require it.
-Then every unit that requires a stale unit is stale, through any number of
-`requires`. The level four spec of a unit carries the prose file of each
-accepted decision that binds it, quoted under Decisions; a superseded decision
-is not given, and an open question or proposal is given under Not decided.
+the folder holds, except names that start with a dot, so a rewrite of a
+manifest that only changes its spacing stales the node too. Its full name
+counts too, because a unit's spec is named by it. A decision binds the nodes it
+names and everything under them, so a decision that is added, changed,
+superseded or removed makes stale the units it concerns; a proposal or a
+question stales nothing. Parking or unparking a node makes stale the units that
+require it. Then every unit that requires a stale unit is stale, through any
+number of `requires`. The level four spec of a unit carries the prose file of
+each accepted decision that binds it, quoted under Decisions; a superseded
+decision is not given, and an open question or proposal is given under Not
+decided.
 
 ### Names, parents and the product node
 
@@ -138,17 +139,17 @@ parent is the scope it was written in, any node that is not a record, and its
 `engine` named `archetype-storage` is `engine.archetype-storage`. Moving a
 node under another parent changes that one field and moves no folder.
 
-`name` is a plain label with no dot. The program works out the full dotted
-name from the chain of parents, such as `catalog.store.model`, and the product
-node adds no segment: a system whose parent is the product is named by its own
-name. Renaming a node changes its `name` field and moves no folder; the full
-names of the nodes below it follow. Every reference inside a manifest
-(`parent`, `requires[].node`, `about`, `supersedes`, `supersededBy`,
-`cites[].ref`) is an ID.
+`name` is a plain label with no dot, unique among the nodes that share a
+parent. The program works out the full dotted name from the chain of parents,
+such as `catalog.store.model`, and the product node adds no segment: a system
+whose parent is the product is named by its own name. Renaming a node changes
+its `name` field and moves no folder; the full names of the nodes below it
+follow. Every reference inside a manifest (`parent`, `requires[].node`,
+`about`, `supersedes`, `supersededBy`, `cites[].ref`) is an ID.
 
-The graph has exactly one node of kind `product`, prefix `PROD`: the atlas.
-It has no parent, and its prose file is the product's background. A system
-takes it as its parent, every other node has one, and a parent is never a
+The graph has exactly one node of kind `product`, prefix `PROD`. It has no
+parent, and its prose file is the product's background. A system or an outside
+node takes it as its parent, every other node has one, and a parent is never a
 record. On the command line a name is its full dotted name, and a node is
 also found by any unique ending of its ID; a text that fits a name and an
 ending means the name.
@@ -164,41 +165,44 @@ These checks look across the nodes, on top of those above:
 | `record-template` | A decision is replaced by, or replaces, a node that is not another decision (or itself), or a record lists a second prose file |
 | `folder` (on `parent`) | A node other than the product has no parent, a system's parent is not the product, a parent is a record, the parents lead back to the node, or the parent's own folder has problems and is left out of the graph (each of its children is reported, so none is quietly left without a parent) |
 
-The product kind is written in a node folder only: a KDL file that holds a
-`product` line is an `unknown-kind` error.
-
 ## A node
 
-```kdl
-node "search" kind="library" id="LIB-01a27f55-3574-7402-997d-e2304a7a1b68" {
-    pattern "pure-library" version="1"
-    intent "Turns search text into a list of books."
-    requires "catalog.model" {
-        uses "Book"
+```json
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27f55-3574-7402-997d-e2304a7a1b68",
+  "kind": "library",
+  "name": "search",
+  "parent": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+  "intent": "Turns search text into a list of books.",
+  "pattern": { "name": "pure-library", "version": "1" },
+  "requires": [
+    { "node": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20", "uses": [{ "name": "Book" }] }
+  ],
+  "exposes": [
+    {
+      "names": ["find-book"],
+      "takes": ["text"],
+      "gives": "list-of Book",
+      "promise": "Every word of a title finds the book.",
+      "budget": { "measure": "Search 10,000 books", "under": "20ms" }
     }
-    exposes "find-book" {
-        takes "SearchText"
-        gives "BookList"
-        promise "Every word of a title finds the book."
-        budget "Search 10,000 books" under="20ms"
-    }
-
-    node "ranking" kind="library" id="LIB-..." {
-        invariant "A title match ranks above a match on another field."
-    }
+  ],
+  "files": []
 }
 ```
 
-A node has a name, a kind and an ID. A node nested inside another is a part of
-it. The name has no dot. A reference writes a nested node's name after its
-parent's, with a dot: `catalog.search.ranking`. In a system's file every
-top-level node is inside the system, so `engine` in `lending.kdl` is
-`lending.engine`.
+A node has a name, a kind and an ID. A node whose `parent` is another node is
+a part of it. The name has no dot. A reference on the command line writes a
+nested node's name after its parent's, with a dot: `catalog.search.ranking`.
+Inside a manifest a reference is an ID.
 
 ### Kinds
 
 | Kind | ID prefix | What it is |
 |---|---|---|
+| `product` | `PROD` | The one root of the graph; its background |
 | `feature` | `FEAT` | What someone or something can do |
 | `system` | `SYS` | Something that runs or ships |
 | `service` | `SVC` | A component that runs on its own |
@@ -210,80 +214,67 @@ top-level node is inside the system, so `engine` in `lending.kdl` is
 | `proposal` | `PROP` | A change not yet approved |
 | `question` | `Q` | A gap that needs the author |
 
-A kind outside this set is an error (`unknown-kind`).
+A kind outside this set is a `schema` error.
 
-### Lines inside a node
+### Fields of a manifest
 
-| Line | Holds |
+| Field | Holds |
 |---|---|
-| `intent "<text>"` | What the node is for |
-| `pattern "<name>" version="<v>"` | The pattern it follows |
-| `requires "<ref>" { uses "<term>" access=... }` | A node it may use, and what it uses of it |
-| `exposes "<term>"... { promise; budget "<measure>" under=...; takes; gives; fails }` | What it shows to others |
-| `owns "<thing>"...` | What it alone is responsible for |
-| `invariant "<text>"` | What must always hold |
-| `accept "<text>" { given; when; then }` | On a feature or an architecture node: a line that proves it. The three children are optional. |
-| `from "<provenance>"` | Where the node came from |
-| `node ...` | A nested node |
-| `entity "<Name>" { field "<n>" type=... ; belongs-to "<Name>" }` | On a data model |
+| `intent` | What the node is for |
+| `pattern` | `{"name", "version"}`: the pattern it follows |
+| `requires` | A list of `{"node", "uses"}`: a node it may use by ID, and what it uses of it (`uses` is a list of `{"name"}`) |
+| `exposes` | A list of what it shows to others: `names`, `takes`, `gives`, `fails`, `promise`, `budget` |
+| `owns` | What it alone is responsible for |
+| `invariants` | What must always hold |
+| `accept` | On a feature or an architecture node: lines that prove it, each with a `name` and its `given`, `when` and `then` lists, one entry or more each |
+| `from` | Where the node came from |
+| `entities` | On a data model: each entity has a `name`, its `fields` (a `name`, a `type` and an optional `unique`) and what it `belongsTo` |
+| `files` | The other files of the folder, each `{"path", "type"}` |
 
 ### Types and reach
 
-Each argument of `takes`, `gives` and `fails`, and the `type=` of an entity's
+Each entry of `takes`, `gives` and `fails`, and the `type` of an entity's
 field, names a type. A type is one of:
 
 - a neutral type: `text`, `whole`, `number`, `truth` or `bytes`, in lower case;
 - `list-of <type>` or `optional <type>`, which can be written one after the
   other (`optional list-of text`);
-- a name that some node of the graph exposes, in any file. An entity of a data
-  model is a name only when its data model exposes it:
-  `exposes "Book" "Copy"`.
+- a name that some node of the graph exposes. An entity of a data
+  model is a name only when its data model exposes it: `"names": ["Book",
+  "Copy"]`.
 
-Anything else is an `unknown-type` error at that argument. Ranges and sizes are
+Anything else is an `unknown-type` error at that entry. Ranges and sizes are
 invariants, not types.
 
-A node written inside another node is seen through its parent's edge. A
-`requires` that names such a node is a `nested-reach` error unless the
-requiring node is the parent or is inside the parent at any depth (a sibling or
-a descendant of a sibling, for instance). A feature's `requires` is checked the
-same way. To use what a part offers, a node outside requires the parent, and
-the parent exposes it. A top-level node of a system's file is not inside the
-system by this rule: only a `node` written inside another `node` is.
+A node whose parent is another node, other than a system or the product, is
+seen through its parent's edge. A `requires` that names such a node is a
+`nested-reach` error unless the requiring node is the parent or is under the
+parent at any depth (a sibling or a descendant of a sibling, for instance). A
+feature's `requires` is checked the same way. To use what a part offers, a node
+outside requires the parent, and the parent exposes it. A direct child of a
+system is not under the system by this rule.
 
 A feature owns and exposes nothing. An outside node has only `intent`,
-`exposes`, `from` and `invariant`. A record has the lines under
+`exposes`, `from` and `invariants`. A record has the fields under
 [Records](#records).
 
-Properties on the `node` line, besides `kind` and `id`:
+Other fields of a manifest:
 
-- `audience="product"` or `"internal"`: required on a feature, with no
-  default (`no-audience`).
-- `class="burn"`, `"budget"` or `"migrate"`: how replaceable the code of an
+- `audience`, `"product"` or `"internal"`: required on a feature, with no
+  default.
+- `class`, `"burn"`, `"budget"` or `"migrate"`: how replaceable the code of an
   architecture node is.
-- `state="kept"`: the node's code stands as it is.
-- `flagged=#true`: a node where the inside matters.
+- `state`, `"kept"`: the node's code stands as it is.
+- `flagged`, `true`: a node where the inside matters.
 
-A line or property a node does not take is an error with its position
-(`unknown-child`, `unknown-property`).
+A field a kind does not take is a `schema` error with the path of the field.
 
 ### Records
 
-A decision, a proposal and a question are nodes. Their prose is a `text` line
-with a multi-line raw string.
-
-| Kind | Needs |
-|---|---|
-| `decision` | `status="accepted"` or `"superseded"`; at least one `about "<ref>"`; `superseded-by "<ref>"` when superseded. May have `supersedes "<ref>"`. |
-| `proposal` | `status="open"`, `"accepted"` or `"rejected"` |
-| `question` | `status="open"` or `"answered"`; at least one `option "<text>"`; `undo="cheap"`, `"costly"` or `"one-way"`. May have one `recommend "<text>"`; more is a `record-template` error. |
-
-A record's status is moved with `forma record`, not by hand
-([below](#changing-a-graph)).
-
-A record that lacks what its kind needs is a `record-template` error. A
-record cites another with `cites "<ref>"`. To cite a superseded decision it
-must write `cites "<ref>" superseded=#true`, or the citation is an
-`uncited-supersede` error.
+A decision, a proposal and a question are nodes. Their prose is the one file
+the manifest lists, of type `prose`. [Records, status and
+staleness](#records-status-and-staleness) above holds their templates, the
+statuses, `cites` and `forma record`.
 
 ## IDs
 
@@ -293,181 +284,161 @@ program mints one. IDs minted in turn sort by the time they were minted. The
 short form is the prefix and the last eight characters, `ADR-c5787d24`.
 
 An ID does not change when a node moves or is renamed. The prefixes are
-`PROD` (the product node), `FEAT`, `SYS`, `SVC`, `LIB`, `DM`, `CLI`, `OUT`,
-`ADR`, `PROP` and `Q`. In a node folder the folder is named by the ID.
+`PROD`, `FEAT`, `SYS`, `SVC`, `LIB`, `DM`, `CLI`, `OUT`, `ADR`, `PROP` and `Q`.
+The folder is named by the ID. The graph lists its nodes in the order they were
+minted, so a list of nodes, children, evals or gaps follows it.
 
-## `forma lint [dir | pattern-file]`
+## `forma lint [dir | pattern-folder]`
 
 `dir` is the project folder, or the `graph/` folder itself; it defaults to the
-current folder. A graph folder with no `atlas.kdl` and node folders in it is
-linted as node folders: the
+current folder. It lints the node folders: the
 [checks of a folder](#node-folders-and-the-manifest-schema) and the checks
-across nodes; the table below is for the KDL form. A path to a file is checked
-as a [pattern file](#pattern-files) instead. Lint prints every problem as
-`file:line:column: severity: message [code]`, then a count. It exits 1 if
-there is any error, 0 if there are none, and 2 if it cannot find or read the
-graph.
+across nodes. A path to a pattern's folder, or to its `pattern.json`, is
+checked as a [pattern](#patterns) instead. Lint prints every problem as
+`file:line:column: severity: message [code]`, then a count; the position is
+that of the manifest, and the message names the path of the field. It exits 1
+if there is any error, 0 if there are none, and 2 if it cannot find or read
+the graph.
 
-Errors:
+Besides the codes of [the folders](#node-folders-and-the-manifest-schema) and
+[the names and parents](#names-parents-and-the-product-node), these are
+errors:
 
 | Code | Means |
 |---|---|
-| `syntax` | The file is not KDL version 2 |
-| `missing-atlas` | The folder has no `atlas.kdl` |
-| `unknown-kind` | The kind is not in the set |
-| `unknown-child`, `unknown-property` | A line or property the node does not take |
-| `bad-value` | A wrong argument, property value or count, a name with a dot, a missing `kind` |
-| `no-audience` | A feature has no `audience` |
-| `no-id`, `bad-id`, `id-kind-mismatch`, `duplicate-id` | A node has no ID; its ID is not a lowercase version 7 UUID with a known prefix; its prefix is not its kind's; two nodes share an ID |
-| `duplicate-name` | Two nodes have the same dotted name |
-| `unknown-reference` | A reference names no node, or an ID ending that fits several |
-| `unknown-system-file` | A file in the graph folder, other than `atlas.kdl` and `placement.kdl`, is named for no system |
-| `reserved-name` | A system is named `placement` |
-| `unknown-language`, `bad-path`, `duplicate-placement`, `duplicate-path` | In `placement.kdl`: a language outside the five; a path that is empty, absolute or leaves the project folder; a node placed twice; two nodes with the same path (see [Placement](#placement-and-the-structure-check)) |
-| `wrong-kind` | `supersedes` or `superseded-by` names a node that is not a decision; `requires` names a node that is not an architecture or outside node |
-| `unknown-type` | A `takes`, `gives` or `fails` argument, or a field's `type=`, is not a neutral type, a name some node exposes, or `list-of` or `optional` followed by one of those |
-| `nested-reach` | A `requires` names a node written inside another node, from a node that is not inside that parent |
-| `record-template` | A record lacks what its kind needs |
-| `uncited-supersede` | A record cites a superseded decision without `superseded=#true` |
+| `wrong-kind` | `supersedes` or `supersededBy` names a node that is not a decision; `requires` names a node that is not an architecture or outside node |
+| `unknown-type` | A `takes`, `gives` or `fails` entry, or a field's `type`, is not a neutral type, a name some node exposes, or `list-of` or `optional` followed by one of those |
+| `nested-reach` | A `requires` names a node whose parent is a component, from a node that is not under that parent |
+| `parked-reference` | An active node requires a parked node |
+| `unknown-language`, `bad-path`, `duplicate-placement`, `duplicate-path` | In `placement.json`: a language outside the five; a path that is empty, absolute or leaves the project folder; a node placed twice; two nodes with the same path (see [Placement](#placement-and-the-structure-check)) |
 
 Warnings never fail the graph:
 
 | Code | Means |
 |---|---|
-| `no-evals` | A node other than a record or an outside node has no `accept`, `invariant`, `budget` or `promise` |
+| `no-evals` | A node other than a record, an outside node or the product has no `accept`, `invariants`, `budget` or `promise` |
 | `no-contract` | A `requires` has no `uses` |
 | `unexposed` | A `uses` names something the required node does not expose |
 | `no-pattern` | An architecture node other than a system or an outside node has no `pattern` |
-| `no-placement` | The graph has a `placement.kdl`, and an architecture node other than a system or an outside node has no `place` line in it |
+| `no-placement` | The graph has a `placement.json`, and an architecture node other than a system or an outside node has no entry in it |
 
-### Pattern files
+A parked node is not checked for these warnings.
 
-A pattern says what a good node of one kind looks like. It is a KDL file of its
-own, kept outside `graph/` (a `.kdl` file in the graph folder is read as part
-of the graph), with the source files of its examples beside it. `forma lint
-<file>` checks it, prints its problems as it does for a graph, and exits as it
-does. It never builds the examples: that belongs to whoever keeps the library of
-patterns. Pinning a project to a revision of such a library is not built.
+### Patterns
 
-```kdl
-pattern "bounded-lookup" version="1" {
-    purpose "A library that finds records by a text query and says how many it may return."
-    kind "library"
-    skeleton """
-        exposes one lookup operation that takes the query and a limit
-        gives a list of the records found, never more than the limit
-        """
-    rule "The operation takes a limit and never returns more records than it."
-    rule "An empty query fails with a named error."
-    class "budget"
-    from "lookup.Find @ 4c1e9b2"
-    good "good/lookup.go"
-    bad "bad/lookup.go"
+A pattern says what a good node of one kind looks like. It is a folder of its
+own, named by the pattern and kept outside `graph/`, that holds `pattern.json`
+and the files it lists. `forma lint <folder>` checks it, prints its problems
+as it does for a graph, and exits as it does. It never builds the examples:
+that belongs to whoever keeps the library of patterns. Pinning a project to a
+revision of such a library is not built.
+
+```json
+{
+  "forma": "pattern",
+  "version": 1,
+  "name": "bounded-lookup",
+  "patternVersion": "1",
+  "kind": "library",
+  "skeleton": "exposes one lookup operation that takes the query and a limit\ngives a list of the records found, never more than the limit",
+  "rules": [
+    "The operation takes a limit and never returns more records than it.",
+    "An empty query fails with a named error and returns no records."
+  ],
+  "class": "budget",
+  "from": "lookup.Find @ 4c1e9b2",
+  "purpose": "purpose.md",
+  "good": "good/lookup.go",
+  "bad": "bad/lookup.go",
+  "files": [
+    { "path": "purpose.md", "type": "prose" },
+    { "path": "good/lookup.go", "type": "example" },
+    { "path": "bad/lookup.go", "type": "example" }
+  ]
 }
 ```
 
-The file holds one `pattern` line, with its name as the argument and
-`version=`, and these lines inside it:
-
-| Line | Needed | Holds |
+| Field | Needed | Holds |
 |---|---|---|
-| `purpose` | Yes | What a node of this kind is for |
+| `name`, `patternVersion` | Yes | The pattern's name, which names its folder, and its version |
 | `kind` | Yes | The kind of node it applies to: any kind but a record |
 | `skeleton` | Yes | The outline of a node that follows it |
-| `rule` | Yes, one or more | What a node that follows it must meet |
-| `good`, `bad` | Yes | The path of a good example and of a bad one, relative to the pattern file's folder and inside it |
+| `rules` | Yes, one or more | What a node that follows it must meet |
+| `purpose` | Yes | The path of the prose file that says what a node of this kind is for; listed as `prose` |
+| `good`, `bad` | Yes | The path of a good example and of a bad one, each listed as `example` |
 | `class` | No | The starting disposability class of such a node: `burn`, `budget` or `migrate` |
-| `flagged` | No | `#true` when such a node starts flagged |
+| `flagged` | No | `true` when such a node starts flagged |
 | `from` | No | Where the pattern came from, as on a node |
 
-[examples/patterns/](../../examples/patterns/) holds a complete one. The errors:
-
-| Code | Means |
-|---|---|
-| `syntax` | The file is not KDL version 2 |
-| `no-pattern-line`, `duplicate-pattern`, `unknown-line` | The file has no `pattern` line, has two, or holds a line that is not one; or the pattern holds a line it does not take |
-| `missing-name`, `missing-version` | The pattern has no name, or no `version=`, or either is empty |
-| `missing-purpose`, `missing-kind`, `missing-skeleton`, `missing-rule`, `missing-good`, `missing-bad` | A required line is missing |
-| `duplicate-line` | A line that may be written once is written twice |
-| `unknown-property`, `bad-value` | A property the line does not take; a value of the wrong type or empty, a `class` outside the three, a `flagged` that is not a boolean |
-| `unknown-kind` | `kind` is not a kind a pattern applies to |
-| `missing-example` | An example's path names no file beside the pattern file |
-| `example-outside` | An example's path is absolute or leaves the pattern file's folder |
+[examples/patterns/](../../examples/patterns/) holds a complete one. The file
+rules of a node folder apply to it, and so do these errors: the pattern's
+folder is not named by the pattern (`folder`), and `purpose`, `good` or `bad`
+names a path that is not listed, or is listed with another type (`folder`, on
+that field). A field that is missing or of the wrong type is a `schema` error.
 
 ## References
 
-`requires`, `about`, `supersedes`, `superseded-by` and `cites` take a
+On the command line, `forma id` and the arguments of the queries take a
 reference: a node's name (dotted for a nested node, such as
 `catalog.search.ranking`) or any unique ending of an ID, with or without the
 prefix and in any case. A name wins over an ending. An ending that fits two
-IDs is an error.
+IDs is an error. Inside a manifest and in `placement.json` a reference is a
+full ID, never a name, so renaming or moving a node leaves every reference
+whole.
 
-`supersedes` and `superseded-by` name a decision. `requires` names an
+`supersedes` and `supersededBy` name a decision. `requires` names an
 architecture node or an outside node, not a record or a feature. `about` may
 name any node. Another kind is a `wrong-kind` error.
 
 ## `forma fmt`
 
-On a graph of node folders, `forma fmt` gives every manifest that has no
-`id` one, minted for its kind and written as one more key after `version`,
-and names the folder by it: `graph/draft/` becomes `graph/<ID>/`. It changes
-nothing else, not another byte of the manifest, and leaves a node that has an
-ID alone, whatever its folder is called (`forma lint` reports that). A
-manifest with no known kind is reported and gets no ID. It prints the manifest's
-old path, the ID and the new folder; `--check` writes and renames nothing and
-exits 1 if a folder would change. Names that start with a dot are not looked
-at.
+`forma fmt` gives every manifest that has no `id` one, minted for its kind and
+written as one more key after `version`, and names the folder by it:
+`graph/draft/` becomes `graph/<ID>/`. It changes nothing else, not another
+byte of the manifest, and leaves a node that has an ID alone, whatever its
+folder is called (`forma lint` reports that). A manifest with no known kind is
+reported and gets no ID. It prints the manifest's old path, the ID and the new
+folder; `--check` writes and renames nothing and exits 1 if a folder would
+change. Names that start with a dot are not looked at.
 
-When a graph or a KDL file has problems, `forma fmt` reports them, goes on
-to the other graphs and files and exits 1 at the end.
-
-On a file or folder of the KDL form, `forma fmt` gives every node that has no ID
-a freshly minted one, written after the node's other properties, and prints
-each ID it assigned. It keeps the rest of the file as it was, including
-comments, spacing and lines commented out. A node with an unknown kind gets no
-ID. `--check` writes nothing and exits 1 if a file would change. Run `forma
-fmt` before `forma lint` on a graph that was just written.
-
-`forma fmt` treats a file as part of a graph when it sits in a folder that
-holds a graph's `atlas.kdl` (one that does not open with an `atlas` line, the
-older form), or when every line outside comments is a `node`; any other file
-is left as it is. In a graph folder a line that is not a
-`node`, such as the typo `nod "b"`, is left as it is, and `forma lint`
-reports it. `placement.kdl` has no `node` lines: `forma fmt` leaves it as it is.
-A file in a graph folder that does not parse stops the run with exit 1; a
-file outside a graph folder that does not parse is left as it is.
+When a graph has problems, `forma fmt` reports them, goes on to the other
+graphs and exits 1 at the end. Run `forma fmt` before `forma lint` on a graph
+that was just written.
 
 ## `forma id [dir] <ending>`
 
 Prints the node whose full ID ends with the text, in any case and with or
 without the prefix, on one line: its ID, kind, dotted name and `file:line`
-(for a node folder, the path of its manifest), separated by tabs. When no node or several nodes fit, it prints the
-candidates on the error stream and exits 1.
+(the path of its manifest), separated by tabs. When no node or several nodes
+fit, it prints the candidates on the error stream and exits 1.
 
 ## Placement and the structure check
 
-The graph says which node may use which: the `requires` lines are its edges.
+The graph says which node may use which: the `requires` entries are its edges.
 The structure check reads the project's code and fails an import the edges do
 not allow. It needs to know which files belong to which node, and that is
-written in `graph/placement.kdl`, apart from the nodes, so that no node carries
+written in `graph/placement.json`, apart from the nodes, so that no node carries
 a path.
 
-### `placement.kdl`
+### `placement.json`
 
-One `place` line for each node that has code:
+One entry of `places` for each node that has code:
 
-```kdl
-place "catalog.search" "src/catalog/search/" language="go"
-place "catalog.search.ranking" "src/catalog/search/ranking/" language="go"
-place "lending.desk" "src/lending/desk/" language="go"
-place "web.page" "src/web/page.ts" language="ts"
+```json
+{
+  "forma": "placement",
+  "version": 1,
+  "places": [
+    { "node": "LIB-01a27f54-e1bd-7800-a951-b0111119df74", "path": "src/catalog/search/", "language": "go" },
+    { "node": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b", "path": "src/lending/desk/", "language": "go" }
+  ]
+}
 ```
 
-- The first argument is a reference to the node, as in
-  [References](#references): a dotted name or a unique ending of an ID.
-- The second is the path, relative to the project folder (the folder that holds
-  `graph/`), written with `/`. A path that ends in `/` or has no extension is a
-  folder and holds every file below it; any other path is one file.
+- `node` is the node's full ID.
+- `path` is relative to the project folder (the folder that holds `graph/`),
+  written with `/`. A path that ends in `/` or has no extension is a folder and
+  holds every file below it; any other path is one file.
 - `language` is `go`, `c`, `cpp`, `ts` or `js`. It chooses the reader that
   finds the imports: one for C and C++ (quoted includes and named modules), one
   for TypeScript and JavaScript (relative imports) and one for Go (import paths
@@ -476,7 +447,7 @@ place "web.page" "src/web/page.ts" language="ts"
   check reads (`--code`, below) or in the folders above it up to the project
   folder; without one, no Go import is resolved and the check prints a
   warning. A Go import names a package, which is a folder, so a Go node is
-  placed on a package folder: a Go `place` line whose path is a file
+  placed on a package folder: a Go entry whose path is a file
   (`src/lending/desk/main.go`) is an error, `bad-path`. Other languages may
   place a node on one file.
 - A file belongs to the node whose placed path is the longest prefix that holds
@@ -485,26 +456,26 @@ place "web.page" "src/web/page.ts" language="ts"
   from its folder. A file that no path holds belongs to no node.
 
 `forma lint` checks the file together with the graph and prints its problems
-in the same form. These are errors: a line that is not `place`, a `place` that
-does not have a node, a path and `language=`, a property other than
-`language` (`unknown-child`, `bad-value`, `unknown-property`); a reference that
-names no node or several (`unknown-reference`); a node that is not an
-architecture node, or is an `outside` node, whose code is not the project's
-(`wrong-kind`); a language outside the five (`unknown-language`); a bad path
-(`bad-path`; for Go, also a path that is a file); a node placed twice (`duplicate-placement`); two nodes with the
-same path (`duplicate-path`); and a file that is not KDL version 2
-(`syntax`). A node or a path is a duplicate of an earlier line even when that
-line has another error. The lint does not check that a placed path exists. A
-system may be placed like any node, and the longest path still decides. When the
-file exists, an architecture node other than a system or an outside node that
-has no `place` line gets the warning `no-placement`, which never fails.
+in the same form, with the field in the message, such as `places[2].path`.
+These are errors: a file that is not JSON (`syntax`); a field that is missing,
+unknown or of the wrong type (`schema`); an ID that names no node
+(`unknown-reference`); a node that is not an architecture node, or is an
+`outside` node, whose code is not the project's (`wrong-kind`); a language
+outside the five (`unknown-language`); a bad path (`bad-path`; for Go, also a
+path that is a file); a node placed twice (`duplicate-placement`); and two
+nodes with the same path (`duplicate-path`). A node or a path is a duplicate
+of an earlier entry even when that entry has another error. The lint does not
+check that a placed path exists. A system may be placed like any node, and the
+longest path still decides. When the file exists, an architecture node other
+than a system or an outside node that has no entry gets the warning
+`no-placement`, which never fails.
 
 ### `forma check [dir] [--code <folder>] [--json]`
 
 `forma check` runs the structure check on the folder `dir` (default: the
-current folder), which must hold `graph/atlas.kdl`; with any other folder it
-exits 2. The check loads the graph and
-`placement.kdl`, reads the imports of the files under `--code` (default:
+current folder), which must hold a `graph/` folder of node folders; with any
+other folder it exits 2. The check loads the graph and
+`placement.json`, reads the imports of the files under `--code` (default:
 `dir`) and reports one finding for each import that crosses from one node into
 another the graph does not allow. The placed paths are always relative to the
 project folder, `dir`: `--code` only chooses which part of the project is read,
@@ -512,7 +483,7 @@ and must lie inside it. With `--code dir/src`, the file `dir/src/a/b.go` is
 the path `src/a/b.go`, and Go imports are resolved with `dir/src/go.mod`, or
 with the nearest `go.mod` above it, up to `dir`. An import that leaves the
 folder `--code` names but stays in the project is checked too. `dir` may also
-be the graph folder itself (a folder called `graph` that holds `atlas.kdl`):
+be the graph folder itself (a folder called `graph` that holds node folders):
 the project is then its parent. The
 command warns on the error stream when no file under `--code` belongs to a
 node, which means `--code` is aimed at the wrong folder, and when a Go node is
@@ -527,36 +498,37 @@ src/catalog/model/model.go:3:8: error: catalog.model imports lending.loans witho
 
 The position is that of the import in the importing file. The command exits 1
 if there is any finding, 0 if there is none, and 2 for bad usage, a missing
-`graph/placement.kdl` or a file it cannot read. If the graph or
-`placement.kdl` has an error, the check prints it, checks nothing and exits 1:
+`graph/placement.json` or a file it cannot read. If the graph or
+`placement.json` has an error, the check prints it, checks nothing and exits 1:
 run `forma lint`. With `--json` it writes one document on the output,
 `{"problems": [...], "findings": [...]}`, each entry with `file`, `line`,
 `column`, `code` and `message`; `problems` holds the errors of the graph and
-`placement.kdl` that stopped the check (and `findings` is then empty), and it
+`placement.json` that stopped the check (and `findings` is then empty), and it
 is empty when the check ran.
 
 Code in node A may import code in node B when:
 
 1. A and B are the same node; or
-2. B is nested inside A (at any depth), or is one of the nodes of A when A is a
-   system; or
+2. B is under A (at any depth of `parent`), or is one of the nodes of A when A
+   is a system; or
 3. a chain of one or more `requires` edges leads from A, or from a node A is
    part of, to B or to a node B is part of. The chain may pass through any
    nodes, so `a requires b` and `b requires c` allow `a` to import `c`; the
    edges run one way, so `b` may not import `a`. A node is part of the node it
-   is nested in and of its system, so a nested node has the `requires` lines
-   of the node around it, and a node in a system has the system's.
+   is under, up to its system, so a nested node has the `requires` entries of
+   the node around it, and a node in a system has the system's. The product is
+   no part of anything.
 
-Anything else is a finding. A node does not import the node it is nested in,
+Anything else is a finding. A node does not import the node it is under,
 and two nodes of one system do not import each other, unless a `requires`
-says so. Only the edges are read: `uses` lines and what a node `exposes` are
+says so. Only the edges are read: `uses` entries and what a node `exposes` are
 not checked against the import. An import is not checked when the importing
 file or the file it reaches belongs to no node, when it leaves the tree
 (another module, the standard library, a package), and, for Go, when the file
 is a `_test.go` file. An outside node is not code, so a `requires` of one never
 makes an import legal.
 
-The [example](../../examples/graph/lending-desk/) has a `placement.kdl` and a
+The [example](../../examples/graph/lending-desk/) has a `placement.json` and a
 small Go source tree under `src/`; `forma check examples/graph/lending-desk`
 passes, and an import from `src/catalog/model/` into `src/lending/loans/` makes
 it fail.
@@ -577,7 +549,7 @@ never edits `.gitignore`.
 
 When `forma view`, `forma query` or `forma note` is given a folder, the
 databases are in that folder's `.forma/`. When the folder is the graph folder
-itself (a folder named `graph` that holds `atlas.kdl`), they are in its
+itself (a folder named `graph` that holds node folders), they are in its
 parent's `.forma/`, so naming the project folder and naming `graph/` use the
 same databases.
 
@@ -590,7 +562,7 @@ error stream, writes nothing and exits 1. Warnings do not stop it; they become
 the `gaps` query. It exits 2 if it cannot find or read the graph or write the
 file.
 
-The view holds what the `.kdl` files say and, once `forma results` has loaded
+The view holds what the node folders say and, once `forma results` has loaded
 one, the results of a runner (kept in `.forma/results.json`, which a rebuild
 reads). Building it again from the same files gives the same answers to the
 same queries, byte for byte, wherever the folder is. The view records a hash of
@@ -608,14 +580,14 @@ their bytes) and the version of its own tables.
 | `shape` | A finding about the shape of the whole graph: an orphan, an unlanded feature, a cross-system requirement or a hub |
 | `meta` | The graph hash, the schema version, and the graph hash and runner of the loaded results |
 
-A node's *parent* is the node it is nested in or, for a node at the top of a
-system's file, the system. Its *system* is the system whose file or name it
-sits under; a node in the atlas that is not a system has none. A file is
-written relative to the graph folder, with slashes.
+A node's *parent* is the node its `parent` field names; the product has none.
+Its *system* is the system it is under; a node under the product only, such as
+the product itself or an outside node, has none. A file is written relative to
+the graph folder, with slashes: it is the node's `node.json`.
 
 An eval has its own ID: the node's full ID, the kind and a count of that kind
-in the node, in file order, such as `FEAT-01a27f54-...:accept:1`. The ID holds
-while the node's lines do not move. A `promise` or `budget` is one eval of its
+in the node, in manifest order, such as `FEAT-01a27f54-...:accept:1`. The ID holds
+while the node's entries do not move. A `promise` or `budget` is one eval of its
 `exposes` line, and its subject lists the names that line exposes. A
 `contract` hangs off an edge: for each node a node requires with at least one
 `uses` line there is one, carried by the requiring node, with the ID of the
@@ -635,13 +607,13 @@ gives the same bytes.
 
 | Query | Answers |
 |---|---|
-| `node <ending>` | One node with its fields, its parent, its children (nested nodes, and for a system the nodes at the top of its file), how many nodes it requires and how many require it, and its evals counted by status |
+| `node <ending>` | One node with its fields, its parent, its children (the nodes whose parent it is), how many nodes it requires and how many require it, and its evals counted by status |
 | `neighbours <ending>` | `requires`: what it requires, and `required_by`: what requires it, each with the names it uses; by name |
 | `closure <ending>` | Everything it requires, directly or not, nearest first, with the number of `requires` edges that reach it; a cycle is followed once |
 | `thread <feature>` | The same for a feature: every component it lands on, with `depth` 1 for those it names itself |
 | `dependents <component>` | Every feature that lands on an architecture or outside node, directly (depth 1) or through the nodes between |
-| `evals <ending>` | The checks of one node in file order, its contracts last: ID, kind, text, subject, `under` of a budget, the given, when and then of an accept (or the provider and what it exposes, of a contract), file, line, `status`, `stale` and the runner's `result` (its `detail` and a budget's `measured`) when it gave any |
-| `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`, and `stale_fail`: how many of the stale results had status `fail` (they are counted in `stale` too, so `stale_fail` is not added to the `total`; a stale result is neither `pass` nor `fail`, so a node with only stale results is not `fail`). With no ending, every node, in file order, as `nodes` |
+| `evals <ending>` | The checks of one node in manifest order, its contracts last: ID, kind, text, subject, `under` of a budget, the given, when and then of an accept (or the provider and what it exposes, of a contract), file, line, `status`, `stale` and the runner's `result` (its `detail` and a budget's `measured`) when it gave any |
+| `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`, and `stale_fail`: how many of the stale results had status `fail` (they are counted in `stale` too, so `stale_fail` is not added to the `total`; a stale result is neither `pass` nor `fail`, so a node with only stale results is not `fail`). With no ending, every node, in graph order, as `nodes` |
 | `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
 | `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
 | `shape` | The whole graph's shape as rows, in the same format as `gaps` under the key `shape`: the codes `orphan`, `unlanded`, `cross-system` and `hub` (see below) |
@@ -691,7 +663,7 @@ they are stored and print a warning on the error stream.
 
 Everything a person reads about the graph is a projection of it: written by
 the program, never by hand. A wrong projection is fixed in the graph and
-generated again. Both commands read the `.kdl` files, not the view, so they
+generated again. Both commands read the node folders, not the view, so they
 need no `.forma/` folder, and both refuse a graph with lint errors as `forma
 view` does: they print the problems on the error stream, write nothing and
 exit 1. They exit 2 if they cannot find or read the graph, name no such view
@@ -703,17 +675,16 @@ Writes one quick view as a document in `generated/` in the project folder,
 beside `graph/` (the project folder is found as for `forma view`). Unlike
 `.forma/`, `generated/` is meant to be committed: it is what a reader opens.
 The only view so far is `product`, which writes `generated/product.md`.
-It has no preamble drawn from the atlas yet: `atlas.kdl` holds only node lines,
-so there is nowhere in it to write one, and where such a preamble would live is
-an open question about the format.
+It draws no preamble from the product node: its background file is not part of
+the view.
 
 The product view reads as a PRD. It holds every feature whose audience is
 `product` and no feature whose audience is `internal`, and it names no
 component. For each system that has product features it writes the system's
-name and intent, then each of its features in the order of the graph: its name,
+name and intent, then each of its features in graph order (the order the nodes were minted): its name,
 its intent, a short ID for reference, and its `accept` lines with their
-`given`, `when` and `then`. A feature belongs to the system its dotted name
-begins with; those that belong to none come last, under "Across the product".
+`given`, `when` and `then`. A feature belongs to the system it is under; those that
+are under none come last, under "Across the product".
 Under a feature, a proposal or question that is still `open` and is `about` it
 is listed as not decided, with a question's options and recommendation. A
 record about anything else, and one that is decided, is left out.
@@ -729,18 +700,19 @@ node as a Mermaid flowchart (`flowchart LR`) and prints it, or writes it to the
 file named by `--out`. The folder defaults to the current one; the node is a
 dotted name or any unique ending of an ID, as in [References](#references).
 With no node, or the node `atlas`, `forma diagram` draws the atlas: the top
-level, the systems and the outside nodes. The first argument is a folder only
-if it holds `graph/atlas.kdl` or is a graph folder; otherwise it is a node, even
+level, the systems and the outside nodes under the product, which is not
+drawn. The first argument is a folder only
+if it holds a `graph/` of node folders or is a graph folder; otherwise it is a node, even
 where a file or folder of that name exists. A folder that holds no graph is
 a usage error.
 
-The node is drawn as a box that holds the nodes nested in it (for a system, the
-components in its file), with the `requires` edges among them. Around the box
+The node is drawn as a box that holds the nodes under it (for a system, its
+components), with the `requires` edges among them. Around the box
 are the nodes it requires and the nodes that require it, each as a dashed
 rounded box, whatever their depth. An edge is labelled with the names it uses
 that the required node exposes, and with nothing else, so a name that is not
-exposed is not shown. A node with nothing nested in it is one box with its
-neighbours. Features and records are not drawn in a diagram: they are in the
+exposed is not shown. A node with nothing under it is one box with its
+neighbours. Features, records and parked nodes are not drawn in a diagram, and a parked node cannot be opened: they are in the
 views and in `forma query`. A diagram is of one level and never the whole
 graph.
 
@@ -778,7 +750,7 @@ builds it into `viewer/dist` (Node is needed) and runs the command above. The
 page asks for `api/graph` beside itself and draws the architecture graph from
 that answer and from the queries and notes routes below; where there is no such
 route it shows a short message that says there is no program to ask. A node that has a failing or stale
-node nested in it wears a ring or a badge for it, besides its own colour. A
+node under it wears a ring or a badge for it, besides its own colour. A
 stale result that was a fail is not hidden: the node stays amber and wears a
 red "failed before" mark, and a node with such a node inside it reads "stale
 fail inside". Its
@@ -838,12 +810,12 @@ view the evals' roll-up comes from was built from that reading.
 | Field | Holds |
 |---|---|
 | `hash` | The hash of the graph files the answer is of, as the view records it |
-| `nodes` | Every node, in file order: `id`, `short`, `name` (the dotted name), `kind`, `parent` (an ID, or `""`), `system` (a name, or `""`), `level`, `depth`, `audience` (of a feature), `class`, `state`, `status` (of a record), `flagged`, `evals` and, on a node with nodes nested in it, `inside` |
-| `nodes[].level` | The level the node sits on: the atlas is level 1, a system level 2, the components in a system level 3. So 1 for an outside node and a record in the atlas, 2 for a system, 3 for a component of a system however deeply it is nested. A record inside a system or a component sits on the level of its parent. Level 4, the spec of a component, is written by the program and is not a node. A feature is not on a level, so its `level` is `null` |
-| `nodes[].depth` | The number of nodes from the top of the graph to it, itself included: 1 for a system, an outside node and a record in the atlas, 2 for a component directly in a system, 3 for one nested in that, and so on. `null` for a feature |
+| `nodes` | Every node but the product, in graph order: `id`, `short`, `name` (the dotted name), `kind`, `parent` (an ID, or `""` for a node directly under the product, which the answer leaves out), `system` (a name, or `""`), `level`, `depth`, `audience` (of a feature), `class`, `state`, `status` (of a record), `flagged`, `evals` and, on a node with nodes under it, `inside` |
+| `nodes[].level` | The level the node sits on: the atlas is level 1, a system level 2, the components in a system level 3. So 1 for an outside node and a record under the product, 2 for a system, 3 for a component of a system however deeply it is nested. A record under a system or a component sits on the level of its parent. Level 4, the spec of a component, is written by the program and is not a node. A feature is not on a level, so its `level` is `null` |
+| `nodes[].depth` | The number of nodes from the top of the graph to it, itself included: 1 for a system, an outside node and a record under the product, 2 for a component directly in a system, 3 for one under that, and so on. `null` for a feature |
 | `nodes[].evals` | The roll-up of `forma query status`: `status` (`pass`, `fail` or `unknown`), `total` and `counts` of `pass`, `fail`, `skip`, `stale`, `stale_fail` (the stale results that said `fail`, also counted in `stale`) and `unknown` |
-| `nodes[].inside` | What is inside the node, on a node that has nested nodes only and left out on every other: a system's components are inside the system, nested components inside their parent, at any depth. Features and records are not inside anything. `status` is the roll-up rule applied to the evals of all the descendants together: `fail` if any fails, else `stale` if any result is stale, else `pass` if there are evals and all pass, else `unknown`. `counts` (`pass`, `fail`, `skip`, `stale`, `stale_fail`, `unknown`) sums the evals of the descendants, not the node's own. `failing` and `stale` are the dotted names of the descendants whose own roll-up is fail or stale, in graph order (a descendant that is both is listed under `failing` only), `[]` when none. `stale_failing` is the dotted names of the descendants whose `stale_fail` is above 0, in graph order, whatever their own roll-up (so a name can be in `stale_failing` and in `failing` or `stale`), `[]` when none. The node's own `evals` and its colour do not change. Added to version 1 while it is a draft |
-| `edges` | Every reference, in file order: `from` and `to` (IDs), `kind` (`requires`, `about`, `supersedes`, `superseded-by` or `cites`), `uses` (a `requires` edge's names, each `{name, access}`) and `superseded` (of a `cites` edge that says so) |
+| `nodes[].inside` | What is inside the node, on a node that has nodes under it only and left out on every other: a system's components are inside the system, nested components inside their parent, at any depth. Features and records are not inside anything. `status` is the roll-up rule applied to the evals of all the descendants together: `fail` if any fails, else `stale` if any result is stale, else `pass` if there are evals and all pass, else `unknown`. `counts` (`pass`, `fail`, `skip`, `stale`, `stale_fail`, `unknown`) sums the evals of the descendants, not the node's own. `failing` and `stale` are the dotted names of the descendants whose own roll-up is fail or stale, in graph order (a descendant that is both is listed under `failing` only), `[]` when none. `stale_failing` is the dotted names of the descendants whose `stale_fail` is above 0, in graph order, whatever their own roll-up (so a name can be in `stale_failing` and in `failing` or `stale`), `[]` when none. The node's own `evals` and its colour do not change. Added to version 1 while it is a draft |
+| `edges` | Every reference, in graph order, with none to the product: `from` and `to` (IDs), `kind` (`requires`, `about`, `supersedes`, `superseded-by` or `cites`), `uses` (a `requires` edge's names, each `{name, access}`) and `superseded` (of a `cites` edge that says so) |
 
 A node's `audience`, `class`, `state`, `status` and `inside`, and an edge's
 `uses` and `superseded`, are left out when empty; every other field is always there.
@@ -922,8 +894,8 @@ file is generated: a runner reads it and nobody edits it.
 }
 ```
 
-The evals come in the order of the view: the nodes in file order, then each
-node's evals as its lines state them, its contracts last. Fields by kind:
+The evals come in the order of the view: the nodes in graph order, then each
+node's evals as its manifest states them, its contracts last. Fields by kind:
 
 | Kind | Fields besides `id`, `node`, `name`, `kind` and `text` |
 |---|---|
@@ -1004,7 +976,7 @@ component, and the order to build the components in. They write into
 `generated/` in the project folder, beside `graph/` and `.forma/`, never in the
 graph folder. Naming the project folder and naming `graph/` give the same
 files. Neither command reads code, calls a model or opens the view: both read
-the `.kdl` files, refuse a graph with lint errors as `forma view` does (the
+the node folders, refuse a graph with lint errors as `forma view` does (the
 problems on the error stream, nothing written, exit 1), and write each file
 through a temporary file and a rename. A projection is never edited by hand: a
 wrong one is fixed in the graph and generated again. Warnings do not stop
@@ -1013,9 +985,10 @@ either command.
 ### Units
 
 A *unit* is one node of kind `service`, `library`, `data-model` or
-`command-line`. A parent node with nested nodes is a unit, and so is each node
-nested in it; its unit covers its own lines and not the nodes inside it. A
-`system` and an `outside` node are not units, because nothing of them is built
+`command-line`. A node with nodes under it is a unit, and so is each node
+under it; its unit covers its own manifest and not the nodes under it. A
+parked node, by its own status or by a node above it, is no unit. A
+`system`, the product and an `outside` node are not units, because nothing of them is built
 here. A feature is not a unit either: it becomes one *change* to each unit in
 its `requires` lines, however many lines name that unit, and a feature that
 requires no unit makes no change. A decision, a proposal and a question are
@@ -1035,12 +1008,12 @@ A spec holds, in this order:
 
 | Section | Holds |
 |---|---|
-| Node | Name, full ID, short ID, kind, system, the node it is nested in, class, state and whether it is flagged |
+| Node | Name, full ID, short ID, kind, system, the node it is under, class, state and whether it is flagged |
 | Intent, Pattern | The intent. The pattern's name and version as a reference only: patterns live in another repository and the program does not read them yet, which the spec says in one line |
-| Owns, Invariants, Exposes, Entities | The node's own lines. Each `exposes` with its promises, budgets, `takes`, `gives` and `fails`; entities only for a data model |
+| Owns, Invariants, Exposes, Entities | The node's own entries. Each `exposes` with its promises, budgets, `takes`, `gives` and `fails`; entities only for a data model |
 | Evals | The eval rows of the node by their IDs (invariants, promises, budgets, accept lines and contracts), then the accept lines of each feature that lands on it, attributed to the feature. A feature's invariants are not the unit's evals |
 | Features landing here | Each feature that requires the unit, with what it uses of it |
-| Decisions | The accepted decisions about the node, the nodes it is nested in and its system, with their prose, as binding. A superseded decision is not given |
+| Decisions | The accepted decisions about the node, the nodes it is under and its system, with their prose, each from its prose file, as binding. A superseded decision is not given |
 | Not decided | The open questions (with undo, options and recommendation) and the open proposals about the same nodes, marked as not binding. An answered question and an accepted or rejected proposal are not given |
 | Requires | For each node the unit requires, one entry headed by its name and short ID and holding **only the interface it exposes**: the names the `requires` line uses, in the order written, or every name it exposes when the line uses none (several lines that require the same node are one entry, using the names of all of them, or everything it exposes if any of them uses none), each with its promises, budgets, `takes`, `gives` and `fails`. Nothing else of that node is given: not its intent, invariants, owns, entities, children, records or pattern |
 
@@ -1098,8 +1071,8 @@ runs another program, and neither writes anything under `generated/` or
 ### `forma impact [dir] <base> [--json]`
 
 Compares the graph of the project (`dir`, or the current folder) with the graph
-of `base`, a folder laid out as a project folder is (a `graph/` folder, or a
-folder that holds `atlas.kdl`), and reports what the difference touches. The
+of `base`, a folder laid out as a project folder is (a `graph/` folder of node
+folders, or that folder itself), and reports what the difference touches. The
 command does not take a git ref: to compare with an earlier commit, put that
 commit's graph files in a folder first (`git worktree add` or `git archive`
 do). It reads both graphs, refuses one with lint errors as `forma view` does
@@ -1111,16 +1084,19 @@ equal ignoring case. Otherwise it exits 0, whether or not the graphs differ.
 The report lists, each sorted so that the same two graphs give the same text:
 
 - **Nodes added, removed and changed**, by ID, kind and dotted name. Nodes are
-  matched by ID. A node is changed when its own content differs: its name, its
-  kind, its properties and every line inside it except the nodes nested in it,
-  which are nodes of their own. That includes its records' status and its
-  accept lines. The order of properties, comments and spacing do not count.
+  matched by ID. A node is changed when anything in its folder differs
+  (the manifest or a file it lists, except names that start with a dot) or its
+  full name does. The nodes under it are nodes of their own and do not change
+  it, but a change to the manifest's bytes counts, spacing included.
 - **Units gone stale** (see [Units](#units)). A unit goes stale when it is
-  added, removed or changed, when a feature that lands on it is, or when a
-  node nested in it that is neither a unit nor a record is. Every unit that
+  added, removed or changed, when a feature that lands on it is, when a
+  decision that binds it is added, changed, superseded or removed, when a node
+  it requires is parked or unparked, or when a node under it that is neither a
+  unit nor a record is. Every unit that
   requires a stale unit then goes stale too, through however many `requires`
-  lines, the same lines `forma plan` orders the build by. A decision, a
-  proposal or a question is not built, so a change to one makes no unit stale.
+  lines, the same lines `forma plan` orders the build by. A proposal or a
+  question is not built, so a change to one makes no unit stale, and a parked
+  node is no unit, so a change to it makes none stale.
   A unit that is removed is listed under the nodes, not as stale, because there
   is nothing left to rebuild.
 - **Evals to redo**, by the IDs `forma evals` gives them: the evals of a stale
@@ -1161,8 +1137,8 @@ are always present:
 
 ### `forma record [dir] <ref> <status> [--by <ref>]`
 
-Moves a record to another status by rewriting its `status` in the file that
-holds it. `ref` is a name or an ID ending, as `forma id` takes. The moves are
+Moves a record to another status by rewriting its `status` in its
+`node.json`. `ref` is a name or an ID ending, as `forma id` takes. The moves are
 the only ones the program makes, and any other is refused:
 
 | Kind | Moves |
@@ -1175,39 +1151,37 @@ It refuses a node that is not a record, a status the record's kind does not
 take from its present status, and a graph with lint errors. A refusal prints
 the reason on the error stream, exits 1 and leaves every file as it was.
 
-In a graph of node folders the program rewrites `status` in the record's
-`node.json`, and for a decision moved with `--by` writes `supersededBy` with
-the ID of the decision that replaces it, right after `about`; the other bytes
-of the manifest stay. Records that cite the decision say so with
-`"superseded": true` on the cite, or the move is refused and nothing changes.
+For a decision moved with `--by` the program also writes `supersededBy` with
+the ID of the decision that replaces it, right after `about`. Records that
+cite the decision say so with `"superseded": true` on the cite, or the move is
+refused and nothing changes.
 
 Every other byte of the file stays as it was: the status is the one value
 rewritten, and it is written in quotes. After the write the program reads the
 graph again, and if the move left it with errors it puts the old file back and
 says so. It does not commit: the person commits.
 
-A decision that becomes `superseded` needs a `superseded-by` line, which lint
-requires. `--by <ref>` names the decision that replaces it, and the program
-adds `superseded-by "<its name>"` after the decision's last `about` line.
-Records that cite the decision must say so (`cites "<ref>" superseded=#true`,
-see [Records](#records)); give them that first, or the move is refused with
-the `uncited-supersede` errors and nothing changes.
+A decision that becomes `superseded` needs a `supersededBy`, which lint
+requires. `--by <ref>` names the decision that replaces it. Records that cite
+the decision must say so (`"superseded": true` on the cite, see
+[Records](#records-status-and-staleness)); give them that first, or the move
+is refused with the `uncited-supersede` errors and nothing changes.
 
 ```
 $ forma record engine.table-allocator answered
-engine.table-allocator: open -> answered (graph/engine.kdl)
+engine.table-allocator: open -> answered (graph/Q-01a27f55-3574-7406-b795-240fc5787d24/node.json)
 ```
 
 ## Skills that change a graph
 
 The plugin has five skills that write the files above, so that nobody has to
-write KDL by hand: `author` (a dictated description in, a rough graph out),
+write manifests by hand: `author` (a dictated description in, a rough graph out),
 `gap-check` (the gaps of `forma query gaps` and three judgments, each as an
 edit), `steer` (a requested change as edits), `architect` (a walk through the
 graph with the author, one node at a time, that drafts what they agree and,
 with no author to answer, records each stop as a question) and `capture` (a
 saved run or code worth keeping drafted as a decision, a data model or a
-signature, each with `from`, or as a pattern file). Each edits the files in
+signature, each with `from`, or as a pattern folder). Each edits the node folders in
 `graph/` in place, runs `forma fmt` and `forma lint`, moves a record's status
 only with `forma record`, and reports `forma impact` against a copy of the
 graph it started from. Its work is an ordinary diff: read it, then accept,

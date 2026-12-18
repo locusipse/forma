@@ -1,6 +1,6 @@
 ---
 name: capture
-description: Use Forma Capture to turn a saved run or code worth keeping into a drafted decision, data model or signature in the architecture graph, or a pattern file in a folder you name, each carrying from.
+description: Use Forma Capture to turn a saved run or code worth keeping into a drafted decision, data model or signature in the architecture graph, or a pattern folder you name, each carrying from.
 ---
 
 # Capture
@@ -25,71 +25,80 @@ had.
 
 | The source shows | Draft |
 |---|---|
-| A choice a run made, or one a bad run shows was needed: a name, a limit, a way of failing, a trade | A `decision` (`status="accepted"`) about the smallest node it concerns, whose `text` says what was chosen, why, and what in the run shows it. If the source does not make the reason clear, a `question` instead, with its options and an `undo` |
-| The shape of the data the code keeps: its records, fields and relations | A `data-model` node with its `entity` lines, or the `entity` lines added to the data model that already holds them |
-| The signature of an operation the code offers | An `exposes` line on the node that owns it, with its `takes`, `gives`, `fails` and `promise` as the code has them. Each error name is a term the node exposes too |
-| A way of building a kind of node that is worth building the same way again, with code that does it well and code that does it badly | A pattern file |
+| A choice a run made, or one a bad run shows was needed: a name, a limit, a way of failing, a trade | A `decision` (`"status": "accepted"`) about the smallest node it concerns, whose prose file says what was chosen, why, and what in the run shows it. If the source does not make the reason clear, a `question` instead, with its options and an `undo` |
+| The shape of the data the code keeps: its records, fields and relations | A `data-model` node with its `entities`, or entities added to the data model that already holds them |
+| The signature of an operation the code offers | An `exposes` entry on the node that owns it, with its `takes`, `gives`, `fails` and `promise` as the code has them. Each error name is a term the node exposes too |
+| A way of building a kind of node that is worth building the same way again, with code that does it well and code that does it badly | A pattern folder |
 
-A captured data model is its own `data-model` node, with its `entity` lines and
-its `from`. Do not add it as an `entity` inside a node that exists. Capture adds
+A captured data model is its own `data-model` node, with its `entities` and
+its `from`. Do not add it as an entity inside a node that exists. Capture adds
 nodes. The only existing node it changes is the one a signature is added to, and
 only when the request names that signature or its owner: it adds the `exposes`
-line, the `requires` it needs and the `from`, and edits no other line of that
+entry, the `requires` it needs and the `from`, and edits no other field of that
 node and no other node. It never edits, renames or removes any other node.
 
 ## Say where it came from
 
-Every node or record the skill writes carries one `from` line, and so does the
-pattern file.
+Every node or record the skill writes carries one `from` field, and so does the
+pattern.
 
 - From a run: the run's file, as the author named it, and the place in it, such
-  as `from "inputs/run.txt, the retry loop"`.
-- From code: the symbol and its revision, such as `from "retry.Backoff @
+  as `"from": "inputs/run.txt, the retry loop"`.
+- From code: the symbol and its revision, such as `"from": "retry.Backoff @
   4c1e9b2"`. The revision is the one the author gave. If none was given, read it
   with `git rev-parse --short HEAD` in the code's repository. If there is no
   repository and none was given, write the symbol with `@ unknown` and say so in
   the report. Never make a revision up.
 
 An edit to a node that exists (a signature added to an `exposes`) adds its
-`from` to that node, and changes no other line of it.
+`from` to that node, and changes no other field of it.
 
-## A pattern file
+## A pattern folder
 
-Write it in the folder the author names, outside `graph/` (a `.kdl` file in
-`graph/` is read as part of the graph). If the request names no folder, do not
-ask: write it to `patterns/<name>/` in the project, with its example files
-beside it, and say in the report that the pattern is there and that the author
-can move it.
+Write it in the folder the author names, outside `graph/`. If the request
+names no folder, do not ask: write it to `patterns/<name>/` in the project,
+with its `pattern.json`, its purpose file and its example files, and say in the
+report that the pattern is there and that the author can move it. The folder is
+named by the pattern.
 
-```kdl
-pattern "bounded-lookup" version="1" {
-    purpose "A library that finds records by a text query and says how many it may return."
-    kind "library"
-    skeleton """
-        exposes one lookup operation that takes the query and a limit
-        gives a list of the records found, never more than the limit
-        """
-    rule "The operation takes a limit and never returns more records than it."
-    rule "An empty query fails with a named error."
-    class "budget"
-    from "lookup.Find @ 4c1e9b2"
-    good "good/lookup.go"
-    bad "bad/lookup.go"
+```json
+{
+  "forma": "pattern",
+  "version": 1,
+  "name": "bounded-lookup",
+  "patternVersion": "1",
+  "kind": "library",
+  "skeleton": "exposes one lookup operation that takes the query and a limit\ngives a list of the records found, never more than the limit",
+  "rules": [
+    "The operation takes a limit and never returns more records than it.",
+    "An empty query fails with a named error."
+  ],
+  "class": "budget",
+  "from": "lookup.Find @ 4c1e9b2",
+  "purpose": "purpose.md",
+  "good": "good/lookup.go",
+  "bad": "bad/lookup.go",
+  "files": [
+    {"path": "purpose.md", "type": "prose"},
+    {"path": "good/lookup.go", "type": "example"},
+    {"path": "bad/lookup.go", "type": "example"}
+  ]
 }
 ```
 
-- `purpose`, `kind` (the kind of node it applies to), `skeleton`, at least one
-  `rule`, `good` and `bad` are required. `class` and `flagged` set the starting
+- `name`, `patternVersion`, `kind` (the kind of node it applies to),
+  `skeleton`, at least one of `rules`, `purpose`, `good` and `bad` are
+  required, and the last three are listed files (`purpose` as `prose`, the
+  others as `example`). `class` and `flagged` set the starting
   disposability class and flag of a node that follows it; write them only when
-  the source supports them. `version` is `"1"` for a new pattern.
-- `good` and `bad` are paths to real source files beside the pattern file, in
-  its folder. The good example is the code worth keeping, or the part of it
-  that shows the rules, copied as it is. The bad example is the run's wrong
+  the source supports them. `patternVersion` is `"1"` for a new pattern.
+- `good` and `bad` are paths to real source files in the pattern's folder. The good example is the code worth keeping, or the part
+  of it that shows the rules, copied as it is. The bad example is the run's wrong
   output, or the smallest code that breaks the rules. Write both as files.
-- Run `forma lint <the pattern file>` until it has no errors. It checks the
+- Run `forma lint <the pattern folder>` until it has no errors. It checks the
   fields and that both example files exist. It does not build the examples: say
   in the report that the author must, and do not claim they compile.
-- Do not write `pattern` lines on nodes of the graph: pinning a project to a
+- Do not write a `pattern` field on nodes of the graph: pinning a project to a
   pattern is the author's call.
 
 ## Steps
@@ -97,9 +106,9 @@ pattern "bounded-lookup" version="1" {
 1. Make the base. `forma lint` must have no errors; if it has, report them and
    stop.
 2. Read the source, decide the drafts, and write them: graph edits in place, a
-   pattern file in its folder.
+   pattern folder.
 3. `forma fmt graph` for the new nodes' IDs, then `forma lint` until no errors,
-   and `forma lint` on each pattern file.
+   and `forma lint` on each pattern folder.
 4. `forma impact --json . "$base"` and the text form for the report.
 5. Leave statuses alone: a new decision is written `accepted`, a new question
    `open`, and only `forma record` moves one later. Hand back the diff and the
@@ -117,7 +126,7 @@ Add these keys to the report's closing `json` block:
   "source": "code",
   "drafts": [
     {"kind": "signature", "node": "tic-tac-toe.game", "from": "game.Undo @ 4c1e9b2"},
-    {"kind": "pattern", "file": "patterns/bounded-lookup/pattern.kdl", "from": "lookup.Find @ 4c1e9b2"}
+    {"kind": "pattern", "file": "patterns/bounded-lookup/pattern.json", "from": "lookup.Find @ 4c1e9b2"}
   ],
   "impact": {}
 }

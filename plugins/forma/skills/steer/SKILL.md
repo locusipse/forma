@@ -1,6 +1,6 @@
 ---
 name: steer
-description: Use Forma Steer to turn a requested change to a system into edits of its architecture graph files, and report what the change makes stale with forma impact.
+description: Use Forma Steer to turn a requested change to a system into edits of its architecture graph, and report what the change makes stale with forma impact.
 ---
 
 # Steer
@@ -21,16 +21,15 @@ Make the base first: the graph as it was before the change.
    thread <feature>` to see what lands on what.
 2. Edit only what the request needs:
    - **A new behaviour** is a new `feature` (with `audience` and `accept`
-     lines) that requires the components it lands on, and the new term on the
+     entries) that requires the components it lands on, and the new term on the
      component that provides it: an `exposes` with its contract, an
      `invariant` the behaviour must keep.
    - **A changed behaviour** is an edit of the node that states it: its
-     `accept` lines, `intent`, `exposes` or `invariant`. Keep the node's name
-     and ID.
+     `accept`, `intent`, `exposes` or `invariants`. Keep the node's ID.
    - **A removed behaviour** is a removed feature, and the `exposes`, `uses`
-     and `accept` lines only it needed. Keep a term another node still uses.
+     and `accept` entries only it needed. Keep a term another node still uses.
    - **A choice the request makes** that the graph had open is a `decision`
-     record (`status="accepted"`) that says what was chosen and why, about the
+     record (`"status": "accepted"`) that says what was chosen and why, about the
      nodes it concerns. If an open `question` is now answered, move it with
      `forma record <question> answered`; never edit a status by hand.
    - **A choice the request leaves open** is a new `question` record. Do not
