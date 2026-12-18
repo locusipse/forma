@@ -78,7 +78,7 @@ type exposure struct {
 
 type budget struct {
 	Measure string `json:"measure"`
-	Under   string `json:"under"`
+	Under   string `json:"under,omitempty"`
 }
 
 type acceptance struct {
@@ -588,9 +588,6 @@ func (c *converter) exposure(n *knode, l *kdl.Node) exposure {
 		c.failf("%s: %q: an exposure has one budget, and %v has %d", where, n.path, e.Names, len(b))
 	} else if len(b) == 1 {
 		e.Budget = &budget{Measure: firstArg(b[0]), Under: prop(b[0], "under")}
-		if e.Budget.Under == "" {
-			c.failf("%s: %q: the budget %q of %v has no under, and a budget is a measure and its limit", where, n.path, e.Budget.Measure, e.Names)
-		}
 	}
 	for _, t := range lines(l, "takes") {
 		e.Takes = append(e.Takes, args(t)...)

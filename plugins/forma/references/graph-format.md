@@ -84,7 +84,7 @@ only once the graph lints).
 | `intent` | What the node is for |
 | `from` | One string: where the node came from (a run's file and place, or `symbol @ revision`). Written by Capture; leave an existing one as it is |
 | `owns` | A list of what it alone is responsible for |
-| `exposes` | A list of what it shows to others. Each has `names` (one or more terms that share the contract), and optionally `promise`, `takes` and `fails` (lists), `gives` (one string) and `budget` (`{"measure", "under"}`, both required) |
+| `exposes` | A list of what it shows to others. Each has `names` (one or more terms that share the contract), and optionally `promise`, `takes` and `fails` (lists), `gives` (one string) and `budget` (`{"measure", "under"}`; `under`, the limit, is optional) |
 | `requires` | A list of `{"node", "uses"}`: a node it may use, and which of that node's exposed terms it relies on |
 | `invariants` | A list of what must always hold |
 | `accept` | On a feature: a list of `{"name", "given", "when", "then"}` that prove the behaviour; each of the three is a list of at least one line |

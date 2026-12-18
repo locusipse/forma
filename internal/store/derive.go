@@ -63,7 +63,8 @@ type ExposeRow struct {
 	Takes, Gives, Fails []string
 }
 
-// A Budget is what is measured and the limit it must stay under.
+// A Budget is what is measured and the limit it must stay under, which is
+// empty when the budget has none.
 type Budget struct {
 	Text  string `json:"text"`
 	Under string `json:"under"`

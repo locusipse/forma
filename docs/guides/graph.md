@@ -84,7 +84,8 @@ decision, a proposal and a question each name at least one node in `about`.
 
 An entry of `exposes` lists its terms in `names` (one or more). Terms that
 share one promise or budget are one entry. It has at most one `promise` and
-one `budget`; a budget is `{"measure", "under"}` and both are required. `takes`
+one `budget`; a budget is `{"measure", "under"}`: `measure` is required and
+`under`, the limit, is optional and not empty when written. `takes`
 and `fails` are lists; `gives` is one string, the operation's one result.
 
 The program ignores every name that starts with a dot, in the graph folder,
@@ -175,7 +176,8 @@ follow. Every reference inside a manifest (`parent`, `requires[].node`,
 
 The graph has exactly one node of kind `product`, prefix `PROD`. It has no
 parent, and its prose file is the product's background. A system or an outside
-node takes it as its parent, every other node has one, and a parent is never a
+node takes it as its parent and no other node as parent (`folder`); every
+other node has one, and a parent is never a
 record. On the command line a name is its full dotted name, and a node is
 also found by any unique ending of its ID; a text that fits a name and an
 ending means the name.
@@ -189,7 +191,7 @@ These checks look across the nodes, on top of those above:
 | `duplicate-name` | Two nodes have the same full name: two with the same parent, or the product and a child of it that has the product's name; a node whose parent did not link is not checked until the parent is fixed |
 | `uncited-supersede` | A record cites a decision that is superseded without `"superseded": true` on the cite |
 | `record-template` | A decision is replaced by, or replaces, a node that is not another decision (or itself), or a record lists a second prose file |
-| `folder` (on `parent`) | A node other than the product has no parent, a system's parent is not the product, a parent is a record, the parents lead back to the node, or the parent's own folder has problems and is left out of the graph (each of its children is reported, so none is quietly left without a parent) |
+| `folder` (on `parent`) | A node other than the product has no parent, a system's or an outside node's parent is not the product, a parent is a record, the parents lead back to the node, or the parent's own folder has problems and is left out of the graph (each of its children is reported, so none is quietly left without a parent) |
 
 ## A node
 
@@ -932,7 +934,7 @@ node's evals as its manifest states them, its contracts last. Fields by kind:
 | `accept` | `given`, `when` and `then` (each present when the accept has such lines). On a feature also `lands`: the full IDs of the nodes it requires |
 | `invariant` | none |
 | `promise` | `subject`: the names the `exposes` line exposes |
-| `budget` | `subject`, and `under`: the limit, as written. `text` says what is measured |
+| `budget` | `subject`, and `under`: the limit, as written, empty when the budget has none. `text` says what is measured |
 | `contract` | `provider` and `provider_name`: the node required, by full ID and name; `uses`: the names used, each `{"name", "access"}` with `access` only when the line has one; `exposes`: what the provider says of each of those names it exposes, as `{"name", "takes", "gives", "fails", "promises", "budgets"}`. A runner checks that the requiring node touches nothing beyond `uses` and that the provider keeps its promises |
 
 The `id` is the one the view uses, so a result names an eval the same way in

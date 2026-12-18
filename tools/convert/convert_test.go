@@ -549,3 +549,22 @@ func TestConvertParksANestedNodeOnItsOwn(t *testing.T) {
 		t.Errorf("the node under it has status %v, want none", s)
 	}
 }
+
+// A budget is a measure and may have no limit: the manifest keeps the measure
+// and writes no under.
+func TestConvertKeepsABudgetWithoutALimit(t *testing.T) {
+	files := convertSource(t, catalogNode+`node "cache" kind="library" id="LIB-01a27f54-e1b5-77be-80bc-344b08653d03" {
+    intent "Keeps tokens."
+    exposes "read" {
+        budget "Read 1,000 tokens"
+    }
+}
+`)
+	ex, _ := manifestOf(t, files, "cache")["exposes"].([]any)
+	if len(ex) != 1 {
+		t.Fatalf("exposes %v", ex)
+	}
+	if b := ex[0].(map[string]any)["budget"]; !reflect.DeepEqual(b, map[string]any{"measure": "Read 1,000 tokens"}) {
+		t.Errorf("budget %v, want its measure and no under", b)
+	}
+}

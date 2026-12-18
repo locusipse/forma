@@ -127,6 +127,15 @@ func readOne(t *testing.T, m map[string]any) []diag.Problem {
 	return problems
 }
 
+// A budget is a measure and may have no limit.
+func TestManifestBudgetWithoutUnder(t *testing.T) {
+	m := valid(t, "SVC")
+	m["exposes"] = []any{map[string]any{"names": []any{"x"}, "budget": map[string]any{"measure": "Read 1,000 tokens"}}}
+	if problems := readOne(t, m); len(problems) > 0 {
+		t.Errorf("a budget with no under has problems:\n%s", messages(problems))
+	}
+}
+
 func TestManifestSchemaRules(t *testing.T) {
 	set := func(k string, v any) func(map[string]any) { return func(m map[string]any) { m[k] = v } }
 	drop := func(k string) func(map[string]any) { return func(m map[string]any) { delete(m, k) } }
@@ -154,7 +163,7 @@ func TestManifestSchemaRules(t *testing.T) {
 		{"requires without a node", "SVC", set("requires", []any{map[string]any{"uses": []any{}}}), "requires[0].node: is required"},
 		{"requires node not an ID", "SVC", set("requires", []any{map[string]any{"node": "isbn"}}), "requires[0].node: "},
 		{"use without a name", "SVC", set("requires", []any{map[string]any{"node": "LIB-01a27f54-e1b5-7704-8000-000000000004", "uses": []any{map[string]any{"access": "call"}}}}), "requires[0].uses[0].name: is required"},
-		{"budget without under", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "budget": map[string]any{"measure": "m"}}}), "exposes[0].budget.under: is required"},
+		{"budget with an empty under", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "budget": map[string]any{"measure": "m", "under": ""}}}), "exposes[0].budget.under: must not be empty"},
 		{"budget without measure", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "budget": map[string]any{"under": "1ms"}}}), "exposes[0].budget.measure: is required"},
 		{"gives as a list", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "gives": []any{"books"}}}), "exposes[0].gives: must be a string, not an array"},
 		{"empty gives", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "gives": ""}}), "exposes[0].gives: must not be empty"},

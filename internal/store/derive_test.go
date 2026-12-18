@@ -96,6 +96,43 @@ func TestDeriveRows(t *testing.T) {
 	}
 }
 
+// A budget is a measure and may have no limit: its row has an empty under,
+// as a budget written with no under did.
+func TestDeriveBudgetWithoutUnder(t *testing.T) {
+	dir := t.TempDir()
+	lib := testutil.Lib("cache", "")
+	lib.Props["exposes"] = []any{map[string]any{"names": []any{"get"}, "budget": map[string]any{"measure": "Read 1,000 tokens"}}}
+	testutil.WriteGraph(t, dir, lib)
+	g, problems, err := arch.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range problems {
+		if p.Severity == diag.Error {
+			t.Fatalf("a budget with no under has an error: %v", p)
+		}
+	}
+	snap, err := Derive(g, problems, "h")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found bool
+	for _, e := range snap.Evals {
+		if e.Kind == "budget" {
+			found = true
+			if e.Text != "Read 1,000 tokens" || e.Under != "" || e.Subject != "get" {
+				t.Errorf("budget row: %+v", e)
+			}
+		}
+	}
+	if !found {
+		t.Error("no budget row")
+	}
+	if len(snap.Exposes) != 1 || len(snap.Exposes[0].Budgets) != 1 || snap.Exposes[0].Budgets[0].Text != "Read 1,000 tokens" || snap.Exposes[0].Budgets[0].Under != "" {
+		t.Errorf("exposes: %+v", snap.Exposes)
+	}
+}
+
 // A parked node is a row like any other, so every query
 // still answers for it.
 func TestParkedNodeStillAnswersQueries(t *testing.T) {

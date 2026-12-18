@@ -889,8 +889,7 @@
           "description": "the one budget of the exposure, shared by its terms; an exposure has at most one",
           "additionalProperties": false,
           "required": [
-            "measure",
-            "under"
+            "measure"
           ],
           "properties": {
             "measure": {
@@ -901,7 +900,7 @@
             "under": {
               "type": "string",
               "minLength": 1,
-              "description": "the limit it stays under"
+              "description": "the limit it stays under; a budget may have none"
             }
           }
         },
