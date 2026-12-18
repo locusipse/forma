@@ -80,6 +80,14 @@ type differences struct {
 	positions, productRows, productParents, listOrder int
 }
 
+// unordered names the lists whose order is allowed to differ, by the key they
+// stand under in an answer: the children of a node, the evals of a node, the
+// gaps, and the two lists that follow the order of all nodes of the graph, the
+// nodes of the status and the shape rows. Every other list, the queue, a
+// closure, a thread, the nodes that require or are required, the components
+// of a build, is compared in order.
+var unordered = map[string]bool{"children": true, "evals": true, "gaps": true, "nodes": true, "shape": true}
+
 // normalize leaves out the four things that differ between the view of the
 // KDL and the view of the folders, and only these:
 //
@@ -89,13 +97,15 @@ type differences struct {
 //     list of every node names it;
 //  3. the parent of what stands at the top of the graph (a system, an outside
 //     node, a record written in the atlas): none in the KDL, the product now;
-//  4. the order of a list of rows (the children of a node, the evals of a
-//     node, the gaps, which the view orders by where they are written): the KDL gave the order the nodes and lines were written in, the
-//     folder gives the order the nodes were minted in and its manifest has
-//     (the invariants, the accept entries, then the exposures). A list is
-//     compared by the ID of its rows, so the same rows are there whatever
-//     the order.
-func normalize(v any, product string, d *differences) any {
+//  4. the order of the lists in unordered. The KDL gave the order the nodes
+//     and lines were written in; the folder gives the order of the nodes
+//     among their siblings (the order they were minted in) and, for the evals
+//     of a node, the order its manifest has: the invariants, the accept
+//     entries, then the promise and the budget of each exposure, where the
+//     KDL had them in the order written. Those lists are compared by the ID of
+//     their rows, so the same rows are there whatever the order. With order
+//     false nothing is sorted, which shows where an order differs.
+func normalize(v any, product string, d *differences, order bool, key ...string) any {
 	switch x := v.(type) {
 	case map[string]any:
 		out := map[string]any{}
@@ -109,7 +119,7 @@ func normalize(v any, product string, d *differences) any {
 				out[k] = nil
 				continue
 			}
-			out[k] = normalize(e, product, d)
+			out[k] = normalize(e, product, d, order, k)
 		}
 		return out
 	case []any:
@@ -119,14 +129,10 @@ func normalize(v any, product string, d *differences) any {
 				d.productRows++
 				continue
 			}
-			out = append(out, normalize(e, product, d))
+			out = append(out, normalize(e, product, d, order, key...))
 		}
-		if rowList(out) {
-			sorted := sort.SliceIsSorted(out, func(i, j int) bool { return rowID(out[i]) < rowID(out[j]) })
+		if order && len(key) > 0 && unordered[key[0]] && rowList(out) {
 			sort.SliceStable(out, func(i, j int) bool { return rowID(out[i]) < rowID(out[j]) })
-			if !sorted {
-				d.listOrder++
-			}
 		}
 		return out
 	}
@@ -236,16 +242,23 @@ func TestConvertedGraphAnswersTheSameQueries(t *testing.T) {
 				}
 				// the answer of the KDL has none of the three differences
 				var none differences
-				a = normalize(a, product, &none)
+				a = normalize(a, product, &none, true)
 				if none.productRows+none.productParents != 0 {
 					t.Fatalf("the product is in an answer of the KDL: %v", w.Args)
 				}
-				g = normalize(g, product, &d)
+				// compared in order, then with the unordered lists sorted: the
+				// answers that only the second makes equal are the reordered ones
+				var scratch differences
+				inOrder := reflect.DeepEqual(normalize(want0(t, w), product, &scratch, false), normalize(g, product, &scratch, false))
+				g = normalize(g, product, &d, true)
 				if !reflect.DeepEqual(a, g) {
 					ja, _ := json.MarshalIndent(a, "", " ")
 					jg, _ := json.MarshalIndent(g, "", " ")
 					t.Errorf("query %v differs\nKDL:\n%s\nfolders:\n%s", w.Args, ja, jg)
 					continue
+				}
+				if !inOrder {
+					d.listOrder++
 				}
 				ok++
 			}
@@ -253,12 +266,22 @@ func TestConvertedGraphAnswersTheSameQueries(t *testing.T) {
 				t.Fatal("no query was compared")
 			}
 			// the listed differences do occur: nothing else was left out
-			if d.productRows == 0 || d.productParents == 0 || d.positions == 0 {
+			if d.productRows == 0 || d.productParents == 0 || d.positions == 0 || d.listOrder == 0 {
 				t.Errorf("an expected difference never occurred: %+v", d)
 			}
 			t.Logf("%d queries answer the same; left out: %+v", ok, d)
 		})
 	}
+}
+
+// want0 is the answer of the KDL as it was recorded.
+func want0(t *testing.T, w golden) any {
+	t.Helper()
+	var a any
+	if err := json.Unmarshal(w.Out, &a); err != nil {
+		t.Fatal(err)
+	}
+	return a
 }
 
 func copyDir(t *testing.T, src, dst string) {
@@ -280,5 +303,78 @@ func copyDir(t *testing.T, src, dst string) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A pattern file converts into the pattern.json and the purpose file that the
+// example pattern of this repository holds, and the folder lints.
+func TestConvertPattern(t *testing.T) {
+	src, err := os.ReadFile(filepath.Join("testdata", "patterns", "bounded-lookup", "pattern.kdl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := ConvertPattern(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Name != "bounded-lookup" {
+		t.Errorf("name %q", res.Name)
+	}
+	example := filepath.Join("..", "..", "examples", "patterns", "bounded-lookup")
+	for name, got := range res.Files {
+		want, err := os.ReadFile(filepath.Join(example, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("%s differs from the example pattern:\n%s", name, got)
+		}
+	}
+	if len(res.Files) != 2 {
+		t.Errorf("%d files, want pattern.json and purpose.md", len(res.Files))
+	}
+
+	// the folder lints with the examples beside it
+	dir := filepath.Join(t.TempDir(), "patterns", res.Name)
+	copyDir(t, example, dir)
+	if err := write(dir, res.Files); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := run(t, forma(t), "lint", dir); code != 0 {
+		t.Errorf("the converted pattern does not lint (exit %d):\n%s", code, out)
+	}
+}
+
+func TestConvertPatternRefusals(t *testing.T) {
+	const head = `pattern "p" version="1" {
+    purpose "x"
+    kind "library"
+    skeleton "y"
+    rule "r"
+    good "good/a.go"
+    bad "bad/a.go"
+`
+	cases := []struct{ name, src, want string }{
+		{"flagged with no value", head + "    flagged\n}\n", "flagged is #true or #false"},
+		{"flagged with a string", head + "    flagged \"yes\"\n}\n", "flagged is #true or #false"},
+		{"no good example", strings.Replace(head, "    good \"good/a.go\"\n", "", 1) + "}\n", "0 good lines"},
+		{"two patterns", head + "}\n" + head + "}\n", "one pattern line"},
+		{"no pattern", "// nothing\n", "no pattern line"},
+		{"no name", "pattern {\n}\n", "no name"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := ConvertPattern([]byte(c.src))
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("error %v, want one that says %q", err, c.want)
+			}
+		})
+	}
+	res, err := ConvertPattern([]byte(head + "    flagged #true\n}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(res.Files["pattern.json"]), `"flagged": true`) {
+		t.Errorf("flagged #true is lost:\n%s", res.Files["pattern.json"])
 	}
 }
