@@ -52,8 +52,10 @@ flags). The converter keeps every ID and writes only what the KDL said, with
 these changes of form:
 
 - The comment that opens `atlas.kdl` becomes the product node's
-  `background.md`, a listed prose file (the lines without their slashes). A
-  comment that opens another file, or that stands between nodes, is dropped.
+  `background.md`, a listed prose file (the lines without their slashes). The
+  converter reads only `//` lines there and refuses an `atlas.kdl` that opens
+  with a `/* */` block comment. A comment that opens another file, or that
+  stands between nodes, is dropped.
 - Only a node whose own block was commented out is written with
   `"status": "parked"`; the nodes written inside it are parked by the rule that
   parking a node parks what is nested under it. A record that was commented
