@@ -25,9 +25,9 @@ had.
 
 | The source shows | Draft |
 |---|---|
-| A choice a run made, or one a bad run shows was needed: a name, a limit, a way of failing, a trade | A `decision` (`"status": "accepted"`) about the smallest node it concerns, whose prose file says what was chosen, why, and what in the run shows it. If the source does not make the reason clear, a `question` instead, with its options and an `undo` |
+| A choice a run made, or one a bad run shows was needed: a name, a limit, a way of failing, a trade | A `decision` (`"status": "accepted"`) about the smallest node it concerns (its `about` holds that node's ID, its `parent` is the scope it was written in), whose prose file says what was chosen, why, and what in the run shows it. If the source does not make the reason clear, a `question` instead, with its options and an `undo` |
 | The shape of the data the code keeps: its records, fields and relations | A `data-model` node with its `entities`, or entities added to the data model that already holds them |
-| The signature of an operation the code offers | An `exposes` entry on the node that owns it, with its `takes`, `gives`, `fails` and `promise` as the code has them. Each error name is a term the node exposes too |
+| The signature of an operation the code offers | An `exposes` entry on the node that owns it: `names` (a list; terms that share one promise or budget are one entry), and `takes` and `fails` (lists), `gives` (one string) and `promise` as the code has them. Each error name is a term the node exposes too |
 | A way of building a kind of node that is worth building the same way again, with code that does it well and code that does it badly | A pattern folder |
 
 A captured data model is its own `data-model` node, with its `entities` and
@@ -87,7 +87,7 @@ named by the pattern.
 ```
 
 - `name`, `patternVersion`, `kind` (the kind of node it applies to),
-  `skeleton`, at least one of `rules`, `purpose`, `good` and `bad` are
+  `skeleton`, `rules` (one or more), `purpose`, `good` and `bad` are all
   required, and the last three are listed files (`purpose` as `prose`, the
   others as `example`). `class` and `flagged` set the starting
   disposability class and flag of a node that follows it; write them only when
@@ -111,7 +111,7 @@ named by the pattern.
    and `forma lint` on each pattern folder.
 4. `forma impact --json . "$base"` and the text form for the report.
 5. Leave statuses alone: a new decision is written `accepted`, a new question
-   `open`, and only `forma record` moves one later. Hand back the diff and the
+   `open`, and only `forma record` moves one later. Park no node. Hand back the diff and the
    files, and stop. Do not commit.
 
 ## Report

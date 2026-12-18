@@ -165,16 +165,16 @@ GRADER_LINES = {
         "`too-much`", "`no-contract`", "`flagged`", "`recorded`", "`interactive`",
         "Edit only the nodes the cursor visited", "decide nothing", "one `question` record",
         "walk every architecture node", "judge `too-much` at every node, not only at the ones the gaps point to",
-        "two or more `option` lines", "a `recommend`", "`undo` set to `cheap`, `costly` or `one-way`",
+        "two or more `options`", "a `recommend`", "`undo` set to `cheap`, `costly` or `one-way`",
         "Leave every question `open`", "change no other node", "forma query status",
         '"mode"', '"visited"', '"stops"', '"question"', '"edit"',
     ],
     "capture": [
         "never commits", "Do not commit", "is its own `data-model` node",
-        "Do not add it as an `entity` inside a node that exists", "It never edits, renames or removes any other node", "`from`", "outside `graph/`", "forma lint <the pattern file>",
+        "Do not add it as an entity inside a node that exists", "It never edits, renames or removes any other node", "`from`", "outside `graph/`", "forma lint <the pattern folder>",
         "do not ask: write it to `patterns/<name>/` in the project", "the author can move it",
-        "`purpose`, `kind`", "`good` and `bad`", "real source files", "does not build the examples",
-        "`status=\"accepted\"`", "git rev-parse --short HEAD", "Never make a revision up",
+        "`kind` (the kind of node it applies to)", "`rules` (one or more), `purpose`, `good` and `bad` are all required", "`good` and `bad`", "real source files", "does not build the examples",
+        "`\"status\": \"accepted\"`", "git rev-parse --short HEAD", "Never make a revision up",
         "`decision`, `data-model`, `signature` or `pattern`", '"source"', '"drafts"', '"file"',
     ],
     "shape-check": [
@@ -207,31 +207,29 @@ class GraderLines(unittest.TestCase):
         for code in ("orphan", "unlanded", "cross-system", "hub"):
             self.assertIn('"%s"' % code, source)
 
-    def test_capture_shows_a_pattern_file_the_program_accepts(self):
-        text = read("capture")
-        block = re.search(r"```kdl\n(.*?)\n```", text, re.S).group(1)
+    def lint_pattern_block(self, block):
+        """Write the pattern manifest a block shows, with the files it lists,
+        into a folder named by the pattern and lint that folder."""
+        manifest = json.loads(block)
         with tempfile.TemporaryDirectory() as tmp:
-            os.makedirs(os.path.join(tmp, "good"))
-            os.makedirs(os.path.join(tmp, "bad"))
-            for name in ("good", "bad"):
-                open(os.path.join(tmp, name, "lookup.go"), "w").close()
-            with open(os.path.join(tmp, "pattern.kdl"), "w", encoding="utf-8") as f:
+            folder = os.path.join(tmp, manifest["name"])
+            for entry in manifest["files"]:
+                path = os.path.join(folder, entry["path"])
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                open(path, "w").close()
+            with open(os.path.join(folder, "pattern.json"), "w", encoding="utf-8") as f:
                 f.write(block + "\n")
-            errors, _, out = tools.lint(os.path.join(tmp, "pattern.kdl"))
+            errors, _, out = tools.lint(folder)
             self.assertEqual(0, errors, out)
 
-    def test_the_reference_shows_a_pattern_file_the_program_accepts(self):
+    def test_capture_shows_a_pattern_folder_the_program_accepts(self):
+        block = re.search(r"## A pattern folder.*?```json\n(.*?)\n```", read("capture"), re.S).group(1)
+        self.lint_pattern_block(block)
+
+    def test_the_reference_shows_a_pattern_folder_the_program_accepts(self):
         with open(os.path.join(PLUGIN, "references", "graph-format.md"), encoding="utf-8") as f:
-            block = re.search(r"## A pattern file.*?```kdl\n(.*?)\n```", f.read(), re.S).group(1)
-        with tempfile.TemporaryDirectory() as tmp:
-            os.makedirs(os.path.join(tmp, "good"))
-            os.makedirs(os.path.join(tmp, "bad"))
-            for name in ("good", "bad"):
-                open(os.path.join(tmp, name, "lookup.go"), "w").close()
-            with open(os.path.join(tmp, "pattern.kdl"), "w", encoding="utf-8") as f:
-                f.write(block + "\n")
-            errors, _, out = tools.lint(os.path.join(tmp, "pattern.kdl"))
-            self.assertEqual(0, errors, out)
+            block = re.search(r"## A pattern folder.*?```json\n(.*?)\n```", f.read(), re.S).group(1)
+        self.lint_pattern_block(block)
 
     def test_the_loop_tells_a_host_to_run_each_command_alone(self):
         text = flat(loop())

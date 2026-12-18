@@ -22,19 +22,21 @@ Make the base first: the graph as it was before the change.
 2. Edit only what the request needs:
    - **A new behaviour** is a new `feature` (with `audience` and `accept`
      entries) that requires the components it lands on, and the new term on the
-     component that provides it: an `exposes` with its contract, an
-     `invariant` the behaviour must keep.
+     component that provides it: an `exposes` entry with its contract, an entry of
+     `invariants` the behaviour must keep.
    - **A changed behaviour** is an edit of the node that states it: its
      `accept`, `intent`, `exposes` or `invariants`. Keep the node's ID.
    - **A removed behaviour** is a removed feature, and the `exposes`, `uses`
      and `accept` entries only it needed. Keep a term another node still uses.
    - **A choice the request makes** that the graph had open is a `decision`
-     record (`"status": "accepted"`) that says what was chosen and why, about the
-     nodes it concerns. If an open `question` is now answered, move it with
+     record (`"status": "accepted"`) that says what was chosen and why, in its
+     prose file, with an `about` list of the nodes it concerns. If an open `question` is now answered, move it with
      `forma record <question> answered`; never edit a status by hand.
    - **A choice the request leaves open** is a new `question` record. Do not
      guess.
-3. Leave every other node as it is, bytes included. A tidy-up nobody asked
+3. Leave every other node as it is, bytes included. Park and unpark nothing: a
+   node's `parked` status is the author's, and an active node that requires a
+   parked one fails lint, so ask rather than require one. A tidy-up nobody asked
    for is not part of the change. If the request cannot be made without
    changing a node outside the obvious set, change it and say why in the
    report.

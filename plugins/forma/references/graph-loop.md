@@ -1,7 +1,7 @@
 # Change a graph and hand back the diff
 
 The graph skills that change a graph (author, gap-check, steer, architect and
-capture) work the same way. The skill edits the graph files in place. The
+capture) work the same way. The skill edits the node folders in place. The
 author then reads the result as an ordinary diff and accepts it, corrects it or
 rejects it. The skill never commits. Shape check, the sixth, edits nothing: it
 follows the first and last steps and the report, and has no base.
@@ -53,6 +53,10 @@ needs, and read files with the host's read tool instead of `cat`.
    accepted or rejected, a decision from accepted to superseded (with `--by`).
    Never edit a status by hand, and never move one the engineer did not
    settle. The program refuses any other move; do not work around the refusal.
+   The other status, `parked` on a node that is not a record, is the author's:
+   a skill never parks or unparks a node. A parked node, and everything
+   nested under it, is out of the build plan and the projections, and an
+   active node may not require it (`forma lint` fails it).
 8. **Report** and stop. Hand back the diff for the author to accept, correct
    or reject. Do not commit, and do not revert an edit the author has not
    rejected.

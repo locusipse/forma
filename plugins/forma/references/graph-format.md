@@ -1,4 +1,4 @@
-# The graph files, in brief
+# The graph folders, in brief
 
 A project keeps its architecture graph in `graph/`, one folder for each node,
 each with a JSON manifest. This page is what a skill needs to write it; the
@@ -24,6 +24,8 @@ edit: it is the authority.
   `supersedes`, `supersededBy`, `cites[].ref`, a placement's `node`) is a full
   ID, never a name.
 - `graph/placement.json` maps nodes to code. Leave it alone unless asked.
+- Notes and comments about a node are not kept in the graph: they are in the
+  notes database, keyed by the node's ID. Write no `notes` field.
 
 ## A node
 
@@ -80,6 +82,7 @@ only once the graph lints).
 | Field | Meaning |
 |---|---|
 | `intent` | What the node is for |
+| `from` | One string: where the node came from (a run's file and place, or `symbol @ revision`). Written by Capture; leave an existing one as it is |
 | `owns` | A list of what it alone is responsible for |
 | `exposes` | A list of what it shows to others. Each has `names` (one or more terms that share the contract), and optionally `promise`, `takes` and `fails` (lists), `gives` (one string) and `budget` (`{"measure", "under"}`, both required) |
 | `requires` | A list of `{"node", "uses"}`: a node it may use, and which of that node's exposed terms it relies on |
@@ -87,7 +90,11 @@ only once the graph lints).
 | `accept` | On a feature: a list of `{"name", "given", "when", "then"}` that prove the behaviour; each of the three is a list of at least one line |
 | `pattern` | `{"name", "version"}`. Never invent one: use a pattern a sibling of the same kind already names, or leave the field out |
 | `entities` | On a data model: a list of `{"name", "fields": [{"name", "type"}], "belongsTo": ["<Name>"]}` |
-| `status` | `"parked"` leaves the node, and what is under it, out of the build plan and the projections; the node stays in the graph. An active node may not require a parked one |
+| `audience` | On a feature: `"product"` or `"internal"` |
+| `class` | `burn`, `budget` or `migrate`: how replaceable the node's code is. Write it only when asked |
+| `state` | `"kept"`: the node's code stands as it is. Write it only when asked |
+| `flagged` | `true` on a node where the inside matters; leave an existing flag as it is |
+| `status` | On a node that is not a record, `"parked"` leaves the node, and everything nested under it, out of the build plan and the projections; the node stays in the graph and queries still answer for it. An active node may not require a parked one, and the product node may not be parked. Parking is the author's call: a skill never parks or unparks a node |
 | `files` | The other files of the folder, each `{"path", "type"}` |
 
 A type is `text`, `whole`, `number`, `truth` or `bytes`, `list-of <type>`,
@@ -124,9 +131,12 @@ and its text is a prose file the manifest lists:
 
 with `text.md` holding `Should the game keep score from one game to the next?`.
 
+A record's other fields are `options` (a list of strings), `recommend` (one
+string), `undo`, `supersedes` and `supersededBy` (IDs), `cites` and `about`.
+
 | Kind | Needs |
 |---|---|
-| `question` | `status` `open` or `answered`, at least one of `options`, `undo` of `cheap`, `costly` or `one-way`, at most one `recommend`, and `about` |
+| `question` | `status` `open` or `answered`, `options` (two or more), `undo` of `cheap`, `costly` or `one-way`, at most one `recommend`, and `about` |
 | `decision` | `status` `accepted` or `superseded` and at least one `about`; a superseded one has `supersededBy` (an ID) |
 | `proposal` | `status` `open`, `accepted` or `rejected`, and `about` |
 
@@ -167,7 +177,7 @@ exists. The program builds nothing.
 ```
 
 `name`, `patternVersion`, `kind`, `skeleton`, `rules` (one or more), `purpose`,
-`good` and `bad` are required, and each of the last three is a listed file
+`good` and `bad` are all required, and each of the last three is a listed file
 (`purpose` as `prose`, the others as `example`). `class` (`burn`, `budget` or
 `migrate`), `flagged` and `from` are optional.
 

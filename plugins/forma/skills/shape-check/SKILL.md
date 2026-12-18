@@ -14,7 +14,7 @@ the author decides which: each finding comes with a request to give Steer. A
 restructuring of the whole graph is too large to approve as one diff.
 
 There is no base: nothing is edited, so there is nothing to compare. Do not run
-`forma fmt` (it would rewrite files), `forma impact` (there is no base to
+`forma fmt` (it would mint IDs and rename folders), `forma impact` (there is no base to
 measure against) or `forma record` (no status moves). Leave every file of
 `graph/` as it was, byte for byte. The query keeps a view in `.forma/` beside
 `graph/`; leave it out of any commit.
@@ -42,7 +42,7 @@ Before judging, count what each system holds. A system is a node of kind
 are the `feature` nodes whose dotted name starts with its name. `outside` nodes
 and the system nodes themselves are not counted. Take the counts from
 `forma query status` (it lists every node with its kind and dotted name) or
-from the graph files, one line per system, and write them in the report as
+from the `node.json` manifests, one line per system, and write them in the report as
 `systems`, before any finding. Judge `lopsided` from these counts, not from a
 feeling for the files' lengths.
 

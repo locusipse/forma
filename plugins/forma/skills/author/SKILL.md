@@ -21,7 +21,8 @@ what it leaves open into the graph as questions.
    `intent` and any invariant the description states for the whole. In a
    project with no graph, the product node comes first: one `product` node,
    named for the project, that every system and outside node takes as its
-   `parent`. Put what the system uses but does not own (a web service, the
+   `parent`. Its prose file holds the product's background: what the
+   description says about the whole and its purpose. Put what the system uses but does not own (a web service, the
    clock, the file system) in `outside` nodes, with an `intent` and what they
    expose.
 2. **The parts.** Put the components in node folders whose `parent` is the
@@ -39,7 +40,9 @@ what it leaves open into the graph as questions.
    it or leave the feature out and ask about it.
 4. **The questions.** Where the description is silent or undecided on
    something a builder would have to choose, add a `question` record about the
-   smallest node it concerns: two or more `options`, a `recommend` if the
+   smallest node it concerns (its `parent` is the scope it was written in,
+   the product for a question about the whole; its `about` holds the node's ID,
+   and its prose file the question): two or more `options`, a `recommend` if the
    description leans one way, and `undo` set to `cheap`, `costly` or
    `one-way`. Do not decide it. Keep each question to one choice.
 
@@ -62,7 +65,7 @@ existing nodes. Then:
 2. With a base, run `forma impact` and put its output in the report. Without
    one, say the graph is new.
 3. Leave statuses alone: a new question is written `open`, and only
-   `forma record` moves it later.
+   `forma record` moves it later. Park no node: that is the author's call.
 
 ## Report
 
