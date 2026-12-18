@@ -1,6 +1,6 @@
 .PHONY: test go-check build host-test viewer-test serve
 
-GO_DIRS := cmd internal $(wildcard *.go)
+GO_DIRS := cmd internal schema $(wildcard *.go)
 
 # make test: the package checks, the Go gate and the model-free layer of the
 # skill evals. All run offline: kdl-go is vendored. The live layer of the evals

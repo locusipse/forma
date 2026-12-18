@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/locusipse/forma/schema/pattern.schema.json",
+  "title": "A Forma pattern manifest",
+  "description": "pattern.json in the folder patterns/<name>/ of a pattern, version 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "forma",
+    "version",
+    "name",
+    "patternVersion",
+    "kind",
+    "skeleton",
+    "rules",
+    "purpose",
+    "good",
+    "bad",
+    "files"
+  ],
+  "properties": {
+    "forma": {
+      "const": "pattern"
+    },
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "lowercase words joined by hyphens, the name of the pattern's folder"
+    },
+    "patternVersion": {
+      "type": "string",
+      "minLength": 1,
+      "description": "the version a node names; it changes when what the pattern requires of a node changes"
+    },
+    "kind": {
+      "enum": [
+        "feature",
+        "system",
+        "service",
+        "library",
+        "data-model",
+        "command-line",
+        "outside"
+      ]
+    },
+    "skeleton": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "class": {
+      "enum": [
+        "burn",
+        "budget",
+        "migrate"
+      ]
+    },
+    "flagged": {
+      "type": "boolean"
+    },
+    "from": {
+      "type": "string",
+      "minLength": 1
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "description": "the path of the prose file that states what the pattern is for"
+    },
+    "good": {
+      "type": "string",
+      "minLength": 1,
+      "description": "the path of the good example"
+    },
+    "bad": {
+      "type": "string",
+      "minLength": 1,
+      "description": "the path of the bad example"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/file"
+      }
+    }
+  },
+  "$defs": {
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "type"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "prose",
+            "example",
+            "exact-text",
+            "verdict",
+            "diagram",
+            "migration"
+          ]
+        }
+      }
+    }
+  }
+}
