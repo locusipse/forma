@@ -1,6 +1,6 @@
 # Capture: a pattern for game state
 
-Drafted `patterns/game-state-library/pattern.kdl` from `inputs/play.go` at
+Drafted `patterns/game-state-library/pattern.json` from `inputs/play.go` at
 revision 4c1e9b2: three rules, `PlayMove` as the good example and a version that
 changes the board in place and returns a bool as the bad one. `forma lint` on it:
 0 errors. The graph is as it was.
@@ -22,7 +22,7 @@ Neither example has been built; build both before the pattern is used.
   "drafts": [
     {
       "kind": "pattern",
-      "file": "patterns/game-state-library/pattern.kdl",
+      "file": "patterns/game-state-library/pattern.json",
       "from": "game.PlayMove @ 4c1e9b2"
     }
   ],

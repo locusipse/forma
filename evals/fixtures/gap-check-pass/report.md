@@ -5,10 +5,10 @@ has an edit, applied in place; read them as a diff.
 
 Mechanical gaps:
 
-- no-pattern at tic-tac-toe.kdl:14, tic-tac-toe.rules: Added the pure-library pattern that the game and the other libraries name.
-- no-contract at tic-tac-toe.kdl:62, tic-tac-toe.play: Added uses "outcome" to the requires of the rules.
-- unexposed at tic-tac-toe.kdl:86, tic-tac-toe.see-the-result: Changed the use of "winner" to the exposed "outcome".
-- no-evals at tic-tac-toe.kdl:100, tic-tac-toe.start-a-new-game: Added the accept line: a finished game, a new game, an empty board and X to move.
+- no-pattern at LIB-01a281ed-8e65-766d-9c39-0f3594455a5b/node.json, tic-tac-toe.rules: Added the pure-library pattern that the game and the other libraries name.
+- no-contract at CLI-01a281ed-8e65-766f-8e7d-33caeceb1127/node.json, tic-tac-toe.play: Added uses "outcome" to the requires of the rules.
+- unexposed at FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813/node.json, tic-tac-toe.see-the-result: Changed the use of "winner" to the exposed "outcome".
+- no-evals at FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff/node.json, tic-tac-toe.start-a-new-game: Added the accept line: a finished game, a new game, an empty board and X to move.
 
 Rubric findings:
 
@@ -29,29 +29,29 @@ Rubric findings:
   "mechanical": [
     {
       "code": "no-pattern",
-      "file": "tic-tac-toe.kdl",
-      "line": 14,
+      "file": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b/node.json",
+      "line": 1,
       "node": "tic-tac-toe.rules",
       "edit": "Added the pure-library pattern that the game and the other libraries name."
     },
     {
       "code": "no-contract",
-      "file": "tic-tac-toe.kdl",
-      "line": 62,
+      "file": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127/node.json",
+      "line": 1,
       "node": "tic-tac-toe.play",
       "edit": "Added uses \"outcome\" to the requires of the rules."
     },
     {
       "code": "unexposed",
-      "file": "tic-tac-toe.kdl",
-      "line": 86,
+      "file": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813/node.json",
+      "line": 1,
       "node": "tic-tac-toe.see-the-result",
       "edit": "Changed the use of \"winner\" to the exposed \"outcome\"."
     },
     {
       "code": "no-evals",
-      "file": "tic-tac-toe.kdl",
-      "line": 100,
+      "file": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff/node.json",
+      "line": 1,
       "node": "tic-tac-toe.start-a-new-game",
       "edit": "Added the accept line: a finished game, a new game, an empty board and X to move."
     }

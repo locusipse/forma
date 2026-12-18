@@ -55,7 +55,9 @@ def _copy(project):
 
 
 def has_graph(project):
-    return os.path.isfile(os.path.join(project, "graph", "atlas.kdl"))
+    """Whether the project has a graph: a folder of graph/ holds the product
+    node."""
+    return any(m.get("kind") == "product" for m in manifests(project).values())
 
 
 def lint(project):
@@ -92,7 +94,7 @@ def shape(project):
 
 
 def nodes(project):
-    """Every node as {id, kind, name}, in file order."""
+    """Every node as {id, kind, name}."""
     return [{k: n[k] for k in ("id", "kind", "name")} for n in _query(project, "status")["nodes"]]
 
 
@@ -113,47 +115,39 @@ def impact(project, base):
     return json.loads(out)
 
 
-def formatted(project):
-    """The text of each file of the project's graph/ as `forma fmt` lays it
-    out, by file name: the layout a reader of a node's lines can rely on. The
-    project itself is not changed."""
-    tmp = _copy(project)
-    try:
-        run(["fmt", os.path.join(tmp, "graph")])
-        out = {}
-        for name in sorted(os.listdir(os.path.join(tmp, "graph"))):
-            if name.endswith(".kdl"):
-                with open(os.path.join(tmp, "graph", name), encoding="utf-8") as f:
-                    out[name] = f.read()
+def manifest(project, ident):
+    """The manifest (graph/<ID>/node.json) of the node with this ID, as a
+    dict, or None when the graph has no such folder."""
+    path = os.path.join(project, "graph", ident, "node.json")
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def manifests(project):
+    """Every manifest of the project's graph/, by folder name. Names that
+    start with a dot and folders with no node.json are not nodes."""
+    out = {}
+    graph = os.path.join(project, "graph")
+    if not os.path.isdir(graph):
         return out
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+    for name in sorted(os.listdir(graph)):
+        if name.startswith("."):
+            continue
+        data = manifest(project, name)
+        if data is not None:
+            out[name] = data
+    return out
 
 
-def node_block(project, ident):
-    """The lines of the node with this full ID, from its opening line to its
-    closing brace, as a list of lines, or None. The graph is read as `forma
-    fmt` lays it out, so the node's own lines are exactly one level in."""
-    marker = 'id="%s"' % ident
-    for text in formatted(project).values():
-        lines = text.splitlines()
-        for i, line in enumerate(lines):
-            if line.lstrip().startswith("node ") and marker in line:
-                indent = line[:len(line) - len(line.lstrip())]
-                if not line.rstrip().endswith("{"):
-                    return [line]
-                for j in range(i + 1, len(lines)):
-                    if lines[j] == indent + "}":
-                        return lines[i:j + 1]
-    return None
-
-
-def own_lines(block, name):
-    """The text after `name` of each line of the node itself (not of a node
-    written inside it) that starts with that word."""
-    if not block:
-        return []
-    indent = len(block[0]) - len(block[0].lstrip())
-    prefix = " " * (indent + 4) + name
-    return [line[len(prefix):].strip() for line in block[1:]
-            if line.startswith(prefix) and (len(line) == len(prefix) or line[len(prefix)] in " {")]
+def listed_files(project, ident):
+    """The text of each file the node's manifest lists, by listed path."""
+    out = {}
+    data = manifest(project, ident) or {}
+    for entry in data.get("files", []):
+        path = os.path.join(project, "graph", ident, entry["path"])
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                out[entry["path"]] = f.read()
+    return out

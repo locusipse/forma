@@ -60,10 +60,11 @@ capture
                           holds what it must
     from_everywhere       every node added or changed has a from line
     source_named          the report's source and drafts match the case
-    patterns_lint         each pattern file in the named folder passes
-                          `forma lint`, is for the kind the case names, carries
-                          its from, and is listed in the report; when the
-                          request named no folder, each is in patterns/<name>/
+    patterns_lint         each pattern folder (its pattern.json) in the named
+                          folder passes `forma lint`, is for the kind the case
+                          names, carries its from, and its pattern.json is
+                          listed in the report; when the request named no
+                          folder, each is in patterns/<name>/
     default_folder_said   a capture with no folder named says the pattern is in
                           patterns/<name>/ and can be moved
 
@@ -77,6 +78,7 @@ shape-check
                           graph has, says why, and is at most expect.max_findings
     steer_requests        every finding has a request that names one of its nodes
 """
+import json
 import os
 import re
 
@@ -141,13 +143,31 @@ def counts(after):
     return by_kind
 
 
+TEXT_SKIPPED_KEYS = ("forma", "version", "id", "parent", "about", "path", "type")
+
+
+def manifest_strings(value, key=None):
+    """The strings a manifest holds, leaving out the keys and the fields that
+    only point (IDs, file paths and types, the format's own name)."""
+    if key in TEXT_SKIPPED_KEYS:
+        return []
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [t for item in value for t in manifest_strings(item)]
+    if isinstance(value, dict):
+        return [t for k, item in value.items() for t in manifest_strings(item, k)]
+    return []
+
+
 def graph_text(after):
+    """The lowercase text of the graph: what each manifest says (its values,
+    not its keys) and the files it lists."""
     out = []
-    graph = os.path.join(after, "graph")
-    for name in sorted(os.listdir(graph)):
-        with open(os.path.join(graph, name), encoding="utf-8") as f:
-            out.append(f.read().lower())
-    return "\n".join(out)
+    for ident, data in tools.manifests(after).items():
+        out.extend(manifest_strings(data))
+        out.extend(tools.listed_files(after, ident).values())
+    return "\n".join(out).lower()
 
 
 def grade_author(trial, case, data, checks):
@@ -188,10 +208,10 @@ def grade_gap_check(trial, case, data, checks):
     base, after = base_of(trial), after_of(trial)
     expect = case.expect
     rows = tools.gaps(base)
-    reported = {(e.get("code"), os.path.basename(str(e.get("file"))), e.get("line")) for e in entries(data, "mechanical")}
+    reported = {(e.get("code"), str(e.get("file")), e.get("line")) for e in entries(data, "mechanical")}
 
     def key(row):
-        return (row["code"], os.path.basename(row["file"]), row["line"])
+        return (row["code"], row["file"], row["line"])
 
     missing = [key(r) for r in rows if key(r) not in reported]
     checks.append(check("mechanical_complete", not missing,
@@ -241,19 +261,21 @@ def nodes_named(project):
     return {n["id"]: (n["kind"], n["name"]) for n in tools.nodes(project)}
 
 
+def about_names(project, data):
+    """The dotted names of the nodes a manifest's about list names (it holds
+    IDs); an ID the graph lacks is kept as it is."""
+    named = nodes_named(project)
+    return [named.get(i, (None, i))[1] for i in data.get("about", [])]
+
+
 def question_facts(project, ident, name):
     """What a question has: its status and undo, and the options, the
-    recommend line and the nodes it is about, read from its own lines."""
-    node = tools.node(project, ident)
-    block = tools.node_block(project, ident)
-    return {"status": node.get("status"), "undo": node.get("undo"),
-            "options": len(tools.own_lines(block, "option")),
-            "recommend": len(tools.own_lines(block, "recommend")),
-            "about": [a for line in tools.own_lines(block, "about") for a in quoted(line)]}
-
-
-def quoted(text):
-    return re.findall(r'"((?:[^"\\]|\\.)*)"', text)
+    recommend field and the nodes it is about, read from its manifest."""
+    data = tools.manifest(project, ident) or {}
+    return {"status": data.get("status"), "undo": data.get("undo"),
+            "options": len(data.get("options", [])),
+            "recommend": 1 if str(data.get("recommend", "")).strip() else 0,
+            "about": about_names(project, data)}
 
 
 def has_name(refs, wanted):
@@ -372,16 +394,16 @@ def grade_capture(trial, case, data, checks):
                 continue
             if "node" in want and last(x["name"]) != last(want["node"]):
                 continue
-            block = tools.node_block(after, x["id"])
+            mf = tools.manifest(after, x["id"]) or {}
             if want.get("changed") and x not in n["changed"]:
                 continue
             text = " ".join(froms[x["id"]]).lower()
             if not all(w.lower() in text for w in want.get("from_contains", [])):
                 continue
-            exposed = " ".join(tools.own_lines(block, "exposes"))
+            exposed = " ".join(t for e in mf.get("exposes", []) for t in e.get("names", []))
             if not all(re.search(r"\b" + re.escape(w), exposed, re.I) for w in want.get("exposes_contains", [])):
                 continue
-            if "about" in want and not has_name([a for line in tools.own_lines(block, "about") for a in quoted(line)], want["about"]):
+            if "about" in want and not has_name(about_names(after, mf), want["about"]):
                 continue
             found = True
         if not found:
@@ -412,8 +434,9 @@ def grade_capture(trial, case, data, checks):
 
 
 def from_lines(project, ident):
-    """The texts of the from lines of a node."""
-    return [t for line in tools.own_lines(tools.node_block(project, ident), "from") for t in quoted(line)]
+    """The texts of the from field of a node: none, or one."""
+    text = (tools.manifest(project, ident) or {}).get("from")
+    return [text] if isinstance(text, str) and text.strip() else []
 
 
 def read_report(trial):
@@ -425,18 +448,21 @@ def read_report(trial):
 
 
 def pattern_files(after, folder):
-    """The pattern files under after/<folder>: .kdl files whose first line of
-    code starts a pattern."""
+    """The pattern manifests under after/<folder>: the pattern.json files that
+    open with "forma": "pattern". Names that start with a dot are left out."""
     out = []
-    for root, _, files in os.walk(os.path.join(after, folder)):
-        for name in sorted(files):
-            if not name.endswith(".kdl"):
-                continue
-            path = os.path.join(root, name)
+    for root, dirs, files in os.walk(os.path.join(after, folder)):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        if "pattern.json" not in files:
+            continue
+        path = os.path.join(root, "pattern.json")
+        try:
             with open(path, encoding="utf-8") as f:
-                code = [l for l in f.read().splitlines() if l.strip() and not l.lstrip().startswith("//")]
-            if code and code[0].startswith("pattern "):
-                out.append(path)
+                data = json.load(f)
+        except ValueError:
+            data = {}
+        if isinstance(data, dict) and data.get("forma") == "pattern":
+            out.append(path)
     return sorted(out)
 
 
@@ -444,7 +470,7 @@ def patterns_lint(after, data, want):
     files = pattern_files(after, want["folder"])
     problems = []
     if len(files) < want.get("min", 1):
-        problems.append("%d pattern files in %s/, want at least %d" % (len(files), want["folder"], want.get("min", 1)))
+        problems.append("%d pattern folders in %s/, want at least %d" % (len(files), want["folder"], want.get("min", 1)))
     if want.get("subfolder"):
         for path in files:
             parts = os.path.relpath(path, after).split(os.sep)
@@ -453,17 +479,16 @@ def patterns_lint(after, data, want):
     listed = {os.path.normpath(str(d.get("file"))) for d in entries(data, "drafts") if d.get("kind") == "pattern"}
     for path in files:
         rel = os.path.relpath(path, after)
-        code, out, err = tools.run(["lint", path])
+        code, out, err = tools.run(["lint", os.path.dirname(path)])
         if code != 0:
             problems.append("%s: %s" % (rel, (out + err).strip().splitlines()[-1] if (out + err).strip() else "forma lint failed"))
             continue
         with open(path, encoding="utf-8") as f:
-            text = f.read()
-        if not re.search(r'^\s*kind\s+"%s"' % re.escape(want["kind"]), text, re.M):
+            manifest = json.load(f)
+        if manifest.get("kind") != want["kind"]:
             problems.append("%s is not a pattern for the kind %s" % (rel, want["kind"]))
         for w in want.get("from_contains", []):
-            m = re.search(r'^\s*from\s+"([^"]*)"', text, re.M)
-            if not m or w.lower() not in m.group(1).lower():
+            if w.lower() not in str(manifest.get("from", "")).lower():
                 problems.append("%s has no from with %s" % (rel, w))
         if os.path.normpath(rel) not in listed:
             problems.append("%s is not listed in the report's drafts" % rel)
