@@ -14,7 +14,8 @@ with `forma serve`, the structure check, `forma check` with
 and `forma results`, and the level four specs and the build plan with `forma
 spec` and `forma plan`, the projections `forma render` and
 `forma diagram`, and the two commands for changing a graph, `forma impact`
-and `forma record`, which also lists what changed status since a commit. These are all of the program's commands.
+and `forma record`; `forma record --since` only reads, listing what changed
+status since a commit. These are all of the program's commands.
 
 ## The files
 
@@ -1072,9 +1073,9 @@ spec needs no order.
 
 ## Changing a graph
 
-Two commands help with a change to the graph files. Neither calls a model or
-runs another program, and neither writes anything under `generated/` or
-`.forma/`.
+Two commands help with a change to the graph files. Neither calls a model,
+and neither writes anything under `generated/` or `.forma/`. Only `forma
+record --since` runs another program: `git`, to read the graph at a commit.
 
 ### `forma impact [dir] <base> [--json]`
 
