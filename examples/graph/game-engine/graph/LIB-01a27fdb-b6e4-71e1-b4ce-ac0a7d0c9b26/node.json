@@ -1,0 +1,51 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+  "kind": "library",
+  "name": "resource-cache",
+  "parent": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+  "intent": "Keeps the meshes and textures a frame uses, and drops the ones nothing uses.",
+  "pattern": {
+    "name": "resource-cache",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "ResourceKey",
+        "ResourceHandle",
+        "MissingResource"
+      ]
+    },
+    {
+      "names": [
+        "acquire"
+      ],
+      "budget": {
+        "measure": "Acquire a resource already held",
+        "under": "10us"
+      },
+      "takes": [
+        "ResourceKey"
+      ],
+      "gives": "ResourceHandle",
+      "fails": [
+        "MissingResource"
+      ]
+    },
+    {
+      "names": [
+        "release"
+      ],
+      "takes": [
+        "ResourceHandle"
+      ]
+    }
+  ],
+  "invariants": [
+    "A resource held by a frame is never dropped before the frame ends."
+  ],
+  "class": "budget",
+  "files": []
+}

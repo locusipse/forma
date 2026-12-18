@@ -59,8 +59,8 @@ func HashTree(dir string) (string, error) {
 
 // Hash is the hash of the node's folder: its manifest and every file in it.
 // A change to anything in the folder changes it, and so makes the node stale.
-func (n *FolderNode) Hash() (string, error) { return HashTree(n.Manifest.Dir) }
+func (n *Node) Hash() (string, error) { return HashTree(n.Manifest.Dir) }
 
 // Hash is the hash of the graph folder: every node's folder and the files
 // that stand beside them, such as the placement.
-func (g *FolderGraph) Hash() (string, error) { return HashTree(g.Dir) }
+func (g *Graph) Hash() (string, error) { return HashTree(g.Dir) }

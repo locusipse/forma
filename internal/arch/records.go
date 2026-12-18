@@ -32,15 +32,15 @@ var RecordMoves = map[string]map[string][]string{
 
 // OwnParked reports whether the node's own status is parked. A record is
 // never parked by its own status, which is its own to hold.
-func (n *FolderNode) OwnParked() bool { return n.Manifest.Status == StatusParked }
+func (n *Node) OwnParked() bool { return n.Manifest.Status == StatusParked }
 
 // Parked reports whether the node is parked, by its own status or because a
 // node it is nested under is: parking a node parks everything nested under
 // it, records included, as a parked block took what was nested in it. A
 // parked node is left out of the build plan and the projections, and a query
 // still answers for it.
-func (n *FolderNode) Parked() bool {
-	seen := map[*FolderNode]bool{}
+func (n *Node) Parked() bool {
+	seen := map[*Node]bool{}
 	for c := n; c != nil && !seen[c]; c = c.Parent {
 		if c.OwnParked() {
 			return true
@@ -51,13 +51,13 @@ func (n *FolderNode) Parked() bool {
 }
 
 // IsRecord reports whether the node is a decision, a proposal or a question.
-func (n *FolderNode) IsRecord() bool { return isRecord(n.Kind) }
+func (n *Node) IsRecord() bool { return isRecord(n.Kind) }
 
 // Prose returns the text of the node's prose file, the one file of its
 // manifest with the type prose. A node with no prose file has the empty
 // text. A record lists at most one (lint reports more); where a node lists
 // several, the first is the one read.
-func (n *FolderNode) Prose() (string, error) {
+func (n *Node) Prose() (string, error) {
 	for _, f := range n.Manifest.Files {
 		if f.Type != "prose" {
 			continue
@@ -75,9 +75,9 @@ func (n *FolderNode) Prose() (string, error) {
 // state, which need the other nodes: a decision is replaced by a decision, a
 // record has at most one prose file, and a record that cites a decision that
 // is superseded says so.
-func (g *FolderGraph) records() []diag.Problem {
+func (g *Graph) records() []diag.Problem {
 	var problems []diag.Problem
-	decision := func(n *FolderNode, field, self, id string) {
+	decision := func(n *Node, field, self, id string) {
 		t := g.byID[id]
 		switch {
 		case id == "" || t == nil:
@@ -118,9 +118,9 @@ func (g *FolderGraph) records() []diag.Problem {
 
 // ScopeOf lists the node and the nodes it is under, the node first and the
 // product last.
-func (n *FolderNode) ScopeOf() []*FolderNode {
-	var out []*FolderNode
-	seen := map[*FolderNode]bool{}
+func (n *Node) ScopeOf() []*Node {
+	var out []*Node
+	seen := map[*Node]bool{}
 	for c := n; c != nil && !seen[c]; c = c.Parent {
 		seen[c] = true
 		out = append(out, c)
@@ -134,7 +134,7 @@ func (n *FolderNode) ScopeOf() []*FolderNode {
 // open ones are the questions and proposals not yet answered, accepted or
 // rejected. A record nested under a parked node is parked with it and
 // binds nothing. Each list is in the order the records were minted.
-func (g *FolderGraph) RecordsAbout(n *FolderNode) (bound, open []*FolderNode) {
+func (g *Graph) RecordsAbout(n *Node) (bound, open []*Node) {
 	scope := map[string]bool{}
 	for _, s := range n.ScopeOf() {
 		scope[s.ID] = true
@@ -165,7 +165,7 @@ func (g *FolderGraph) RecordsAbout(n *FolderNode) (bound, open []*FolderNode) {
 
 // byMinted orders nodes by the UUID of their IDs, which sorts by the time
 // each was minted, then by ID.
-func byMinted(nodes []*FolderNode) {
+func byMinted(nodes []*Node) {
 	uuid := func(id string) string {
 		if _, u, ok := ParseID(id); ok {
 			return u

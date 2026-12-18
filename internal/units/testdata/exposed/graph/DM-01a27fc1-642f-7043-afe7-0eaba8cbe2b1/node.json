@@ -1,0 +1,44 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a27fc1-642f-7043-afe7-0eaba8cbe2b1",
+  "kind": "data-model",
+  "name": "rows",
+  "parent": "SYS-01a27fc1-6438-76ec-a465-f71c78ba3440",
+  "intent": "SECRET-ROWS-INTENT: the rows.",
+  "pattern": {
+    "name": "relational-model",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "RowShape"
+      ]
+    },
+    {
+      "names": [
+        "Row"
+      ],
+      "gives": "RowShape"
+    }
+  ],
+  "invariants": [
+    "SECRET-ROWS-INVARIANT: a row has a key."
+  ],
+  "entities": [
+    {
+      "name": "SecretEntity",
+      "fields": [
+        {
+          "name": "secret-field",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "class": "burn",
+  "state": "kept",
+  "flagged": true,
+  "files": []
+}

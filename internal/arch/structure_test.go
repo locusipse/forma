@@ -6,36 +6,31 @@ import (
 	"strings"
 	"testing"
 
-	kdl "github.com/locusipse/kdl-go"
-
 	"github.com/locusipse/forma/internal/code"
 	"github.com/locusipse/forma/internal/diag"
 	"github.com/locusipse/forma/internal/testutil"
 )
 
-// project writes a project folder: the graph files after giving each node
-// its id, the placement file as written, and the source files. It returns
-// the project folder.
-func project(t *testing.T, graph map[string]string, placement string, src map[string]string) string {
+// project writes a project folder: the node folders of a graph, the placement
+// as the places name it (a node's name, a path and a language), and the source
+// files. It returns the project folder.
+func project(t *testing.T, nodes []testutil.Node, places [][3]string, src map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
-	files := map[string]string{}
-	for name, text := range graph {
-		doc, err := kdl.ParseVersion([]byte(text), kdl.V2)
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		files[filepath.Join("graph", name)] = string(Format(doc).Out)
+	g := testutil.WriteGraph(t, filepath.Join(root, "graph"), nodes...)
+	if places != nil {
+		testutil.Write(t, root, map[string]string{filepath.Join("graph", PlacementFile): testutil.Placement(g, places...)})
 	}
-	if placement != "" {
-		files[filepath.Join("graph", PlacementFile)] = placement
-	}
-	for name, text := range src {
-		files[name] = text
-	}
-	testutil.Write(t, root, files)
+	testutil.Write(t, root, src)
 	return root
 }
+
+// both places the two nodes alpha and beta on folders of one language.
+func both(language string) [][3]string {
+	return [][3]string{{"alpha", "alpha/", language}, {"beta", "beta/", language}}
+}
+
+func lib(name string, requires ...string) testutil.Node { return testutil.Lib(name, "", requires...) }
 
 // structure loads the project's graph and placement, fails the test on a
 // graph error, scans the code and returns the findings.
@@ -87,8 +82,8 @@ func TestCheck3UndeclaredImport(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			place := "place \"alpha\" \"alpha/\" language=\"" + c.language + "\"\nplace \"beta\" \"beta/\" language=\"" + c.language + "\"\n"
-			root := project(t, map[string]string{"atlas.kdl": lib("alpha") + lib("beta")}, place, c.src)
+			place := both(c.language)
+			root := project(t, []testutil.Node{lib("alpha"), lib("beta")}, place, c.src)
 			got := structure(t, root)
 			if len(got) != 1 {
 				t.Fatalf("want one finding, got %v", got)
@@ -105,7 +100,7 @@ func TestCheck3UndeclaredImport(t *testing.T) {
 			}
 
 			// the edge makes it pass; it does not make the reverse pass
-			root = project(t, map[string]string{"atlas.kdl": lib("alpha", "beta") + lib("beta")}, place, c.src)
+			root = project(t, []testutil.Node{lib("alpha", "beta"), lib("beta")}, place, c.src)
 			if got := structure(t, root); len(got) != 0 {
 				t.Errorf("with the requires edge: %v", got)
 			}
@@ -115,8 +110,7 @@ func TestCheck3UndeclaredImport(t *testing.T) {
 
 // The edge runs one way: beta importing alpha is still a finding.
 func TestCheck3EdgeIsOneWay(t *testing.T) {
-	root := project(t, map[string]string{"atlas.kdl": lib("alpha", "beta") + lib("beta")},
-		"place \"alpha\" \"alpha/\" language=\"ts\"\nplace \"beta\" \"beta/\" language=\"ts\"\n",
+	root := project(t, []testutil.Node{lib("alpha", "beta"), lib("beta")}, both("ts"),
 		map[string]string{
 			"alpha/a.ts": "import { b } from \"../beta/b\";\nexport const a = b;\n",
 			"beta/b.ts":  "import { a } from \"../alpha/a\";\nexport const b = 1;\n",
@@ -130,9 +124,9 @@ func TestCheck3EdgeIsOneWay(t *testing.T) {
 // A path of requires edges allows the import, however long, and a cycle of
 // edges does not hang the check.
 func TestCheck3Transitive(t *testing.T) {
-	graph := lib("a", "b") + lib("b", "c") + lib("c", "b") + lib("d")
-	place := "place \"a\" \"a/\" language=\"ts\"\nplace \"b\" \"b/\" language=\"ts\"\nplace \"c\" \"c/\" language=\"ts\"\nplace \"d\" \"d/\" language=\"ts\"\n"
-	root := project(t, map[string]string{"atlas.kdl": graph}, place, map[string]string{
+	graph := []testutil.Node{lib("a", "b"), lib("b", "c"), lib("c", "b"), lib("d")}
+	place := [][3]string{{"a", "a/", "ts"}, {"b", "b/", "ts"}, {"c", "c/", "ts"}, {"d", "d/", "ts"}}
+	root := project(t, graph, place, map[string]string{
 		"a/a.ts": "import { c } from \"../c/c\";\nimport { d } from \"../d/d\";\nexport const a = [c, d];\n",
 		"b/b.ts": "export const b = 1;\n",
 		"c/c.ts": "export const c = 1;\n",
@@ -144,37 +138,17 @@ func TestCheck3Transitive(t *testing.T) {
 	}
 }
 
-const nestedGraph = `
-node "outer" kind="library" {
-    pattern "pure-library" version="1"
-    invariant "x"
-    exposes "api" { promise "p" }
-    requires "dep" { uses "api" }
-    node "inner" kind="library" {
-        pattern "pure-library" version="1"
-        invariant "x"
-        exposes "api" { promise "p" }
-    }
+func nestedGraph() []testutil.Node {
+	outer := testutil.Lib("outer", "", "dep")
+	return []testutil.Node{outer, testutil.Lib("inner", "outer"), lib("dep"), lib("stranger")}
 }
-` + `
-node "dep" kind="library" {
-    pattern "pure-library" version="1"
-    invariant "x"
-    exposes "api" { promise "p" }
-}
-node "stranger" kind="library" {
-    pattern "pure-library" version="1"
-    invariant "x"
-    exposes "api" { promise "p" }
-}
-`
 
 // A node may import what is nested in it. What is nested may not import what
 // it is nested in, but has the requires of the node it is part of. The file
 // belongs to the node with the longest placed path.
 func TestCheck3Nested(t *testing.T) {
-	place := "place \"outer\" \"outer/\" language=\"ts\"\nplace \"outer.inner\" \"outer/inner/\" language=\"ts\"\nplace \"dep\" \"dep/\" language=\"ts\"\nplace \"stranger\" \"stranger/\" language=\"ts\"\n"
-	root := project(t, map[string]string{"atlas.kdl": nestedGraph}, place, map[string]string{
+	place := [][3]string{{"outer", "outer/", "ts"}, {"inner", "outer/inner/", "ts"}, {"dep", "dep/", "ts"}, {"stranger", "stranger/", "ts"}}
+	root := project(t, nestedGraph(), place, map[string]string{
 		"outer/o.ts":       "import { i } from \"./inner/i\";\nimport { d } from \"../dep/d\";\nexport const o = [i, d];\n",
 		"outer/inner/i.ts": "import { o } from \"../o\";\nimport { d } from \"../../dep/d\";\nimport { s } from \"../../stranger/s\";\nexport const i = [o, d, s];\n",
 		"dep/d.ts":         "export const d = 1;\n",
@@ -197,17 +171,11 @@ func TestCheck3Nested(t *testing.T) {
 // The nodes of a system are part of it: a requires line of the system
 // serves them, and a node requires its sibling to import it.
 func TestCheck3System(t *testing.T) {
-	atlas := `
-node "sys" kind="system" {
-    intent "i"
-    invariant "x"
-    exposes "run" { promise "p" }
-    requires "dep" { uses "api" }
-}
-` + lib("dep")
-	sys := lib("one") + lib("two")
-	place := "place \"sys.one\" \"one/\" language=\"ts\"\nplace \"sys.two\" \"two/\" language=\"ts\"\nplace \"dep\" \"dep/\" language=\"ts\"\n"
-	root := project(t, map[string]string{"atlas.kdl": atlas, "sys.kdl": sys}, place, map[string]string{
+	sys := testutil.System("sys")
+	sys.Props["requires"] = []any{map[string]any{"node": "@dep", "uses": []any{map[string]any{"name": "api"}}}}
+	graph := []testutil.Node{sys, lib("dep"), testutil.Lib("one", "sys"), testutil.Lib("two", "sys")}
+	place := [][3]string{{"one", "one/", "ts"}, {"two", "two/", "ts"}, {"dep", "dep/", "ts"}}
+	root := project(t, graph, place, map[string]string{
 		"one/o.ts": "import { d } from \"../dep/d\";\nimport { t } from \"../two/t\";\nexport const o = [d, t];\n",
 		"two/t.ts": "export const t = 1;\n",
 		"dep/d.ts": "export const d = 1;\n",
@@ -221,20 +189,11 @@ node "sys" kind="system" {
 // A requires line that names a system serves the nodes of the system: the
 // requiring node may import any of them.
 func TestCheck3RequiresSystemAllowsItsNodes(t *testing.T) {
-	atlas := `
-node "sys" kind="system" {
-    intent "i"
-    invariant "x"
-    exposes "run" { promise "p" }
-}
-node "user" kind="library" {
-    pattern "pure-library" version="1"
-    invariant "x"
-    requires "sys" { uses "run" }
-}
-`
-	place := "place \"sys.one\" \"one/\" language=\"ts\"\nplace \"user\" \"user/\" language=\"ts\"\n"
-	root := project(t, map[string]string{"atlas.kdl": atlas, "sys.kdl": lib("one")}, place, map[string]string{
+	user := testutil.Lib("user", "")
+	user.Props["requires"] = []any{map[string]any{"node": "@sys", "uses": []any{map[string]any{"name": "run"}}}}
+	graph := []testutil.Node{testutil.System("sys"), user, testutil.Lib("one", "sys")}
+	place := [][3]string{{"one", "one/", "ts"}, {"user", "user/", "ts"}}
+	root := project(t, graph, place, map[string]string{
 		"user/u.ts": "import { o } from \"../one/o\";\nexport const u = o;\n",
 		"one/o.ts":  "export const o = 1;\n",
 	})
@@ -246,8 +205,7 @@ node "user" kind="library" {
 // A file no node holds is not checked, in either direction, and neither is
 // an import of something outside the tree.
 func TestCheck3FileOutsideEveryPlacement(t *testing.T) {
-	root := project(t, map[string]string{"atlas.kdl": lib("alpha") + lib("beta")},
-		"place \"alpha\" \"alpha/\" language=\"ts\"\nplace \"beta\" \"beta/\" language=\"ts\"\n",
+	root := project(t, []testutil.Node{lib("alpha"), lib("beta")}, both("ts"),
 		map[string]string{
 			"alpha/a.ts":   "import { u } from \"../util/u\";\nimport fs from \"fs\";\nimport { x } from \"../../elsewhere\";\nexport const a = [u, fs, x];\n",
 			"beta/b.ts":    "export const b = 1;\n",
@@ -263,8 +221,7 @@ func TestCheck3FileOutsideEveryPlacement(t *testing.T) {
 // One file placed by name goes to its node, though a folder around it is
 // another node's.
 func TestCheck3PlacedFile(t *testing.T) {
-	root := project(t, map[string]string{"atlas.kdl": lib("alpha") + lib("beta")},
-		"place \"alpha\" \"src/\" language=\"ts\"\nplace \"beta\" \"src/b.ts\" language=\"ts\"\n",
+	root := project(t, []testutil.Node{lib("alpha"), lib("beta")}, [][3]string{{"alpha", "src/", "ts"}, {"beta", "src/b.ts", "ts"}},
 		map[string]string{
 			"src/a.ts": "import { b } from \"./b\";\nexport const a = b;\n",
 			"src/b.ts": "export const b = 1;\n",

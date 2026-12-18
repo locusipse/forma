@@ -1,0 +1,37 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+  "kind": "service",
+  "name": "loans",
+  "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+  "intent": "Records a loan and its due date.",
+  "pattern": {
+    "name": "service",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+      "uses": [
+        {
+          "name": "find-book"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "lend",
+        "return-copy"
+      ],
+      "promise": "A loan is recorded before the call returns."
+    }
+  ],
+  "invariants": [
+    "A copy is on loan to at most one member."
+  ],
+  "class": "budget",
+  "files": []
+}

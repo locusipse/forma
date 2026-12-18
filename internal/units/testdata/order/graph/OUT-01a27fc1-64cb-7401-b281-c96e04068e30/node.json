@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "OUT-01a27fc1-64cb-7401-b281-c96e04068e30",
+  "kind": "outside",
+  "name": "supplier",
+  "parent": "PROD-01a27fc1-64ca-7a72-81ab-33e5f49edad9",
+  "intent": "The supplier.",
+  "exposes": [
+    {
+      "names": [
+        "order-stock"
+      ],
+      "promise": "Stock arrives."
+    }
+  ],
+  "files": []
+}

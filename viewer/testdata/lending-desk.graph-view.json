@@ -1,7 +1,7 @@
 {
   "forma": "graph-view",
   "version": 1,
-  "hash": "b9d9543360c0867f8304e6a9dba91dd5b7ec5459bed7cb3ce0384e98ef11aae8",
+  "hash": "51c3d96ef89d2fb79e75a2f27e49e85bb839bacff864de150f1f465c23de202f",
   "nodes": [
     {
       "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
@@ -306,29 +306,6 @@
       }
     },
     {
-      "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
-      "short": "CLI-71c8e46b",
-      "name": "lending.desk",
-      "kind": "command-line",
-      "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
-      "system": "lending",
-      "level": 3,
-      "depth": 2,
-      "flagged": false,
-      "evals": {
-        "status": "pass",
-        "total": 2,
-        "counts": {
-          "pass": 2,
-          "fail": 0,
-          "skip": 0,
-          "stale": 0,
-          "stale_fail": 0,
-          "unknown": 0
-        }
-      }
-    },
-    {
       "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
       "short": "FEAT-4b9d1a14",
       "name": "lending.borrow-a-book",
@@ -362,6 +339,29 @@
       "level": null,
       "depth": null,
       "audience": "internal",
+      "flagged": false,
+      "evals": {
+        "status": "pass",
+        "total": 2,
+        "counts": {
+          "pass": 2,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+      "short": "CLI-71c8e46b",
+      "name": "lending.desk",
+      "kind": "command-line",
+      "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+      "system": "lending",
+      "level": 3,
+      "depth": 2,
       "flagged": false,
       "evals": {
         "status": "pass",
@@ -455,19 +455,6 @@
       ]
     },
     {
-      "from": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
-      "to": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
-      "kind": "requires",
-      "uses": [
-        {
-          "name": "lend"
-        },
-        {
-          "name": "return-copy"
-        }
-      ]
-    },
-    {
       "from": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
       "to": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
       "kind": "requires",
@@ -482,6 +469,19 @@
       "to": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
       "kind": "requires",
       "uses": [
+        {
+          "name": "return-copy"
+        }
+      ]
+    },
+    {
+      "from": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+      "to": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "kind": "requires",
+      "uses": [
+        {
+          "name": "lend"
+        },
         {
           "name": "return-copy"
         }

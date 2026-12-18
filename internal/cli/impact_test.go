@@ -60,19 +60,33 @@ func gameEngineCopy(t *testing.T) string {
 	return dir
 }
 
-// edit replaces text in the engine file of a project, once.
-func edit(t *testing.T, dir, old, replacement string) {
+// editText replaces text in the manifest of the node with the dotted name:
+// it must be in exactly one string of it.
+func editText(t *testing.T, dir, path, old, replacement string) {
 	t.Helper()
-	path := filepath.Join(dir, "graph", "engine.kdl")
-	b, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	count := 0
+	var walk func(v any) any
+	walk = func(v any) any {
+		switch x := v.(type) {
+		case string:
+			if strings.Contains(x, old) {
+				count++
+				return strings.Replace(x, old, replacement, 1)
+			}
+		case []any:
+			for i, e := range x {
+				x[i] = walk(e)
+			}
+		case map[string]any:
+			for k, e := range x {
+				x[k] = walk(e)
+			}
+		}
+		return v
 	}
-	if strings.Count(string(b), old) != 1 {
-		t.Fatalf("%q is in the engine file %d times, want once", old, strings.Count(string(b), old))
-	}
-	if err := os.WriteFile(path, []byte(strings.Replace(string(b), old, replacement, 1)), 0o644); err != nil {
-		t.Fatal(err)
+	editNode(t, dir, path, func(m map[string]any) { walk(m) })
+	if count != 1 {
+		t.Fatalf("%q is in the manifest of %s %d times, want once", old, path, count)
 	}
 }
 
@@ -99,12 +113,14 @@ var vectorStale = []string{
 	"engine.math", "engine.math.vector", "engine.renderer", "engine.renderer.draw-queue", "engine.renderer.frame-graph",
 }
 
-const newLibrary = `
-node "extra" kind="library" class="burn" id="LIB-01a27fdb-b6e4-71ff-8000-000000000001" {
-    intent "Something added."
-    invariant "It adds nothing."
+const newLibraryID = "LIB-01a27fdb-b6e4-71ff-8000-000000000001"
+
+// addLibrary adds a library to the engine of a project.
+func addLibrary(t *testing.T, dir string) {
+	t.Helper()
+	addNode(t, dir, newLibraryID, "library", "extra", "engine", map[string]any{
+		"class": "burn", "intent": "Something added.", "invariants": []any{"It adds nothing."}}, "")
 }
-`
 
 // An unchanged copy has no impact. One edited node is reported with the units
 // that require it, transitively, and exactly the evals of those units.
@@ -131,7 +147,7 @@ func TestImpactGameEngine(t *testing.T) {
 
 	t.Run("one node edited", func(t *testing.T) {
 		cur := gameEngineCopy(t)
-		edit(t, cur, "Vectors of two, three and four scalars.", "Vectors of two and three scalars.")
+		editText(t, cur, "engine.math.vector", "Vectors of two, three and four scalars.", "Vectors of two and three scalars.")
 		rep := runImpactJSON(t, cur, base)
 		if got := rep.names(rep.Nodes.Changed); !reflect.DeepEqual(got, []string{"engine.math.vector"}) {
 			t.Errorf("changed %v", got)
@@ -196,7 +212,7 @@ func TestImpactGameEngine(t *testing.T) {
 func TestImpactEdits(t *testing.T) {
 	tests := []struct {
 		name         string
-		old, new     string // the edit of the engine file; appended to it when old is empty
+		edit         func(t *testing.T, dir string) // the edit of the current graph
 		changed      []string
 		added        []string
 		removed      []string
@@ -205,42 +221,41 @@ func TestImpactEdits(t *testing.T) {
 		evalsCount   int               // how many evals are listed, when evals is not nil
 		swapBaseCurr bool              // compare the other way round
 	}{
-		{name: "formatting and comments only",
-			old: `node "vector" kind="library" class="burn" id="LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab" {`,
-			new: "// a comment\nnode   \"vector\"   id=\"LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab\"   class=\"burn\"   kind=\"library\" {"},
+		{name: "a manifest written again",
+			// any change in a node's folder stales the node, its formatting too
+			edit:    func(t *testing.T, dir string) { editNode(t, dir, "engine.math.vector", func(m map[string]any) {}) },
+			changed: []string{"engine.math.vector"}, units: vectorStale},
 		{name: "a property",
-			old: `node "ecs" kind="library" class="budget"`, new: `node "ecs" kind="library" class="burn"`,
+			edit: func(t *testing.T, dir string) {
+				editNode(t, dir, "engine.ecs", func(m map[string]any) { m["class"] = "burn" })
+			},
 			changed: []string{"engine.ecs"},
 			units:   []string{"engine.ecs", "engine.game-state", "engine.renderer", "engine.renderer.draw-queue", "engine.renderer.frame-graph"}},
 		{name: "an accept line of a feature",
-			old: "A paused game keeps drawing and stops moving.", new: "A paused game keeps drawing.",
+			edit: func(t *testing.T, dir string) {
+				editText(t, dir, "engine.pause", "A paused game keeps drawing and stops moving.", "A paused game keeps drawing.")
+			},
 			changed: []string{"engine.pause"},
 			units:   []string{"engine.controls", "engine.game-state"},
 			evals:   map[string]string{"FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e:accept:1": "changed"}},
 		{name: "a record",
-			old: `kind="question" status="open"`, new: `kind="question" status="answered"`,
+			edit: func(t *testing.T, dir string) {
+				editNode(t, dir, "engine.table-allocator", func(m map[string]any) { m["status"] = "answered" })
+			},
 			changed: []string{"engine.table-allocator"}},
 		{name: "a node added",
-			old: "", new: newLibrary,
+			edit:  addLibrary,
 			added: []string{"engine.extra"}, units: []string{"engine.extra"},
-			evals: map[string]string{"LIB-01a27fdb-b6e4-71ff-8000-000000000001:invariant:1": "added"}, evalsCount: 1},
+			evals: map[string]string{newLibraryID + ":invariant:1": "added"}, evalsCount: 1},
 		{name: "a node removed",
-			old: "", new: newLibrary, swapBaseCurr: true,
+			edit: addLibrary, swapBaseCurr: true,
 			removed: []string{"engine.extra"},
-			evals:   map[string]string{"LIB-01a27fdb-b6e4-71ff-8000-000000000001:invariant:1": "removed"}, evalsCount: 1},
+			evals:   map[string]string{newLibraryID + ":invariant:1": "removed"}, evalsCount: 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			base, cur := gameEngineCopy(t), gameEngineCopy(t)
-			if tt.old == "" {
-				path := filepath.Join(cur, "graph", "engine.kdl")
-				b, _ := os.ReadFile(path)
-				if err := os.WriteFile(path, append(b, tt.new...), 0o644); err != nil {
-					t.Fatal(err)
-				}
-			} else {
-				edit(t, cur, tt.old, tt.new)
-			}
+			tt.edit(t, cur)
 			if tt.swapBaseCurr {
 				base, cur = cur, base
 			}
@@ -280,7 +295,7 @@ func TestImpactEdits(t *testing.T) {
 // The same two graphs give the same report, and the command writes nothing.
 func TestImpactIsDeterministicAndWritesNothing(t *testing.T) {
 	base, cur := gameEngineCopy(t), gameEngineCopy(t)
-	edit(t, cur, "Vectors of two, three and four scalars.", "Vectors.")
+	editText(t, cur, "engine.math.vector", "Vectors of two, three and four scalars.", "Vectors.")
 	_, first, _ := run("impact", cur, base)
 	_, second, _ := run("impact", cur, base)
 	if first != second || first == "" {
@@ -298,7 +313,14 @@ func TestImpactIsDeterministicAndWritesNothing(t *testing.T) {
 func TestImpactRefusals(t *testing.T) {
 	cur := gameEngineCopy(t)
 	broken := gameEngineCopy(t)
-	edit(t, broken, `requires "engine.math.vector" {`, `requires "engine.math.nothing" {`)
+	vector := idOf(t, broken, "engine.math.vector")
+	editNode(t, broken, "engine.math", func(m map[string]any) {
+		for _, r := range m["requires"].([]any) {
+			if req := r.(map[string]any); req["node"] == vector {
+				req["node"] = "LIB-01a27fdb-b6e4-71ff-8000-0000000000ee"
+			}
+		}
+	})
 	empty := t.TempDir()
 	tests := []struct {
 		name     string
@@ -323,18 +345,14 @@ func TestImpactRefusals(t *testing.T) {
 	}
 }
 
-// writeUnits writes a project with one system and the given nodes, and
-// returns its folder.
-func writeUnits(t *testing.T, nodes string) string {
+// writeUnits writes a project with one system, app, and the nodes under it,
+// and returns its folder.
+func writeUnits(t *testing.T, nodes ...testutil.Node) string {
 	t.Helper()
 	dir := t.TempDir()
-	testutil.Write(t, dir, map[string]string{
-		"graph/atlas.kdl": `node "app" kind="system" id="SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e" {
-    intent "Holds the units of the test."
-}
-`,
-		"graph/app.kdl": nodes,
-	})
+	testutil.WriteGraph(t, filepath.Join(dir, "graph"), append([]testutil.Node{
+		{Name: "app", Kind: "system", ID: "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e", Props: map[string]any{"intent": "Holds the units of the test."}},
+	}, nodes...)...)
 	return dir
 }
 
@@ -342,15 +360,9 @@ func writeUnits(t *testing.T, nodes string) string {
 // case-insensitive file system, so impact reports nothing and exits 1, whichever
 // graph has them.
 func TestImpactRefusesNamesEqualIgnoringCase(t *testing.T) {
-	const parser = `node "parser" kind="library" id="LIB-01a27fdb-b6e4-71d7-a702-1b1484378766" {
-    intent "Reads text."
-}
-`
-	const clash = parser + `node "Parser" kind="library" id="LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab" {
-    intent "Reads text, too."
-}
-`
-	plain, clashing := writeUnits(t, parser), writeUnits(t, clash)
+	parser := testutil.Node{Name: "parser", Kind: "library", Parent: "app", ID: "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766", Props: map[string]any{"intent": "Reads text."}}
+	other := testutil.Node{Name: "Parser", Kind: "library", Parent: "app", ID: "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab", Props: map[string]any{"intent": "Reads text, too."}}
+	plain, clashing := writeUnits(t, parser), writeUnits(t, parser, other)
 	for _, tt := range []struct {
 		name      string
 		dir, base string
@@ -381,44 +393,29 @@ func TestImpactRefusesNamesEqualIgnoringCase(t *testing.T) {
 
 // A unit that holds other nodes: a unit nested in it, an outside node nested in
 // it and a question about it, nested in it too. The outer unit requires the
-// nested unit when requiresInner is set.
-func nestedUnits(requiresInner bool) string {
-	requires := ""
+// nested unit when requiresInner is set. change sets keys of the nodes
+// by name.
+func nestedUnits(requiresInner bool, change map[string]map[string]any) []testutil.Node {
+	ping := []any{map[string]any{"names": []any{"Ping"}, "promise": "It answers."}}
+	outer := map[string]any{"intent": "Holds the others.", "exposes": ping}
 	if requiresInner {
-		requires = `
-    requires "app.outer.inner" {
-        uses "Ping"
-    }`
+		outer["requires"] = []any{map[string]any{"node": "@inner", "uses": []any{map[string]any{"name": "Ping"}}}}
 	}
-	return `node "outer" kind="library" id="LIB-01a27fdb-b6e4-71d7-a702-1b1484378766" {
-    intent "Holds the others."` + requires + `
-    exposes "Ping" {
-        promise "It answers."
-    }
-    node "inner" kind="library" id="LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab" {
-        intent "A part."
-        exposes "Ping" {
-            promise "It answers."
-        }
-    }
-    node "gate" kind="outside" id="OUT-01a27fdb-b6e4-71d9-beb0-5e919304b20e" {
-        intent "A third-party gate."
-    }
-    node "whether" kind="question" status="open" undo="cheap" id="Q-01a27fdb-b6e4-71da-abb6-3660624226e8" {
-        about "app.outer"
-        option "Yes."
-        option "No."
-        text "Is it enough?"
-    }
-}
-
-node "caller" kind="library" id="LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd" {
-    intent "Uses the outer unit."
-    requires "app.outer" {
-        uses "Ping"
-    }
-}
-`
+	nodes := []testutil.Node{
+		{Name: "outer", Kind: "library", Parent: "app", ID: "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766", Props: outer},
+		{Name: "inner", Kind: "library", Parent: "outer", ID: "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab", Props: map[string]any{"intent": "A part.", "exposes": ping}},
+		{Name: "gate", Kind: "outside", Parent: "outer", ID: "OUT-01a27fdb-b6e4-71d9-beb0-5e919304b20e", Props: map[string]any{"intent": "A third-party gate."}},
+		{Name: "whether", Kind: "question", Parent: "outer", ID: "Q-01a27fdb-b6e4-71da-abb6-3660624226e8", Props: map[string]any{
+			"status": "open", "undo": "cheap", "about": []any{"@outer"}, "options": []any{"Yes.", "No."}}},
+		{Name: "caller", Kind: "library", Parent: "app", ID: "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd", Props: map[string]any{
+			"intent": "Uses the outer unit.", "requires": []any{map[string]any{"node": "@outer", "uses": []any{map[string]any{"name": "Ping"}}}}}},
+	}
+	for i := range nodes {
+		for k, v := range change[nodes[i].Name] {
+			nodes[i].Props[k] = v
+		}
+	}
+	return nodes
 }
 
 // A unit nested in another unit is a unit of its own: changing it does not
@@ -428,38 +425,34 @@ func TestImpactNestedUnits(t *testing.T) {
 	tests := []struct {
 		name          string
 		requiresInner bool
-		old, new      string
+		change        map[string]map[string]any
 		changed       []string
 		units         []string
 	}{
 		{name: "a nested unit changes, the outer unit does not require it",
-			old: `intent "A part."`, new: `intent "A part, changed."`,
+			change:  map[string]map[string]any{"inner": {"intent": "A part, changed."}},
 			changed: []string{"app.outer.inner"},
 			units:   []string{"app.outer.inner"}},
 		{name: "a nested unit changes, the outer unit requires it",
 			requiresInner: true,
-			old:           `intent "A part."`, new: `intent "A part, changed."`,
-			changed: []string{"app.outer.inner"},
-			units:   []string{"app.caller", "app.outer", "app.outer.inner"}},
+			change:        map[string]map[string]any{"inner": {"intent": "A part, changed."}},
+			changed:       []string{"app.outer.inner"},
+			units:         []string{"app.caller", "app.outer", "app.outer.inner"}},
 		{name: "an outside node nested in a unit changes",
-			old: `intent "A third-party gate."`, new: `intent "A third-party gate, changed."`,
+			change:  map[string]map[string]any{"gate": {"intent": "A third-party gate, changed."}},
 			changed: []string{"app.outer.gate"},
 			units:   []string{"app.caller", "app.outer"}},
 		{name: "a question nested in a unit changes",
-			old: `status="open"`, new: `status="answered"`,
+			change:  map[string]map[string]any{"whether": {"status": "answered"}},
 			changed: []string{"app.outer.whether"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			base := writeUnits(t, nestedUnits(tt.requiresInner))
+			base := writeUnits(t, nestedUnits(tt.requiresInner, nil)...)
 			if code, out, errw := run("lint", base); code != ExitOK {
 				t.Fatalf("the base graph does not lint: exit %d\n%s%s", code, out, errw)
 			}
-			changed := nestedUnits(tt.requiresInner)
-			if strings.Count(changed, tt.old) != 1 {
-				t.Fatalf("%q is in the graph %d times, want once", tt.old, strings.Count(changed, tt.old))
-			}
-			cur := writeUnits(t, strings.Replace(changed, tt.old, tt.new, 1))
+			cur := writeUnits(t, nestedUnits(tt.requiresInner, tt.change)...)
 			rep := runImpactJSON(t, cur, base)
 			if got := rep.names(rep.Nodes.Changed); !reflect.DeepEqual(got, tt.changed) {
 				t.Errorf("changed\n got %v\nwant %v", got, tt.changed)

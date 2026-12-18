@@ -1,0 +1,30 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce",
+  "kind": "question",
+  "name": "table-allocator",
+  "parent": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+  "status": "open",
+  "about": [
+    "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b"
+  ],
+  "cites": [
+    {
+      "ref": "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28"
+    }
+  ],
+  "options": [
+    "An arena that is cleared at the end of each frame.",
+    "A pool of fixed-size blocks, one block for each archetype table.",
+    "A slab allocator with one size class for each component size."
+  ],
+  "recommend": "Write the benchmark once against the storage edge and race all three against the iteration budget.",
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

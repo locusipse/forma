@@ -7,10 +7,29 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/testutil"
 )
 
 const graphExample = "../../examples/graph/lending-desk"
+
+// violations writes a graph with a problem of several kinds and a warning.
+func violations(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	g := testutil.WriteGraph(t, filepath.Join(dir, "graph"),
+		testutil.System("core"),
+		testutil.Node{Name: "no-audience", Kind: "feature", Parent: "core", Props: map[string]any{"invariants": []any{"x"}}},
+		testutil.Node{Name: "lost", Kind: "library", Parent: "core", Props: map[string]any{
+			"requires": []any{map[string]any{"node": "LIB-01a27f60-0000-7000-8000-0000000000ee"}}}},
+		testutil.Node{Name: "bare", Kind: "library", Parent: "core"},
+		testutil.Node{Name: "new", Kind: "decision", Parent: "core", Props: map[string]any{"status": "accepted", "about": []any{"@core"}, "cites": []any{map[string]any{"ref": "@old"}}}},
+		testutil.Node{Name: "old", Kind: "decision", Parent: "core", Props: map[string]any{"status": "superseded", "about": []any{"@core"}, "supersededBy": "@new"}},
+	)
+	_ = g
+	testutil.Write(t, dir, map[string]string{"graph/ZZZ-01a27f60-0000-7000-8000-0000000000aa/node.json": `{"forma":"node","version":1,"id":"ZZZ-01a27f60-0000-7000-8000-0000000000aa","kind":"gadget","name":"odd","files":[]}`})
+	return dir
+}
 
 // Acceptance check 2, at the command line: lint exits 1 on a graph with
 // errors, 0 on one with none, and prints each problem with its place.
@@ -23,17 +42,17 @@ func TestLintExitCodes(t *testing.T) {
 	if code != ExitOK {
 		t.Errorf("the graph folder itself: exit %d\n%s", code, out)
 	}
-	code, out, _ = run("lint", "../arch/testdata/violations")
+	code, out, _ = run("lint", violations(t))
 	if code != ExitProblems {
 		t.Errorf("violations: exit %d", code)
 	}
-	line := regexp.MustCompile(`(?m)^\S+\.kdl:\d+:\d+: (error|warning): .+ \[[a-z-]+\]$`)
+	line := regexp.MustCompile(`(?m)^\S+\.json:\d+:\d+: (error|warning): .+ \[[a-z-]+\]$`)
 	for _, l := range strings.Split(strings.TrimSpace(out), "\n") {
 		if !line.MatchString(l) && !regexp.MustCompile(`^\d+ errors, \d+ warnings$`).MatchString(l) {
 			t.Errorf("line is not file:line:column: severity: message [code]: %q", l)
 		}
 	}
-	for _, want := range []string{"[unknown-kind]", "[no-audience]", "[unknown-reference]", "[uncited-supersede]", "warning:"} {
+	for _, want := range []string{"[schema]", "[unknown-reference]", "[uncited-supersede]", "warning:", "[no-pattern]"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %s in\n%s", want, out)
 		}
@@ -51,31 +70,36 @@ func TestLintExitCodes(t *testing.T) {
 
 func TestLintWarningsOnly(t *testing.T) {
 	dir := t.TempDir()
-	testutil.Write(t, dir, map[string]string{"graph/atlas.kdl": `node "a" kind="outside" id="OUT-01a27f55-3574-7402-997d-e2304a7a1b68"
-node "b" kind="library" id="LIB-01a27f55-3574-7403-9820-8a333249cc26"
-`})
+	testutil.WriteGraph(t, filepath.Join(dir, "graph"),
+		testutil.System("core"),
+		testutil.Node{Name: "a", Kind: "outside", Parent: "core"},
+		testutil.Node{Name: "b", Kind: "library", Parent: "core"})
 	code, out, _ := run("lint", dir)
-	if code != ExitOK || !strings.Contains(out, "[no-evals]") || !strings.Contains(out, "0 errors, 2 warnings") {
+	if code != ExitOK || !strings.Contains(out, "[no-evals]") || !strings.Contains(out, "0 errors,") || strings.Contains(out, "0 warnings") {
 		t.Errorf("exit %d\n%s", code, out)
 	}
 }
 
 // Acceptance check 7: forma id prints the node an ending names.
 func TestIDCommand(t *testing.T) {
-	file := filepath.Join(graphExample, "graph", "atlas.kdl")
-	src, err := os.ReadFile(file)
+	g, _, err := arch.Load(filepath.Join(graphExample, "graph"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := regexp.MustCompile(`node "use-sqlite" kind="decision" status="accepted" id="(ADR-[0-9a-f-]+)"`).FindStringSubmatch(string(src))
-	if m == nil {
+	var node *arch.Node
+	for _, n := range g.Nodes {
+		if n.Path == "use-sqlite" {
+			node = n
+		}
+	}
+	if node == nil {
 		t.Fatal("the example has no use-sqlite decision")
 	}
-	id := m[1]
+	id := node.ID
 	for _, ending := range []string{id, shortID(id), shortID(id)[4:], strings.ToUpper(shortID(id)), id[4:]} {
 		code, out, errw := run("id", graphExample, ending)
-		want := id + "\tdecision\tuse-sqlite\t" + filepath.Join(graphExample, "graph", "atlas.kdl") + ":"
-		if code != ExitOK || !strings.HasPrefix(out, want) {
+		want := id + "\tdecision\tuse-sqlite\t" + filepath.Join(graphExample, "graph", id, "node.json")
+		if code != ExitOK || strings.TrimSpace(out) != want {
 			t.Errorf("%q: exit %d %q %q", ending, code, out, errw)
 		}
 	}
@@ -90,10 +114,10 @@ func TestIDCommand(t *testing.T) {
 	}
 	// ambiguous: two ids end alike, and the prefix tells them apart
 	dir := t.TempDir()
-	testutil.Write(t, dir, map[string]string{"graph/atlas.kdl": `node "a" kind="library" id="LIB-01a27f55-3574-7402-997d-e2304a7a1b68"
-node "b" kind="decision" id="ADR-01a27f55-3574-7403-9820-8a333249cc26" status="accepted"
-node "c" kind="decision" id="ADR-01a27f55-3574-7404-9820-ffffffff1b68" status="accepted"
-`})
+	testutil.WriteGraph(t, filepath.Join(dir, "graph"),
+		testutil.Node{Name: "a", Kind: "library", ID: "LIB-01a27f55-3574-7402-997d-e2304a7a1b68"},
+		testutil.Node{Name: "b", Kind: "decision", ID: "ADR-01a27f55-3574-7403-9820-8a333249cc26", Props: map[string]any{"status": "accepted", "about": []any{"@a"}}},
+		testutil.Node{Name: "c", Kind: "decision", ID: "ADR-01a27f55-3574-7404-9820-ffffffff1b68", Props: map[string]any{"status": "accepted", "about": []any{"@a"}}})
 	code, out, errw := run("id", dir, "1b68")
 	if code != ExitProblems || out != "" || !strings.Contains(errw, "ends 2 ids") || !strings.Contains(errw, "ADR-01a27f55-3574-7404") || !strings.Contains(errw, "LIB-01a27f55-3574-7402") {
 		t.Errorf("ambiguous: exit %d %q %q", code, out, errw)
@@ -103,83 +127,6 @@ node "c" kind="decision" id="ADR-01a27f55-3574-7404-9820-ffffffff1b68" status="a
 	}
 	if code, _, _ := run("id"); code != ExitUsage {
 		t.Errorf("no ending: exit %d", code)
-	}
-}
-
-// forma fmt on a graph gives each node that has no id one, and writes
-// nothing else; on --check it only says which files would change.
-func TestFmtGraph(t *testing.T) {
-	dir := testutil.Copy(t, graphExample)
-	file := filepath.Join(dir, "graph", "lending.kdl")
-	orig, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	idRe := regexp.MustCompile(` id="[^"]*"`)
-	stripped := idRe.ReplaceAllString(string(orig), "")
-	if err := os.WriteFile(file, []byte(stripped), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if code, _, _ := run("lint", dir); code != ExitProblems {
-		t.Fatalf("a graph with no ids lints: exit %d", code)
-	}
-	if code, out, _ := run("fmt", "--check", dir); code != ExitProblems || !strings.Contains(out, "lending.kdl") || strings.Contains(out, "atlas.kdl") {
-		t.Errorf("--check: exit %d %q", code, out)
-	}
-	if after, _ := os.ReadFile(file); string(after) != stripped {
-		t.Error("--check wrote a file")
-	}
-	code, out, errw := run("fmt", dir)
-	if code != ExitOK || strings.Count(out, "assigned id") != 4 {
-		t.Fatalf("fmt: exit %d %q %q", code, out, errw)
-	}
-	if code, out, _ := run("lint", dir); code != ExitOK {
-		t.Errorf("after fmt: exit %d\n%s", code, out)
-	}
-	after, _ := os.ReadFile(file)
-	if idRe.ReplaceAllString(string(after), "") != stripped {
-		t.Errorf("fmt changed more than the ids:\n%s", after)
-	}
-	// the files that had their ids are as they were
-	atlasNow, _ := os.ReadFile(filepath.Join(dir, "graph", "atlas.kdl"))
-	atlasThen, _ := os.ReadFile(filepath.Join(graphExample, "graph", "atlas.kdl"))
-	if string(atlasNow) != string(atlasThen) {
-		t.Error("fmt rewrote a file that had all its ids")
-	}
-	if code, out, _ := run("fmt", "--check", dir); code != ExitOK || out != "" {
-		t.Errorf("--check after fmt: exit %d %q", code, out)
-	}
-	// a second run mints nothing
-	if code, out, _ := run("fmt", dir); code != ExitOK || out != "" {
-		t.Errorf("second fmt: exit %d %q", code, out)
-	}
-}
-
-// A line of a graph file that is no node does not make the file something
-// else: fmt still mints the ids and leaves the line alone.
-func TestFmtGraphFileWithTypo(t *testing.T) {
-	dir := t.TempDir()
-	src := "node \"a\" kind=\"outside\"\n  nod \"b\"\n"
-	testutil.Write(t, dir, map[string]string{"graph/atlas.kdl": src})
-	file := filepath.Join(dir, "graph", "atlas.kdl")
-	code, out, errw := run("fmt", dir)
-	if code != ExitOK || strings.Count(out, "assigned id") != 1 {
-		t.Fatalf("fmt: exit %d %q %q", code, out, errw)
-	}
-	got, _ := os.ReadFile(file)
-	if !strings.Contains(string(got), "  nod \"b\"\n") || !regexp.MustCompile(`node "a" kind="outside" id="OUT-`).Match(got) {
-		t.Errorf("fmt changed more than the id:\n%s", got)
-	}
-	// a typo in a second file of the folder, with no node line at all
-	other := filepath.Join(dir, "graph", "core.kdl")
-	if err := os.WriteFile(other, []byte("nod \"c\"\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if code, out, _ := run("fmt", "--check", dir); code != ExitOK || out != "" {
-		t.Errorf("--check: exit %d %q", code, out)
-	}
-	if after, _ := os.ReadFile(other); string(after) != "nod \"c\"\n" {
-		t.Errorf("fmt rewrote %q", after)
 	}
 }
 
@@ -197,22 +144,28 @@ func shortID(id string) string {
 	return id[:strings.IndexByte(id, '-')+1] + id[i+1:][len(id[i+1:])-8:]
 }
 
-// A path to a file is a pattern file: lint exits 0 on a complete one and 1
-// with the missing example named on one whose example file is not there.
-func TestLintPatternFile(t *testing.T) {
-	example := "../../examples/patterns/bounded-lookup/pattern.kdl"
-	if code, out, errw := run("lint", example); code != ExitOK || out != "0 errors, 0 warnings\n" || errw != "" {
-		t.Errorf("the example pattern: exit %d\n%s%s", code, out, errw)
+// A path to a pattern folder, or to its pattern.json, is a pattern: lint
+// exits 0 on a complete one and 1 with the missing example named on one whose
+// example file is not there.
+func TestLintPatternFolder(t *testing.T) {
+	example := "../../examples/patterns/bounded-lookup"
+	for _, path := range []string{example, filepath.Join(example, "pattern.json")} {
+		if code, out, errw := run("lint", path); code != ExitOK || out != "0 errors, 0 warnings\n" || errw != "" {
+			t.Errorf("the example pattern %s: exit %d\n%s%s", path, code, out, errw)
+		}
 	}
-	dir := testutil.Copy(t, filepath.Dir(example))
+	dir := filepath.Join(t.TempDir(), "bounded-lookup")
+	if err := os.Rename(testutil.Copy(t, example), dir); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Remove(filepath.Join(dir, "bad", "lookup.go")); err != nil {
 		t.Fatal(err)
 	}
-	code, out, _ := run("lint", filepath.Join(dir, "pattern.kdl"))
-	if code != ExitProblems || !strings.Contains(out, "pattern.kdl:") || !strings.Contains(out, "[missing-example]") || !strings.Contains(out, "1 errors, 0 warnings") {
+	code, out, _ := run("lint", dir)
+	if code != ExitProblems || !strings.Contains(out, "pattern.json:") || !strings.Contains(out, "[missing-file]") || !strings.Contains(out, "1 errors, 0 warnings") {
 		t.Errorf("a missing example file: exit %d\n%s", code, out)
 	}
-	if code, _, _ := run("lint", filepath.Join(dir, "none.kdl")); code != ExitUsage {
-		t.Errorf("a file that is not there: exit %d", code)
+	if code, _, _ := run("lint", filepath.Join(dir, "none")); code != ExitUsage {
+		t.Errorf("a folder that is not there: exit %d", code)
 	}
 }

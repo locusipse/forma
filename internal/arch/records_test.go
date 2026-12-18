@@ -52,7 +52,7 @@ func TestFoldersRecordRules(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			graph := copyGraph(t)
 			c.change(t, graph)
-			_, problems, err := LoadFolders(graph)
+			_, problems, err := Load(graph)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -131,7 +131,7 @@ func TestFoldersRecordsAbout(t *testing.T) {
 	if problems != "" {
 		t.Fatal(problems)
 	}
-	list := func(nodes []*FolderNode) string {
+	list := func(nodes []*Node) string {
 		var out []string
 		for _, n := range nodes {
 			out = append(out, n.Path)

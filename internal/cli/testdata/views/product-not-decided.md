@@ -38,3 +38,6 @@ Reference: `FEAT-00000005`
 Accepted when:
 
 - A member with the right card number is signed in.
+  - Given a card
+  - When it is read
+  - Then the member is in

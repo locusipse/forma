@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a27fc1-6570-754c-a832-dbffc76a56ac",
+  "kind": "system",
+  "name": "ring",
+  "parent": "PROD-01a27fc1-656f-72c8-8453-543d2519a5e3",
+  "intent": "A ring of units.",
+  "invariants": [
+    "Nothing is built."
+  ],
+  "files": []
+}

@@ -1,0 +1,57 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a27fc1-64d1-70bf-8438-e8dc7df96e3d",
+  "kind": "feature",
+  "name": "checkout",
+  "parent": "SYS-01a27fc1-64cb-7400-b128-741c0b494d18",
+  "intent": "A customer checks out.",
+  "requires": [
+    {
+      "node": "SVC-01a27fc1-64d1-70bd-9fe1-c8a5e03429e3"
+    },
+    {
+      "node": "LIB-01a27fc1-64d1-70bc-b9da-b6dde75a4fd6",
+      "uses": [
+        {
+          "name": "m"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a27fc1-64d1-70bc-b9da-b6dde75a4fd6",
+      "uses": [
+        {
+          "name": "m"
+        }
+      ]
+    },
+    {
+      "node": "OUT-01a27fc1-64cb-7401-b281-c96e04068e30",
+      "uses": [
+        {
+          "name": "order-stock"
+        }
+      ]
+    },
+    {
+      "node": "SYS-01a27fc1-64cb-7400-b128-741c0b494d18"
+    }
+  ],
+  "accept": [
+    {
+      "name": "A customer pays.",
+      "given": [
+        "a basket"
+      ],
+      "when": [
+        "the customer pays"
+      ],
+      "then": [
+        "an order exists"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

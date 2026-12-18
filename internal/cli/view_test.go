@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -16,13 +17,13 @@ func viewFile(dir string) string { return filepath.Join(dir, store.Folder, store
 
 // forma view refuses a graph with lint errors, prints them, and writes no view.
 func TestViewRefusesGraphWithErrors(t *testing.T) {
-	dir := testutil.Copy(t, "../arch/testdata/violations")
+	dir := violations(t)
 	code, out, errw := run("view", dir)
 	if code != ExitProblems || out != "" {
 		t.Errorf("violations: exit %d\n%s%s", code, out, errw)
 	}
-	line := regexp.MustCompile(`(?m)^\S+\.kdl:\d+:\d+: (error|warning): .+ \[[a-z-]+\]$`)
-	if got := len(line.FindAllString(errw, -1)); got < 25 || !strings.Contains(errw, "[unknown-kind]") || !strings.Contains(errw, "the view is not built") {
+	line := regexp.MustCompile(`(?m)^\S+\.json:\d+:\d+: (error|warning): .+ \[[a-z-]+\]$`)
+	if got := len(line.FindAllString(errw, -1)); got < 5 || !strings.Contains(errw, "[schema]") || !strings.Contains(errw, "the view is not built") {
 		t.Errorf("%d problem lines in\n%s", got, errw)
 	}
 	if _, err := os.Stat(filepath.Join(dir, store.Folder)); err == nil {
@@ -37,7 +38,7 @@ func TestViewRefusesGraphWithErrors(t *testing.T) {
 func TestViewBuildsAndExits(t *testing.T) {
 	dir := testutil.Copy(t, graphExample)
 	code, out, errw := run("view", dir)
-	if code != ExitOK || !strings.Contains(out, "14 nodes, 14 edges, 20 evals, 0 gaps") || errw != "" {
+	if code != ExitOK || !strings.Contains(out, "15 nodes, 14 edges, 20 evals, 0 gaps") || errw != "" {
 		t.Fatalf("view: exit %d\n%s%s", code, out, errw)
 	}
 	if _, err := os.Stat(viewFile(dir)); err != nil {
@@ -62,12 +63,8 @@ func TestViewBuildsAndExits(t *testing.T) {
 	}
 	// the graph is not changed
 	want := testutil.Copy(t, graphExample)
-	for _, f := range []string{"atlas.kdl", "catalog.kdl", "lending.kdl"} {
-		a, _ := os.ReadFile(filepath.Join(dir, "graph", f))
-		b, _ := os.ReadFile(filepath.Join(want, "graph", f))
-		if string(a) != string(b) {
-			t.Errorf("%s changed", f)
-		}
+	if !reflect.DeepEqual(graphBytes(t, dir), graphBytes(t, want)) {
+		t.Error("the graph changed")
 	}
 }
 
@@ -125,7 +122,6 @@ func TestQueryCommand(t *testing.T) {
 // has changed since it was built; the answer follows the file.
 func TestQueryRebuildsAStaleView(t *testing.T) {
 	dir := testutil.Copy(t, graphExample)
-	file := filepath.Join(dir, "graph", "lending.kdl")
 	intentOf := func() string {
 		t.Helper()
 		code, out, errw := run("query", dir, "node", "lending.loans")
@@ -139,8 +135,7 @@ func TestQueryRebuildsAStaleView(t *testing.T) {
 	if got := intentOf(); got != "Records a loan and its due date." {
 		t.Fatalf("intent %q", got)
 	}
-	b, _ := os.ReadFile(file)
-	os.WriteFile(file, []byte(strings.Replace(string(b), "Records a loan and its due date.", "Records a loan.", 1)), 0o644)
+	editNode(t, dir, "lending.loans", func(m map[string]any) { m["intent"] = "Records a loan." })
 	if got := intentOf(); got != "Records a loan." {
 		t.Errorf("stale view: intent %q", got)
 	}
@@ -149,8 +144,8 @@ func TestQueryRebuildsAStaleView(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	os.WriteFile(file, []byte(strings.Replace(string(b), `kind="service"`, `kind="gadget"`, 1)), 0o644)
-	if code, _, errw := run("query", dir, "node", "lending.loans"); code != ExitProblems || !strings.Contains(errw, "[unknown-kind]") {
+	editNode(t, dir, "lending.loans", func(m map[string]any) { m["kind"] = "gadget" })
+	if code, _, errw := run("query", dir, "node", "lending.loans"); code != ExitProblems || !strings.Contains(errw, "[schema]") {
 		t.Errorf("broken graph: exit %d %s", code, errw)
 	}
 	if kept, err := os.ReadFile(viewFile(dir)); err != nil || string(kept) != string(oldView) {
@@ -297,14 +292,11 @@ func TestNotesFlaggedWhenNodeDeleted(t *testing.T) {
 	dir := testutil.Copy(t, graphExample)
 	run("note", dir, "add", "lending.loan-audit-trail", "to be removed")
 	run("note", dir, "add", "lending.loans", "stays")
-	file := filepath.Join(dir, "graph", "lending.kdl")
-	src, _ := os.ReadFile(file)
-	text := string(src)
-	start := strings.Index(text, `node "loan-audit-trail"`)
-	if start < 0 {
-		t.Fatal("the fixture has no loan-audit-trail")
+	audit := nodeByPath(t, dir, "lending.loan-audit-trail")
+	saved := filepath.Join(t.TempDir(), "saved")
+	if err := os.Rename(filepath.Dir(audit.File()), saved); err != nil {
+		t.Fatal(err)
 	}
-	os.WriteFile(file, []byte(text[:start]), 0o644)
 	if code, _, errw := run("view", dir); code != ExitOK {
 		t.Fatalf("view: exit %d %s", code, errw)
 	}
@@ -323,7 +315,9 @@ func TestNotesFlaggedWhenNodeDeleted(t *testing.T) {
 		t.Errorf("export:\n%s", out)
 	}
 	// the node comes back: the flag clears
-	os.WriteFile(file, src, 0o644)
+	if err := os.Rename(saved, filepath.Dir(audit.File())); err != nil {
+		t.Fatal(err)
+	}
 	if list := notesList(t, dir); strings.Contains(list, "orphaned") {
 		t.Errorf("after the node came back:\n%s", list)
 	}
@@ -335,9 +329,8 @@ func TestNotesFlaggedWhenNodeDeleted(t *testing.T) {
 func TestNotesNotFlaggedWhileTheGraphHasErrors(t *testing.T) {
 	dir := testutil.Copy(t, graphExample)
 	run("note", dir, "add", "lending.loans", "stays")
-	file := filepath.Join(dir, "graph", "lending.kdl")
-	src, _ := os.ReadFile(file)
-	os.WriteFile(file, append([]byte("node {{{\n"), src...), 0o644)
+	broken := filepath.Join(dir, "graph", "BROKEN", "node.json")
+	testutil.Write(t, dir, map[string]string{"graph/BROKEN/node.json": "{{{\n"})
 	if code, _, errw := run("lint", dir); code == ExitOK {
 		t.Fatalf("the broken file lints clean:\n%s", errw)
 	}
@@ -348,7 +341,7 @@ func TestNotesNotFlaggedWhileTheGraphHasErrors(t *testing.T) {
 		}
 	}
 	// the flags were not written either: with the file mended, nothing is orphaned
-	os.WriteFile(file, src, 0o644)
+	os.RemoveAll(filepath.Dir(broken))
 	code, out, errw := run("note", dir, "list")
 	if code != ExitOK || errw != "" || strings.Contains(out, "orphaned") {
 		t.Errorf("after mending: exit %d\n%s%s", code, out, errw)

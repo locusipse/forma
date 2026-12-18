@@ -4,10 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
-	"sort"
 	"strings"
-
-	kdl "github.com/locusipse/kdl-go"
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/store"
@@ -155,13 +152,7 @@ func one(s string) string { return strings.Join(strings.Fields(s), " ") }
 // nestedIn is the full name of the component the unit is nested in, or ""
 // when it is not nested in one.
 func (s *Set) nestedIn(u *Unit) string {
-	if s.folder != nil {
-		if p := s.folder.ByID(u.Row.ID).Parent; p != nil && p.Kind != "system" && p.Kind != arch.ProductKind {
-			return p.Path
-		}
-		return ""
-	}
-	if p := u.Node.Parent; p != nil {
+	if p := u.Node.Parent; p != nil && p.Kind != "system" && p.Kind != arch.ProductKind {
 		return p.Path
 	}
 	return ""
@@ -169,29 +160,14 @@ func (s *Set) nestedIn(u *Unit) string {
 
 func (s *Set) owns(u *Unit) []string {
 	var out []string
-	if s.folder != nil {
-		for _, o := range s.folder.ByID(u.Row.ID).Manifest.Owns {
-			out = append(out, one(o))
-		}
-		return out
-	}
-	for _, l := range arch.Lines(u.Node.KDL, "owns") {
-		for _, v := range l.Args() {
-			out = append(out, one(v.Str()))
-		}
+	for _, o := range u.Node.Manifest.Owns {
+		out = append(out, one(o))
 	}
 	return out
 }
 
 func (s *Set) invariants(u *Unit) []string {
-	if s.folder != nil {
-		return s.folder.ByID(u.Row.ID).Manifest.Invariants
-	}
-	var out []string
-	for _, l := range arch.Lines(u.Node.KDL, "invariant") {
-		out = append(out, arch.FirstArg(l))
-	}
-	return out
+	return u.Node.Manifest.Invariants
 }
 
 // An entityText is an entity of a data model as the spec shows it.
@@ -208,27 +184,10 @@ type fieldText struct {
 
 func (s *Set) entities(u *Unit) []entityText {
 	var out []entityText
-	if s.folder != nil {
-		for _, e := range s.folder.ByID(u.Row.ID).Manifest.Entities {
-			t := entityText{Name: e.Name, BelongsTo: e.BelongsTo}
-			for _, f := range e.Fields {
-				t.Fields = append(t.Fields, fieldText{f.Name, f.Type, f.Unique})
-			}
-			out = append(out, t)
-		}
-		return out
-	}
-	for _, e := range arch.Lines(u.Node.KDL, "entity") {
-		t := entityText{Name: arch.FirstArg(e)}
-		for _, f := range arch.Lines(e, "field") {
-			unique := false
-			if v, ok := f.Prop("unique"); ok && v.Kind == kdl.Bool && v.Bool() {
-				unique = true
-			}
-			t.Fields = append(t.Fields, fieldText{arch.FirstArg(f), arch.Prop(f, "type"), unique})
-		}
-		for _, b := range arch.Lines(e, "belongs-to") {
-			t.BelongsTo = append(t.BelongsTo, arch.FirstArg(b))
+	for _, e := range u.Node.Manifest.Entities {
+		t := entityText{Name: e.Name, BelongsTo: e.BelongsTo}
+		for _, f := range e.Fields {
+			t.Fields = append(t.Fields, fieldText{f.Name, f.Type, f.Unique})
 		}
 		out = append(out, t)
 	}
@@ -457,65 +416,27 @@ func (s *Set) recordSections(w *writer, u *Unit) {
 // in, its system and the product. A decision binds while it is accepted; a question is
 // open until it is answered and a proposal until it is accepted or rejected.
 func (s *Set) recordsOf(u *Unit) (bound, open []recordText) {
-	if s.folder != nil {
-		return s.folderRecords(u)
+	b, o := s.g.RecordsAbout(u.Node)
+	for _, n := range b {
+		bound = append(bound, s.recordOf(n, "Decision"))
 	}
-	b, o := s.records(u)
-	for _, r := range b {
-		bound = append(bound, s.recordOf(r, "Decision"))
-	}
-	for _, r := range o {
-		open = append(open, s.recordOf(r, strings.ToUpper(r.Kind[:1])+r.Kind[1:]))
+	for _, n := range o {
+		open = append(open, s.recordOf(n, strings.ToUpper(n.Kind[:1])+n.Kind[1:]))
 	}
 	return bound, open
 }
 
-func (s *Set) records(u *Unit) (bound, open []store.NodeRow) {
-	scope := map[string]bool{}
-	for id := u.Row.ID; id != ""; id = s.rows[id].Parent {
-		if scope[id] {
-			break
-		}
-		scope[id] = true
+// recordOf reads a record from its manifest and the text of its row.
+func (s *Set) recordOf(n *arch.Node, label string) recordText {
+	m := n.Manifest
+	t := recordText{Label: label, Name: n.Path, Short: arch.Short(n.ID), Undo: m.Undo, Intent: m.Intent,
+		Options: m.Options, Text: s.rows[n.ID].Text}
+	if m.Recommend != "" {
+		t.Recommend = []string{m.Recommend}
 	}
-	seen := map[string]bool{}
-	for id := range scope {
-		for _, rec := range s.about[id] {
-			if seen[rec] {
-				continue
-			}
-			seen[rec] = true
-			r := s.rows[rec]
-			switch {
-			case r.Kind == "decision" && r.Status == "accepted":
-				bound = append(bound, r)
-			case (r.Kind == "question" || r.Kind == "proposal") && r.Status == "open":
-				open = append(open, r)
-			}
-		}
-	}
-	byOrd := func(rs []store.NodeRow) {
-		sort.Slice(rs, func(i, j int) bool { return rs[i].Ord < rs[j].Ord })
-	}
-	byOrd(bound)
-	byOrd(open)
-	return bound, open
-}
-
-// recordOf reads a record of the KDL graph from its row and its lines.
-func (s *Set) recordOf(r store.NodeRow, label string) recordText {
-	t := recordText{Label: label, Name: r.Name, Short: r.Short, Undo: r.Undo, Intent: r.Intent, Text: r.Text}
-	for _, e := range s.edges[r.ID] {
-		if e.Rel == "about" {
-			t.About = append(t.About, s.rows[e.Dst].Name)
-		}
-	}
-	if r.Kind == "question" {
-		for _, o := range arch.Lines(s.nodes[r.ID].KDL, "option") {
-			t.Options = append(t.Options, arch.FirstArg(o))
-		}
-		for _, o := range arch.Lines(s.nodes[r.ID].KDL, "recommend") {
-			t.Recommend = append(t.Recommend, arch.FirstArg(o))
+	for _, id := range m.About {
+		if a := s.g.ByID(id); a != nil {
+			t.About = append(t.About, a.Path)
 		}
 	}
 	return t

@@ -1,16 +1,13 @@
 // Package impact compares two architecture graphs and reports what a change
 // from one to the other touches: the nodes added, removed and changed, the
-// units that go stale, and the evals to run again. It reads the rows of two
-// graphs without lint errors and nothing else: no program is run and no model
+// units that go stale, and the evals to run again. It reads two graphs without
+// lint errors and their rows and nothing else: no program is run and no model
 // is called, so the same two graphs give the same report.
 package impact
 
 import (
 	"fmt"
 	"sort"
-	"strings"
-
-	kdl "github.com/locusipse/kdl-go"
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/store"
@@ -20,8 +17,8 @@ import (
 // ReportVersion is the version of the report's JSON form.
 const ReportVersion = 1
 
-// A Graph is one side of a comparison: a graph with no lint errors and the
-// rows derived from it.
+// A Graph is one side of a comparison: a graph of node folders with no lint
+// errors and the rows derived from it.
 type Graph struct {
 	G    *arch.Graph
 	Snap store.Snapshot
@@ -78,93 +75,223 @@ func (r Report) Empty() bool {
 		len(r.Units) == 0 && len(r.Evals) == 0
 }
 
-// A side is one graph read for comparison.
+// A side is one graph of node folders read for comparison.
 type side struct {
-	nodes map[string]*arch.Node
-	sums  map[string]string // by node ID: the content of the node itself
-	set   *units.Set
-	unit  map[string]bool // the IDs of the units
+	g     *arch.Graph
+	sums  map[string]string // by node ID: the hash of its folder and its full name
+	unit  map[string]bool   // the IDs of the units: components that are not parked
 	evals map[string]store.EvalRow
 	lands map[string][]string // by feature ID: the IDs of the units it lands on
+	deps  map[string][]string // by unit ID: the IDs of the units that require it
 }
 
-func read(g Graph) (*side, error) {
-	set, err := units.New(g.G, g.Snap)
-	if err != nil {
+// read prepares one graph. The evals are those of the eval data file: the
+// evals of a parked node are not in it, so they are not run.
+func read(in Graph) (*side, error) {
+	g := in.G
+	// two units whose names are equal ignoring case have one spec file on a
+	// case-insensitive file system: the comparison is refused
+	if _, err := units.New(g, in.Snap); err != nil {
 		return nil, err
 	}
-	s := &side{
-		nodes: map[string]*arch.Node{}, sums: map[string]string{}, set: set, unit: map[string]bool{},
-		evals: map[string]store.EvalRow{}, lands: map[string][]string{},
-	}
-	for _, n := range g.G.Nodes {
-		if n.ID != "" {
-			s.nodes[n.ID] = n
-			s.sums[n.ID] = content(n)
+	s := &side{g: g, sums: map[string]string{}, unit: map[string]bool{}, evals: map[string]store.EvalRow{},
+		lands: map[string][]string{}, deps: map[string][]string{}}
+	for _, n := range g.Nodes {
+		h, err := n.Hash()
+		if err != nil {
+			return nil, err
+		}
+		// the full name is not in the folder, but a spec is named by it
+		s.sums[n.ID] = h + "\x00" + n.Path
+		if units.IsUnitKind(n.Kind) && !n.Parked() {
+			s.unit[n.ID] = true
 		}
 	}
-	for _, e := range g.Snap.Evals {
-		s.evals[e.ID] = e
+	for _, n := range g.Nodes {
+		if n.Parked() {
+			continue
+		}
+		for _, r := range n.Manifest.Requires {
+			if !s.unit[r.Node] {
+				continue
+			}
+			switch {
+			case s.unit[n.ID]:
+				s.deps[r.Node] = append(s.deps[r.Node], n.ID)
+			case n.Kind == "feature":
+				s.lands[n.ID] = append(s.lands[n.ID], r.Node)
+			}
+		}
 	}
-	for _, u := range set.Units {
-		s.unit[u.Row.ID] = true
-		for _, f := range u.Features {
-			s.lands[f.Row.ID] = append(s.lands[f.Row.ID], u.Row.ID)
+	for _, e := range in.Snap.Evals {
+		if n := g.ByID(e.Node); n != nil && !n.Parked() {
+			s.evals[e.ID] = e
 		}
 	}
 	return s, nil
 }
 
-// Compare reports what changed from base to cur.
-//
-// A node is changed when its own content differs: its name, its kind, its
-// properties and every line inside it but the nodes nested in it, which are
-// nodes of their own. Order of properties, comments and spacing do not count.
-//
-// A unit goes stale when a node of it is added, removed or changed: the unit
-// itself, a feature that lands on it, or a node that is neither a unit nor a
-// record and sits inside it. Then every unit that requires a stale unit goes
-// stale, transitively, along the requires lines that order the build plan.
-// Records are not built, so a change to one makes no unit stale.
-//
-// The evals to run again are those of the stale units (a feature's evals
-// belong to the units it lands on) and those added, removed or changed.
-func Compare(base, cur Graph) (Report, error) {
-	b, err := read(base)
-	if err != nil {
-		return Report{}, fmt.Errorf("the base graph: %w", err)
+// unitsOf names the units a change to a node touches: itself when it is a
+// unit, the units a feature lands on, and the nearest unit that holds the
+// node. A node that is parked is built nowhere. A record touches none here:
+// what a decision touches is told by decided.
+func (s *side) unitsOf(id string) []string {
+	n := s.g.ByID(id)
+	switch {
+	case n == nil || n.IsRecord():
+		return nil
+	case s.unit[id]:
+		return []string{id}
+	case n.Parked():
+		return nil
 	}
-	c, err := read(cur)
-	if err != nil {
-		return Report{}, err
+	var out []string
+	if n.Kind == "feature" {
+		out = append(out, s.lands[id]...)
 	}
-	rep := Report{Forma: "impact", Version: ReportVersion,
-		Nodes: Nodes{Added: []Node{}, Removed: []Node{}, Changed: []Node{}}, Units: []Unit{}, Evals: []EvalToRun{}}
+	for p := n.Parent; p != nil; p = p.Parent {
+		if s.unit[p.ID] {
+			out = append(out, p.ID)
+			break
+		}
+	}
+	return out
+}
 
-	roots := map[string]bool{} // IDs of units of the current graph
-	mark := func(s *side, id string) {
-		for _, u := range s.unitsOf(id) {
-			if c.unit[u] {
-				roots[u] = true
+// decided names the units a decision touches: the units of each node it is
+// about, and every unit under those nodes, because a decision about a node
+// binds what is built inside it. Only a decision that is accepted binds, so
+// a decision that is superseded, or parked with the scope it was written in,
+// touches none.
+func (s *side) decided(id string) []string {
+	n := s.g.ByID(id)
+	if n == nil || n.Kind != "decision" || n.Manifest.Status != arch.StatusAccepted || n.Parked() {
+		return nil
+	}
+	var out []string
+	for _, about := range n.Manifest.About {
+		a := s.g.ByID(about)
+		if a == nil {
+			continue
+		}
+		out = append(out, s.unitsOf(about)...)
+		var walk func(*arch.Node)
+		walk = func(c *arch.Node) {
+			for _, k := range c.Children {
+				if s.unit[k.ID] {
+					out = append(out, k.ID)
+				}
+				walk(k)
+			}
+		}
+		walk(a)
+	}
+	return out
+}
+
+// requiredBy names the units that require a node, whether the node is a unit
+// or a parked one: they wait on it, and a parked node is not waited on.
+func (s *side) requiredBy(id string) []string {
+	var out []string
+	for _, n := range s.g.Nodes {
+		if !s.unit[n.ID] {
+			continue
+		}
+		for _, r := range n.Manifest.Requires {
+			if r.Node == id {
+				out = append(out, n.ID)
 			}
 		}
 	}
-	for id, n := range c.nodes {
-		_, had := b.nodes[id]
-		switch {
-		case !had:
-			rep.Nodes.Added = append(rep.Nodes.Added, nodeOf(n))
-			mark(c, id)
-		case b.sums[id] != c.sums[id]:
-			rep.Nodes.Changed = append(rep.Nodes.Changed, nodeOf(n))
-			mark(b, id)
-			mark(c, id)
+	return out
+}
+
+// ownersOf names the units an eval belongs to: the evals of the node itself,
+// and for an accept line of a feature the units it lands on. The other evals
+// of a feature, its invariants and its contracts, are no unit's: the unit's
+// spec does not list them.
+func (s *side) ownersOf(e store.EvalRow) []string {
+	n := s.g.ByID(e.Node)
+	switch {
+	case n == nil:
+		return nil
+	case units.IsUnitKind(n.Kind):
+		return []string{e.Node}
+	case n.Kind == "feature" && e.Kind == "accept":
+		return s.lands[e.Node]
+	}
+	return nil
+}
+
+// Compare reports what changed from base to cur, two graphs of node folders
+// that have no lint errors.
+//
+// A node is changed when anything in its folder differs, or its full name
+// does. A unit goes stale when it is added, removed or changed, when a
+// feature that lands on it is, when a node that is neither a unit nor a
+// record and sits inside it is, or when a decision about it, or about a node
+// it is under, is added, changed, superseded or removed. A decision that is
+// not accepted in either graph binds nothing in both, so a change to one
+// makes no unit stale; neither does a proposal or a question, which are not
+// built. A node that is parked or unparked, by its own status or by a node
+// it is under, changes what is built, and the units that require it go
+// stale because what they wait on changed. Then every unit that requires a
+// stale unit goes stale, through however many requires. A parked node is no
+// unit: a change to it makes none stale.
+//
+// The evals to run again are those of the stale units (a feature's accept
+// lines belong to the units it lands on) and those added, removed or changed.
+// The evals of a parked node are in neither graph's eval data file, so
+// parking one removes them and unparking one adds them.
+func Compare(baseIn, curIn Graph) (Report, error) {
+	b, err := read(baseIn)
+	if err != nil {
+		return Report{}, fmt.Errorf("the base graph: %w", err)
+	}
+	c, err := read(curIn)
+	if err != nil {
+		return Report{}, err
+	}
+	base, cur := baseIn.G, curIn.G
+	rep := Report{Forma: "impact", Version: ReportVersion,
+		Nodes: Nodes{Added: []Node{}, Removed: []Node{}, Changed: []Node{}}, Units: []Unit{}, Evals: []EvalToRun{}}
+
+	roots := map[string]bool{}
+	mark := func(ids ...[]string) {
+		for _, list := range ids {
+			for _, u := range list {
+				if c.unit[u] {
+					roots[u] = true
+				}
+			}
 		}
 	}
-	for id, n := range b.nodes {
-		if _, has := c.nodes[id]; !has {
+	touch := func(s *side, id string) {
+		mark(s.unitsOf(id), s.decided(id))
+	}
+	for _, n := range cur.Nodes {
+		old := base.ByID(n.ID)
+		if old == nil {
+			rep.Nodes.Added = append(rep.Nodes.Added, nodeOf(n))
+			touch(c, n.ID)
+			continue
+		}
+		changed := b.sums[n.ID] != c.sums[n.ID]
+		if changed {
+			rep.Nodes.Changed = append(rep.Nodes.Changed, nodeOf(n))
+		}
+		if flipped := old.Parked() != n.Parked(); changed || flipped {
+			touch(b, n.ID)
+			touch(c, n.ID)
+			if flipped {
+				mark(b.requiredBy(n.ID), c.requiredBy(n.ID))
+			}
+		}
+	}
+	for _, n := range base.Nodes {
+		if cur.ByID(n.ID) == nil {
 			rep.Nodes.Removed = append(rep.Nodes.Removed, nodeOf(n))
-			mark(b, id)
+			touch(b, n.ID)
 		}
 	}
 	for _, list := range [][]Node{rep.Nodes.Added, rep.Nodes.Removed, rep.Nodes.Changed} {
@@ -175,13 +302,16 @@ func Compare(base, cur Graph) (Report, error) {
 			return list[i].ID < list[j].ID
 		})
 	}
-
-	stale := c.closure(roots)
-	for _, u := range c.set.Units {
-		if stale[u.Row.ID] {
-			rep.Units = append(rep.Units, Unit{ID: u.Row.ID, Name: u.Name})
-		}
+	stale := closeOver(c.deps, roots)
+	for id := range stale {
+		rep.Units = append(rep.Units, Unit{ID: id, Name: cur.ByID(id).Path})
 	}
+	sort.Slice(rep.Units, func(i, j int) bool {
+		if rep.Units[i].Name != rep.Units[j].Name {
+			return rep.Units[i].Name < rep.Units[j].Name
+		}
+		return rep.Units[i].ID < rep.Units[j].ID
+	})
 
 	why := map[string]string{}
 	for id, e := range c.evals {
@@ -219,116 +349,24 @@ func sameEval(a, b store.EvalRow) bool {
 		a.Under == b.Under && a.Detail == b.Detail
 }
 
-// unitsOf names the units a node touches: itself when it is a unit, the units
-// a feature lands on and the unit that holds the feature, or the nearest unit
-// that holds the node. A record touches none.
-func (s *side) unitsOf(id string) []string {
-	n := s.nodes[id]
-	if n == nil {
-		return nil
+// closeOver returns the IDs in roots and those that depend on one of them,
+// directly or through other units.
+func closeOver(dependents map[string][]string, roots map[string]bool) map[string]bool {
+	stale := map[string]bool{}
+	var queue []string
+	for id := range roots {
+		stale[id] = true
+		queue = append(queue, id)
 	}
-	var out []string
-	switch {
-	case units.IsUnitKind(n.Kind):
-		return []string{id}
-	case n.Kind == "decision" || n.Kind == "proposal" || n.Kind == "question":
-		return nil
-	case n.Kind == "feature":
-		out = append(out, s.lands[id]...)
-	}
-	for p := n.Parent; p != nil; p = p.Parent {
-		if units.IsUnitKind(p.Kind) {
-			out = append(out, p.ID)
-			break
+	for len(queue) > 0 {
+		id := queue[0]
+		queue = queue[1:]
+		for _, d := range dependents[id] {
+			if !stale[d] {
+				stale[d] = true
+				queue = append(queue, d)
+			}
 		}
 	}
-	return out
-}
-
-// ownersOf names the units an eval belongs to: the evals of the node itself,
-// and for an accept line of a feature the units it lands on. The other evals of
-// a feature, its invariants and its contracts, are no unit's: the unit's spec
-// does not list them.
-func (s *side) ownersOf(e store.EvalRow) []string {
-	n := s.nodes[e.Node]
-	switch {
-	case n == nil:
-		return nil
-	case units.IsUnitKind(n.Kind):
-		return []string{e.Node}
-	case n.Kind == "feature" && e.Kind == "accept":
-		return s.lands[e.Node]
-	}
-	return nil
-}
-
-// closure returns the IDs of the units that are in roots or require one of
-// them, directly or through other units.
-func (s *side) closure(roots map[string]bool) map[string]bool {
-	dependents := map[string][]string{}
-	for _, u := range s.set.Units {
-		for _, w := range u.Waits {
-			dependents[w.Row.ID] = append(dependents[w.Row.ID], u.Row.ID)
-		}
-	}
-	return closeOver(dependents, roots)
-}
-
-// content is a canonical form of the node's own lines, the nodes nested in it
-// left out.
-func content(n *arch.Node) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "%q ", n.Path)
-	writeNode(&b, n.KDL, true)
-	return b.String()
-}
-
-func writeNode(b *strings.Builder, k *kdl.Node, top bool) {
-	fmt.Fprintf(b, "%q", k.Name)
-	props := map[string]kdl.Value{}
-	for _, e := range k.Entries {
-		if e.CommentedOut {
-			continue
-		}
-		if e.IsProp {
-			props[e.Key] = e.Value // the rightmost wins
-			continue
-		}
-		b.WriteByte(' ')
-		writeValue(b, e.Value)
-	}
-	keys := make([]string, 0, len(props))
-	for key := range props {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		fmt.Fprintf(b, " %q=", key)
-		writeValue(b, props[key])
-	}
-	b.WriteString(" {")
-	for _, ch := range kdl.Active(k.ChildNodes()) {
-		if top && ch.Name == "node" {
-			continue
-		}
-		b.WriteByte(' ')
-		writeNode(b, ch, false)
-	}
-	b.WriteString(" }")
-}
-
-func writeValue(b *strings.Builder, v kdl.Value) {
-	if v.Typed {
-		fmt.Fprintf(b, "(%q)", v.Type)
-	}
-	switch v.Kind {
-	case kdl.String:
-		fmt.Fprintf(b, "s%q", v.Str())
-	case kdl.Bool:
-		fmt.Fprintf(b, "b%v", v.Bool())
-	case kdl.Integer, kdl.Float:
-		fmt.Fprintf(b, "n%s", v.NumberText())
-	default:
-		b.WriteString("null")
-	}
+	return stale
 }

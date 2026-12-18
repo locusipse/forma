@@ -1,0 +1,27 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a27fc1-6577-73ca-945d-ec678469a705",
+  "kind": "service",
+  "name": "d",
+  "parent": "SYS-01a27fc1-6570-754c-a832-dbffc76a56ac",
+  "intent": "D waits on the ring.",
+  "pattern": {
+    "name": "p",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a27fc1-6577-73c8-a271-8099a1c29c4f",
+      "uses": [
+        {
+          "name": "x"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "D holds."
+  ],
+  "files": []
+}

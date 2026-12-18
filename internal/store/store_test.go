@@ -12,8 +12,6 @@ import (
 	"testing"
 	"time"
 
-	kdl "github.com/locusipse/kdl-go"
-
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/diag"
 	"github.com/locusipse/forma/internal/testutil"
@@ -73,7 +71,10 @@ func buildWith(t *testing.T, dir, view string, results func(Snapshot) *Results) 
 			t.Fatalf("the graph has an error: %v", p)
 		}
 	}
-	snap := Derive(g, problems, hash)
+	snap, err := Derive(g, problems, hash)
+	if err != nil {
+		t.Fatal(err)
+	}
 	var r *Results
 	if results != nil {
 		r = results(snap)
@@ -255,7 +256,7 @@ func TestCurrentFollowsTheFiles(t *testing.T) {
 	if Current(path, "other") || Current(filepath.Join(t.TempDir(), "none"), snap.Hash) {
 		t.Error("a view is current for another hash, or a missing view is")
 	}
-	file := filepath.Join(dir, "graph", "lending.kdl")
+	file := filepath.Join(dir, "graph", "SYS-01a27f54-e1b5-77bb-8785-15673a631e39", "node.json")
 	b, _ := os.ReadFile(file)
 	os.WriteFile(file, append(b, "\n"...), 0o644)
 	hash, err := GraphHash(filepath.Join(dir, "graph"))
@@ -268,7 +269,7 @@ func TestQueryNode(t *testing.T) {
 	v := exampleView(t)
 	m := ask(t, v, "node", "lending.loans")
 	if m["kind"] != "service" || m["system"] != "lending" || m["class"] != "budget" || m["pattern"] != "service" ||
-		m["pattern_version"] != "1" || m["file"] != "lending.kdl" || m["intent"] != "Records a loan and its due date." {
+		m["pattern_version"] != "1" || m["file"] != "SVC-01a27f54-f150-72c7-b4e4-686007be85e8/node.json" || m["intent"] != "Records a loan and its due date." {
 		t.Errorf("fields: %v", m)
 	}
 	if p := m["parent"].(map[string]any); p["name"] != "lending" {
@@ -286,10 +287,10 @@ func TestQueryNode(t *testing.T) {
 			t.Errorf("%s found %v", ending, got["id"])
 		}
 	}
-	// children: nested nodes, and the top-level nodes of a system's file
+	// children are the nodes whose parent field names the node
 	sys := ask(t, v, "node", "catalog")
 	wantList(t, "children of catalog", names(sys, "children"), []string{"catalog.model", "catalog.search"})
-	if sys["parent"] != nil || sys["system"] != "catalog" {
+	if p, ok := sys["parent"].(map[string]any); !ok || p["kind"] != "product" || sys["system"] != "catalog" {
 		t.Errorf("catalog: parent %v system %v", sys["parent"], sys["system"])
 	}
 	wantList(t, "children of search", names(ask(t, v, "node", "catalog.search"), "children"), []string{"catalog.search.ranking"})
@@ -336,12 +337,7 @@ func TestQueryClosure(t *testing.T) {
 
 func TestQueryClosureStopsOnACycle(t *testing.T) {
 	dir := t.TempDir()
-	writeGraph(t, dir, map[string]string{"atlas.kdl": `
-node "a" kind="library" { requires "b" { uses "x" }
-    exposes "x" }
-node "b" kind="library" { requires "a" { uses "x" }
-    exposes "x" }
-`})
+	testutil.WriteGraph(t, dir, testutil.Lib("a", "", "b"), testutil.Lib("b", "", "a"))
 	path := filepath.Join(dir, ViewFile)
 	buildFrom(t, dir, path)
 	v, err := OpenView(path)
@@ -464,21 +460,20 @@ func TestQueryQueue(t *testing.T) {
 // and holds only what is open.
 func TestQueryQueueOrder(t *testing.T) {
 	dir := t.TempDir()
-	writeGraph(t, dir, map[string]string{
-		"atlas.kdl": `
-node "core" kind="system" { invariant "x" }
-node "newer-proposal" kind="proposal" status="open" id="PROP-01a27f60-0000-7000-8000-000000000001" { about "core" }
-node "older-question" kind="question" status="open" undo="cheap" id="Q-01a27f50-0000-7000-8000-000000000002" {
-    about "core"
-    option "yes"
-}
-node "oldest-closed" kind="question" status="answered" undo="cheap" id="Q-01a27f40-0000-7000-8000-000000000003" {
-    about "core"
-    option "yes"
-}
-node "middle-proposal" kind="proposal" status="open" id="PROP-01a27f55-0000-7000-8000-000000000004" { about "core" }
-node "taken-proposal" kind="proposal" status="accepted" id="PROP-01a27f45-0000-7000-8000-000000000005" { about "core" }
-`})
+	rec := func(name, kind, id, status string) testutil.Node {
+		props := map[string]any{"status": status, "about": []any{"@core"}}
+		if kind == "question" {
+			props["undo"] = "cheap"
+			props["options"] = []any{"yes"}
+		}
+		return testutil.Node{Name: name, Kind: kind, ID: id, Props: props}
+	}
+	testutil.WriteGraph(t, dir, testutil.System("core"),
+		rec("newer-proposal", "proposal", "PROP-01a27f60-0000-7000-8000-000000000001", "open"),
+		rec("older-question", "question", "Q-01a27f50-0000-7000-8000-000000000002", "open"),
+		rec("oldest-closed", "question", "Q-01a27f40-0000-7000-8000-000000000003", "answered"),
+		rec("middle-proposal", "proposal", "PROP-01a27f55-0000-7000-8000-000000000004", "open"),
+		rec("taken-proposal", "proposal", "PROP-01a27f45-0000-7000-8000-000000000005", "accepted"))
 	path := filepath.Join(dir, ViewFile)
 	buildFrom(t, dir, path)
 	v, err := OpenView(path)
@@ -496,15 +491,11 @@ func TestQueryGaps(t *testing.T) {
 		t.Errorf("the lending desk has gaps: %v", gaps)
 	}
 	dir := t.TempDir()
-	writeGraph(t, dir, map[string]string{"atlas.kdl": `
-node "core" kind="system" { exposes "run" }
-node "lib" kind="library" {
-    requires "core" { uses "missing" }
-}
-node "svc" kind="service" {
-    requires "core"
-}
-`})
+	testutil.WriteGraph(t, dir,
+		testutil.Node{Name: "core", Kind: "system", Props: map[string]any{"exposes": []any{map[string]any{"names": []any{"run"}}}}},
+		testutil.Node{Name: "lib", Kind: "library", Props: map[string]any{
+			"requires": []any{map[string]any{"node": "@core", "uses": []any{map[string]any{"name": "missing"}}}}}},
+		testutil.Node{Name: "svc", Kind: "service", Props: map[string]any{"requires": []any{map[string]any{"node": "@core"}}}})
 	path := filepath.Join(dir, ViewFile)
 	snap := buildFrom(t, dir, path)
 	gv, err := OpenView(path)
@@ -516,7 +507,7 @@ node "svc" kind="service" {
 	var got []string
 	for _, r := range rows {
 		o := r.(map[string]any)
-		if !strings.HasPrefix(o["file"].(string), "atlas.kdl") || o["line"].(float64) < 1 || o["col"].(float64) < 1 || o["message"] == "" {
+		if !strings.HasSuffix(o["file"].(string), "/node.json") || o["line"].(float64) < 1 || o["col"].(float64) < 1 || o["message"] == "" {
 			t.Errorf("a gap without its place: %v", o)
 		}
 		got = append(got, o["code"].(string))
@@ -525,13 +516,19 @@ node "svc" kind="service" {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if got := len(snap.Gaps); got == 0 {
+		t.Fatal("no gap")
+	}
 	var want []string
 	for _, p := range problems {
 		if p.Severity == diag.Warning {
 			want = append(want, p.Code)
 		}
 	}
-	wantList(t, "gaps are the warnings of lint, in order", got, want)
+	// the query orders by file, lint by the order of its checks
+	sort.Strings(got)
+	sort.Strings(want)
+	wantList(t, "gaps are the warnings of lint", got, want)
 	for _, code := range []string{"no-evals", "no-pattern", "no-contract", "unexposed"} {
 		found := false
 		for _, c := range got {
@@ -559,27 +556,22 @@ func TestViewIsDerivedFromTheGraphOnly(t *testing.T) {
 	// the same files in two folders give the same snapshot
 	a := testutil.Copy(t, example)
 	b := testutil.Copy(t, example)
-	ga, _, _ := arch.Load(filepath.Join(a, "graph"))
-	gb, _, _ := arch.Load(filepath.Join(b, "graph"))
+	ga, pa, _ := arch.Load(filepath.Join(a, "graph"))
+	gb, pb, _ := arch.Load(filepath.Join(b, "graph"))
 	ha, _ := GraphHash(filepath.Join(a, "graph"))
 	hb, _ := GraphHash(filepath.Join(b, "graph"))
-	if !reflect.DeepEqual(Derive(ga, nil, ha), Derive(gb, nil, hb)) {
+	sa, err := Derive(ga, nil, ha)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb, err := Derive(gb, nil, hb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = pa, pb
+	if !reflect.DeepEqual(sa, sb) {
 		t.Error("the snapshot depends on where the graph is")
 	}
-}
-
-// writeGraph writes the files into dir after minting the ids they lack.
-func writeGraph(t *testing.T, dir string, files map[string]string) {
-	t.Helper()
-	raw := map[string]string{}
-	for name, src := range files {
-		doc, err := kdl.ParseVersion([]byte(src), kdl.V2)
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		raw[name] = string(arch.Format(doc).Out)
-	}
-	testutil.Write(t, dir, raw)
 }
 
 func TestNotesSurviveRebuild(t *testing.T) {
@@ -721,10 +713,10 @@ func TestOnlyStoreImportsTheDriver(t *testing.T) {
 
 // shapeOf builds the view of a graph and returns the code and the node of
 // each shape row, in the order the query gives them.
-func shapeOf(t *testing.T, files map[string]string) []string {
+func shapeOf(t *testing.T, nodes ...testutil.Node) []string {
 	t.Helper()
 	dir := t.TempDir()
-	writeGraph(t, dir, files)
+	testutil.WriteGraph(t, dir, nodes...)
 	path := filepath.Join(dir, ViewFile)
 	buildFrom(t, dir, path)
 	v, err := OpenView(path)
@@ -743,6 +735,31 @@ func shapeOf(t *testing.T, files map[string]string) []string {
 	return out
 }
 
+// lib, feature and the others make the nodes of the shape tests.
+func comp(name, kind, parent string, exposes string, requires ...string) testutil.Node {
+	props := map[string]any{}
+	if exposes != "" {
+		props["exposes"] = []any{map[string]any{"names": []any{exposes}}}
+	}
+	for _, r := range requires {
+		to, use, _ := strings.Cut(r, ":")
+		props["requires"] = append(propList(props["requires"]), map[string]any{"node": "@" + to, "uses": []any{map[string]any{"name": use}}})
+	}
+	return testutil.Node{Name: name, Kind: kind, Parent: parent, Props: props}
+}
+
+func propList(v any) []any {
+	l, _ := v.([]any)
+	return l
+}
+
+func feature(name string, requires ...string) testutil.Node {
+	n := comp(name, "feature", "", "", requires...)
+	n.Props["audience"] = "product"
+	n.Props["accept"] = []any{map[string]any{"name": "x", "given": []any{"a"}, "when": []any{"b"}, "then": []any{"c"}}}
+	return n
+}
+
 // firstQuoted is the first double-quoted word of a message: the node it is about.
 func firstQuoted(msg string) string {
 	i := strings.Index(msg, `"`)
@@ -751,43 +768,26 @@ func firstQuoted(msg string) string {
 }
 
 func TestQueryShapeRows(t *testing.T) {
-	got := shapeOf(t, map[string]string{
-		"atlas.kdl": `
-node "core" kind="system" { exposes "run" }
-node "other" kind="system" { exposes "go" }
-node "clock" kind="outside" { exposes "now" }
-node "dry-run" kind="feature" audience="product" { accept "x" { given "a" when "b" then "c" } }
-node "run-it" kind="feature" audience="product" {
-    requires "core.hub" { uses "serve" }
-    requires "core.agg" { uses "all" }
-    accept "x" { given "a" when "b" then "c" }
-}
-`,
-		"core.kdl": `
-node "hub" kind="library" { exposes "serve" }
-node "agg" kind="library" {
-    exposes "all"
-    node "a" kind="library" { requires "core.hub" { uses "serve" } }
-    node "b" kind="library" { requires "core.hub" { uses "serve" } }
-    node "c" kind="library" { requires "core.hub" { uses "serve" } }
-    node "d" kind="library" { requires "core.hub" { uses "serve" } }
-    node "e" kind="library" { requires "core.hub" { uses "serve" } }
-    node "f" kind="library" {
-        requires "core.hub" { uses "serve" }
-        requires "other.inner" { uses "peek" }
-    }
-}
-node "loner" kind="library" { exposes "x" }
-node "entry" kind="command-line" { requires "core.hub" { uses "serve" } }
-`,
-		"other.kdl": `
-node "inner" kind="library" { exposes "peek" }
-node "outer" kind="library" {
-    requires "clock" { uses "now" }
-    node "part" kind="library" { exposes "z" }
-}
-`,
-	})
+	nodes := []testutil.Node{
+		comp("core", "system", "", "run"),
+		comp("other", "system", "", "go"),
+		comp("clock", "outside", "", "now"),
+		feature("dry-run"),
+		feature("run-it", "hub:serve", "agg:all"),
+		comp("hub", "library", "core", "serve"),
+		comp("agg", "library", "core", "all"),
+	}
+	for _, p := range []string{"a", "b", "c", "d", "e"} {
+		nodes = append(nodes, comp(p, "library", "agg", "", "hub:serve"))
+	}
+	nodes = append(nodes,
+		comp("f", "library", "agg", "", "hub:serve", "inner:peek"),
+		comp("loner", "library", "core", "x"),
+		comp("entry", "command-line", "core", "", "hub:serve"),
+		comp("inner", "library", "other", "peek"),
+		comp("outer", "library", "other", "", "clock:now"),
+		comp("part", "library", "outer", "z"))
+	got := shapeOf(t, nodes...)
 	want := []string{
 		"hub core.hub",
 		"orphan core.loner",
@@ -801,43 +801,30 @@ node "outer" kind="library" {
 }
 
 func TestQueryShapeCleanGraph(t *testing.T) {
-	got := shapeOf(t, map[string]string{
-		"atlas.kdl": `
-node "core" kind="system" { exposes "run" }
-node "clock" kind="outside" { exposes "now" }
-node "run-it" kind="feature" audience="product" {
-    requires "core.engine" { uses "go" }
-    accept "x" { given "a" when "b" then "c" }
-}
-`,
-		"core.kdl": `
-node "engine" kind="library" {
-    requires "clock" { uses "now" }
-    exposes "go"
-    node "part" kind="library" { exposes "z" }
-}
-node "tool" kind="command-line" { requires "core.engine" { uses "go" } }
-`,
-	})
+	got := shapeOf(t,
+		comp("core", "system", "", "run"),
+		comp("clock", "outside", "", "now"),
+		feature("run-it", "engine:go"),
+		comp("engine", "library", "core", "go", "clock:now"),
+		comp("part", "library", "engine", "z"),
+		comp("tool", "command-line", "core", "", "engine:go"))
 	wantList(t, "shape rows of a clean graph", got, nil)
 }
 
 func TestQueryShapeHubThreshold(t *testing.T) {
-	files := func(n int) map[string]string {
-		var b strings.Builder
-		b.WriteString(`node "hub" kind="library" { exposes "serve" }` + "\n")
-		b.WriteString(`node "feat" kind="feature" audience="product" { requires "hub" { uses "serve" } }` + "\n")
+	nodes := func(n int) []testutil.Node {
+		out := []testutil.Node{comp("hub", "library", "", "serve"), feature("feat", "hub:serve")}
 		for i := 0; i < n; i++ {
-			fmt.Fprintf(&b, "node \"user-%d\" kind=\"library\" { requires \"hub\" { uses \"serve\" } }\n", i)
+			out = append(out, comp(fmt.Sprintf("user-%d", i), "library", "", "", "hub:serve"))
 		}
-		return map[string]string{"atlas.kdl": b.String()}
+		return out
 	}
 	for _, c := range []struct {
 		users int
 		hub   bool
 	}{{HubThreshold, false}, {HubThreshold + 1, true}} {
 		hub := false
-		for _, r := range shapeOf(t, files(c.users)) {
+		for _, r := range shapeOf(t, nodes(c.users)...) {
 			hub = hub || r == "hub hub"
 		}
 		if hub != c.hub {

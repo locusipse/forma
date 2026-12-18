@@ -1,0 +1,90 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+  "kind": "library",
+  "name": "storage",
+  "parent": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+  "intent": "Keeps the components of the entities of one archetype next to each other.",
+  "pattern": {
+    "name": "ecs-archetype",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+      "uses": [
+        {
+          "name": "Transform"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+      "uses": [
+        {
+          "name": "is-alive"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "ComponentType",
+        "ComponentView",
+        "ComponentValue",
+        "DeadEntity"
+      ]
+    },
+    {
+      "names": [
+        "read-component"
+      ],
+      "promise": "A read of a component that was written returns what was written.",
+      "budget": {
+        "measure": "Iterate 10,000 transforms",
+        "under": "0.5ms"
+      },
+      "takes": [
+        "EntityId",
+        "ComponentType"
+      ],
+      "gives": "ComponentView"
+    },
+    {
+      "names": [
+        "write-component"
+      ],
+      "takes": [
+        "EntityId",
+        "ComponentType",
+        "ComponentValue"
+      ],
+      "fails": [
+        "DeadEntity"
+      ]
+    }
+  ],
+  "invariants": [
+    "The components of one archetype sit in one contiguous block.",
+    "A component of a dead entity is never returned."
+  ],
+  "accept": [
+    {
+      "name": "Iterating transforms stays inside the edge budget.",
+      "given": [
+        "10,000 live entities that each have a transform"
+      ],
+      "when": [
+        "every transform is read once in a row"
+      ],
+      "then": [
+        "the pass takes under 0.5ms"
+      ]
+    }
+  ],
+  "class": "budget",
+  "flagged": true,
+  "files": []
+}

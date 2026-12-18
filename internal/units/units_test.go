@@ -27,6 +27,21 @@ func load(t *testing.T, project string) (*Set, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	g, hash := loadGraph(t, dir)
+	snap, err := store.Derive(g, nil, hash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(g, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s, hash
+}
+
+// loadGraph reads the graph folder and fails the test on a lint error.
+func loadGraph(t *testing.T, dir string) (*arch.Graph, string) {
+	t.Helper()
 	hash, err := store.GraphHash(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -40,11 +55,7 @@ func load(t *testing.T, project string) (*Set, string) {
 			t.Fatalf("the fixture has an error: %v", p)
 		}
 	}
-	s, err := New(g, store.Derive(g, problems, hash))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return s, hash
+	return g, hash
 }
 
 func names(s *Set) []string {
@@ -496,15 +507,15 @@ func TestRequiresSameNodeIsOneEntry(t *testing.T) {
 	}
 }
 
-// A budget without an under prints its measure alone, in the exposed
-// interface and in the evals.
-func TestBudgetWithoutUnder(t *testing.T) {
+// A budget prints its measure and its limit, in the exposed interface and in
+// the evals, with no dangling text.
+func TestBudgetPrintsMeasureAndLimit(t *testing.T) {
 	s, _ := load(t, "testdata/merged")
 	store := s.spec(t, "app.store")
-	if !strings.Contains(store, "- Budget: Put one key\n") || !strings.Contains(store, "- Budget: Get one key, under 5ms\n") {
+	if !strings.Contains(store, "- Budget: Put one key, under 9ms\n") || !strings.Contains(store, "- Budget: Get one key, under 5ms\n") {
 		t.Errorf("budgets of app.store:\n%s", store)
 	}
-	if !strings.Contains(store, "budget (exposes put): Put one key\n") {
+	if !strings.Contains(store, "budget (exposes put): Put one key, under 9ms\n") {
 		t.Errorf("the eval of the budget:\n%s", store)
 	}
 	for _, text := range []string{store, s.spec(t, "app.client")} {
@@ -522,20 +533,12 @@ func TestNewRefusesNamesEqualIgnoringCase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hash, err := store.GraphHash(dir)
+	g, hash := loadGraph(t, dir)
+	snap, err := store.Derive(g, nil, hash)
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, problems, err := arch.Load(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, p := range problems {
-		if p.Severity == diag.Error {
-			t.Fatalf("the fixture has an error: %v", p)
-		}
-	}
-	_, err = New(g, store.Derive(g, problems, hash))
+	_, err = New(g, snap)
 	var clash *CaseError
 	if !errors.As(err, &clash) {
 		t.Fatalf("err = %v", err)

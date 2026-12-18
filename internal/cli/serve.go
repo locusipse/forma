@@ -384,8 +384,42 @@ func (s *server) apiGraph(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, newGraphView(snap, evals))
 }
 
+// withoutProduct is the snapshot as the page draws it: the page opens at the
+// atlas, so the product node is left out, a node that is under it has no
+// parent, and an edge that ends in it is not drawn.
+func withoutProduct(snap store.Snapshot) store.Snapshot {
+	product := map[string]bool{}
+	for _, n := range snap.Nodes {
+		if n.Kind == arch.ProductKind {
+			product[n.ID] = true
+		}
+	}
+	if len(product) == 0 {
+		return snap
+	}
+	out := snap
+	out.Nodes = nil
+	for _, n := range snap.Nodes {
+		if product[n.ID] {
+			continue
+		}
+		if product[n.Parent] {
+			n.Parent = ""
+		}
+		out.Nodes = append(out.Nodes, n)
+	}
+	out.Edges = nil
+	for _, e := range snap.Edges {
+		if !product[e.Src] && !product[e.Dst] {
+			out.Edges = append(out.Edges, e)
+		}
+	}
+	return out
+}
+
 // newGraphView lays the rows of a graph out for a page.
 func newGraphView(snap store.Snapshot, evals map[string]viewEvals) graphView {
+	snap = withoutProduct(snap)
 	parent := map[string]string{}
 	for _, n := range snap.Nodes {
 		parent[n.ID] = n.Parent

@@ -15,7 +15,7 @@ func runCheck(args []string, out, errw io.Writer) int {
 	}
 	root, ok := graphProjectRoot(pos)
 	if !ok {
-		return fail(errw, fmt.Errorf("no graph/atlas.kdl in the folder given (or the current folder): forma check reads the architecture graph"))
+		return fail(errw, fmt.Errorf("no graph folder in the folder given (or the current folder): forma check reads the architecture graph"))
 	}
 	return runStructureCheck(root, *codeDir, *asJSON, out, errw)
 }
@@ -29,7 +29,7 @@ func runDiagram(args []string, out, errw io.Writer) int {
 	}
 	root, node, ok := graphDiagramArgs(pos)
 	if !ok {
-		return fail(errw, fmt.Errorf("no architecture graph in the folder given (or the current folder): forma diagram reads graph/atlas.kdl"))
+		return fail(errw, fmt.Errorf("no architecture graph in the folder given (or the current folder): forma diagram reads the node folders of graph/"))
 	}
 	return runGraphDiagram(root, node, *outFile, out, errw)
 }

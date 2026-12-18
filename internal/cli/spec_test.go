@@ -101,17 +101,9 @@ func TestSpecCommand(t *testing.T) {
 
 	// a change to a node's intent changes its own spec only; a change to
 	// what it exposes changes the specs of what requires it too
-	file := filepath.Join(dir, "graph", "catalog.kdl")
-	b, _ := os.ReadFile(file)
 	edit := func(from, to string) {
 		t.Helper()
-		if !strings.Contains(string(b), from) {
-			t.Fatalf("no %q to edit", from)
-		}
-		b = []byte(strings.Replace(string(b), from, to, 1))
-		if err := os.WriteFile(file, b, 0o644); err != nil {
-			t.Fatal(err)
-		}
+		editText(t, dir, "catalog.search", from, to)
 	}
 	edit("Turns search text into a list of books.", "Finds books.")
 	if _, out, _ := run("spec", dir); !strings.Contains(out, "5 specs, 1 changed, 0 removed") {
@@ -127,13 +119,13 @@ func TestSpecCommand(t *testing.T) {
 // stderr, nothing on stdout and nothing written.
 func TestSpecAndPlanRefuseGraphWithErrors(t *testing.T) {
 	for _, command := range []string{"spec", "plan"} {
-		dir := testutil.Copy(t, "../arch/testdata/violations")
+		dir := violations(t)
 		code, out, errw := run(command, dir)
 		if code != ExitProblems || out != "" {
 			t.Errorf("%s: exit %d\n%s%s", command, code, out, errw)
 		}
-		line := regexp.MustCompile(`(?m)^\S+\.kdl:\d+:\d+: (error|warning): .+ \[[a-z-]+\]$`)
-		if got := len(line.FindAllString(errw, -1)); got < 25 || !strings.Contains(errw, "[unknown-kind]") || !strings.Contains(errw, "is not built") {
+		line := regexp.MustCompile(`(?m)^\S+\.json:\d+:\d+: (error|warning): .+ \[[a-z-]+\]$`)
+		if got := len(line.FindAllString(errw, -1)); got < 5 || !strings.Contains(errw, "[schema]") || !strings.Contains(errw, "is not built") {
 			t.Errorf("%s: %d problem lines in\n%s", command, got, errw)
 		}
 		if _, err := os.Stat(filepath.Join(dir, "generated")); err == nil {

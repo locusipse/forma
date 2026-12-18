@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	kdl "github.com/locusipse/kdl-go"
-
 	"github.com/locusipse/forma/internal/arch"
 )
 
@@ -13,7 +11,9 @@ import (
 // feature whose audience is internal. It reads as a PRD: the features by the
 // system they land on, each with its intent and what must hold for it to be
 // accepted, and what is not decided about it. It names no component and
-// shows no id but the short one of each feature, for reference.
+// shows no id but the short one of each feature, for reference. A node that
+// is parked, by its own status or by a node it is under, is left out, and so
+// is a record about it.
 
 const (
 	audienceProduct = "product"
@@ -61,7 +61,7 @@ func productGroups(g *arch.Graph) []*featureGroup {
 	var order []*featureGroup
 	bySystem := map[*arch.Node]*featureGroup{}
 	for _, n := range g.Nodes {
-		if n.Kind == "system" && n.Parent == nil {
+		if n.Kind == "system" && !n.Parked() {
 			grp := &featureGroup{name: n.Path, intent: intentOf(n)}
 			bySystem[n] = grp
 			order = append(order, grp)
@@ -72,7 +72,7 @@ func productGroups(g *arch.Graph) []*featureGroup {
 		if !isProductFeature(n) {
 			continue
 		}
-		if sys := systemOf(g, n); sys != nil {
+		if sys := systemOf(n); sys != nil {
 			bySystem[sys].features = append(bySystem[sys].features, n)
 		} else {
 			rest.features = append(rest.features, n)
@@ -88,20 +88,17 @@ func productGroups(g *arch.Graph) []*featureGroup {
 }
 
 func isProductFeature(n *arch.Node) bool {
-	return n.Kind == "feature" && arch.Prop(n.KDL, "audience") == audienceProduct
+	return n.Kind == "feature" && n.Manifest.Audience == audienceProduct && !n.Parked()
 }
 
-// systemOf is the system a node's dotted name begins with, if there is one.
-func systemOf(g *arch.Graph, n *arch.Node) *arch.Node {
-	first, _, dotted := strings.Cut(n.Path, ".")
-	if !dotted {
-		return nil
+// systemOf is the system a node is under, if there is one.
+func systemOf(n *arch.Node) *arch.Node {
+	for c := n.Parent; c != nil; c = c.Parent {
+		if c.Kind == "system" {
+			return c
+		}
 	}
-	sys, err := g.Resolve(first)
-	if err != nil || sys.Kind != "system" || sys.Parent != nil {
-		return nil
-	}
-	return sys
+	return nil
 }
 
 func writeFeature(b *strings.Builder, f *arch.Node, records []*arch.Node) {
@@ -110,10 +107,10 @@ func writeFeature(b *strings.Builder, f *arch.Node, records []*arch.Node) {
 		fmt.Fprintf(b, "\n%s\n", paragraphText(in))
 	}
 	fmt.Fprintf(b, "\nReference: `%s`\n", arch.Short(f.ID))
-	if acc := arch.Lines(f.KDL, "accept"); len(acc) > 0 {
+	if acc := f.Manifest.Accept; len(acc) > 0 {
 		b.WriteString("\nAccepted when:\n\n")
 		for _, a := range acc {
-			fmt.Fprintf(b, "- %s\n", paragraphText(arch.FirstArg(a)))
+			fmt.Fprintf(b, "- %s\n", paragraphText(a.Name))
 			steps(b, a)
 		}
 	}
@@ -125,16 +122,17 @@ func writeFeature(b *strings.Builder, f *arch.Node, records []*arch.Node) {
 	}
 }
 
-// steps writes the given, when and then lines of an accept line: the first
-// of each is introduced by its word, the next ones by And.
-func steps(b *strings.Builder, accept *kdl.Node) {
-	for _, word := range []string{"given", "when", "then"} {
-		lead := strings.ToUpper(word[:1]) + word[1:]
-		for _, line := range arch.Lines(accept, word) {
-			for _, v := range line.Args() {
-				fmt.Fprintf(b, "  - %s %s\n", lead, inlineText(v.Str()))
-				lead = "And"
-			}
+// steps writes the given, when and then lines of an accept: the first of
+// each is introduced by its word, the next ones by And.
+func steps(b *strings.Builder, accept arch.Acceptance) {
+	for _, step := range []struct {
+		word  string
+		lines []string
+	}{{"given", accept.Given}, {"when", accept.When}, {"then", accept.Then}} {
+		lead := strings.ToUpper(step.word[:1]) + step.word[1:]
+		for _, line := range step.lines {
+			fmt.Fprintf(b, "  - %s %s\n", lead, inlineText(line))
+			lead = "And"
 		}
 	}
 }
@@ -149,11 +147,11 @@ func writeRecord(b *strings.Builder, r *arch.Node) {
 	if r.Kind != "question" {
 		return
 	}
-	for _, o := range arch.Lines(r.KDL, "option") {
-		fmt.Fprintf(b, "  - Option: %s\n", inlineText(arch.FirstArg(o)))
+	for _, o := range r.Manifest.Options {
+		fmt.Fprintf(b, "  - Option: %s\n", inlineText(o))
 	}
-	for _, o := range arch.Lines(r.KDL, "recommend") {
-		fmt.Fprintf(b, "  - Recommended: %s\n", inlineText(arch.FirstArg(o)))
+	if rec := r.Manifest.Recommend; rec != "" {
+		fmt.Fprintf(b, "  - Recommended: %s\n", inlineText(rec))
 	}
 }
 
@@ -162,8 +160,8 @@ func recordText(r *arch.Node) string {
 	if in := intentOf(r); in != "" {
 		return inlineText(in)
 	}
-	if t := arch.Lines(r.KDL, "text"); len(t) > 0 {
-		return inlineText(arch.FirstArg(t[0]))
+	if t, err := r.Prose(); err == nil && strings.TrimSpace(t) != "" {
+		return inlineText(t)
 	}
 	return "(no text)"
 }
@@ -174,15 +172,12 @@ func recordText(r *arch.Node) string {
 func openRecords(g *arch.Graph) map[*arch.Node][]*arch.Node {
 	out := map[*arch.Node][]*arch.Node{}
 	for _, r := range g.Nodes {
-		if (r.Kind != "proposal" && r.Kind != "question") || arch.Prop(r.KDL, "status") != "open" {
+		if (r.Kind != "proposal" && r.Kind != "question") || r.Manifest.Status != "open" || r.Parked() {
 			continue
 		}
-		for _, line := range arch.Lines(r.KDL, "about") {
-			for _, v := range line.Args() {
-				t, err := g.Resolve(v.Str())
-				if err == nil && isProductFeature(t) {
-					out[t] = append(out[t], r)
-				}
+		for _, id := range r.Manifest.About {
+			if t := g.ByID(id); t != nil && isProductFeature(t) {
+				out[t] = append(out[t], r)
 			}
 		}
 	}
@@ -190,10 +185,7 @@ func openRecords(g *arch.Graph) map[*arch.Node][]*arch.Node {
 }
 
 func intentOf(n *arch.Node) string {
-	if l := arch.Lines(n.KDL, "intent"); len(l) > 0 {
-		return arch.FirstArg(l[0])
-	}
-	return ""
+	return n.Manifest.Intent
 }
 
 func plural(n int, one, many string) string {

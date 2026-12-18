@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a27fc1-64d1-70c0-859c-dd79ce49b88d",
+  "kind": "feature",
+  "name": "audit",
+  "parent": "SYS-01a27fc1-64cb-7400-b128-741c0b494d18",
+  "intent": "Staff audit.",
+  "requires": [
+    {
+      "node": "OUT-01a27fc1-64cb-7401-b281-c96e04068e30",
+      "uses": [
+        {
+          "name": "order-stock"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "Audit is complete."
+  ],
+  "audience": "internal",
+  "files": []
+}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/locusipse/forma/internal/arch"
@@ -11,10 +12,10 @@ import (
 )
 
 // runLint reads the architecture graph of a project and reports every
-// problem as file:line:column: severity: message [code]. Given a file instead
-// of a folder, it checks that file as a pattern file.
+// problem as file:line:column: severity: message [code]. Given a pattern
+// folder (or its pattern.json) instead of a project, it checks the pattern.
 func runLint(args []string, out, errw io.Writer) int {
-	fs := newFlags("lint", "[dir | pattern-file]", errw)
+	fs := newFlags("lint", "[dir | pattern-folder]", errw)
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
@@ -27,8 +28,8 @@ func runLint(args []string, out, errw io.Writer) int {
 	if len(pos) == 1 {
 		root = pos[0]
 	}
-	if info, err := os.Stat(root); err == nil && info.Mode().IsRegular() {
-		problems, err := arch.LintPattern(root)
+	if dir, ok := patternFolder(root); ok {
+		_, problems, err := arch.ReadPatternFolder(dir)
 		if err != nil {
 			return fail(errw, err)
 		}
@@ -37,13 +38,6 @@ func runLint(args []string, out, errw io.Writer) int {
 	dir, err := arch.Dir(root)
 	if err != nil {
 		return fail(errw, err)
-	}
-	if arch.IsFolderGraph(dir) {
-		_, problems, err := arch.LoadFolders(dir)
-		if err != nil {
-			return fail(errw, err)
-		}
-		return report(problems, out)
 	}
 	g, problems, err := arch.Load(dir)
 	if err != nil {
@@ -58,6 +52,24 @@ func runLint(args []string, out, errw io.Writer) int {
 		arch.SortProblems(problems)
 	}
 	return report(problems, out)
+}
+
+// patternFolder reports whether path is a pattern folder, or the pattern.json
+// of one, and returns the folder.
+func patternFolder(path string) (string, bool) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return "", false
+	}
+	if info.Mode().IsRegular() && filepath.Base(path) == arch.PatternManifestFile {
+		return filepath.Dir(path), true
+	}
+	if info.IsDir() {
+		if _, err := os.Stat(filepath.Join(path, arch.PatternManifestFile)); err == nil {
+			return path, true
+		}
+	}
+	return "", false
 }
 
 // report prints the problems of a lint, one a line, and their count, and
@@ -100,23 +112,13 @@ func runID(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
+	g, _, err := arch.Load(dir)
+	if err != nil {
+		return fail(errw, err)
+	}
 	var lines []string
-	if arch.IsFolderGraph(dir) {
-		g, _, err := arch.LoadFolders(dir)
-		if err != nil {
-			return fail(errw, err)
-		}
-		for _, n := range g.ByEnding(ending) {
-			lines = append(lines, folderNodeLine(n))
-		}
-	} else {
-		g, _, err := arch.Load(dir)
-		if err != nil {
-			return fail(errw, err)
-		}
-		for _, n := range g.ByEnding(ending) {
-			lines = append(lines, nodeLine(n))
-		}
+	for _, n := range g.ByEnding(ending) {
+		lines = append(lines, nodeLine(n))
 	}
 	switch len(lines) {
 	case 0:
@@ -133,12 +135,7 @@ func runID(args []string, out, errw io.Writer) int {
 	return ExitProblems
 }
 
-// folderNodeLine is nodeLine for a node folder: the place is its manifest.
-func folderNodeLine(n *arch.FolderNode) string {
-	return strings.Join([]string{n.ID, n.Kind, n.Path, n.File()}, "\t")
-}
-
-// nodeLine is the one-line form of a node: id, kind, name and where it is.
+// nodeLine is the one-line form of a node: id, kind, name and its manifest.
 func nodeLine(n *arch.Node) string {
-	return strings.Join([]string{n.ID, n.Kind, n.Path, fmt.Sprintf("%s:%d", n.Loc.File, n.Loc.Line)}, "\t")
+	return strings.Join([]string{n.ID, n.Kind, n.Path, n.File()}, "\t")
 }

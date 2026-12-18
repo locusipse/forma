@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a27fc1-6438-76ec-a465-f71c78ba3440",
+  "kind": "system",
+  "name": "app",
+  "parent": "PROD-01a27fc1-642e-7f0a-888b-a0c4788c4b31",
+  "intent": "The application.",
+  "invariants": [
+    "The application keeps its data."
+  ],
+  "files": []
+}

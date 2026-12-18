@@ -1,0 +1,17 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fc1-6577-73cb-b40b-6fa1df098c7c",
+  "kind": "library",
+  "name": "free",
+  "parent": "SYS-01a27fc1-6570-754c-a832-dbffc76a56ac",
+  "intent": "Free.",
+  "pattern": {
+    "name": "p",
+    "version": "1"
+  },
+  "invariants": [
+    "Free holds."
+  ],
+  "files": []
+}

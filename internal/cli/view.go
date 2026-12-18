@@ -18,12 +18,12 @@ import (
 // databases beside the graph.
 type graphProject struct {
 	root string // the project folder; the databases are in root/.forma
-	dir  string // the folder of the .kdl files
+	dir  string // the graph folder, which holds the node folders
 }
 
 // openGraphProject finds the graph of the folder named. The project folder is
 // that folder, or its parent when the folder named is the graph folder
-// itself (a folder called graph that holds atlas.kdl), so naming the project
+// itself (a folder called graph that holds node folders), so naming the project
 // and naming its graph folder use the same databases.
 func openGraphProject(named string) (graphProject, error) {
 	dir, err := arch.Dir(named)
@@ -125,7 +125,11 @@ func (p graphProject) readGraph() (*arch.Graph, store.Snapshot, error) {
 	if refused.errors > 0 {
 		return nil, store.Snapshot{}, refused
 	}
-	return g, store.Derive(g, problems, hash), nil
+	snap, err := store.Derive(g, problems, hash)
+	if err != nil {
+		return nil, store.Snapshot{}, err
+	}
+	return g, snap, nil
 }
 
 // buildView reads the graph and writes the view from it, with the last

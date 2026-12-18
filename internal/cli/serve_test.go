@@ -311,16 +311,10 @@ func viewHash(t *testing.T, dir string) string {
 	return h
 }
 
+// editLoans replaces text of the manifest of lending.loans, once.
 func editLoans(t *testing.T, dir, from, to string) {
 	t.Helper()
-	file := filepath.Join(dir, "graph", "lending.kdl")
-	b, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(file, bytes.Replace(b, []byte(from), []byte(to), 1), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	editText(t, dir, "lending.loans", from, to)
 }
 
 // The graph is read once for an answer, so its hash is the hash of the view
@@ -643,14 +637,14 @@ func TestServeMethods(t *testing.T) {
 // view, and the server answers again once the graph is fixed.
 func TestServeRefusesAGraphWithErrorsAndRecovers(t *testing.T) {
 	s, dir := lendingDesk(t)
-	file := filepath.Join(dir, "graph", "lending.kdl")
-	good, err := os.ReadFile(file)
+	loans := nodeByPath(t, dir, "lending.loans")
+	good, err := os.ReadFile(loans.File())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(file, bytes.Replace(good, []byte(`requires "catalog.search"`), []byte(`requires "catalog.missing"`), 1), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	editNode(t, dir, "lending.loans", func(m map[string]any) {
+		m["requires"].([]any)[0].(map[string]any)["node"] = "LIB-01a27f54-e1bd-77ff-bfff-ffffffffffff"
+	})
 	for _, target := range []string{"/api/graph", "/api/query/status", "/api/query/node?ref=lending"} {
 		w := ask(s, http.MethodGet, target, "")
 		wantStatus(t, w, http.StatusConflict)
@@ -661,7 +655,8 @@ func TestServeRefusesAGraphWithErrorsAndRecovers(t *testing.T) {
 			Problems []problemJSON
 		}
 		decode(t, w, &e)
-		if e.Errors != 1 || len(e.Problems) != 1 || e.Problems[0] != (problemJSON{"lending.kdl", 6, 14, "error", "unknown-reference", `no node is named or has an ID ending "catalog.missing"`}) {
+		if e.Errors != 1 || len(e.Problems) != 1 || e.Problems[0].File != loans.ID+"/node.json" || e.Problems[0].Line != 1 || e.Problems[0].Col != 1 ||
+			e.Problems[0].Severity != "error" || e.Problems[0].Code != "unknown-reference" || !strings.Contains(e.Problems[0].Message, "is the ID of no node") {
 			t.Errorf("%s: %+v", target, e)
 		}
 		if !strings.Contains(e.Error, "the graph has errors") {
@@ -673,7 +668,7 @@ func TestServeRefusesAGraphWithErrorsAndRecovers(t *testing.T) {
 	}
 	// a node an edge still resolves to gets its note while the graph has errors
 	wantStatus(t, jsonNote(s, "lending.loans", "still writable"), http.StatusCreated)
-	if err := os.WriteFile(file, good, 0o644); err != nil {
+	if err := os.WriteFile(loans.File(), good, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	var g graphAnswer
@@ -689,7 +684,7 @@ func TestServeRefusesAGraphWithErrorsAndRecovers(t *testing.T) {
 // The violations fixture has many problems of both severities; the answer
 // lists each, with its file relative to the graph, as forma lint does.
 func TestServeRefusesTheViolationsFixture(t *testing.T) {
-	dir := testutil.Copy(t, "../arch/testdata/violations")
+	dir := violations(t)
 	s := serveOf(t, dir)
 	w := ask(s, http.MethodGet, "/api/graph", "")
 	wantStatus(t, w, http.StatusConflict)
@@ -699,8 +694,8 @@ func TestServeRefusesTheViolationsFixture(t *testing.T) {
 	}
 	decode(t, w, &e)
 	_, lint, _ := run("lint", dir)
-	line := regexp.MustCompile(`(?m)^\S+\.kdl:\d+:\d+: (error|warning): .+ \[[a-z-]+\]$`)
-	if want := len(line.FindAllString(lint, -1)); want < 25 || len(e.Problems) != want {
+	line := regexp.MustCompile(`(?m)^\S+\.json:\d+:\d+: (error|warning): .+ \[[a-z-]+\]$`)
+	if want := len(line.FindAllString(lint, -1)); want < 5 || len(e.Problems) != want {
 		t.Errorf("%d problems, forma lint prints %d", len(e.Problems), want)
 	}
 	var errs int
@@ -708,7 +703,7 @@ func TestServeRefusesTheViolationsFixture(t *testing.T) {
 		if p.Severity == "error" {
 			errs++
 		}
-		if filepath.IsAbs(p.File) || !strings.HasSuffix(p.File, ".kdl") || p.Line == 0 || p.Code == "" {
+		if filepath.IsAbs(p.File) || !strings.HasSuffix(p.File, ".json") || p.Line == 0 || p.Code == "" {
 			t.Errorf("problem %+v", p)
 		}
 	}
@@ -726,11 +721,7 @@ func TestServeRebuildsAStaleView(t *testing.T) {
 	s, dir := lendingDesk(t)
 	var before, after graphAnswer
 	decode(t, ask(s, http.MethodGet, "/api/graph", ""), &before)
-	file := filepath.Join(dir, "graph", "lending.kdl")
-	b, _ := os.ReadFile(file)
-	if err := os.WriteFile(file, bytes.Replace(b, []byte("Records a loan and its due date."), []byte("Records a loan."), 1), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	editLoans(t, dir, "Records a loan and its due date.", "Records a loan.")
 	w := ask(s, http.MethodGet, "/api/query/node?ref=lending.loans", "")
 	if !strings.Contains(w.Body.String(), `"intent": "Records a loan."`) {
 		t.Errorf("the query answered the old graph:\n%s", w.Body.String())
@@ -803,11 +794,9 @@ func TestServeNotesRoundTrip(t *testing.T) {
 func TestServeNotesFollowTheGraph(t *testing.T) {
 	s, dir := lendingDesk(t)
 	wantStatus(t, jsonNote(s, "lending.desk", "about the command"), http.StatusCreated)
-	file := filepath.Join(dir, "graph", "lending.kdl")
-	good, _ := os.ReadFile(file)
-	start := bytes.Index(good, []byte(`node "desk"`))
-	end := bytes.Index(good, []byte(`node "borrow-a-book"`))
-	if err := os.WriteFile(file, append(append([]byte{}, good[:start]...), good[end:]...), 0o644); err != nil {
+	desk := nodeByPath(t, dir, "lending.desk")
+	moved := filepath.Join(t.TempDir(), "desk")
+	if err := os.Rename(filepath.Dir(desk.File()), moved); err != nil {
 		t.Fatal(err)
 	}
 	var notes []store.Note
@@ -815,7 +804,7 @@ func TestServeNotesFollowTheGraph(t *testing.T) {
 	if len(notes) != 1 || !notes[0].Orphaned {
 		t.Errorf("after the node left: %+v", notes)
 	}
-	if err := os.WriteFile(file, good, 0o644); err != nil {
+	if err := os.Rename(moved, filepath.Dir(desk.File())); err != nil {
 		t.Fatal(err)
 	}
 	decode(t, ask(s, http.MethodGet, "/api/notes", ""), &notes)

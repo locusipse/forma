@@ -1,9 +1,0 @@
-node "Store" kind="library" id="LIB-01a27fd2-642f-7041-98f9-f647c1bcefa6" {
-    pattern "keyed-store" version="2"
-    intent "Keeps the values."
-}
-
-node "store" kind="library" id="LIB-01a27fd2-642f-7042-98f9-f647c1bcefa7" {
-    pattern "keyed-store" version="2"
-    intent "Keeps the values too."
-}

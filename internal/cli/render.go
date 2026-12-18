@@ -84,20 +84,19 @@ func runRender(args []string, out, errw io.Writer) int {
 	return ExitOK
 }
 
-// isGraphProject reports whether a folder holds an architecture graph:
-// a graph/ folder, or an atlas.kdl written for the graph and not an older
-// form that opens with an `atlas` line.
+// isGraphProject reports whether a folder holds an architecture graph: a
+// graph/ folder, or node folders in the folder itself.
 func isGraphProject(path string) bool {
 	dir, err := arch.Dir(path)
 	if err != nil {
 		return false
 	}
-	return dir != path || arch.InGraphFolder(filepath.Join(dir, arch.AtlasFile))
+	return dir != path || arch.IsGraphFolder(dir)
 }
 
 // graphDiagramArgs says which folder and node forma diagram was asked to
 // draw, `[dir] [node]`. The first
-// argument is a folder only if it holds a graph (graph/atlas.kdl, or it is a
+// argument is a folder only if it holds a graph (a graph/ folder, or it is a
 // graph folder itself); otherwise, when the current folder holds a graph, it
 // is a node, whatever files or folders of that name exist.
 func graphDiagramArgs(pos []string) (root, node string, ok bool) {

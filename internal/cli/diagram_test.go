@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -173,37 +172,29 @@ func TestCheck9Diagram(t *testing.T) {
 // hostile to Mermaid, draws a diagram that reads as one.
 func TestCheck9DiagramOfEveryNode(t *testing.T) {
 	dir := testutil.Copy(t, graphExample)
-	appendTo(t, filepath.Join(dir, "graph", "lending.kdl"), fmt.Sprintf(`
-node "odd \"one\" [x] (y) | z <b> & #1 %%%% w" kind="library" id=%q {
-    pattern "pure-library" version="1"
-    intent "Quotes, brackets and pipes in a name."
-    invariant "Holds."
-    exposes "pick|one" "say \"hi\"" "[a]"
-}
-
-node "x-y" kind="library" id=%q {
-    pattern "pure-library" version="1"
-    intent "Collides with x_y once punctuation is dropped."
-    invariant "Holds."
-    requires "lending.odd \"one\" [x] (y) | z <b> & #1 %%%% w" {
-        uses "pick|one"
-        uses "say \"hi\""
-        uses "[a]"
-        uses "hidden"
-    }
-    exposes "x"
-}
-
-node "x_y" kind="library" id=%q {
-    pattern "pure-library" version="1"
-    intent "Collides with x-y once punctuation is dropped."
-    invariant "Holds."
-    requires "lending.x-y" {
-        uses "x"
-    }
-    exposes "x"
-}
-`, fixedID(t, "library", 7), fixedID(t, "library", 8), fixedID(t, "library", 9)))
+	odd := "odd \"one\" [x] (y) | z <b> & #1 %% w"
+	pattern := map[string]any{"name": "pure-library", "version": "1"}
+	addNode(t, dir, fixedID(t, "library", 7), "library", odd, "lending", map[string]any{
+		"pattern": pattern, "intent": "Quotes, brackets and pipes in a name.", "invariants": []any{"Holds."},
+		"exposes": []any{map[string]any{"names": []any{"pick|one", "say \"hi\"", "[a]"}}},
+	}, "")
+	use := func(names ...string) []any {
+		var out []any
+		for _, n := range names {
+			out = append(out, map[string]any{"name": n})
+		}
+		return out
+	}
+	addNode(t, dir, fixedID(t, "library", 8), "library", "x-y", "lending", map[string]any{
+		"pattern": pattern, "intent": "Collides with x_y once punctuation is dropped.", "invariants": []any{"Holds."},
+		"requires": []any{map[string]any{"node": "@lending." + odd, "uses": use("pick|one", "say \"hi\"", "[a]", "hidden")}},
+		"exposes":  []any{map[string]any{"names": []any{"x"}}},
+	}, "")
+	addNode(t, dir, fixedID(t, "library", 9), "library", "x_y", "lending", map[string]any{
+		"pattern": pattern, "intent": "Collides with x-y once punctuation is dropped.", "invariants": []any{"Holds."},
+		"requires": []any{map[string]any{"node": "@lending.x-y", "uses": use("x")}},
+		"exposes":  []any{map[string]any{"names": []any{"x"}}},
+	}, "")
 	g, problems, err := arch.Load(filepath.Join(dir, "graph"))
 	if err != nil {
 		t.Fatal(err)
@@ -331,7 +322,7 @@ func TestDiagramOfTheGraphRefusals(t *testing.T) {
 		}
 	}
 
-	bad := testutil.Copy(t, "../arch/testdata/violations")
+	bad := violations(t)
 	file := filepath.Join(t.TempDir(), "d.mmd")
 	code, out, errw := run("diagram", bad, "--out", file)
 	if code != ExitProblems || out != "" || !strings.Contains(errw, "no diagram is drawn") {

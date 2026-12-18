@@ -54,18 +54,6 @@ func renderProductOf(t *testing.T, dir string) string {
 	return string(b)
 }
 
-func appendTo(t *testing.T, file, text string) {
-	t.Helper()
-	f, err := os.OpenFile(file, os.O_APPEND|os.O_WRONLY, 0o644)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	if _, err := f.WriteString(text); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // fixedID is a valid ID of the kind that is the same in every run, so that
 // a golden can hold it.
 func fixedID(t *testing.T, kind string, n int) string {
@@ -82,26 +70,17 @@ func fixedID(t *testing.T, kind string, n int) string {
 // not listed by hand, so a feature added to the example is checked too.
 func TestCheck8ProductView(t *testing.T) {
 	dir := testutil.Copy(t, graphExample)
-	// give the internal feature an accept line with steps, so that the
-	// view's refusal to name any part of it is exercised
-	file := filepath.Join(dir, "graph", "lending.kdl")
-	src, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	const inv = `    invariant "Every change to a loan leaves one audit entry."` + "\n"
-	if !strings.Contains(string(src), inv) {
-		t.Fatal("the example's internal feature has changed; update this test")
-	}
-	withAccept := strings.Replace(string(src), inv, inv+`    accept "Staff see the entry for a change." {
-        given "a loan was returned"
-        when "staff open the loan history"
-        then "one entry names the return"
-    }
-`, 1)
-	if err := os.WriteFile(file, []byte(withAccept), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	// give the internal feature an accept with steps, so that the view's
+	// refusal to name any part of it is exercised
+	editNode(t, dir, "lending.loan-audit-trail", func(m map[string]any) {
+		if m["audience"] != "internal" {
+			t.Fatal("the example's internal feature has changed; update this test")
+		}
+		m["accept"] = []any{map[string]any{
+			"name":  "Staff see the entry for a change.",
+			"given": []any{"a loan was returned"}, "when": []any{"staff open the loan history"}, "then": []any{"one entry names the return"},
+		}}
+	})
 	if code, out, _ := run("lint", dir); code != ExitOK {
 		t.Fatalf("lint: exit %d\n%s", code, out)
 	}
@@ -118,20 +97,16 @@ func TestCheck8ProductView(t *testing.T) {
 			continue
 		}
 		var texts []string
-		if in := arch.Lines(n.KDL, "intent"); len(in) > 0 {
-			texts = append(texts, arch.FirstArg(in[0]))
+		if in := n.Manifest.Intent; in != "" {
+			texts = append(texts, in)
 		}
-		for _, a := range arch.Lines(n.KDL, "accept") {
-			texts = append(texts, arch.FirstArg(a))
-			for _, word := range []string{"given", "when", "then"} {
-				for _, l := range arch.Lines(a, word) {
-					for _, v := range l.Args() {
-						texts = append(texts, v.Str())
-					}
-				}
-			}
+		for _, a := range n.Manifest.Accept {
+			texts = append(texts, a.Name)
+			texts = append(texts, a.Given...)
+			texts = append(texts, a.When...)
+			texts = append(texts, a.Then...)
 		}
-		if arch.Prop(n.KDL, "audience") == "product" {
+		if n.Manifest.Audience == "product" {
 			product++
 			// the name, each accept line and each step, given its word
 			if !strings.Contains(doc, "### "+n.Name+"\n") {
@@ -151,9 +126,7 @@ func TestCheck8ProductView(t *testing.T) {
 		// An internal feature leaves no trace: not its name, its intent, its
 		// accept lines and their steps, its invariant, nor its short id.
 		texts = append(texts, n.Name, shortID(n.ID))
-		for _, inv := range arch.Lines(n.KDL, "invariant") {
-			texts = append(texts, arch.FirstArg(inv))
-		}
+		texts = append(texts, n.Manifest.Invariants...)
 		for _, text := range texts {
 			if strings.Contains(doc, text) {
 				t.Errorf("the product view holds %q of the internal feature %s:\n%s", text, n.Name, doc)
@@ -182,31 +155,17 @@ func TestCheck8ProductView(t *testing.T) {
 func TestCheck8ProductViewTextCannotBreakTheDocument(t *testing.T) {
 	dir := testutil.Copy(t, graphExample)
 	// "~" stands for a backtick, which a Go raw string cannot hold
-	hostile := strings.ReplaceAll(`
-node "hostile" kind="feature" audience="product" id=%q {
-    intent #"""
-        First line.
-        # not a heading
-        > not a quote
-        - not a list
-        1. not numbered
-        ~~~
-        <!-- not a comment -->
-        """#
-    accept #"""
-        # accept heading
-        - accept list
-        """# {
-        given #"""
-            + given plus | a | table
-            2) given number
-            """#
-        when "*when* and _when_ and [a](http://x)"
-        then "~then~ and a \\\\ backslash"
-    }
-}
-`, "~", "`")
-	appendTo(t, filepath.Join(dir, "graph", "atlas.kdl"), fmt.Sprintf(hostile, fixedID(t, "feature", 7)))
+	tick := func(s string) string { return strings.ReplaceAll(s, "~", "`") }
+	addNode(t, dir, fixedID(t, "feature", 7), "feature", "hostile", "", map[string]any{
+		"audience": "product",
+		"intent":   "First line.\n# not a heading\n> not a quote\n- not a list\n1. not numbered\n" + tick("~~~") + "\n<!-- not a comment -->",
+		"accept": []any{map[string]any{
+			"name":  "# accept heading\n- accept list",
+			"given": []any{"+ given plus | a | table\n2) given number"},
+			"when":  []any{"*when* and _when_ and [a](http://x)"},
+			"then":  []any{tick("~then~ and a \\\\ backslash")},
+		}},
+	}, "")
 	if code, out, _ := run("lint", dir); code != ExitOK {
 		t.Fatalf("lint: exit %d\n%s", code, out)
 	}
@@ -233,7 +192,7 @@ node "hostile" kind="feature" audience="product" id=%q {
 	}
 	features := 0
 	for _, n := range g.Nodes {
-		if n.Kind == "feature" && arch.Prop(n.KDL, "audience") == "product" {
+		if n.Kind == "feature" && n.Manifest.Audience == "product" {
 			features++
 		}
 	}
@@ -259,41 +218,28 @@ node "hostile" kind="feature" audience="product" id=%q {
 // A product feature that lands on no system has a group of its own.
 func TestCheck8ProductViewNotDecided(t *testing.T) {
 	dir := testutil.Copy(t, graphExample)
-	appendTo(t, filepath.Join(dir, "graph", "lending.kdl"), fmt.Sprintf(`
-node "due-date-wording" kind="question" status="open" undo="cheap" id=%q {
-    about "lending.borrow-a-book"
-    option "Say due on the day."
-    option "Say due by closing time."
-    recommend "Say due by closing time."
-    text "How should a due date read?"
-}
-
-node "renewals" kind="proposal" status="open" id=%q {
-    about "lending.borrow-a-book"
-    text #"""
-        Let a member renew
-        a loan once.
-        """#
-}
-
-node "old-wording" kind="question" status="answered" undo="cheap" id=%q {
-    about "lending.borrow-a-book"
-    option "Settled wording."
-    text "Settled wording."
-}
-
-node "audit-retention" kind="question" status="open" undo="costly" id=%q {
-    about "lending.loan-audit-trail"
-    option "Keep audit entries one year."
-    text "How long are audit entries kept?"
-}
-`, fixedID(t, "question", 1), fixedID(t, "proposal", 2), fixedID(t, "question", 3), fixedID(t, "question", 4)))
-	appendTo(t, filepath.Join(dir, "graph", "atlas.kdl"), fmt.Sprintf(`
-node "sign-in" kind="feature" audience="product" id=%q {
-    intent "A member signs in."
-    accept "A member with the right card number is signed in."
-}
-`, fixedID(t, "feature", 5)))
+	about := func(path string) map[string]any { return map[string]any{"about": []any{"@" + path}} }
+	record := func(status string, extra map[string]any, path string) map[string]any {
+		m := about(path)
+		m["status"] = status
+		for k, v := range extra {
+			m[k] = v
+		}
+		return m
+	}
+	addNode(t, dir, fixedID(t, "question", 1), "question", "due-date-wording", "lending", record("open", map[string]any{
+		"undo": "cheap", "options": []any{"Say due on the day.", "Say due by closing time."}, "recommend": "Say due by closing time."}, "lending.borrow-a-book"),
+		"How should a due date read?")
+	addNode(t, dir, fixedID(t, "proposal", 2), "proposal", "renewals", "lending", record("open", nil, "lending.borrow-a-book"),
+		"Let a member renew\na loan once.")
+	addNode(t, dir, fixedID(t, "question", 3), "question", "old-wording", "lending", record("answered", map[string]any{
+		"undo": "cheap", "options": []any{"Settled wording."}}, "lending.borrow-a-book"), "Settled wording.")
+	addNode(t, dir, fixedID(t, "question", 4), "question", "audit-retention", "lending", record("open", map[string]any{
+		"undo": "costly", "options": []any{"Keep audit entries one year."}}, "lending.loan-audit-trail"), "How long are audit entries kept?")
+	addNode(t, dir, fixedID(t, "feature", 5), "feature", "sign-in", "", map[string]any{
+		"audience": "product", "intent": "A member signs in.",
+		"accept": []any{map[string]any{"name": "A member with the right card number is signed in.", "given": []any{"a card"}, "when": []any{"it is read"}, "then": []any{"the member is in"}}},
+	}, "")
 	if code, out, _ := run("lint", dir); code != ExitOK {
 		t.Fatalf("lint: exit %d\n%s", code, out)
 	}
@@ -347,25 +293,23 @@ func TestCheck8ProductViewIsByteStable(t *testing.T) {
 		t.Errorf("generated/ holds %d entries, want product.md only", len(entries))
 	}
 	// a changed graph gives a changed view
-	appendTo(t, filepath.Join(a, "graph", "atlas.kdl"), fmt.Sprintf(`
-node "sign-in" kind="feature" audience="product" id=%q {
-    intent "A member signs in."
-    accept "A member with the right card number is signed in."
-}
-`, fixedID(t, "feature", 6)))
+	addNode(t, a, fixedID(t, "feature", 6), "feature", "sign-in", "", map[string]any{
+		"audience": "product", "intent": "A member signs in.",
+		"accept": []any{map[string]any{"name": "A member with the right card number is signed in.", "given": []any{"a card"}, "when": []any{"it is read"}, "then": []any{"the member is in"}}},
+	}, "")
 	if renderProductOf(t, a) == first {
 		t.Error("a new product feature did not change the view")
 	}
 }
 
 func TestRenderRefusesGraphWithErrors(t *testing.T) {
-	dir := testutil.Copy(t, "../arch/testdata/violations")
+	dir := violations(t)
 	code, out, errw := run("render", dir, "product")
 	if code != ExitProblems || out != "" {
 		t.Errorf("violations: exit %d\n%s%s", code, out, errw)
 	}
-	line := regexp.MustCompile(`(?m)^\S+\.kdl:\d+:\d+: (error|warning): .+ \[[a-z-]+\]$`)
-	if got := len(line.FindAllString(errw, -1)); got < 25 || !strings.Contains(errw, "nothing is rendered") {
+	line := regexp.MustCompile(`(?m)^\S+\.json:\d+:\d+: (error|warning): .+ \[[a-z-]+\]$`)
+	if got := len(line.FindAllString(errw, -1)); got < 5 || !strings.Contains(errw, "nothing is rendered") {
 		t.Errorf("%d problem lines in\n%s", got, errw)
 	}
 	if _, err := os.Stat(filepath.Join(dir, archview.Folder)); err == nil {

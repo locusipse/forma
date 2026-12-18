@@ -1,97 +1,75 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
-
-// A second decision, so the first can be superseded by it.
-const secondDecision = `
-node "pooled-storage" kind="decision" status="accepted" id="ADR-01a27fdb-b6e4-71fe-8370-f0a67aaffb29" {
-    about "engine.ecs.storage"
-    text "Storage is pooled."
-}
-`
 
 // recordProject is the game engine example with a second decision.
 func recordProject(t *testing.T) string {
 	t.Helper()
 	dir := gameEngineCopy(t)
-	path := filepath.Join(dir, "graph", "engine.kdl")
-	b, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, append(b, secondDecision...), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	addNode(t, dir, "ADR-01a27fdb-b6e4-71fe-8370-f0a67aaffb29", "decision", "pooled-storage", "engine",
+		map[string]any{"status": "accepted", "about": []any{"@engine.ecs.storage"}}, "Storage is pooled.")
 	return dir
 }
 
+// graphBytes is every file of the graph folder, by its path in it.
 func graphBytes(t *testing.T, dir string) map[string]string {
 	t.Helper()
 	out := map[string]string{}
-	files, err := filepath.Glob(filepath.Join(dir, "graph", "*.kdl"))
-	if err != nil || len(files) == 0 {
-		t.Fatalf("no graph files in %s: %v", dir, err)
-	}
-	for _, f := range files {
-		b, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatal(err)
+	root := filepath.Join(dir, "graph")
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
 		}
-		out[filepath.Base(f)] = string(b)
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(root, path)
+		out[filepath.ToSlash(rel)] = string(b)
+		return nil
+	})
+	if err != nil || len(out) == 0 {
+		t.Fatalf("no graph files in %s: %v", dir, err)
 	}
 	return out
 }
 
-// differing returns the lines that differ between two texts that differ only
-// in lines changed or inserted: the old lines that are gone and the new lines.
-func differing(old, new string) (gone, added []string) {
-	have := map[string]int{}
-	for _, l := range strings.Split(old, "\n") {
-		have[l]++
+// manifestKeys reads a manifest as a generic object.
+func manifestKeys(t *testing.T, text string) map[string]any {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal([]byte(text), &m); err != nil {
+		t.Fatal(err)
 	}
-	for _, l := range strings.Split(new, "\n") {
-		if have[l] > 0 {
-			have[l]--
-		} else {
-			added = append(added, l)
-		}
-	}
-	for _, l := range strings.Split(old, "\n") {
-		if have[l] > 0 {
-			have[l]--
-			gone = append(gone, l)
-		}
-	}
-	return gone, added
+	return m
 }
 
 func TestRecordMoves(t *testing.T) {
+	const (
+		question  = "Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce"
+		proposal  = "PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32"
+		pooled    = "ADR-01a27fdb-b6e4-71fe-8370-f0a67aaffb29"
+		archetype = "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28"
+	)
 	tests := []struct {
-		name       string
-		args       []string
-		gone, want []string // the lines of the file that go and come, trimmed
+		name   string
+		args   []string // flags, then the reference and the status
+		id     string   // the record that moves
+		status string
+		by     string // the successor the manifest names, when there is one
 	}{
-		{"an open question is answered", []string{"engine.table-allocator", "answered"},
-			[]string{`node "table-allocator" kind="question" status="open" undo="cheap" id="Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce" {`},
-			[]string{`node "table-allocator" kind="question" status="answered" undo="cheap" id="Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce" {`}},
-		{"an open proposal is accepted", []string{"engine.promote-the-ecs", "accepted"},
-			[]string{`node "promote-the-ecs" kind="proposal" status="open" id="PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32" {`},
-			[]string{`node "promote-the-ecs" kind="proposal" status="accepted" id="PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32" {`}},
-		{"an open proposal is rejected", []string{"engine.promote-the-ecs", "rejected"},
-			[]string{`node "promote-the-ecs" kind="proposal" status="open" id="PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32" {`},
-			[]string{`node "promote-the-ecs" kind="proposal" status="rejected" id="PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32" {`}},
-		{"an accepted decision is superseded", []string{"--by", "engine.archetype-storage", "engine.pooled-storage", "superseded"},
-			[]string{`node "pooled-storage" kind="decision" status="accepted" id="ADR-01a27fdb-b6e4-71fe-8370-f0a67aaffb29" {`},
-			[]string{`node "pooled-storage" kind="decision" status="superseded" id="ADR-01a27fdb-b6e4-71fe-8370-f0a67aaffb29" {`,
-				`    superseded-by "engine.archetype-storage"`}},
-		{"a reference by the ending of its ID", []string{"4ce", "answered"},
-			[]string{`node "table-allocator" kind="question" status="open" undo="cheap" id="Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce" {`},
-			[]string{`node "table-allocator" kind="question" status="answered" undo="cheap" id="Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce" {`}},
+		{"an open question is answered", []string{"engine.table-allocator", "answered"}, question, "answered", ""},
+		{"an open proposal is accepted", []string{"engine.promote-the-ecs", "accepted"}, proposal, "accepted", ""},
+		{"an open proposal is rejected", []string{"engine.promote-the-ecs", "rejected"}, proposal, "rejected", ""},
+		{"an accepted decision is superseded", []string{"--by", "engine.archetype-storage", "engine.pooled-storage", "superseded"}, pooled, "superseded", archetype},
+		{"a reference by the ending of its ID", []string{"4ce", "answered"}, question, "answered", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -103,21 +81,32 @@ func TestRecordMoves(t *testing.T) {
 				t.Fatalf("exit %d\n%s%s", code, out, errw)
 			}
 			after := graphBytes(t, dir)
+			file := tt.id + "/node.json"
 			for name, was := range before {
-				if after[name] == was {
-					continue
-				}
-				if name != "engine.kdl" {
+				if after[name] != was && name != file {
 					t.Errorf("%s changed", name)
 				}
-				gone, added := differing(was, after[name])
-				if strings.Join(gone, "\n") != strings.Join(tt.gone, "\n") || strings.Join(added, "\n") != strings.Join(tt.want, "\n") {
-					t.Errorf("lines gone\n%s\nlines added\n%s\nwant gone\n%s\nwant added\n%s",
-						strings.Join(gone, "\n"), strings.Join(added, "\n"), strings.Join(tt.gone, "\n"), strings.Join(tt.want, "\n"))
-				}
 			}
-			if after["engine.kdl"] == before["engine.kdl"] {
-				t.Error("the file is unchanged")
+			if len(after) != len(before) {
+				t.Errorf("%d files, was %d", len(after), len(before))
+			}
+			if after[file] == before[file] {
+				t.Fatal("the manifest is unchanged")
+			}
+			// the status moves, a successor is named for a decision, and no other key changes
+			was, now := manifestKeys(t, before[file]), manifestKeys(t, after[file])
+			if now["status"] != tt.status {
+				t.Errorf("status %v, want %s", now["status"], tt.status)
+			}
+			if tt.by != "" && now["supersededBy"] != tt.by {
+				t.Errorf("supersededBy %v, want %s", now["supersededBy"], tt.by)
+			}
+			for _, k := range []string{"status", "supersededBy"} {
+				delete(was, k)
+				delete(now, k)
+			}
+			if !reflect.DeepEqual(was, now) {
+				t.Errorf("another key changed:\nwas %v\nnow %v", was, now)
 			}
 			if code, out, errw := run("lint", dir); code != ExitOK || !strings.Contains(out, "0 errors, 0 warnings") || errw != "" {
 				t.Errorf("the graph does not lint afterwards: exit %d\n%s%s", code, out, errw)
@@ -178,14 +167,16 @@ func TestRecordRefusals(t *testing.T) {
 // A decision that others cite is superseded once their citations say so.
 func TestRecordSupersedesACitedDecision(t *testing.T) {
 	dir := recordProject(t)
-	edit(t, dir, `    cites "engine.archetype-storage"
-    option "An arena`, `    cites "engine.archetype-storage" superseded=#true
-    option "An arena`)
-	edit(t, dir, `    cites "engine.archetype-storage"
-    text #"""
-        Lift`, `    cites "engine.archetype-storage" superseded=#true
-    text #"""
-        Lift`)
+	archetype := idOf(t, dir, "engine.archetype-storage")
+	for _, citing := range []string{"engine.table-allocator", "engine.promote-the-ecs"} {
+		editNode(t, dir, citing, func(m map[string]any) {
+			for _, c := range m["cites"].([]any) {
+				if cite := c.(map[string]any); cite["ref"] == archetype {
+					cite["superseded"] = true
+				}
+			}
+		})
+	}
 	code, out, errw := run("record", "--by", "engine.pooled-storage", dir, "engine.archetype-storage", "superseded")
 	if code != ExitOK || errw != "" || !strings.Contains(out, "accepted -> superseded") {
 		t.Fatalf("exit %d\n%s%s", code, out, errw)
@@ -227,7 +218,14 @@ func TestRecordUsage(t *testing.T) {
 // A graph with lint errors is not changed.
 func TestRecordRefusesAGraphWithErrors(t *testing.T) {
 	dir := recordProject(t)
-	edit(t, dir, `requires "engine.math.vector" {`, `requires "engine.math.nothing" {`)
+	vector := idOf(t, dir, "engine.math.vector")
+	editNode(t, dir, "engine.math", func(m map[string]any) {
+		for _, r := range m["requires"].([]any) {
+			if req := r.(map[string]any); req["node"] == vector {
+				req["node"] = "LIB-01a27fdb-b6e4-71ff-8000-0000000000ee"
+			}
+		}
+	})
 	before := graphBytes(t, dir)
 	code, _, errw := run("record", dir, "engine.table-allocator", "answered")
 	if code != ExitProblems || !strings.Contains(errw, "no record is changed") {

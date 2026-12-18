@@ -20,36 +20,26 @@ type Finding struct {
 func (f Finding) String() string { return fmt.Sprintf("%s: error: %s [%s]", f.Loc, f.Msg, f.Code) }
 
 // containers returns the node and every node it is part of: the nodes it is
-// nested in, and the system its dotted name begins with.
+// nested in, up to its system.
 func (g *Graph) containers(n *Node) []*Node {
 	out := []*Node{n}
-	top := n
-	for top.Parent != nil {
-		top = top.Parent
-		out = append(out, top)
-	}
-	if i := strings.Index(top.Path, "."); i > 0 {
-		if sys := g.byPath[top.Path[:i]]; sys != nil && sys.Kind == "system" && sys != top {
-			out = append(out, sys)
-		}
+	seen := map[*Node]bool{n: true}
+	for p := n.Parent; p != nil && !seen[p] && p.Kind != ProductKind; p = p.Parent {
+		seen[p] = true
+		out = append(out, p)
 	}
 	return out
 }
 
-// requireEdges returns, for each node, the nodes its requires lines name.
-// A line that names no node is left to the lint.
+// requireEdges returns, for each node, the nodes its requires name.
 func (g *Graph) requireEdges() map[*Node][]*Node {
 	edges := map[*Node][]*Node{}
 	for _, n := range g.Nodes {
 		if k, ok := kindOf(n.Kind); !ok || k.Family != FamilyArchitecture {
 			continue
 		}
-		for _, req := range children(n.KDL, "requires") {
-			e := firstArgEntry(req)
-			if e == nil {
-				continue
-			}
-			if t, err := g.Resolve(e.Value.Str()); err == nil {
+		for _, req := range n.Manifest.Requires {
+			if t := g.ByID(req.Node); t != nil {
 				edges[n] = append(edges[n], t)
 			}
 		}

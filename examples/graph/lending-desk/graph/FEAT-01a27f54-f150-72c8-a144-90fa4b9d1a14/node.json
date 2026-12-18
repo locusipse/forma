@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+  "kind": "feature",
+  "name": "borrow-a-book",
+  "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+  "intent": "A member borrows a book.",
+  "requires": [
+    {
+      "node": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "uses": [
+        {
+          "name": "lend"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "A member who borrows a held book sees its due date.",
+      "given": [
+        "a book with one free copy"
+      ],
+      "when": [
+        "a member borrows it"
+      ],
+      "then": [
+        "the loan has a due date"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

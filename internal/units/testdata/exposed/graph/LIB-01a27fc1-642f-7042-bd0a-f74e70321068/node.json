@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fc1-642f-7042-bd0a-f74e70321068",
+  "kind": "library",
+  "name": "inner",
+  "parent": "LIB-01a27fc1-642f-7041-98f9-f647c1bcefa6",
+  "intent": "SECRET-CHILD-INTENT: the inner part.",
+  "pattern": {
+    "name": "keyed-store",
+    "version": "2"
+  },
+  "exposes": [
+    {
+      "names": [
+        "inner-call"
+      ],
+      "promise": "SECRET-CHILD-PROMISE: inner answers."
+    }
+  ],
+  "invariants": [
+    "SECRET-CHILD-INVARIANT: inner holds."
+  ],
+  "files": []
+}
