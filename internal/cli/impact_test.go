@@ -391,8 +391,8 @@ func TestImpactRefusesNamesEqualIgnoringCase(t *testing.T) {
 	}
 }
 
-// A unit that holds other nodes: a unit nested in it, an outside node nested in
-// it and a question about it, nested in it too. The outer unit requires the
+// A unit that holds other nodes: a unit nested in it and a question about it,
+// nested in it too. The outer unit requires the
 // nested unit when requiresInner is set. change sets keys of the nodes
 // by name.
 func nestedUnits(requiresInner bool, change map[string]map[string]any) []testutil.Node {
@@ -404,7 +404,6 @@ func nestedUnits(requiresInner bool, change map[string]map[string]any) []testuti
 	nodes := []testutil.Node{
 		{Name: "outer", Kind: "library", Parent: "app", ID: "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766", Props: outer},
 		{Name: "inner", Kind: "library", Parent: "outer", ID: "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab", Props: map[string]any{"intent": "A part.", "exposes": ping}},
-		{Name: "gate", Kind: "outside", Parent: "outer", ID: "OUT-01a27fdb-b6e4-71d9-beb0-5e919304b20e", Props: map[string]any{"intent": "A third-party gate."}},
 		{Name: "whether", Kind: "question", Parent: "outer", ID: "Q-01a27fdb-b6e4-71da-abb6-3660624226e8", Props: map[string]any{
 			"status": "open", "undo": "cheap", "about": []any{"@outer"}, "options": []any{"Yes.", "No."}}},
 		{Name: "caller", Kind: "library", Parent: "app", ID: "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd", Props: map[string]any{
@@ -420,7 +419,7 @@ func nestedUnits(requiresInner bool, change map[string]map[string]any) []testuti
 
 // A unit nested in another unit is a unit of its own: changing it does not
 // change the outer one, which goes stale only when it requires the nested unit.
-// Any other node nested in a unit, but a record, changes the unit that holds it.
+// A record nested in a unit does not change it.
 func TestImpactNestedUnits(t *testing.T) {
 	tests := []struct {
 		name          string
@@ -438,10 +437,6 @@ func TestImpactNestedUnits(t *testing.T) {
 			change:        map[string]map[string]any{"inner": {"intent": "A part, changed."}},
 			changed:       []string{"app.outer.inner"},
 			units:         []string{"app.caller", "app.outer", "app.outer.inner"}},
-		{name: "an outside node nested in a unit changes",
-			change:  map[string]map[string]any{"gate": {"intent": "A third-party gate, changed."}},
-			changed: []string{"app.outer.gate"},
-			units:   []string{"app.caller", "app.outer"}},
 		{name: "a question nested in a unit changes",
 			change:  map[string]map[string]any{"whether": {"status": "answered"}},
 			changed: []string{"app.outer.whether"}},

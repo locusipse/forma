@@ -72,7 +72,7 @@ func TestLintWarningsOnly(t *testing.T) {
 	dir := t.TempDir()
 	testutil.WriteGraph(t, filepath.Join(dir, "graph"),
 		testutil.System("core"),
-		testutil.Node{Name: "a", Kind: "outside", Parent: "core"},
+		testutil.Node{Name: "a", Kind: "outside"},
 		testutil.Node{Name: "b", Kind: "library", Parent: "core"})
 	code, out, _ := run("lint", dir)
 	if code != ExitOK || !strings.Contains(out, "[no-evals]") || !strings.Contains(out, "0 errors,") || strings.Contains(out, "0 warnings") {

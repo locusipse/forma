@@ -116,8 +116,8 @@ func SortProblems(problems []diag.Problem) {
 // graph. On top of what ReadNodeFolders reports for each folder it checks
 // across nodes: every reference is the ID of a node of the graph, a parent
 // is no record and makes no cycle, the graph has exactly one product node
-// and it has no parent, every other node has one, a system's parent is the
-// product, no two nodes share a full name, and the records follow what their
+// and it has no parent, every other node has one, the parent of a system or an
+// outside node is the product, no two nodes share a full name, and the records follow what their
 // templates need of other nodes (a decision is replaced by a decision, a
 // citation of a superseded decision says so). A node that breaks its
 // own folder's rules is left out of the graph, and what names it is
@@ -175,6 +175,8 @@ func (g *Graph) link() []diag.Problem {
 			problems = append(problems, folderErr(n.File(), "parent", "the parent %s is a %s: a record is about nodes and holds none", p.ID, p.Kind))
 		case n.Kind == "system" && p.Kind != ProductKind:
 			problems = append(problems, folderErr(n.File(), "parent", "a system takes the product as its parent, not the %s %s", p.Kind, p.ID))
+		case n.Kind == "outside" && p.Kind != ProductKind:
+			problems = append(problems, folderErr(n.File(), "parent", "an outside node takes the product as its parent, not the %s %s", p.Kind, p.ID))
 		default:
 			n.Parent = p
 		}

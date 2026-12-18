@@ -333,6 +333,9 @@ func TestFoldersLintRules(t *testing.T) {
 			testutil.Write(t, graph, map[string]string{other + "/node.json": `{"forma":"node","version":1,"id":"` + other +
 				`","kind":"system","name":"inner","parent":"` + sysID + `","files":[]}`})
 		}, "folder", "parent"},
+		{"an outside node under a system", func(t *testing.T, graph string) {
+			edit(t, graph, outID, func(m map[string]any) { m["parent"] = sysID })
+		}, "folder", "parent: an outside node takes the product as its parent, not the system " + sysID},
 		{"an outside node has no parent", func(t *testing.T, graph string) {
 			edit(t, graph, outID, func(m map[string]any) { delete(m, "parent") })
 		}, "folder", "parent"},
