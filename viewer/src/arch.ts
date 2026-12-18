@@ -63,10 +63,18 @@ export interface ArchEdge {
   uses?: Use[];
   superseded?: boolean;
 }
+/** The root of the graph, named beside the nodes, which do not include it. */
+export interface ArchProduct {
+  id: string;
+  short: string;
+  name: string;
+}
 export interface ArchDoc {
   forma: typeof ARCH_FORMAT;
   version: number;
   hash: string;
+  /** Absent from a server that does not name it. */
+  product?: ArchProduct;
   nodes: ArchNode[];
   edges: ArchEdge[];
 }
@@ -243,7 +251,38 @@ export function indexOf(doc: ArchDoc): Index {
 /** The last segment of a dotted name, which is what a box says. */
 export const shortName = (n: { name: string }) => n.name.slice(n.name.lastIndexOf(".") + 1);
 
-/** The node and its parents, nearest last: where a breadcrumb leads. "" is the atlas. */
+/** What the first crumb says: the product's name, or "atlas" from a server that names none. */
+export const topLabel = (doc: ArchDoc): string => doc.product?.name ?? "atlas";
+
+/** The nodes of the graph, the product included. */
+export const nodeCount = (doc: ArchDoc): number => doc.nodes.length + (doc.product ? 1 : 0);
+
+export interface ProductSummary {
+  name: string;
+  intent?: string;
+  background?: string;
+}
+
+/** What the panel says with nothing selected: the product's name, and what the node query answers of its intent and background. */
+export function productSummary(a: Pick<NodeAnswer, "intent" | "text"> | undefined, product: ArchProduct): ProductSummary {
+  return { name: product.name, intent: a?.intent || undefined, background: a?.text || undefined };
+}
+
+/** The paragraphs of a prose file: blank lines divide them, and a line break inside one is a space. */
+export function paragraphs(text: string): string[] {
+  return text
+    .split(/\n[ \t]*\n/)
+    .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
+    .filter((p) => p !== "");
+}
+
+/** Where a node lives: its folder in the graph, not the manifest and a line of it. */
+export function whereOf(a: { file: string }): string {
+  const slash = a.file.lastIndexOf("/");
+  return slash < 0 ? a.file : a.file.slice(0, slash);
+}
+
+/** The node and its parents, nearest last: where a breadcrumb leads. "" is the top, the product. */
 export function breadcrumb(ix: Index, focus: string): ArchNode[] {
   const path: ArchNode[] = [];
   for (let n = ix.byId.get(focus); n; n = ix.byId.get(n.parent)) path.unshift(n);
@@ -643,21 +682,50 @@ export const LANE_NAMES = ["feature", "context", "systems", "components"];
 export const LANE_HEIGHT = 130;
 export const LANE_GAP = 30;
 export const LANE_LABEL = 120;
+/** The space between two rows of boxes of one lane. */
+export const ROW_GAP = 30;
+const LANE_PAD = (LANE_HEIGHT - LANE_GAP - BOX_HEIGHT) / 2;
+const SLOT = BOX_WIDTH + 40;
+
+/**
+ * The smallest zoom at which a box's name is still readable (13px text at
+ * 0.8 is 10px). The thread wraps a lane into rows, so it can open at no less.
+ */
+export const READABLE_ZOOM = 0.8;
+/** How the thread is fitted to its canvas: a lane never gets wider than the canvas shows at a readable zoom. */
+export const THREAD_FIT = { padding: 0.05, minZoom: 0.1, maxZoom: 1.5 };
+/** How the other screens are fitted: a small level fills the canvas up to this zoom. */
+export const FIT_VIEW = { padding: 0.1, minZoom: 0.1, maxZoom: 1.5 };
+/** The canvas width assumed before the page has measured its canvas. */
+export const DEFAULT_CANVAS_WIDTH = 1200;
+
+/** How many boxes a row of a lane holds for a canvas of this width, so that the row fits at a readable zoom. */
+export function perRowFor(width: number): number {
+  const room = width / (1 + 2 * THREAD_FIT.padding) / READABLE_ZOOM - LANE_LABEL - 20;
+  return Math.max(1, Math.floor(room / SLOT));
+}
+
+const laneInner = (rows: number) => 2 * LANE_PAD + rows * BOX_HEIGHT + (rows - 1) * ROW_GAP;
 
 /** The lane of a node is the level the program gives it; a feature has none and has its own lane. */
 export const laneOf = (n: ArchNode): number => Math.min(Math.max(n.level ?? 0, 0), LANE_NAMES.length - 1);
 
 export interface ThreadGraph extends VGraph {
   lanes: string[];
+  /** How many boxes a row holds before the lane goes on in a row below. */
+  perRow: number;
+  /** For each lane, the top of its band and its height. */
+  bands: { top: number; height: number }[];
 }
 
 /**
  * The thread of one feature as lanes: the feature, the nodes outside the
  * system, the systems and the components. Only what the thread touches is
  * drawn: the components the query lists, the feature, and the systems those
- * are in.
+ * are in. A lane wider than the canvas goes on in rows below, so that the
+ * thread opens at a zoom where every name can be read.
  */
-export function threadGraph(ix: Index, thread: ThreadAnswer): ThreadGraph {
+export function threadGraph(ix: Index, thread: ThreadAnswer, width: number = DEFAULT_CANVAS_WIDTH): ThreadGraph {
   const members = new Map<string, ArchNode>();
   const add = (n: ArchNode | undefined) => n && members.set(n.id, n);
   const feature = ix.byId.get(thread.feature.id);
@@ -674,11 +742,16 @@ export function threadGraph(ix: Index, thread: ThreadAnswer): ThreadGraph {
     lane,
     nodes: [...members.values()].filter((n) => laneOf(n) === lane).sort((a, b) => a.system.localeCompare(b.system) || a.name.localeCompare(b.name)),
   }));
-  const widest = Math.max(...rows.map((r) => r.nodes.length));
-  const slot = BOX_WIDTH + 40;
-  const bandW = LANE_LABEL + widest * slot + 20;
+  const perRow = perRowFor(width);
+  const widest = Math.min(perRow, Math.max(...rows.map((r) => r.nodes.length)));
+  const bandW = LANE_LABEL + widest * SLOT + 20;
   const nodes: VNode[] = [];
+  const bands: { top: number; height: number }[] = [];
+  let top = 0;
   rows.forEach((row, ri) => {
+    const height = laneInner(Math.ceil(row.nodes.length / perRow));
+    bands.push({ top, height });
+    top += height + LANE_GAP;
     nodes.push({
       id: `lane:${row.lane}`,
       label: LANE_NAMES[row.lane],
@@ -688,7 +761,7 @@ export function threadGraph(ix: Index, thread: ThreadAnswer): ThreadGraph {
       evals: "none",
       shape: "lane",
       w: bandW,
-      h: LANE_HEIGHT - LANE_GAP,
+      h: height,
       drillable: false,
       lane: ri,
     });
@@ -696,29 +769,136 @@ export function threadGraph(ix: Index, thread: ThreadAnswer): ThreadGraph {
       nodes.push(vnode(ix, n, "all", { drillable: false, lane: ri, sub: `${n.kind}${n.system && n.kind !== "system" ? ` · ${n.system}` : ""} · ${evalSummary(n.evals)}` }));
     }
   });
-  return { nodes, edges: edgesAmong(ix.doc, ids, ["requires"]), lanes: rows.map((r) => LANE_NAMES[r.lane]) };
+  return { nodes, edges: edgesAmong(ix.doc, ids, ["requires"]), lanes: rows.map((r) => LANE_NAMES[r.lane]), perRow, bands };
 }
 
-/** Places a thread's nodes: each in its lane's row, centred, in order. */
-export function laneLayout(g: ThreadGraph): Map<string, { x: number; y: number }> {
-  const pos = new Map<string, { x: number; y: number }>();
-  const widest = Math.max(0, ...g.lanes.map((_, i) => g.nodes.filter((n) => n.lane === i && n.shape !== "lane").length));
-  const slot = BOX_WIDTH + 40;
+/** Places a thread's nodes: each in its lane's rows, a row centred, in order. */
+export function laneLayout(g: ThreadGraph): Positions {
+  const pos: Positions = new Map();
+  const widest = Math.min(g.perRow, Math.max(0, ...g.lanes.map((_, i) => g.nodes.filter((n) => n.lane === i && n.shape !== "lane").length)));
   const count = new Map<number, number>();
   for (const n of g.nodes) if (n.shape !== "lane" && n.lane !== undefined) count.set(n.lane, (count.get(n.lane) ?? 0) + 1);
   const seen = new Map<number, number>();
   for (const n of g.nodes) {
     const lane = n.lane ?? 0;
+    const band = g.bands[lane];
     if (n.shape === "lane") {
-      pos.set(n.id, { x: 0, y: lane * LANE_HEIGHT });
+      pos.set(n.id, { x: 0, y: band.top });
       continue;
     }
     const i = seen.get(lane) ?? 0;
     seen.set(lane, i + 1);
-    const offset = ((widest - (count.get(lane) ?? 0)) * slot) / 2;
-    pos.set(n.id, { x: LANE_LABEL + offset + i * slot + 10, y: lane * LANE_HEIGHT + (LANE_HEIGHT - LANE_GAP - BOX_HEIGHT) / 2 });
+    const row = Math.floor(i / g.perRow);
+    const inRow = Math.min(g.perRow, (count.get(lane) ?? 0) - row * g.perRow);
+    const offset = ((widest - inRow) * SLOT) / 2;
+    pos.set(n.id, { x: LANE_LABEL + offset + (i % g.perRow) * SLOT + 10, y: band.top + LANE_PAD + row * (BOX_HEIGHT + ROW_GAP) });
   }
   return pos;
+}
+
+// ---- fitting and labels ----------------------------------------------------
+
+export type Positions = Map<string, { x: number; y: number }>;
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The box that holds every node of a graph at its position. */
+export function boundsOf(g: VGraph, pos: Positions): Rect {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const n of g.nodes) {
+    const p = pos.get(n.id);
+    if (!p) continue;
+    left = Math.min(left, p.x);
+    top = Math.min(top, p.y);
+    right = Math.max(right, p.x + n.w);
+    bottom = Math.max(bottom, p.y + n.h);
+  }
+  return left > right ? { x: 0, y: 0, width: 0, height: 0 } : { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** The zoom at which React Flow's fit puts bounds in a canvas: the same arithmetic, clamped to the zooms the fit allows. */
+export function fitZoom(b: Rect, canvas: { width: number; height: number }, fit: { padding: number; minZoom: number; maxZoom: number }): number {
+  if (b.width <= 0 || b.height <= 0) return fit.maxZoom;
+  const zoom = Math.min(canvas.width / (b.width * (1 + 2 * fit.padding)), canvas.height / (b.height * (1 + 2 * fit.padding)));
+  return Math.min(fit.maxZoom, Math.max(fit.minZoom, zoom));
+}
+
+export const LABEL_HEIGHT = 18;
+
+/** The room a label takes, centred on a point: its text at 11px and a little padding. */
+export function labelRect(text: string, at: { x: number; y: number }): Rect {
+  const width = Math.ceil(text.length * 6.4) + 14;
+  return { x: at.x - width / 2, y: at.y - LABEL_HEIGHT / 2, width, height: LABEL_HEIGHT };
+}
+
+const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+const GROW = 2;
+const grown = (r: Rect): Rect => ({ x: r.x - GROW, y: r.y - GROW, width: r.width + 2 * GROW, height: r.height + 2 * GROW });
+
+/** The fractions of an edge a label may sit at: the middle first, then outward. */
+const LABEL_STOPS = [0.5, ...Array.from({ length: 8 }, (_, k) => [0.5 - (k + 1) * 0.05, 0.5 + (k + 1) * 0.05]).flat()];
+
+/** How far from the edge a label may be moved, nearest first, when no place on it is free. */
+const LABEL_SHIFTS = [0, ...Array.from({ length: 5 }, (_, k) => [(k + 1) * LABEL_HEIGHT, -(k + 1) * LABEL_HEIGHT]).flat()];
+
+/**
+ * Where each edge's label goes: on the edge, at the middle if that is free,
+ * else at the nearest place along it, or beside it, where it covers neither
+ * another label nor a box. The curve is the one React Flow draws from the bottom of the
+ * source box to the top of the target box.
+ */
+export function placeLabels(g: VGraph, pos: Positions): Map<string, { x: number; y: number }> {
+  const boxes = g.nodes.filter((n) => n.shape !== "lane" && pos.has(n.id)).map((n): Rect => ({ x: pos.get(n.id)!.x, y: pos.get(n.id)!.y, width: n.w, height: n.h }));
+  const byId = new Map(g.nodes.map((n) => [n.id, n]));
+  const taken: Rect[] = [];
+  const out = new Map<string, { x: number; y: number }>();
+  for (const e of g.edges) {
+    const a = byId.get(e.source);
+    const b = byId.get(e.target);
+    const pa = pos.get(e.source);
+    const pb = pos.get(e.target);
+    if (!e.label || !a || !b || !pa || !pb) continue;
+    const sx = pa.x + a.w / 2;
+    const sy = pa.y + a.h;
+    const tx = pb.x + b.w / 2;
+    const ty = pb.y;
+    const d = ty - sy;
+    const off = d >= 0 ? 0.5 * d : 0.25 * 25 * Math.sqrt(-d);
+    const at = (t: number) => {
+      const u = 1 - t;
+      const y1 = sy + off;
+      const y2 = ty - off;
+      return { x: u * u * u * sx + 3 * u * u * t * sx + 3 * u * t * t * tx + t * t * t * tx, y: u * u * u * sy + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * ty };
+    };
+    let best: { x: number; y: number } | undefined;
+    let fewest = Infinity;
+    let rect: Rect | undefined;
+    // on the edge first; where no place on it is free, beside it, as near as there is room
+    search: for (const dy of LABEL_SHIFTS) {
+      for (const t of LABEL_STOPS) {
+        const c = at(t);
+        const p = { x: c.x, y: c.y + dy };
+        const r = labelRect(e.label, p);
+        const hits = [...taken, ...boxes].filter((o) => overlaps(grown(r), o)).length;
+        if (hits < fewest) {
+          fewest = hits;
+          best = p;
+          rect = r;
+        }
+        if (hits === 0) break search;
+      }
+    }
+    out.set(e.id, best!);
+    taken.push(rect!);
+  }
+  return out;
 }
 
 // ---- impact, relations -----------------------------------------------------
@@ -805,6 +985,47 @@ export function canvasMessage(s: { graph: boolean; laidOut: boolean; thread: boo
 /** The systems of the document, for the queue's filter. */
 export const systemsOf = (doc: ArchDoc): ArchNode[] => doc.nodes.filter((n) => n.kind === "system");
 
+// ---- what the screen shows, and the selection -----------------------------------
+
+export type Screen = "drill-in" | "network" | "thread";
+/** Where the page stands: the screen, the quick view and the drilled node. */
+export interface At {
+  screen: Screen;
+  quick: Quick;
+  focus: string;
+}
+
+/**
+ * The nodes the screen shows: those it draws, with the drilled node and what
+ * it is in, which the breadcrumb shows. Undefined while there is nothing
+ * drawn to compare with.
+ */
+export function shownIds(ix: Index, focus: string, g: VGraph | undefined): Set<string> | undefined {
+  if (!g) return undefined;
+  const out = new Set(g.nodes.filter((n) => n.shape !== "lane").map((n) => n.id));
+  for (const c of breadcrumb(ix, focus)) out.add(c.id);
+  return out;
+}
+
+/** A selection the screen still shows, or "" for one that a view or a level change has left out. */
+export function keepSelection(ix: Index, g: VGraph | undefined, focus: string, selected: string): string {
+  if (!selected) return selected;
+  const shown = shownIds(ix, focus, g);
+  return !shown || shown.has(selected) ? selected : "";
+}
+
+/**
+ * Where to stand to open a node from the panel or the queue: where it is when
+ * the screen shows it, else the level that draws it, in the view that draws
+ * everything of a level.
+ */
+export function reveal(ix: Index, id: string, at: At, g: VGraph | undefined): At {
+  const n = ix.byId.get(id);
+  const shown = shownIds(ix, at.screen === "thread" ? "" : at.focus, g);
+  if (!n || !shown || shown.has(id)) return at;
+  return { screen: at.screen === "thread" ? "drill-in" : at.screen, quick: "all", focus: n.parent };
+}
+
 // ---- React Flow -------------------------------------------------------------
 
 export interface FlowData extends Record<string, unknown> {
@@ -814,10 +1035,12 @@ export interface FlowData extends Record<string, unknown> {
 /** The nodes and edges React Flow draws, given where each is and what is selected or lit. */
 export function toFlow(
   g: VGraph,
-  pos: Map<string, { x: number; y: number }>,
+  pos: Positions,
   state: { selected?: string; lit?: Set<string>; network?: boolean },
 ): { nodes: Node<FlowData>[]; edges: Edge[] } {
   const dim = state.lit !== undefined && state.lit.size > 0;
+  // a label is written where it covers no other, not at the middle of its edge
+  const labels = state.network ? new Map<string, { x: number; y: number }>() : placeLabels(g, pos);
   return {
     nodes: g.nodes.map((v) => {
       const classes = ["fv-node", `fv-shape-${v.shape}`, `fv-eval-${v.evals}`, `fv-kind-${v.kind}`];
@@ -846,8 +1069,9 @@ export function toFlow(
       id: e.id,
       source: e.source,
       target: e.target,
-      type: state.network ? "straight" : "default",
+      type: state.network ? "straight" : "arch",
       label: e.label,
+      data: { labelAt: labels.get(e.id) },
       markerEnd: state.network ? undefined : { type: "arrowclosed" as MarkerType },
       style: e.dashed ? { strokeDasharray: "5 5" } : undefined,
       className: `fv-edge-${e.kind}`,

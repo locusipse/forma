@@ -26,8 +26,10 @@ body { margin: 0; }
 .fv-link { background: none; border: 0; padding: 0; color: #1d4ed8; cursor: pointer; font: inherit; }
 .fv-none { color: #777; }
 .fv-pad { padding: 12px; }
-.fv-canvas { position: relative; }
-.fv-legend { position: absolute; left: 12px; bottom: 12px; z-index: 5; margin: 0; padding: 6px 10px; list-style: none; background: #fffc; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; }
+.fv-canvas { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.fv-flow { flex: 1; min-height: 0; position: relative; }
+.fv-legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; padding: 6px 12px; list-style: none; background: #fff; border-top: 1px solid #ddd; font-size: 12px; }
+.fv-edge-label { position: absolute; padding: 1px 4px; background: #fffe; border-radius: 3px; font-size: 11px; white-space: nowrap; pointer-events: none; }
 .fv-swatch { display: inline-block; width: 12px; height: 12px; border: 1px solid #888; border-radius: 2px; vertical-align: -1px; }
 .fv-node.fv-eval-pass, .fv-swatch.fv-eval-pass, .fv-tag.fv-eval-pass { background: #d9f2d9; border-color: #4a9d4a; }
 .fv-node.fv-eval-fail, .fv-swatch.fv-eval-fail, .fv-tag.fv-eval-fail { background: #fbd5d5; border-color: #c93a3a; }

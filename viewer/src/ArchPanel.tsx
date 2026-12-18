@@ -8,11 +8,15 @@ import {
   isComponent,
   isFeature,
   isRecord,
+  paragraphs,
+  productSummary,
   queueArgs,
   relationsOf,
   systemsOf,
+  whereOf,
   type Answer,
   type ArchNode,
+  type ArchProduct,
   type DependentsAnswer,
   type EvalItem,
   type EvalsAnswer,
@@ -62,6 +66,29 @@ function Links({ nodes, onSelect }: { nodes: ArchNode[]; onSelect: (id: string) 
         </li>
       ))}
     </ul>
+  );
+}
+
+/** What the panel shows with nothing selected: the product, with the intent and background the program answers for it. */
+export function ProductPanel({ product, onRefused }: { product: ArchProduct; onRefused: (a: Answer) => void }) {
+  const node = useAnswer(`product:${product.id}`, () => query<NodeAnswer>("node", [product.id]), (e) => {
+    const a = refusalOf(e);
+    if (a) onRefused(a);
+  });
+  const s = productSummary(node.data, product);
+  return (
+    <div className="fv-details">
+      <h2>{s.name}</h2>
+      <p>
+        <span className="fv-tag">product</span>
+      </p>
+      <Failed error={node.error} />
+      {s.intent && <p>{s.intent}</p>}
+      {paragraphs(s.background ?? "").map((text, i) => (
+        <p key={i}>{text}</p>
+      ))}
+      <p className="fv-none">Select a node to see what the program says about it.</p>
+    </div>
   );
 }
 
@@ -162,7 +189,7 @@ export function NodePanel({
             <dd>{a.required_by}</dd>
             <dt>where</dt>
             <dd className="fv-loc">
-              {a.file}:{a.line}
+              {whereOf(a)}
             </dd>
           </dl>
         </>

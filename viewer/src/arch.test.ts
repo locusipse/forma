@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import { ApiError, addNote, listNotes, loadGraph, query, queryURL, refusalOf, type Fetcher } from "./api";
 import { answerFor } from "./useAnswer";
 import {
+  FIT_VIEW,
+  READABLE_ZOOM,
+  THREAD_FIT,
+  boundsOf,
   canvasMessage,
   classifyGraphAnswer,
   drillGraph,
@@ -11,6 +15,17 @@ import {
   indexOf,
   insideLines,
   insideMark,
+  keepSelection,
+  labelRect,
+  nodeCount,
+  paragraphs,
+  placeLabels,
+  productSummary,
+  reveal,
+  shownIds,
+  topLabel,
+  whereOf,
+  fitZoom,
   staleFailMark,
   evalTag,
   INSIDE_LEGEND,
@@ -29,6 +44,8 @@ import {
   toFlow,
   type ArchDoc,
   type ArchNode,
+  type NodeAnswer,
+  type VGraph,
   type DependentsAnswer,
   type EvalRollup,
   type Neighbours,
@@ -585,5 +602,250 @@ describe("layout", () => {
     const pos = await layoutNetwork(g);
     expect(pos.size).toBe(g.nodes.length);
     expect(new Set([...pos.values()].map((p) => `${p.x},${p.y}`)).size).toBe(g.nodes.length);
+  });
+});
+
+// ---- the product, the selection, the thread and the labels -------------------
+
+const graphDoc = (file: string): ArchDoc => {
+  const a = classifyGraphAnswer(200, readFileSync(new URL(`../testdata/${file}`, import.meta.url), "utf8"));
+  if (a.state !== "view") throw new Error(`${file} is not a graph-view document`);
+  return a.doc;
+};
+const engineDoc = graphDoc("game-engine.graph-view.json");
+const engineQueries = JSON.parse(readFileSync(new URL("../testdata/game-engine.queries.json", import.meta.url), "utf8")) as Record<string, unknown>;
+const engineIx = indexOf(engineDoc);
+const FEATURES = ["move-entity", "render-frame", "pause", "frame-trace"].map((f) => `engine.${f}`);
+const CANVAS = { width: 1200, height: 800 };
+const lendingProduct = q<NodeAnswer>("/api/query/node?ref=PROD-01a27f54-e1b4-7c16-8ac0-73e3b151f328");
+const engineProduct = engineQueries["/api/query/node?ref=PROD-01a27fdb-b6d8-7d7f-8ffd-952adceb4b41"] as NodeAnswer;
+
+describe("the product", () => {
+  it("is named by the document, outside the nodes", () => {
+    expect(doc.product?.name).toBe("lending-desk");
+    expect(engineDoc.product?.name).toBe("game-engine");
+    expect(doc.nodes.some((n) => n.kind === "product")).toBe(false);
+  });
+  it("starts the breadcrumb, where the atlas was", () => {
+    expect(topLabel(doc)).toBe("lending-desk");
+    expect(topLabel(engineDoc)).toBe("game-engine");
+    expect(topLabel({ ...doc, product: undefined })).toBe("atlas");
+  });
+  it("is counted with the nodes", () => {
+    expect(nodeCount(doc)).toBe(15);
+    expect(nodeCount(engineDoc)).toBe(engineDoc.nodes.length + 1);
+    expect(nodeCount({ ...doc, product: undefined })).toBe(14);
+  });
+  it("shows its name, intent and background in the panel when nothing is selected", () => {
+    const s = productSummary(lendingProduct, doc.product!);
+    expect(s.name).toBe("lending-desk");
+    expect(s.background).toContain("small lending library");
+    expect(s.intent).toBeUndefined();
+    expect(productSummary({ ...lendingProduct, intent: "Lend books." }, doc.product!).intent).toBe("Lend books.");
+    expect(productSummary(engineProduct, engineDoc.product!).background).toContain("small game engine");
+  });
+  it("breaks the background into paragraphs, and a line break inside one into a space", () => {
+    expect(paragraphs("Level one of a small game engine:\none system.\n\nThe rest is beside it.\n")).toEqual(["Level one of a small game engine: one system.", "The rest is beside it."]);
+    expect(paragraphs("")).toEqual([]);
+    expect(paragraphs(lendingProduct.text!)).toHaveLength(1);
+  });
+  it("shows the name alone until the program has answered", () => {
+    expect(productSummary(undefined, doc.product!)).toEqual({ name: "lending-desk", intent: undefined, background: undefined });
+  });
+});
+
+describe("where", () => {
+  it("names the node's folder, with no line", () => {
+    const n = q<NodeAnswer>("/api/query/node?ref=lending");
+    expect(n.file).toMatch(/\/node\.json$/);
+    expect(whereOf(n)).toBe(n.file.slice(0, n.file.lastIndexOf("/")));
+    expect(whereOf(n)).toMatch(/^SYS-[0-9a-f-]+$/);
+    expect(whereOf(n)).not.toContain(":");
+  });
+  it("is the file when it has no folder", () => {
+    expect(whereOf({ file: "node.json" })).toBe("node.json");
+  });
+});
+
+describe("a selection the screen no longer shows", () => {
+  const level = (focus: string, quick: "all" | "product" | "architecture" | "decisions" = "all", nb?: Neighbours) => ({ focus, g: drillGraph(ix, focus, quick, nb) });
+  it("is kept while the screen shows it", () => {
+    const { focus, g } = level(id("lending"), "all", lendingNb);
+    expect(keepSelection(ix, g, focus, id("lending.loans"))).toBe(id("lending.loans"));
+    // a stub on the rim is on the screen
+    expect(keepSelection(ix, g, focus, id("catalog"))).toBe(id("catalog"));
+    // the drilled node is in the breadcrumb, and so is what it is in
+    expect(keepSelection(ix, g, focus, id("lending"))).toBe(id("lending"));
+    expect(keepSelection(ix, g, id("catalog.search"), id("catalog"))).toBe(id("catalog"));
+  });
+  it("is cleared when a level change leaves it out", () => {
+    const { focus, g } = level("");
+    expect(keepSelection(ix, g, focus, id("lending.loans"))).toBe("");
+    expect(keepSelection(ix, g, focus, id("lending"))).toBe(id("lending"));
+  });
+  it("is cleared when a quick view leaves it out", () => {
+    const product = level("", "product");
+    expect(keepSelection(ix, product.g, "", id("use-sqlite"))).toBe("");
+    expect(keepSelection(ix, product.g, "", id("lending.borrow-a-book"))).toBe(id("lending.borrow-a-book"));
+    const decisions = level("", "decisions");
+    expect(keepSelection(ix, decisions.g, "", id("lending"))).toBe(id("lending"));
+    expect(keepSelection(ix, decisions.g, "", id("lending.loans"))).toBe("");
+    const architecture = level(id("lending"), "architecture");
+    expect(keepSelection(ix, architecture.g, id("lending"), id("use-sqlite"))).toBe("");
+  });
+  it("is cleared when the thread does not touch it", () => {
+    const g = threadGraph(ix, q<ThreadAnswer>("/api/query/thread?ref=lending.borrow-a-book"));
+    expect(keepSelection(ix, g, "", id("lending.desk"))).toBe("");
+    expect(keepSelection(ix, g, "", id("lending.loans"))).toBe(id("lending.loans"));
+    expect(keepSelection(ix, g, "", id("lending.borrow-a-book"))).toBe(id("lending.borrow-a-book"));
+  });
+  it("is left alone while there is nothing to compare with, and when nothing is selected", () => {
+    expect(keepSelection(ix, undefined, "", id("lending.loans"))).toBe(id("lending.loans"));
+    expect(keepSelection(ix, drillGraph(ix, "", "all"), "", "")).toBe("");
+  });
+  it("lists what the screen shows", () => {
+    const shown = shownIds(ix, id("catalog.search"), drillGraph(ix, id("catalog.search"), "all", q<Neighbours>("/api/query/neighbours?ref=catalog.search")))!;
+    expect([...shown].map((i) => ix.byId.get(i)?.name).sort()).toEqual(["catalog", "catalog.model", "catalog.search", "catalog.search.ranking", "lending.loans"]);
+    expect(shownIds(ix, "", undefined)).toBeUndefined();
+  });
+  it("is brought into view when the panel opens it from elsewhere", () => {
+    const at = { screen: "drill-in" as const, quick: "all" as const, focus: "" };
+    const atlas = drillGraph(ix, "", "all");
+    // on the screen: nothing moves
+    expect(reveal(ix, id("lending"), at, atlas)).toEqual(at);
+    // on another level: the level that draws it
+    expect(reveal(ix, id("lending.loans"), at, atlas)).toEqual({ ...at, focus: id("lending") });
+    expect(reveal(ix, id("catalog.search.ranking"), at, atlas)).toEqual({ ...at, focus: id("catalog.search") });
+    // in a quick view that leaves it out: all of them
+    const product = drillGraph(ix, "", "product");
+    expect(reveal(ix, id("use-sqlite"), { ...at, quick: "product" }, product)).toEqual(at);
+    // in the thread, when the thread does not touch it: the drill-in
+    const thread = threadGraph(ix, q<ThreadAnswer>("/api/query/thread?ref=lending.borrow-a-book"));
+    expect(reveal(ix, id("lending.desk"), { ...at, screen: "thread" }, thread)).toEqual({ ...at, focus: id("lending") });
+    expect(reveal(ix, id("lending.loans"), { ...at, screen: "thread" }, thread)).toEqual({ ...at, screen: "thread" });
+  });
+});
+
+describe("the thread opens readable", () => {
+  const threads = FEATURES.map((f) => ({ f, answer: engineQueries[`/api/query/thread?ref=${f}`] as ThreadAnswer }));
+  const lending = threadGraph(ix, q<ThreadAnswer>("/api/query/thread?ref=lending.borrow-a-book"), CANVAS.width);
+  const fits = (g: ReturnType<typeof threadGraph>) => {
+    const pos = laneLayout(g);
+    return { pos, zoom: fitZoom(boundsOf(g, pos), CANVAS, THREAD_FIT) };
+  };
+  it("is readable on the lending desk", () => {
+    expect(fits(lending).zoom).toBeGreaterThanOrEqual(READABLE_ZOOM);
+  });
+  for (const { f, answer } of threads) {
+    it(`puts every node of ${f} on screen at a size where names can be read`, () => {
+      const g = threadGraph(engineIx, answer, CANVAS.width);
+      const { pos, zoom } = fits(g);
+      expect(zoom).toBeGreaterThanOrEqual(READABLE_ZOOM);
+      // every node of the thread is placed, and inside its lane's band
+      const boxes = g.nodes.filter((n) => n.shape !== "lane");
+      expect(boxes.length).toBeGreaterThan(1);
+      const b = boundsOf(g, pos);
+      for (const n of boxes) {
+        const p = pos.get(n.id)!;
+        expect(p.x).toBeGreaterThanOrEqual(b.x);
+        expect(p.x + n.w).toBeLessThanOrEqual(b.x + b.width);
+        expect(p.y + n.h).toBeLessThanOrEqual(b.y + b.height);
+        const band = pos.get(`lane:${laneOf(engineIx.byId.get(n.id)!)}`);
+        expect(band).toBeDefined();
+      }
+      // no two nodes cover each other
+      for (const a of boxes) {
+        for (const c of boxes) {
+          if (a.id >= c.id) continue;
+          const pa = pos.get(a.id)!;
+          const pc = pos.get(c.id)!;
+          const apart = pa.x + a.w <= pc.x || pc.x + c.w <= pa.x || pa.y + a.h <= pc.y || pc.y + c.h <= pa.y;
+          expect(apart).toBe(true);
+        }
+      }
+      // the size fits the canvas in height too
+      expect(b.height * zoom).toBeLessThanOrEqual(CANVAS.height);
+    });
+  }
+  it("wraps a lane that is wider than the canvas into rows, in order", () => {
+    const g = threadGraph(engineIx, threads[0].answer, CANVAS.width);
+    const pos = laneLayout(g);
+    const comps = g.nodes.filter((n) => n.lane === g.lanes.length - 1 && n.shape !== "lane");
+    const ys = new Set(comps.map((n) => pos.get(n.id)!.y));
+    expect(ys.size).toBeGreaterThan(1);
+    // a wide canvas keeps one row
+    const wide = threadGraph(engineIx, threads[0].answer, 5000);
+    expect(new Set(wide.nodes.filter((n) => n.lane === wide.lanes.length - 1 && n.shape !== "lane").map((n) => laneLayout(wide).get(n.id)!.y)).size).toBe(1);
+  });
+});
+
+describe("the drawing opens fitted to the canvas", () => {
+  it("fills the canvas with a small level instead of sitting small in it", async () => {
+    for (const [index, focus] of [[ix, ""], [engineIx, ""]] as const) {
+      const g = drillGraph(index, focus, "all");
+      const pos = await layoutDrill(g);
+      const zoom = fitZoom(boundsOf(g, pos), CANVAS, FIT_VIEW);
+      expect(FIT_VIEW.maxZoom).toBeGreaterThan(1);
+      expect(zoom).toBeGreaterThan(1);
+    }
+  });
+  it("shrinks a large one to fit, and never below what the page can zoom to", () => {
+    expect(fitZoom({ x: 0, y: 0, width: 4000, height: 300 }, CANVAS, FIT_VIEW)).toBeLessThan(0.4);
+    expect(fitZoom({ x: 0, y: 0, width: 4000000, height: 300 }, CANVAS, FIT_VIEW)).toBe(FIT_VIEW.minZoom);
+    expect(fitZoom({ x: 0, y: 0, width: 10, height: 10 }, CANVAS, FIT_VIEW)).toBe(FIT_VIEW.maxZoom);
+  });
+});
+
+describe("the labels of edges", () => {
+  const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const checkLabels = (g: VGraph, pos: Map<string, { x: number; y: number }>) => {
+    const at = placeLabels(g, pos);
+    const rects = g.edges.flatMap((e) => (at.has(e.id) ? [{ e, r: labelRect(e.label!, at.get(e.id)!) }] : []));
+    expect(rects.length).toBe(g.edges.filter((e) => e.label).length);
+    for (const a of rects) {
+      for (const b of rects) if (a.e.id < b.e.id) expect(overlap(a.r, b.r), `${a.e.label} and ${b.e.label}`).toBe(false);
+      for (const n of g.nodes) {
+        const p = pos.get(n.id);
+        if (n.shape !== "lane" && p) expect(overlap(a.r, { x: p.x, y: p.y, width: n.w, height: n.h }), `${a.e.label} over ${n.label}`).toBe(false);
+      }
+    }
+  };
+  it("are not drawn over each other in the thread, on both examples", () => {
+    for (const f of FEATURES) {
+      const g = threadGraph(engineIx, engineQueries[`/api/query/thread?ref=${f}`] as ThreadAnswer, CANVAS.width);
+      checkLabels(g, laneLayout(g));
+    }
+    const g = threadGraph(ix, q<ThreadAnswer>("/api/query/thread?ref=lending.borrow-a-book"), CANVAS.width);
+    checkLabels(g, laneLayout(g));
+  });
+  it("are not drawn over each other or a node in the drill-in", async () => {
+    for (const [index, focus, nbPath] of [
+      [engineIx, "", undefined],
+      [engineIx, engineIx.byName.get("engine")!.id, undefined],
+      [engineIx, engineIx.byName.get("engine.ecs")!.id, undefined],
+      [ix, "", undefined],
+      [ix, id("lending"), "/api/query/neighbours?ref=lending"],
+    ] as const) {
+      const g = drillGraph(index, focus, "all", nbPath ? q<Neighbours>(nbPath) : undefined);
+      checkLabels(g, await layoutDrill(g));
+    }
+  });
+  it("keep every term of a pair in the one label of its edge", () => {
+    const e = edgesAmong(engineDoc, new Set([engineIx.byName.get("engine.ecs")!.id, engineIx.byName.get("engine.ecs.storage")!.id]));
+    expect(e).toHaveLength(1);
+    expect(e[0].label).toBe("read-component, write-component");
+    const g = threadGraph(engineIx, engineQueries["/api/query/thread?ref=engine.move-entity"] as ThreadAnswer, CANVAS.width);
+    const pairs = g.edges.map((x) => `${x.source}>${x.target}`);
+    expect(new Set(pairs).size).toBe(pairs.length);
+  });
+  it("go to the drawn edge as the place its label is written", () => {
+    const g = threadGraph(engineIx, engineQueries["/api/query/thread?ref=engine.move-entity"] as ThreadAnswer, CANVAS.width);
+    const flow = toFlow(g, laneLayout(g), {});
+    const labelled = flow.edges.filter((e) => e.label);
+    expect(labelled.length).toBeGreaterThan(0);
+    for (const e of labelled) expect((e.data as { labelAt?: { x: number; y: number } }).labelAt).toBeDefined();
+    const net = networkGraph(ix, "", "all");
+    expect(toFlow(net, new Map(), { network: true }).edges.every((e) => e.label === undefined && (e.data as { labelAt?: unknown }).labelAt === undefined)).toBe(true);
   });
 });
