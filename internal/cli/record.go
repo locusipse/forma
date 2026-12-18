@@ -17,11 +17,7 @@ import (
 
 // recordMoves are the moves of a record's status that the program makes, by
 // kind and from the status the record has. Any other move is refused.
-var recordMoves = map[string]map[string][]string{
-	"question": {"open": {"answered"}},
-	"proposal": {"open": {"accepted", "rejected"}},
-	"decision": {"accepted": {"superseded"}},
-}
+var recordMoves = arch.RecordMoves
 
 // runRecord moves a record to another status by rewriting the status in its
 // file and nothing else the file holds. It does not commit.
@@ -41,6 +37,9 @@ func runRecord(args []string, out, errw io.Writer) int {
 	default:
 		fs.Usage()
 		return ExitUsage
+	}
+	if dir, err := arch.Dir(root); err == nil && arch.IsFolderGraph(dir) {
+		return recordInFolders(dir, ref, status, *by, out, errw)
 	}
 	p, err := openGraphProject(root)
 	if err != nil {
@@ -65,7 +64,7 @@ func runRecord(args []string, out, errw io.Writer) int {
 		old = v.Str()
 	}
 	if !contains(moves[old], status) {
-		fmt.Fprintf(errw, "forma: %s\n", refusedMove(n, old, status, moves))
+		fmt.Fprintf(errw, "forma: %s\n", refusedMove(n.Path, n.Kind, old, status, moves))
 		return ExitProblems
 	}
 	var successor *arch.Node
@@ -152,11 +151,11 @@ func contains(list []string, s string) bool {
 }
 
 // refusedMove says why a record may not move from its status to another.
-func refusedMove(n *arch.Node, old, status string, moves map[string][]string) string {
+func refusedMove(path, kind, old, status string, moves map[string][]string) string {
 	if len(moves[old]) == 0 {
-		return fmt.Sprintf("%s is a %s with status %q, which no move leaves; the moves of a %s are %s", n.Path, n.Kind, old, n.Kind, listMoves(n.Kind))
+		return fmt.Sprintf("%s is a %s with status %q, which no move leaves; the moves of a %s are %s", path, kind, old, kind, listMoves(kind))
 	}
-	return fmt.Sprintf("a %s moves from %s to %s, not to %q; %s is %s", n.Kind, old, strings.Join(moves[old], " or "), status, n.Path, old)
+	return fmt.Sprintf("a %s moves from %s to %s, not to %q; %s is %s", kind, old, strings.Join(moves[old], " or "), status, path, old)
 }
 
 // listMoves lists the moves of a kind, such as "open to answered".

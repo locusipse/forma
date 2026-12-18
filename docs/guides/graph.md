@@ -43,10 +43,10 @@ a small game engine whose components are fine-grained where the inside matters.
 ## Node folders and the manifest schema
 
 The graph's next stored form is one folder per node, `graph/<ID>/`, that
-holds `node.json` and the files the manifest lists. `forma lint`, `forma fmt`
-and `forma id` read a graph folder of node folders (one with no `atlas.kdl`)
-as one graph ([below](#names-parents-and-the-product-node)); the other
-commands still read the KDL files above, and the folders are not yet the
+holds `node.json` and the files the manifest lists. `forma lint`, `forma fmt`,
+`forma id` and `forma record` read a graph folder of node folders (one with no
+`atlas.kdl`) as one graph ([below](#names-parents-and-the-product-node)); the
+other commands still read the KDL files above, and the folders are not yet the
 graph's source for them. The rules for records, parked nodes and staleness are
 [written below](#records-status-and-staleness-in-node-folders) and tested
 against the folders; the commands that use them move to the folders with the
@@ -107,7 +107,9 @@ A decision is replaced by another decision: `supersedes` and `supersededBy`
 name one, never the decision itself. A record cites another in `cites`, each
 as `{"ref", "superseded"}`; citing a decision that is superseded needs
 `"superseded": true` on the cite, or the citation is an `uncited-supersede`
-error. A record's status moves only with `forma record`.
+error. A record's status moves only with `forma record`, which writes that one
+value in `node.json` and leaves every other byte
+([below](#forma-record-dir-ref-status---by-ref)).
 
 Every node but a record may carry `"status": "parked"`. A parked node is left
 out of the build plan and of the projections, and it stays in the graph: a
@@ -1172,6 +1174,12 @@ the only ones the program makes, and any other is refused:
 It refuses a node that is not a record, a status the record's kind does not
 take from its present status, and a graph with lint errors. A refusal prints
 the reason on the error stream, exits 1 and leaves every file as it was.
+
+In a graph of node folders the program rewrites `status` in the record's
+`node.json`, and for a decision moved with `--by` writes `supersededBy` with
+the ID of the decision that replaces it, right after `about`; the other bytes
+of the manifest stay. Records that cite the decision say so with
+`"superseded": true` on the cite, or the move is refused and nothing changes.
 
 Every other byte of the file stays as it was: the status is the one value
 rewritten, and it is written in quotes. After the write the program reads the
