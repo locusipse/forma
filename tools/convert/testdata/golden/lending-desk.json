@@ -1,0 +1,2794 @@
+[
+ {
+  "args": [
+   "node",
+   "catalog"
+  ],
+  "out": {
+   "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+   "short": "SYS-b849ceaf",
+   "kind": "system",
+   "name": "catalog",
+   "parent": null,
+   "system": "catalog",
+   "file": "atlas.kdl",
+   "line": 4,
+   "col": 1,
+   "intent": "Which books the library holds, and how to find one.",
+   "flagged": false,
+   "minted_at": "2026-12-16T14:49:58.965Z",
+   "children": [
+    {
+     "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+     "short": "DM-7753ee20",
+     "kind": "data-model",
+     "name": "catalog.model"
+    },
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+     "short": "LIB-1119df74",
+     "kind": "library",
+     "name": "catalog.search"
+    }
+   ],
+   "requires": 0,
+   "required_by": 1,
+   "evals": {
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "catalog"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+    "short": "SYS-b849ceaf",
+    "kind": "system",
+    "name": "catalog"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+     "short": "SYS-3a631e39",
+     "kind": "system",
+     "name": "lending",
+     "uses": [
+      {
+       "name": "find-book"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "catalog"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+    "short": "SYS-b849ceaf",
+    "kind": "system",
+    "name": "catalog"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "catalog"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "catalog"
+  ],
+  "out": {
+   "component": {
+    "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+    "short": "SYS-b849ceaf",
+    "kind": "system",
+    "name": "catalog"
+   },
+   "features": []
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "catalog"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+    "short": "SYS-b849ceaf",
+    "kind": "system",
+    "name": "catalog"
+   },
+   "evals": [
+    {
+     "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf:promise:1",
+     "kind": "promise",
+     "text": "A book that is held is found by any word of its title.",
+     "subject": "find-book",
+     "file": "atlas.kdl",
+     "line": 9,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf:invariant:1",
+     "kind": "invariant",
+     "text": "A book has one entry however many copies the library holds.",
+     "file": "atlas.kdl",
+     "line": 11,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "catalog"
+  ],
+  "out": {
+   "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+   "short": "SYS-b849ceaf",
+   "kind": "system",
+   "name": "catalog",
+   "status": "unknown",
+   "total": 2,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "lending"
+  ],
+  "out": {
+   "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+   "short": "SYS-3a631e39",
+   "kind": "system",
+   "name": "lending",
+   "parent": null,
+   "system": "lending",
+   "file": "atlas.kdl",
+   "line": 14,
+   "col": 1,
+   "intent": "Who has which copy, and when it is due back.",
+   "flagged": false,
+   "minted_at": "2026-12-16T14:49:58.965Z",
+   "children": [
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "short": "SVC-07be85e8",
+     "kind": "service",
+     "name": "lending.loans"
+    },
+    {
+     "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+     "short": "CLI-71c8e46b",
+     "kind": "command-line",
+     "name": "lending.desk"
+    },
+    {
+     "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+     "short": "FEAT-4b9d1a14",
+     "kind": "feature",
+     "name": "lending.borrow-a-book"
+    },
+    {
+     "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+     "short": "FEAT-4a201200",
+     "kind": "feature",
+     "name": "lending.loan-audit-trail"
+    }
+   ],
+   "requires": 2,
+   "required_by": 0,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "lending"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+    "short": "SYS-3a631e39",
+    "kind": "system",
+    "name": "lending"
+   },
+   "requires": [
+    {
+     "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+     "short": "SYS-b849ceaf",
+     "kind": "system",
+     "name": "catalog",
+     "uses": [
+      {
+       "name": "find-book"
+      }
+     ]
+    },
+    {
+     "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+     "short": "OUT-484a423f",
+     "kind": "outside",
+     "name": "mailer",
+     "uses": [
+      {
+       "name": "send-mail"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "lending"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+    "short": "SYS-3a631e39",
+    "kind": "system",
+    "name": "lending"
+   },
+   "requires": [
+    {
+     "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+     "short": "SYS-b849ceaf",
+     "kind": "system",
+     "name": "catalog",
+     "system": "catalog",
+     "depth": 1
+    },
+    {
+     "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+     "short": "OUT-484a423f",
+     "kind": "outside",
+     "name": "mailer",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "lending"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "lending"
+  ],
+  "out": {
+   "component": {
+    "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+    "short": "SYS-3a631e39",
+    "kind": "system",
+    "name": "lending"
+   },
+   "features": []
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "lending"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+    "short": "SYS-3a631e39",
+    "kind": "system",
+    "name": "lending"
+   },
+   "evals": [
+    {
+     "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39:invariant:1",
+     "kind": "invariant",
+     "text": "A copy is on loan to at most one member.",
+     "file": "atlas.kdl",
+     "line": 22,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39:contract:SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+     "kind": "contract",
+     "text": "lending uses find-book of catalog",
+     "subject": "find-book",
+     "detail": {
+      "provider": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "provider_name": "catalog",
+      "uses": [
+       {
+        "name": "find-book"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "find-book",
+        "takes": [
+         "text"
+        ],
+        "gives": [
+         "list-of Book"
+        ],
+        "fails": [],
+        "promises": [
+         "A book that is held is found by any word of its title."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "atlas.kdl",
+     "line": 16,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39:contract:OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+     "kind": "contract",
+     "text": "lending uses send-mail of mailer",
+     "subject": "send-mail",
+     "detail": {
+      "provider": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+      "provider_name": "mailer",
+      "uses": [
+       {
+        "name": "send-mail"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "send-mail",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "A message handed over is delivered or reported as failed."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "atlas.kdl",
+     "line": 19,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "lending"
+  ],
+  "out": {
+   "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+   "short": "SYS-3a631e39",
+   "kind": "system",
+   "name": "lending",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "mailer"
+  ],
+  "out": {
+   "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+   "short": "OUT-484a423f",
+   "kind": "outside",
+   "name": "mailer",
+   "parent": null,
+   "file": "atlas.kdl",
+   "line": 25,
+   "col": 1,
+   "intent": "The mail service the library pays to send reminders.",
+   "flagged": false,
+   "minted_at": "2026-12-16T14:49:58.965Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 1,
+   "evals": {
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "mailer"
+  ],
+  "out": {
+   "node": {
+    "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+    "short": "OUT-484a423f",
+    "kind": "outside",
+    "name": "mailer"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+     "short": "SYS-3a631e39",
+     "kind": "system",
+     "name": "lending",
+     "uses": [
+      {
+       "name": "send-mail"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "mailer"
+  ],
+  "out": {
+   "node": {
+    "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+    "short": "OUT-484a423f",
+    "kind": "outside",
+    "name": "mailer"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "mailer"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "mailer"
+  ],
+  "out": {
+   "component": {
+    "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+    "short": "OUT-484a423f",
+    "kind": "outside",
+    "name": "mailer"
+   },
+   "features": []
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "mailer"
+  ],
+  "out": {
+   "node": {
+    "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+    "short": "OUT-484a423f",
+    "kind": "outside",
+    "name": "mailer"
+   },
+   "evals": [
+    {
+     "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f:promise:1",
+     "kind": "promise",
+     "text": "A message handed over is delivered or reported as failed.",
+     "subject": "send-mail",
+     "file": "atlas.kdl",
+     "line": 28,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "mailer"
+  ],
+  "out": {
+   "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+   "short": "OUT-484a423f",
+   "kind": "outside",
+   "name": "mailer",
+   "status": "unknown",
+   "total": 1,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "use-sqlite"
+  ],
+  "out": {
+   "id": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+   "short": "ADR-08653dd5",
+   "kind": "decision",
+   "name": "use-sqlite",
+   "parent": null,
+   "file": "atlas.kdl",
+   "line": 32,
+   "col": 1,
+   "text": "The catalog is kept in one SQLite file. Plain files could not\nanswer a search by title without reading every entry.",
+   "flagged": false,
+   "status": "accepted",
+   "minted_at": "2026-12-16T14:49:58.965Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 0,
+   "evals": {}
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "use-sqlite"
+  ],
+  "out": {
+   "node": {
+    "id": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+    "short": "ADR-08653dd5",
+    "kind": "decision",
+    "name": "use-sqlite"
+   },
+   "requires": [],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "use-sqlite"
+  ],
+  "out": {
+   "node": {
+    "id": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+    "short": "ADR-08653dd5",
+    "kind": "decision",
+    "name": "use-sqlite"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "use-sqlite"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "use-sqlite"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "use-sqlite"
+  ],
+  "out": {
+   "node": {
+    "id": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+    "short": "ADR-08653dd5",
+    "kind": "decision",
+    "name": "use-sqlite"
+   },
+   "evals": []
+  }
+ },
+ {
+  "args": [
+   "status",
+   "use-sqlite"
+  ],
+  "out": {
+   "id": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+   "short": "ADR-08653dd5",
+   "kind": "decision",
+   "name": "use-sqlite",
+   "status": "unknown",
+   "total": 0,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 0
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "plain-files"
+  ],
+  "out": {
+   "id": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+   "short": "ADR-70a8879a",
+   "kind": "decision",
+   "name": "plain-files",
+   "parent": null,
+   "file": "atlas.kdl",
+   "line": 41,
+   "col": 1,
+   "text": "The catalog was kept in one text file per book.",
+   "flagged": false,
+   "status": "superseded",
+   "minted_at": "2026-12-16T14:49:58.965Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 0,
+   "evals": {}
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "plain-files"
+  ],
+  "out": {
+   "node": {
+    "id": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+    "short": "ADR-70a8879a",
+    "kind": "decision",
+    "name": "plain-files"
+   },
+   "requires": [],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "plain-files"
+  ],
+  "out": {
+   "node": {
+    "id": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+    "short": "ADR-70a8879a",
+    "kind": "decision",
+    "name": "plain-files"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "plain-files"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "plain-files"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "plain-files"
+  ],
+  "out": {
+   "node": {
+    "id": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+    "short": "ADR-70a8879a",
+    "kind": "decision",
+    "name": "plain-files"
+   },
+   "evals": []
+  }
+ },
+ {
+  "args": [
+   "status",
+   "plain-files"
+  ],
+  "out": {
+   "id": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+   "short": "ADR-70a8879a",
+   "kind": "decision",
+   "name": "plain-files",
+   "status": "unknown",
+   "total": 0,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 0
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "add-reservations"
+  ],
+  "out": {
+   "id": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+   "short": "PROP-fe751a79",
+   "kind": "proposal",
+   "name": "add-reservations",
+   "parent": null,
+   "file": "atlas.kdl",
+   "line": 49,
+   "col": 1,
+   "text": "Let a member reserve a copy that is on loan.",
+   "flagged": false,
+   "status": "open",
+   "minted_at": "2026-12-16T14:49:58.965Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 0,
+   "evals": {}
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "add-reservations"
+  ],
+  "out": {
+   "node": {
+    "id": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+    "short": "PROP-fe751a79",
+    "kind": "proposal",
+    "name": "add-reservations"
+   },
+   "requires": [],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "add-reservations"
+  ],
+  "out": {
+   "node": {
+    "id": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+    "short": "PROP-fe751a79",
+    "kind": "proposal",
+    "name": "add-reservations"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "add-reservations"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "add-reservations"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "add-reservations"
+  ],
+  "out": {
+   "node": {
+    "id": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+    "short": "PROP-fe751a79",
+    "kind": "proposal",
+    "name": "add-reservations"
+   },
+   "evals": []
+  }
+ },
+ {
+  "args": [
+   "status",
+   "add-reservations"
+  ],
+  "out": {
+   "id": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+   "short": "PROP-fe751a79",
+   "kind": "proposal",
+   "name": "add-reservations",
+   "status": "unknown",
+   "total": 0,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 0
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "reminder-timing"
+  ],
+  "out": {
+   "id": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+   "short": "Q-a936d25b",
+   "kind": "question",
+   "name": "reminder-timing",
+   "parent": null,
+   "file": "atlas.kdl",
+   "line": 57,
+   "col": 1,
+   "text": "When should the library remind a member that a book is due?",
+   "flagged": false,
+   "status": "open",
+   "undo": "cheap",
+   "minted_at": "2026-12-16T14:49:58.965Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 0,
+   "evals": {}
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "reminder-timing"
+  ],
+  "out": {
+   "node": {
+    "id": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+    "short": "Q-a936d25b",
+    "kind": "question",
+    "name": "reminder-timing"
+   },
+   "requires": [],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "reminder-timing"
+  ],
+  "out": {
+   "node": {
+    "id": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+    "short": "Q-a936d25b",
+    "kind": "question",
+    "name": "reminder-timing"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "reminder-timing"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "reminder-timing"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "reminder-timing"
+  ],
+  "out": {
+   "node": {
+    "id": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+    "short": "Q-a936d25b",
+    "kind": "question",
+    "name": "reminder-timing"
+   },
+   "evals": []
+  }
+ },
+ {
+  "args": [
+   "status",
+   "reminder-timing"
+  ],
+  "out": {
+   "id": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+   "short": "Q-a936d25b",
+   "kind": "question",
+   "name": "reminder-timing",
+   "status": "unknown",
+   "total": 0,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 0
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "catalog.model"
+  ],
+  "out": {
+   "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+   "short": "DM-7753ee20",
+   "kind": "data-model",
+   "name": "catalog.model",
+   "parent": {
+    "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+    "short": "SYS-b849ceaf",
+    "kind": "system",
+    "name": "catalog"
+   },
+   "system": "catalog",
+   "file": "catalog.kdl",
+   "line": 3,
+   "col": 1,
+   "intent": "The books and the copies of each.",
+   "flagged": false,
+   "pattern": "relational-model",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T14:49:58.973Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 1,
+   "evals": {
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "catalog.model"
+  ],
+  "out": {
+   "node": {
+    "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+    "short": "DM-7753ee20",
+    "kind": "data-model",
+    "name": "catalog.model"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+     "short": "LIB-1119df74",
+     "kind": "library",
+     "name": "catalog.search",
+     "uses": [
+      {
+       "name": "Book"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "catalog.model"
+  ],
+  "out": {
+   "node": {
+    "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+    "short": "DM-7753ee20",
+    "kind": "data-model",
+    "name": "catalog.model"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "catalog.model"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "catalog.model"
+  ],
+  "out": {
+   "component": {
+    "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+    "short": "DM-7753ee20",
+    "kind": "data-model",
+    "name": "catalog.model"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+     "short": "FEAT-4b9d1a14",
+     "kind": "feature",
+     "name": "lending.borrow-a-book",
+     "system": "lending",
+     "depth": 3
+    },
+    {
+     "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+     "short": "FEAT-4a201200",
+     "kind": "feature",
+     "name": "lending.loan-audit-trail",
+     "system": "lending",
+     "depth": 3
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "catalog.model"
+  ],
+  "out": {
+   "node": {
+    "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+    "short": "DM-7753ee20",
+    "kind": "data-model",
+    "name": "catalog.model"
+   },
+   "evals": [
+    {
+     "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20:invariant:1",
+     "kind": "invariant",
+     "text": "A copy belongs to exactly one book.",
+     "file": "catalog.kdl",
+     "line": 14,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "catalog.model"
+  ],
+  "out": {
+   "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+   "short": "DM-7753ee20",
+   "kind": "data-model",
+   "name": "catalog.model",
+   "status": "unknown",
+   "total": 1,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "catalog.search"
+  ],
+  "out": {
+   "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+   "short": "LIB-1119df74",
+   "kind": "library",
+   "name": "catalog.search",
+   "parent": {
+    "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+    "short": "SYS-b849ceaf",
+    "kind": "system",
+    "name": "catalog"
+   },
+   "system": "catalog",
+   "file": "catalog.kdl",
+   "line": 18,
+   "col": 1,
+   "intent": "Turns search text into a list of books.",
+   "flagged": false,
+   "pattern": "pure-library",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T14:49:58.973Z",
+   "children": [
+    {
+     "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785",
+     "short": "LIB-ee3dc785",
+     "kind": "library",
+     "name": "catalog.search.ranking"
+    }
+   ],
+   "requires": 1,
+   "required_by": 1,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "catalog.search"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+    "short": "LIB-1119df74",
+    "kind": "library",
+    "name": "catalog.search"
+   },
+   "requires": [
+    {
+     "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+     "short": "DM-7753ee20",
+     "kind": "data-model",
+     "name": "catalog.model",
+     "uses": [
+      {
+       "name": "Book"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "short": "SVC-07be85e8",
+     "kind": "service",
+     "name": "lending.loans",
+     "uses": [
+      {
+       "name": "find-book"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "catalog.search"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+    "short": "LIB-1119df74",
+    "kind": "library",
+    "name": "catalog.search"
+   },
+   "requires": [
+    {
+     "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+     "short": "DM-7753ee20",
+     "kind": "data-model",
+     "name": "catalog.model",
+     "system": "catalog",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "catalog.search"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "catalog.search"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+    "short": "LIB-1119df74",
+    "kind": "library",
+    "name": "catalog.search"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+     "short": "FEAT-4b9d1a14",
+     "kind": "feature",
+     "name": "lending.borrow-a-book",
+     "system": "lending",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+     "short": "FEAT-4a201200",
+     "kind": "feature",
+     "name": "lending.loan-audit-trail",
+     "system": "lending",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "catalog.search"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+    "short": "LIB-1119df74",
+    "kind": "library",
+    "name": "catalog.search"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74:promise:1",
+     "kind": "promise",
+     "text": "Every word of a title finds the book.",
+     "subject": "find-book",
+     "file": "catalog.kdl",
+     "line": 27,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74:budget:1",
+     "kind": "budget",
+     "text": "Search 10,000 books",
+     "subject": "find-book",
+     "under": "20ms",
+     "file": "catalog.kdl",
+     "line": 28,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74:contract:DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+     "kind": "contract",
+     "text": "catalog.search uses Book of catalog.model",
+     "subject": "Book",
+     "detail": {
+      "provider": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+      "provider_name": "catalog.model",
+      "uses": [
+       {
+        "name": "Book"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "Book",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "catalog.kdl",
+     "line": 21,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "catalog.search"
+  ],
+  "out": {
+   "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+   "short": "LIB-1119df74",
+   "kind": "library",
+   "name": "catalog.search",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "catalog.search.ranking"
+  ],
+  "out": {
+   "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785",
+   "short": "LIB-ee3dc785",
+   "kind": "library",
+   "name": "catalog.search.ranking",
+   "parent": {
+    "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+    "short": "LIB-1119df74",
+    "kind": "library",
+    "name": "catalog.search"
+   },
+   "system": "catalog",
+   "file": "catalog.kdl",
+   "line": 31,
+   "col": 5,
+   "intent": "Orders the books found, best match first.",
+   "flagged": false,
+   "pattern": "pure-library",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T14:49:58.973Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 0,
+   "evals": {
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "catalog.search.ranking"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785",
+    "short": "LIB-ee3dc785",
+    "kind": "library",
+    "name": "catalog.search.ranking"
+   },
+   "requires": [],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "catalog.search.ranking"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785",
+    "short": "LIB-ee3dc785",
+    "kind": "library",
+    "name": "catalog.search.ranking"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "catalog.search.ranking"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "catalog.search.ranking"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785",
+    "short": "LIB-ee3dc785",
+    "kind": "library",
+    "name": "catalog.search.ranking"
+   },
+   "features": []
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "catalog.search.ranking"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785",
+    "short": "LIB-ee3dc785",
+    "kind": "library",
+    "name": "catalog.search.ranking"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785:invariant:1",
+     "kind": "invariant",
+     "text": "A title match ranks above a match on another field.",
+     "file": "catalog.kdl",
+     "line": 34,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "catalog.search.ranking"
+  ],
+  "out": {
+   "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785",
+   "short": "LIB-ee3dc785",
+   "kind": "library",
+   "name": "catalog.search.ranking",
+   "status": "unknown",
+   "total": 1,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "lending.loans"
+  ],
+  "out": {
+   "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+   "short": "SVC-07be85e8",
+   "kind": "service",
+   "name": "lending.loans",
+   "parent": {
+    "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+    "short": "SYS-3a631e39",
+    "kind": "system",
+    "name": "lending"
+   },
+   "system": "lending",
+   "file": "lending.kdl",
+   "line": 3,
+   "col": 1,
+   "intent": "Records a loan and its due date.",
+   "class": "budget",
+   "flagged": false,
+   "pattern": "service",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T14:50:02.960Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 3,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "lending.loans"
+  ],
+  "out": {
+   "node": {
+    "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+    "short": "SVC-07be85e8",
+    "kind": "service",
+    "name": "lending.loans"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+     "short": "LIB-1119df74",
+     "kind": "library",
+     "name": "catalog.search",
+     "uses": [
+      {
+       "name": "find-book"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+     "short": "FEAT-4b9d1a14",
+     "kind": "feature",
+     "name": "lending.borrow-a-book",
+     "uses": [
+      {
+       "name": "lend"
+      }
+     ]
+    },
+    {
+     "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+     "short": "CLI-71c8e46b",
+     "kind": "command-line",
+     "name": "lending.desk",
+     "uses": [
+      {
+       "name": "lend"
+      },
+      {
+       "name": "return-copy"
+      }
+     ]
+    },
+    {
+     "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+     "short": "FEAT-4a201200",
+     "kind": "feature",
+     "name": "lending.loan-audit-trail",
+     "uses": [
+      {
+       "name": "return-copy"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "lending.loans"
+  ],
+  "out": {
+   "node": {
+    "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+    "short": "SVC-07be85e8",
+    "kind": "service",
+    "name": "lending.loans"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+     "short": "LIB-1119df74",
+     "kind": "library",
+     "name": "catalog.search",
+     "system": "catalog",
+     "depth": 1
+    },
+    {
+     "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+     "short": "DM-7753ee20",
+     "kind": "data-model",
+     "name": "catalog.model",
+     "system": "catalog",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "lending.loans"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "lending.loans"
+  ],
+  "out": {
+   "component": {
+    "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+    "short": "SVC-07be85e8",
+    "kind": "service",
+    "name": "lending.loans"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+     "short": "FEAT-4b9d1a14",
+     "kind": "feature",
+     "name": "lending.borrow-a-book",
+     "system": "lending",
+     "depth": 1
+    },
+    {
+     "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+     "short": "FEAT-4a201200",
+     "kind": "feature",
+     "name": "lending.loan-audit-trail",
+     "system": "lending",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "lending.loans"
+  ],
+  "out": {
+   "node": {
+    "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+    "short": "SVC-07be85e8",
+    "kind": "service",
+    "name": "lending.loans"
+   },
+   "evals": [
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:invariant:1",
+     "kind": "invariant",
+     "text": "A copy is on loan to at most one member.",
+     "file": "lending.kdl",
+     "line": 9,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:promise:1",
+     "kind": "promise",
+     "text": "A loan is recorded before the call returns.",
+     "subject": "lend, return-copy",
+     "file": "lending.kdl",
+     "line": 11,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:contract:LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+     "kind": "contract",
+     "text": "lending.loans uses find-book of catalog.search",
+     "subject": "find-book",
+     "detail": {
+      "provider": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+      "provider_name": "catalog.search",
+      "uses": [
+       {
+        "name": "find-book"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "find-book",
+        "takes": [
+         "text"
+        ],
+        "gives": [
+         "list-of Book"
+        ],
+        "fails": [],
+        "promises": [
+         "Every word of a title finds the book."
+        ],
+        "budgets": [
+         {
+          "text": "Search 10,000 books",
+          "under": "20ms"
+         }
+        ]
+       }
+      ]
+     },
+     "file": "lending.kdl",
+     "line": 6,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "lending.loans"
+  ],
+  "out": {
+   "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+   "short": "SVC-07be85e8",
+   "kind": "service",
+   "name": "lending.loans",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "lending.desk"
+  ],
+  "out": {
+   "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+   "short": "CLI-71c8e46b",
+   "kind": "command-line",
+   "name": "lending.desk",
+   "parent": {
+    "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+    "short": "SYS-3a631e39",
+    "kind": "system",
+    "name": "lending"
+   },
+   "system": "lending",
+   "file": "lending.kdl",
+   "line": 15,
+   "col": 1,
+   "intent": "The command a librarian types to lend and take back a copy.",
+   "flagged": false,
+   "pattern": "command-line",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T14:50:49.733Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 0,
+   "evals": {
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "lending.desk"
+  ],
+  "out": {
+   "node": {
+    "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+    "short": "CLI-71c8e46b",
+    "kind": "command-line",
+    "name": "lending.desk"
+   },
+   "requires": [
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "short": "SVC-07be85e8",
+     "kind": "service",
+     "name": "lending.loans",
+     "uses": [
+      {
+       "name": "lend"
+      },
+      {
+       "name": "return-copy"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "lending.desk"
+  ],
+  "out": {
+   "node": {
+    "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+    "short": "CLI-71c8e46b",
+    "kind": "command-line",
+    "name": "lending.desk"
+   },
+   "requires": [
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "short": "SVC-07be85e8",
+     "kind": "service",
+     "name": "lending.loans",
+     "system": "lending",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+     "short": "LIB-1119df74",
+     "kind": "library",
+     "name": "catalog.search",
+     "system": "catalog",
+     "depth": 2
+    },
+    {
+     "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+     "short": "DM-7753ee20",
+     "kind": "data-model",
+     "name": "catalog.model",
+     "system": "catalog",
+     "depth": 3
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "lending.desk"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "lending.desk"
+  ],
+  "out": {
+   "component": {
+    "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+    "short": "CLI-71c8e46b",
+    "kind": "command-line",
+    "name": "lending.desk"
+   },
+   "features": []
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "lending.desk"
+  ],
+  "out": {
+   "node": {
+    "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+    "short": "CLI-71c8e46b",
+    "kind": "command-line",
+    "name": "lending.desk"
+   },
+   "evals": [
+    {
+     "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:invariant:1",
+     "kind": "invariant",
+     "text": "A command that fails changes no loan.",
+     "file": "lending.kdl",
+     "line": 22,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:contract:SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "kind": "contract",
+     "text": "lending.desk uses lend, return-copy of lending.loans",
+     "subject": "lend, return-copy",
+     "detail": {
+      "provider": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "provider_name": "lending.loans",
+      "uses": [
+       {
+        "name": "lend"
+       },
+       {
+        "name": "return-copy"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "lend",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "A loan is recorded before the call returns."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "return-copy",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "A loan is recorded before the call returns."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "lending.kdl",
+     "line": 18,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "lending.desk"
+  ],
+  "out": {
+   "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+   "short": "CLI-71c8e46b",
+   "kind": "command-line",
+   "name": "lending.desk",
+   "status": "unknown",
+   "total": 2,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "lending.borrow-a-book"
+  ],
+  "out": {
+   "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+   "short": "FEAT-4b9d1a14",
+   "kind": "feature",
+   "name": "lending.borrow-a-book",
+   "parent": {
+    "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+    "short": "SYS-3a631e39",
+    "kind": "system",
+    "name": "lending"
+   },
+   "system": "lending",
+   "file": "lending.kdl",
+   "line": 25,
+   "col": 1,
+   "intent": "A member borrows a book.",
+   "audience": "product",
+   "flagged": false,
+   "minted_at": "2026-12-16T14:50:02.960Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 0,
+   "evals": {
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "lending.borrow-a-book"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+    "short": "FEAT-4b9d1a14",
+    "kind": "feature",
+    "name": "lending.borrow-a-book"
+   },
+   "requires": [
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "short": "SVC-07be85e8",
+     "kind": "service",
+     "name": "lending.loans",
+     "uses": [
+      {
+       "name": "lend"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "lending.borrow-a-book"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+    "short": "FEAT-4b9d1a14",
+    "kind": "feature",
+    "name": "lending.borrow-a-book"
+   },
+   "requires": [
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "short": "SVC-07be85e8",
+     "kind": "service",
+     "name": "lending.loans",
+     "system": "lending",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+     "short": "LIB-1119df74",
+     "kind": "library",
+     "name": "catalog.search",
+     "system": "catalog",
+     "depth": 2
+    },
+    {
+     "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+     "short": "DM-7753ee20",
+     "kind": "data-model",
+     "name": "catalog.model",
+     "system": "catalog",
+     "depth": 3
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "lending.borrow-a-book"
+  ],
+  "out": {
+   "feature": {
+    "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+    "short": "FEAT-4b9d1a14",
+    "kind": "feature",
+    "name": "lending.borrow-a-book"
+   },
+   "components": [
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "short": "SVC-07be85e8",
+     "kind": "service",
+     "name": "lending.loans",
+     "system": "lending",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+     "short": "LIB-1119df74",
+     "kind": "library",
+     "name": "catalog.search",
+     "system": "catalog",
+     "depth": 2
+    },
+    {
+     "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+     "short": "DM-7753ee20",
+     "kind": "data-model",
+     "name": "catalog.model",
+     "system": "catalog",
+     "depth": 3
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "dependents",
+   "lending.borrow-a-book"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "lending.borrow-a-book"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+    "short": "FEAT-4b9d1a14",
+    "kind": "feature",
+    "name": "lending.borrow-a-book"
+   },
+   "evals": [
+    {
+     "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14:accept:1",
+     "kind": "accept",
+     "text": "A member who borrows a held book sees its due date.",
+     "detail": {
+      "given": [
+       "a book with one free copy"
+      ],
+      "when": [
+       "a member borrows it"
+      ],
+      "then": [
+       "the loan has a due date"
+      ]
+     },
+     "file": "lending.kdl",
+     "line": 30,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14:contract:SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "kind": "contract",
+     "text": "lending.borrow-a-book uses lend of lending.loans",
+     "subject": "lend",
+     "detail": {
+      "provider": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "provider_name": "lending.loans",
+      "uses": [
+       {
+        "name": "lend"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "lend",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "A loan is recorded before the call returns."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "lending.kdl",
+     "line": 27,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "lending.borrow-a-book"
+  ],
+  "out": {
+   "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+   "short": "FEAT-4b9d1a14",
+   "kind": "feature",
+   "name": "lending.borrow-a-book",
+   "status": "unknown",
+   "total": 2,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "lending.loan-audit-trail"
+  ],
+  "out": {
+   "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+   "short": "FEAT-4a201200",
+   "kind": "feature",
+   "name": "lending.loan-audit-trail",
+   "parent": {
+    "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+    "short": "SYS-3a631e39",
+    "kind": "system",
+    "name": "lending"
+   },
+   "system": "lending",
+   "file": "lending.kdl",
+   "line": 37,
+   "col": 1,
+   "intent": "Staff can see every change to a loan.",
+   "audience": "internal",
+   "flagged": false,
+   "minted_at": "2026-12-16T14:50:02.960Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 0,
+   "evals": {
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "lending.loan-audit-trail"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+    "short": "FEAT-4a201200",
+    "kind": "feature",
+    "name": "lending.loan-audit-trail"
+   },
+   "requires": [
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "short": "SVC-07be85e8",
+     "kind": "service",
+     "name": "lending.loans",
+     "uses": [
+      {
+       "name": "return-copy"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "lending.loan-audit-trail"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+    "short": "FEAT-4a201200",
+    "kind": "feature",
+    "name": "lending.loan-audit-trail"
+   },
+   "requires": [
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "short": "SVC-07be85e8",
+     "kind": "service",
+     "name": "lending.loans",
+     "system": "lending",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+     "short": "LIB-1119df74",
+     "kind": "library",
+     "name": "catalog.search",
+     "system": "catalog",
+     "depth": 2
+    },
+    {
+     "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+     "short": "DM-7753ee20",
+     "kind": "data-model",
+     "name": "catalog.model",
+     "system": "catalog",
+     "depth": 3
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "lending.loan-audit-trail"
+  ],
+  "out": {
+   "feature": {
+    "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+    "short": "FEAT-4a201200",
+    "kind": "feature",
+    "name": "lending.loan-audit-trail"
+   },
+   "components": [
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "short": "SVC-07be85e8",
+     "kind": "service",
+     "name": "lending.loans",
+     "system": "lending",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+     "short": "LIB-1119df74",
+     "kind": "library",
+     "name": "catalog.search",
+     "system": "catalog",
+     "depth": 2
+    },
+    {
+     "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+     "short": "DM-7753ee20",
+     "kind": "data-model",
+     "name": "catalog.model",
+     "system": "catalog",
+     "depth": 3
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "dependents",
+   "lending.loan-audit-trail"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "lending.loan-audit-trail"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+    "short": "FEAT-4a201200",
+    "kind": "feature",
+    "name": "lending.loan-audit-trail"
+   },
+   "evals": [
+    {
+     "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200:invariant:1",
+     "kind": "invariant",
+     "text": "Every change to a loan leaves one audit entry.",
+     "file": "lending.kdl",
+     "line": 42,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200:contract:SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "kind": "contract",
+     "text": "lending.loan-audit-trail uses return-copy of lending.loans",
+     "subject": "return-copy",
+     "detail": {
+      "provider": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "provider_name": "lending.loans",
+      "uses": [
+       {
+        "name": "return-copy"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "return-copy",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "A loan is recorded before the call returns."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "lending.kdl",
+     "line": 39,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "lending.loan-audit-trail"
+  ],
+  "out": {
+   "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+   "short": "FEAT-4a201200",
+   "kind": "feature",
+   "name": "lending.loan-audit-trail",
+   "status": "unknown",
+   "total": 2,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "status"
+  ],
+  "out": {
+   "nodes": [
+    {
+     "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+     "short": "SYS-b849ceaf",
+     "kind": "system",
+     "name": "catalog",
+     "status": "unknown",
+     "total": 2,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 2
+     }
+    },
+    {
+     "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+     "short": "SYS-3a631e39",
+     "kind": "system",
+     "name": "lending",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    },
+    {
+     "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+     "short": "OUT-484a423f",
+     "kind": "outside",
+     "name": "mailer",
+     "status": "unknown",
+     "total": 1,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 1
+     }
+    },
+    {
+     "id": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+     "short": "ADR-08653dd5",
+     "kind": "decision",
+     "name": "use-sqlite",
+     "status": "unknown",
+     "total": 0,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 0
+     }
+    },
+    {
+     "id": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+     "short": "ADR-70a8879a",
+     "kind": "decision",
+     "name": "plain-files",
+     "status": "unknown",
+     "total": 0,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 0
+     }
+    },
+    {
+     "id": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+     "short": "PROP-fe751a79",
+     "kind": "proposal",
+     "name": "add-reservations",
+     "status": "unknown",
+     "total": 0,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 0
+     }
+    },
+    {
+     "id": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+     "short": "Q-a936d25b",
+     "kind": "question",
+     "name": "reminder-timing",
+     "status": "unknown",
+     "total": 0,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 0
+     }
+    },
+    {
+     "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+     "short": "DM-7753ee20",
+     "kind": "data-model",
+     "name": "catalog.model",
+     "status": "unknown",
+     "total": 1,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 1
+     }
+    },
+    {
+     "id": "LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+     "short": "LIB-1119df74",
+     "kind": "library",
+     "name": "catalog.search",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    },
+    {
+     "id": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785",
+     "short": "LIB-ee3dc785",
+     "kind": "library",
+     "name": "catalog.search.ranking",
+     "status": "unknown",
+     "total": 1,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 1
+     }
+    },
+    {
+     "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+     "short": "SVC-07be85e8",
+     "kind": "service",
+     "name": "lending.loans",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    },
+    {
+     "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+     "short": "CLI-71c8e46b",
+     "kind": "command-line",
+     "name": "lending.desk",
+     "status": "unknown",
+     "total": 2,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 2
+     }
+    },
+    {
+     "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
+     "short": "FEAT-4b9d1a14",
+     "kind": "feature",
+     "name": "lending.borrow-a-book",
+     "status": "unknown",
+     "total": 2,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 2
+     }
+    },
+    {
+     "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+     "short": "FEAT-4a201200",
+     "kind": "feature",
+     "name": "lending.loan-audit-trail",
+     "status": "unknown",
+     "total": 2,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 2
+     }
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "queue"
+  ],
+  "out": {
+   "queue": [
+    {
+     "id": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+     "short": "PROP-fe751a79",
+     "kind": "proposal",
+     "name": "add-reservations",
+     "status": "open",
+     "about": [
+      "lending"
+     ],
+     "minted_at": "2026-12-16T14:49:58.965Z",
+     "file": "atlas.kdl",
+     "line": 49
+    },
+    {
+     "id": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+     "short": "Q-a936d25b",
+     "kind": "question",
+     "name": "reminder-timing",
+     "status": "open",
+     "about": [
+      "lending"
+     ],
+     "undo": "cheap",
+     "minted_at": "2026-12-16T14:49:58.965Z",
+     "file": "atlas.kdl",
+     "line": 57
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "gaps"
+  ],
+  "out": {
+   "gaps": []
+  }
+ },
+ {
+  "args": [
+   "shape"
+  ],
+  "out": {
+   "shape": [
+    {
+     "file": "lending.kdl",
+     "line": 3,
+     "col": 1,
+     "code": "cross-system",
+     "message": "\"lending.loans\" requires \"catalog.search\", a part of system \"catalog\": require \"catalog\" and use what it exposes"
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "queue",
+   "catalog"
+  ],
+  "out": {
+   "system": "catalog",
+   "queue": []
+  }
+ },
+ {
+  "args": [
+   "queue",
+   "lending"
+  ],
+  "out": {
+   "system": "lending",
+   "queue": [
+    {
+     "id": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+     "short": "PROP-fe751a79",
+     "kind": "proposal",
+     "name": "add-reservations",
+     "status": "open",
+     "about": [
+      "lending"
+     ],
+     "minted_at": "2026-12-16T14:49:58.965Z",
+     "file": "atlas.kdl",
+     "line": 49
+    },
+    {
+     "id": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+     "short": "Q-a936d25b",
+     "kind": "question",
+     "name": "reminder-timing",
+     "status": "open",
+     "about": [
+      "lending"
+     ],
+     "undo": "cheap",
+     "minted_at": "2026-12-16T14:49:58.965Z",
+     "file": "atlas.kdl",
+     "line": 57
+    }
+   ]
+  }
+ }
+]

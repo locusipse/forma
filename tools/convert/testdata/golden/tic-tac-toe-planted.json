@@ -1,0 +1,2890 @@
+[
+ {
+  "args": [
+   "node",
+   "tic-tac-toe"
+  ],
+  "out": {
+   "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+   "short": "SYS-de74c286",
+   "kind": "system",
+   "name": "tic-tac-toe",
+   "parent": null,
+   "system": "tic-tac-toe",
+   "file": "atlas.kdl",
+   "line": 3,
+   "col": 1,
+   "intent": "Two players take turns on one keyboard to get three marks in a row.",
+   "flagged": false,
+   "minted_at": "2026-12-17T02:55:59.070Z",
+   "children": [
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board"
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules"
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game"
+    },
+    {
+     "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+     "short": "CLI-eceb1127",
+     "kind": "command-line",
+     "name": "tic-tac-toe.play"
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+     "short": "FEAT-ad76c70e",
+     "kind": "feature",
+     "name": "tic-tac-toe.place-a-mark"
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+     "short": "FEAT-ca9f0813",
+     "kind": "feature",
+     "name": "tic-tac-toe.see-the-result"
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+     "short": "FEAT-81b6a9ff",
+     "kind": "feature",
+     "name": "tic-tac-toe.start-a-new-game"
+    },
+    {
+     "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+     "short": "LIB-1ad2c929",
+     "kind": "library",
+     "name": "tic-tac-toe.scoreboard"
+    },
+    {
+     "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+     "short": "LIB-2b097214",
+     "kind": "library",
+     "name": "tic-tac-toe.app"
+    },
+    {
+     "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677",
+     "short": "LIB-501ed677",
+     "kind": "library",
+     "name": "tic-tac-toe.computer-player"
+    }
+   ],
+   "requires": 0,
+   "required_by": 0,
+   "evals": {
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "tic-tac-toe"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "requires": [],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "tic-tac-toe"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "tic-tac-toe"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "tic-tac-toe"
+  ],
+  "out": {
+   "component": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "features": []
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "tic-tac-toe"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "evals": [
+    {
+     "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286:invariant:1",
+     "kind": "invariant",
+     "text": "A game has two players, X and O, who alternate, X first.",
+     "file": "atlas.kdl",
+     "line": 5,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "tic-tac-toe"
+  ],
+  "out": {
+   "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+   "short": "SYS-de74c286",
+   "kind": "system",
+   "name": "tic-tac-toe",
+   "status": "unknown",
+   "total": 1,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "keep-score"
+  ],
+  "out": {
+   "id": "Q-01a281ed-8e5e-713f-8847-f2ba7a77ce32",
+   "short": "Q-7a77ce32",
+   "kind": "question",
+   "name": "keep-score",
+   "parent": null,
+   "file": "atlas.kdl",
+   "line": 8,
+   "col": 1,
+   "text": "Should the game keep score from one game to the next?",
+   "flagged": false,
+   "status": "open",
+   "undo": "cheap",
+   "minted_at": "2026-12-17T02:55:59.070Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 0,
+   "evals": {}
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "keep-score"
+  ],
+  "out": {
+   "node": {
+    "id": "Q-01a281ed-8e5e-713f-8847-f2ba7a77ce32",
+    "short": "Q-7a77ce32",
+    "kind": "question",
+    "name": "keep-score"
+   },
+   "requires": [],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "keep-score"
+  ],
+  "out": {
+   "node": {
+    "id": "Q-01a281ed-8e5e-713f-8847-f2ba7a77ce32",
+    "short": "Q-7a77ce32",
+    "kind": "question",
+    "name": "keep-score"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "keep-score"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "keep-score"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "keep-score"
+  ],
+  "out": {
+   "node": {
+    "id": "Q-01a281ed-8e5e-713f-8847-f2ba7a77ce32",
+    "short": "Q-7a77ce32",
+    "kind": "question",
+    "name": "keep-score"
+   },
+   "evals": []
+  }
+ },
+ {
+  "args": [
+   "status",
+   "keep-score"
+  ],
+  "out": {
+   "id": "Q-01a281ed-8e5e-713f-8847-f2ba7a77ce32",
+   "short": "Q-7a77ce32",
+   "kind": "question",
+   "name": "keep-score",
+   "status": "unknown",
+   "total": 0,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 0
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "tic-tac-toe.board"
+  ],
+  "out": {
+   "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+   "short": "DM-a6789e2c",
+   "kind": "data-model",
+   "name": "tic-tac-toe.board",
+   "parent": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "system": "tic-tac-toe",
+   "file": "tic-tac-toe.kdl",
+   "line": 3,
+   "col": 1,
+   "intent": "The nine squares and the mark in each.",
+   "flagged": false,
+   "pattern": "relational-model",
+   "pattern_version": "1",
+   "minted_at": "2026-12-17T02:55:59.077Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 4,
+   "evals": {
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "tic-tac-toe.board"
+  ],
+  "out": {
+   "node": {
+    "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+    "short": "DM-a6789e2c",
+    "kind": "data-model",
+    "name": "tic-tac-toe.board"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+     "short": "LIB-2b097214",
+     "kind": "library",
+     "name": "tic-tac-toe.app",
+     "uses": [
+      {
+       "name": "Square"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677",
+     "short": "LIB-501ed677",
+     "kind": "library",
+     "name": "tic-tac-toe.computer-player",
+     "uses": [
+      {
+       "name": "Square"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game",
+     "uses": [
+      {
+       "name": "Square"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "uses": [
+      {
+       "name": "Square"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "tic-tac-toe.board"
+  ],
+  "out": {
+   "node": {
+    "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+    "short": "DM-a6789e2c",
+    "kind": "data-model",
+    "name": "tic-tac-toe.board"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "tic-tac-toe.board"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "tic-tac-toe.board"
+  ],
+  "out": {
+   "component": {
+    "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+    "short": "DM-a6789e2c",
+    "kind": "data-model",
+    "name": "tic-tac-toe.board"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+     "short": "FEAT-ad76c70e",
+     "kind": "feature",
+     "name": "tic-tac-toe.place-a-mark",
+     "system": "tic-tac-toe",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+     "short": "FEAT-ca9f0813",
+     "kind": "feature",
+     "name": "tic-tac-toe.see-the-result",
+     "system": "tic-tac-toe",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+     "short": "FEAT-81b6a9ff",
+     "kind": "feature",
+     "name": "tic-tac-toe.start-a-new-game",
+     "system": "tic-tac-toe",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "tic-tac-toe.board"
+  ],
+  "out": {
+   "node": {
+    "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+    "short": "DM-a6789e2c",
+    "kind": "data-model",
+    "name": "tic-tac-toe.board"
+   },
+   "evals": [
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c:invariant:1",
+     "kind": "invariant",
+     "text": "A board has nine squares, numbered one to nine, each empty or marked X or O.",
+     "file": "tic-tac-toe.kdl",
+     "line": 10,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "tic-tac-toe.board"
+  ],
+  "out": {
+   "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+   "short": "DM-a6789e2c",
+   "kind": "data-model",
+   "name": "tic-tac-toe.board",
+   "status": "unknown",
+   "total": 1,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "tic-tac-toe.rules"
+  ],
+  "out": {
+   "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+   "short": "LIB-94455a5b",
+   "kind": "library",
+   "name": "tic-tac-toe.rules",
+   "parent": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "system": "tic-tac-toe",
+   "file": "tic-tac-toe.kdl",
+   "line": 14,
+   "col": 1,
+   "intent": "Decides whose turn it is and whether the game is won, drawn or still going.",
+   "flagged": false,
+   "minted_at": "2026-12-17T02:55:59.077Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 3,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "tic-tac-toe.rules"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+    "short": "LIB-94455a5b",
+    "kind": "library",
+    "name": "tic-tac-toe.rules"
+   },
+   "requires": [
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "uses": [
+      {
+       "name": "Square"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game",
+     "uses": [
+      {
+       "name": "next-player"
+      },
+      {
+       "name": "outcome"
+      }
+     ]
+    },
+    {
+     "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+     "short": "CLI-eceb1127",
+     "kind": "command-line",
+     "name": "tic-tac-toe.play",
+     "uses": []
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+     "short": "FEAT-ca9f0813",
+     "kind": "feature",
+     "name": "tic-tac-toe.see-the-result",
+     "uses": [
+      {
+       "name": "winner"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "tic-tac-toe.rules"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+    "short": "LIB-94455a5b",
+    "kind": "library",
+    "name": "tic-tac-toe.rules"
+   },
+   "requires": [
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "system": "tic-tac-toe",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "tic-tac-toe.rules"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "tic-tac-toe.rules"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+    "short": "LIB-94455a5b",
+    "kind": "library",
+    "name": "tic-tac-toe.rules"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+     "short": "FEAT-ca9f0813",
+     "kind": "feature",
+     "name": "tic-tac-toe.see-the-result",
+     "system": "tic-tac-toe",
+     "depth": 1
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+     "short": "FEAT-ad76c70e",
+     "kind": "feature",
+     "name": "tic-tac-toe.place-a-mark",
+     "system": "tic-tac-toe",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+     "short": "FEAT-81b6a9ff",
+     "kind": "feature",
+     "name": "tic-tac-toe.start-a-new-game",
+     "system": "tic-tac-toe",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "tic-tac-toe.rules"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+    "short": "LIB-94455a5b",
+    "kind": "library",
+    "name": "tic-tac-toe.rules"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b:promise:1",
+     "kind": "promise",
+     "text": "X moves on an empty board, and the players alternate after that.",
+     "subject": "next-player",
+     "file": "tic-tac-toe.kdl",
+     "line": 22,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b:promise:2",
+     "kind": "promise",
+     "text": "A line of three equal marks is a win for that mark; a full board with no line is a draw; anything else is still going.",
+     "subject": "outcome",
+     "file": "tic-tac-toe.kdl",
+     "line": 27,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b:contract:DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "kind": "contract",
+     "text": "tic-tac-toe.rules uses Square of tic-tac-toe.board",
+     "subject": "Square",
+     "detail": {
+      "provider": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+      "provider_name": "tic-tac-toe.board",
+      "uses": [
+       {
+        "name": "Square"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "Square",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 16,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "tic-tac-toe.rules"
+  ],
+  "out": {
+   "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+   "short": "LIB-94455a5b",
+   "kind": "library",
+   "name": "tic-tac-toe.rules",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "tic-tac-toe.game"
+  ],
+  "out": {
+   "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+   "short": "LIB-7c4ca002",
+   "kind": "library",
+   "name": "tic-tac-toe.game",
+   "parent": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "system": "tic-tac-toe",
+   "file": "tic-tac-toe.kdl",
+   "line": 31,
+   "col": 1,
+   "intent": "Holds the moves played so far and applies one more.",
+   "flagged": false,
+   "pattern": "pure-library",
+   "pattern_version": "1",
+   "minted_at": "2026-12-17T02:55:59.077Z",
+   "children": [],
+   "requires": 2,
+   "required_by": 3,
+   "evals": {
+    "unknown": 5
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "tic-tac-toe.game"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+    "short": "LIB-7c4ca002",
+    "kind": "library",
+    "name": "tic-tac-toe.game"
+   },
+   "requires": [
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "uses": [
+      {
+       "name": "Square"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "uses": [
+      {
+       "name": "next-player"
+      },
+      {
+       "name": "outcome"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+     "short": "FEAT-ad76c70e",
+     "kind": "feature",
+     "name": "tic-tac-toe.place-a-mark",
+     "uses": [
+      {
+       "name": "play-move"
+      }
+     ]
+    },
+    {
+     "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+     "short": "CLI-eceb1127",
+     "kind": "command-line",
+     "name": "tic-tac-toe.play",
+     "uses": [
+      {
+       "name": "new-game"
+      },
+      {
+       "name": "play-move"
+      }
+     ]
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+     "short": "FEAT-81b6a9ff",
+     "kind": "feature",
+     "name": "tic-tac-toe.start-a-new-game",
+     "uses": [
+      {
+       "name": "new-game"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "tic-tac-toe.game"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+    "short": "LIB-7c4ca002",
+    "kind": "library",
+    "name": "tic-tac-toe.game"
+   },
+   "requires": [
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "system": "tic-tac-toe",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "system": "tic-tac-toe",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "tic-tac-toe.game"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "tic-tac-toe.game"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+    "short": "LIB-7c4ca002",
+    "kind": "library",
+    "name": "tic-tac-toe.game"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+     "short": "FEAT-ad76c70e",
+     "kind": "feature",
+     "name": "tic-tac-toe.place-a-mark",
+     "system": "tic-tac-toe",
+     "depth": 1
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+     "short": "FEAT-81b6a9ff",
+     "kind": "feature",
+     "name": "tic-tac-toe.start-a-new-game",
+     "system": "tic-tac-toe",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "tic-tac-toe.game"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+    "short": "LIB-7c4ca002",
+    "kind": "library",
+    "name": "tic-tac-toe.game"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002:promise:1",
+     "kind": "promise",
+     "text": "A new game has nine empty squares.",
+     "subject": "new-game",
+     "file": "tic-tac-toe.kdl",
+     "line": 43,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002:promise:2",
+     "kind": "promise",
+     "text": "A move on an empty square, while the game is going, marks it for the player whose turn it is; any other move changes nothing.",
+     "subject": "play-move",
+     "file": "tic-tac-toe.kdl",
+     "line": 49,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002:invariant:1",
+     "kind": "invariant",
+     "text": "A square once marked is never changed.",
+     "file": "tic-tac-toe.kdl",
+     "line": 51,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002:contract:DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "kind": "contract",
+     "text": "tic-tac-toe.game uses Square of tic-tac-toe.board",
+     "subject": "Square",
+     "detail": {
+      "provider": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+      "provider_name": "tic-tac-toe.board",
+      "uses": [
+       {
+        "name": "Square"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "Square",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 34,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002:contract:LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "kind": "contract",
+     "text": "tic-tac-toe.game uses next-player, outcome of tic-tac-toe.rules",
+     "subject": "next-player, outcome",
+     "detail": {
+      "provider": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+      "provider_name": "tic-tac-toe.rules",
+      "uses": [
+       {
+        "name": "next-player"
+       },
+       {
+        "name": "outcome"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "next-player",
+        "takes": [
+         "list-of Square"
+        ],
+        "gives": [
+         "text"
+        ],
+        "fails": [],
+        "promises": [
+         "X moves on an empty board, and the players alternate after that."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "outcome",
+        "takes": [
+         "list-of Square"
+        ],
+        "gives": [
+         "text"
+        ],
+        "fails": [],
+        "promises": [
+         "A line of three equal marks is a win for that mark; a full board with no line is a draw; anything else is still going."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 37,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "tic-tac-toe.game"
+  ],
+  "out": {
+   "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+   "short": "LIB-7c4ca002",
+   "kind": "library",
+   "name": "tic-tac-toe.game",
+   "status": "unknown",
+   "total": 5,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 5
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "tic-tac-toe.play"
+  ],
+  "out": {
+   "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+   "short": "CLI-eceb1127",
+   "kind": "command-line",
+   "name": "tic-tac-toe.play",
+   "parent": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "system": "tic-tac-toe",
+   "file": "tic-tac-toe.kdl",
+   "line": 55,
+   "col": 1,
+   "intent": "The command two players run: it shows the board and reads each move.",
+   "flagged": false,
+   "pattern": "command-line",
+   "pattern_version": "1",
+   "minted_at": "2026-12-17T02:55:59.077Z",
+   "children": [],
+   "requires": 2,
+   "required_by": 0,
+   "evals": {
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "tic-tac-toe.play"
+  ],
+  "out": {
+   "node": {
+    "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+    "short": "CLI-eceb1127",
+    "kind": "command-line",
+    "name": "tic-tac-toe.play"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game",
+     "uses": [
+      {
+       "name": "new-game"
+      },
+      {
+       "name": "play-move"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "uses": []
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "tic-tac-toe.play"
+  ],
+  "out": {
+   "node": {
+    "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+    "short": "CLI-eceb1127",
+    "kind": "command-line",
+    "name": "tic-tac-toe.play"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game",
+     "system": "tic-tac-toe",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "system": "tic-tac-toe",
+     "depth": 1
+    },
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "system": "tic-tac-toe",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "tic-tac-toe.play"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "tic-tac-toe.play"
+  ],
+  "out": {
+   "component": {
+    "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+    "short": "CLI-eceb1127",
+    "kind": "command-line",
+    "name": "tic-tac-toe.play"
+   },
+   "features": []
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "tic-tac-toe.play"
+  ],
+  "out": {
+   "node": {
+    "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+    "short": "CLI-eceb1127",
+    "kind": "command-line",
+    "name": "tic-tac-toe.play"
+   },
+   "evals": [
+    {
+     "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127:invariant:1",
+     "kind": "invariant",
+     "text": "A move that is not a free square from one to nine is refused and the same player moves again.",
+     "file": "tic-tac-toe.kdl",
+     "line": 63,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127:contract:LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "kind": "contract",
+     "text": "tic-tac-toe.play uses new-game, play-move of tic-tac-toe.game",
+     "subject": "new-game, play-move",
+     "detail": {
+      "provider": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+      "provider_name": "tic-tac-toe.game",
+      "uses": [
+       {
+        "name": "new-game"
+       },
+       {
+        "name": "play-move"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "new-game",
+        "takes": [],
+        "gives": [
+         "list-of Square"
+        ],
+        "fails": [],
+        "promises": [
+         "A new game has nine empty squares."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "play-move",
+        "takes": [
+         "list-of Square",
+         "whole"
+        ],
+        "gives": [
+         "list-of Square"
+        ],
+        "fails": [
+         "SquareTaken",
+         "GameOver"
+        ],
+        "promises": [
+         "A move on an empty square, while the game is going, marks it for the player whose turn it is; any other move changes nothing."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 58,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "tic-tac-toe.play"
+  ],
+  "out": {
+   "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+   "short": "CLI-eceb1127",
+   "kind": "command-line",
+   "name": "tic-tac-toe.play",
+   "status": "unknown",
+   "total": 2,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "tic-tac-toe.place-a-mark"
+  ],
+  "out": {
+   "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+   "short": "FEAT-ad76c70e",
+   "kind": "feature",
+   "name": "tic-tac-toe.place-a-mark",
+   "parent": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "system": "tic-tac-toe",
+   "file": "tic-tac-toe.kdl",
+   "line": 66,
+   "col": 1,
+   "intent": "A player marks a free square on their turn.",
+   "audience": "product",
+   "flagged": false,
+   "minted_at": "2026-12-17T02:55:59.077Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 0,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "tic-tac-toe.place-a-mark"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+    "short": "FEAT-ad76c70e",
+    "kind": "feature",
+    "name": "tic-tac-toe.place-a-mark"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game",
+     "uses": [
+      {
+       "name": "play-move"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "tic-tac-toe.place-a-mark"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+    "short": "FEAT-ad76c70e",
+    "kind": "feature",
+    "name": "tic-tac-toe.place-a-mark"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game",
+     "system": "tic-tac-toe",
+     "depth": 1
+    },
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "system": "tic-tac-toe",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "system": "tic-tac-toe",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "tic-tac-toe.place-a-mark"
+  ],
+  "out": {
+   "feature": {
+    "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+    "short": "FEAT-ad76c70e",
+    "kind": "feature",
+    "name": "tic-tac-toe.place-a-mark"
+   },
+   "components": [
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game",
+     "system": "tic-tac-toe",
+     "depth": 1
+    },
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "system": "tic-tac-toe",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "system": "tic-tac-toe",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "dependents",
+   "tic-tac-toe.place-a-mark"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "tic-tac-toe.place-a-mark"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+    "short": "FEAT-ad76c70e",
+    "kind": "feature",
+    "name": "tic-tac-toe.place-a-mark"
+   },
+   "evals": [
+    {
+     "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e:accept:1",
+     "kind": "accept",
+     "text": "A player marks a free square.",
+     "detail": {
+      "given": [
+       "an empty board and X to move"
+      ],
+      "when": [
+       "X plays square five"
+      ],
+      "then": [
+       "square five shows X and O is to move"
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 71,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e:accept:2",
+     "kind": "accept",
+     "text": "A taken square is refused.",
+     "detail": {
+      "given": [
+       "square five holds X"
+      ],
+      "when": [
+       "O plays square five"
+      ],
+      "then": [
+       "the move is refused and O is still to move"
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 76,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e:contract:LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "kind": "contract",
+     "text": "tic-tac-toe.place-a-mark uses play-move of tic-tac-toe.game",
+     "subject": "play-move",
+     "detail": {
+      "provider": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+      "provider_name": "tic-tac-toe.game",
+      "uses": [
+       {
+        "name": "play-move"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "play-move",
+        "takes": [
+         "list-of Square",
+         "whole"
+        ],
+        "gives": [
+         "list-of Square"
+        ],
+        "fails": [
+         "SquareTaken",
+         "GameOver"
+        ],
+        "promises": [
+         "A move on an empty square, while the game is going, marks it for the player whose turn it is; any other move changes nothing."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 68,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "tic-tac-toe.place-a-mark"
+  ],
+  "out": {
+   "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+   "short": "FEAT-ad76c70e",
+   "kind": "feature",
+   "name": "tic-tac-toe.place-a-mark",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "tic-tac-toe.see-the-result"
+  ],
+  "out": {
+   "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+   "short": "FEAT-ca9f0813",
+   "kind": "feature",
+   "name": "tic-tac-toe.see-the-result",
+   "parent": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "system": "tic-tac-toe",
+   "file": "tic-tac-toe.kdl",
+   "line": 83,
+   "col": 1,
+   "intent": "The players are told when the game is won or drawn.",
+   "audience": "product",
+   "flagged": false,
+   "minted_at": "2026-12-17T02:55:59.077Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 0,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "tic-tac-toe.see-the-result"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+    "short": "FEAT-ca9f0813",
+    "kind": "feature",
+    "name": "tic-tac-toe.see-the-result"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "uses": [
+      {
+       "name": "winner"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "tic-tac-toe.see-the-result"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+    "short": "FEAT-ca9f0813",
+    "kind": "feature",
+    "name": "tic-tac-toe.see-the-result"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "system": "tic-tac-toe",
+     "depth": 1
+    },
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "system": "tic-tac-toe",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "tic-tac-toe.see-the-result"
+  ],
+  "out": {
+   "feature": {
+    "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+    "short": "FEAT-ca9f0813",
+    "kind": "feature",
+    "name": "tic-tac-toe.see-the-result"
+   },
+   "components": [
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "system": "tic-tac-toe",
+     "depth": 1
+    },
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "system": "tic-tac-toe",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "dependents",
+   "tic-tac-toe.see-the-result"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "tic-tac-toe.see-the-result"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+    "short": "FEAT-ca9f0813",
+    "kind": "feature",
+    "name": "tic-tac-toe.see-the-result"
+   },
+   "evals": [
+    {
+     "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813:accept:1",
+     "kind": "accept",
+     "text": "Three in a row wins.",
+     "detail": {
+      "given": [
+       "X holds squares one and two"
+      ],
+      "when": [
+       "X plays square three"
+      ],
+      "then": [
+       "the game reports X as the winner and accepts no more moves"
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 88,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813:accept:2",
+     "kind": "accept",
+     "text": "A full board with no line is a draw.",
+     "detail": {
+      "given": [
+       "eight squares are marked with no line and one is free"
+      ],
+      "when": [
+       "the last square is marked and makes no line"
+      ],
+      "then": [
+       "the game reports a draw"
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 93,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813:contract:LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "kind": "contract",
+     "text": "tic-tac-toe.see-the-result uses winner of tic-tac-toe.rules",
+     "subject": "winner",
+     "detail": {
+      "provider": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+      "provider_name": "tic-tac-toe.rules",
+      "uses": [
+       {
+        "name": "winner"
+       }
+      ],
+      "exposes": []
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 85,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "tic-tac-toe.see-the-result"
+  ],
+  "out": {
+   "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+   "short": "FEAT-ca9f0813",
+   "kind": "feature",
+   "name": "tic-tac-toe.see-the-result",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "tic-tac-toe.start-a-new-game"
+  ],
+  "out": {
+   "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+   "short": "FEAT-81b6a9ff",
+   "kind": "feature",
+   "name": "tic-tac-toe.start-a-new-game",
+   "parent": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "system": "tic-tac-toe",
+   "file": "tic-tac-toe.kdl",
+   "line": 100,
+   "col": 1,
+   "intent": "The players start again from an empty board.",
+   "audience": "product",
+   "flagged": false,
+   "minted_at": "2026-12-17T02:55:59.077Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 0,
+   "evals": {
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "tic-tac-toe.start-a-new-game"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+    "short": "FEAT-81b6a9ff",
+    "kind": "feature",
+    "name": "tic-tac-toe.start-a-new-game"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game",
+     "uses": [
+      {
+       "name": "new-game"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "tic-tac-toe.start-a-new-game"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+    "short": "FEAT-81b6a9ff",
+    "kind": "feature",
+    "name": "tic-tac-toe.start-a-new-game"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game",
+     "system": "tic-tac-toe",
+     "depth": 1
+    },
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "system": "tic-tac-toe",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "system": "tic-tac-toe",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "tic-tac-toe.start-a-new-game"
+  ],
+  "out": {
+   "feature": {
+    "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+    "short": "FEAT-81b6a9ff",
+    "kind": "feature",
+    "name": "tic-tac-toe.start-a-new-game"
+   },
+   "components": [
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game",
+     "system": "tic-tac-toe",
+     "depth": 1
+    },
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "system": "tic-tac-toe",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "system": "tic-tac-toe",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "dependents",
+   "tic-tac-toe.start-a-new-game"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "tic-tac-toe.start-a-new-game"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+    "short": "FEAT-81b6a9ff",
+    "kind": "feature",
+    "name": "tic-tac-toe.start-a-new-game"
+   },
+   "evals": [
+    {
+     "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff:contract:LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "kind": "contract",
+     "text": "tic-tac-toe.start-a-new-game uses new-game of tic-tac-toe.game",
+     "subject": "new-game",
+     "detail": {
+      "provider": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+      "provider_name": "tic-tac-toe.game",
+      "uses": [
+       {
+        "name": "new-game"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "new-game",
+        "takes": [],
+        "gives": [
+         "list-of Square"
+        ],
+        "fails": [],
+        "promises": [
+         "A new game has nine empty squares."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 102,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "tic-tac-toe.start-a-new-game"
+  ],
+  "out": {
+   "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+   "short": "FEAT-81b6a9ff",
+   "kind": "feature",
+   "name": "tic-tac-toe.start-a-new-game",
+   "status": "unknown",
+   "total": 1,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "tic-tac-toe.scoreboard"
+  ],
+  "out": {
+   "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+   "short": "LIB-1ad2c929",
+   "kind": "library",
+   "name": "tic-tac-toe.scoreboard",
+   "parent": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "system": "tic-tac-toe",
+   "file": "tic-tac-toe.kdl",
+   "line": 107,
+   "col": 1,
+   "intent": "Handles the scores.",
+   "flagged": false,
+   "pattern": "pure-library",
+   "pattern_version": "1",
+   "minted_at": "2026-12-17T02:57:00.843Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 0,
+   "evals": {
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "tic-tac-toe.scoreboard"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+    "short": "LIB-1ad2c929",
+    "kind": "library",
+    "name": "tic-tac-toe.scoreboard"
+   },
+   "requires": [],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "tic-tac-toe.scoreboard"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+    "short": "LIB-1ad2c929",
+    "kind": "library",
+    "name": "tic-tac-toe.scoreboard"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "tic-tac-toe.scoreboard"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "tic-tac-toe.scoreboard"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+    "short": "LIB-1ad2c929",
+    "kind": "library",
+    "name": "tic-tac-toe.scoreboard"
+   },
+   "features": []
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "tic-tac-toe.scoreboard"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+    "short": "LIB-1ad2c929",
+    "kind": "library",
+    "name": "tic-tac-toe.scoreboard"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929:invariant:1",
+     "kind": "invariant",
+     "text": "Scores are right.",
+     "file": "tic-tac-toe.kdl",
+     "line": 110,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "tic-tac-toe.scoreboard"
+  ],
+  "out": {
+   "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+   "short": "LIB-1ad2c929",
+   "kind": "library",
+   "name": "tic-tac-toe.scoreboard",
+   "status": "unknown",
+   "total": 1,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "tic-tac-toe.app"
+  ],
+  "out": {
+   "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+   "short": "LIB-2b097214",
+   "kind": "library",
+   "name": "tic-tac-toe.app",
+   "parent": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "system": "tic-tac-toe",
+   "file": "tic-tac-toe.kdl",
+   "line": 114,
+   "col": 1,
+   "intent": "Reads the typed square, draws the board and the prompts, decides who has won, keeps the list of moves played and saves finished games to a file.",
+   "flagged": false,
+   "pattern": "pure-library",
+   "pattern_version": "1",
+   "minted_at": "2026-12-17T02:57:00.843Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 0,
+   "evals": {
+    "unknown": 6
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "tic-tac-toe.app"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+    "short": "LIB-2b097214",
+    "kind": "library",
+    "name": "tic-tac-toe.app"
+   },
+   "requires": [
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "uses": [
+      {
+       "name": "Square"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "tic-tac-toe.app"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+    "short": "LIB-2b097214",
+    "kind": "library",
+    "name": "tic-tac-toe.app"
+   },
+   "requires": [
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "system": "tic-tac-toe",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "tic-tac-toe.app"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "tic-tac-toe.app"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+    "short": "LIB-2b097214",
+    "kind": "library",
+    "name": "tic-tac-toe.app"
+   },
+   "features": []
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "tic-tac-toe.app"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+    "short": "LIB-2b097214",
+    "kind": "library",
+    "name": "tic-tac-toe.app"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214:promise:1",
+     "kind": "promise",
+     "text": "A typed digit from one to nine is read as that square.",
+     "subject": "read-square",
+     "file": "tic-tac-toe.kdl",
+     "line": 123,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214:promise:2",
+     "kind": "promise",
+     "text": "The board is drawn as three rows of three.",
+     "subject": "draw-board",
+     "file": "tic-tac-toe.kdl",
+     "line": 128,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214:promise:3",
+     "kind": "promise",
+     "text": "A line of three equal marks names its mark as the winner.",
+     "subject": "decide-winner",
+     "file": "tic-tac-toe.kdl",
+     "line": 133,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214:promise:4",
+     "kind": "promise",
+     "text": "A finished game is written to the saved-games file.",
+     "subject": "save-game",
+     "file": "tic-tac-toe.kdl",
+     "line": 138,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214:invariant:1",
+     "kind": "invariant",
+     "text": "Nothing is saved until a game has ended.",
+     "file": "tic-tac-toe.kdl",
+     "line": 140,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214:contract:DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "kind": "contract",
+     "text": "tic-tac-toe.app uses Square of tic-tac-toe.board",
+     "subject": "Square",
+     "detail": {
+      "provider": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+      "provider_name": "tic-tac-toe.board",
+      "uses": [
+       {
+        "name": "Square"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "Square",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 117,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "tic-tac-toe.app"
+  ],
+  "out": {
+   "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+   "short": "LIB-2b097214",
+   "kind": "library",
+   "name": "tic-tac-toe.app",
+   "status": "unknown",
+   "total": 6,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 6
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "tic-tac-toe.computer-player"
+  ],
+  "out": {
+   "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677",
+   "short": "LIB-501ed677",
+   "kind": "library",
+   "name": "tic-tac-toe.computer-player",
+   "parent": {
+    "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+    "short": "SYS-de74c286",
+    "kind": "system",
+    "name": "tic-tac-toe"
+   },
+   "system": "tic-tac-toe",
+   "file": "tic-tac-toe.kdl",
+   "line": 143,
+   "col": 1,
+   "intent": "Chooses the computer's move: win if it can, else block the opponent's win, else take the centre, else a corner, else any free side.",
+   "flagged": false,
+   "pattern": "pure-library",
+   "pattern_version": "1",
+   "minted_at": "2026-12-17T02:57:00.843Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 0,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "tic-tac-toe.computer-player"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677",
+    "short": "LIB-501ed677",
+    "kind": "library",
+    "name": "tic-tac-toe.computer-player"
+   },
+   "requires": [
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "uses": [
+      {
+       "name": "Square"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "tic-tac-toe.computer-player"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677",
+    "short": "LIB-501ed677",
+    "kind": "library",
+    "name": "tic-tac-toe.computer-player"
+   },
+   "requires": [
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "system": "tic-tac-toe",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "tic-tac-toe.computer-player"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "tic-tac-toe.computer-player"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677",
+    "short": "LIB-501ed677",
+    "kind": "library",
+    "name": "tic-tac-toe.computer-player"
+   },
+   "features": []
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "tic-tac-toe.computer-player"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677",
+    "short": "LIB-501ed677",
+    "kind": "library",
+    "name": "tic-tac-toe.computer-player"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677:promise:1",
+     "kind": "promise",
+     "text": "The move chosen is always a free square.",
+     "subject": "choose-move",
+     "file": "tic-tac-toe.kdl",
+     "line": 152,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677:invariant:1",
+     "kind": "invariant",
+     "text": "The computer never loses a game that it can still draw.",
+     "file": "tic-tac-toe.kdl",
+     "line": 154,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677:contract:DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "kind": "contract",
+     "text": "tic-tac-toe.computer-player uses Square of tic-tac-toe.board",
+     "subject": "Square",
+     "detail": {
+      "provider": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+      "provider_name": "tic-tac-toe.board",
+      "uses": [
+       {
+        "name": "Square"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "Square",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "tic-tac-toe.kdl",
+     "line": 146,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "tic-tac-toe.computer-player"
+  ],
+  "out": {
+   "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677",
+   "short": "LIB-501ed677",
+   "kind": "library",
+   "name": "tic-tac-toe.computer-player",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "status"
+  ],
+  "out": {
+   "nodes": [
+    {
+     "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+     "short": "SYS-de74c286",
+     "kind": "system",
+     "name": "tic-tac-toe",
+     "status": "unknown",
+     "total": 1,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 1
+     }
+    },
+    {
+     "id": "Q-01a281ed-8e5e-713f-8847-f2ba7a77ce32",
+     "short": "Q-7a77ce32",
+     "kind": "question",
+     "name": "keep-score",
+     "status": "unknown",
+     "total": 0,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 0
+     }
+    },
+    {
+     "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+     "short": "DM-a6789e2c",
+     "kind": "data-model",
+     "name": "tic-tac-toe.board",
+     "status": "unknown",
+     "total": 1,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 1
+     }
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+     "short": "LIB-94455a5b",
+     "kind": "library",
+     "name": "tic-tac-toe.rules",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    },
+    {
+     "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+     "short": "LIB-7c4ca002",
+     "kind": "library",
+     "name": "tic-tac-toe.game",
+     "status": "unknown",
+     "total": 5,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 5
+     }
+    },
+    {
+     "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+     "short": "CLI-eceb1127",
+     "kind": "command-line",
+     "name": "tic-tac-toe.play",
+     "status": "unknown",
+     "total": 2,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 2
+     }
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+     "short": "FEAT-ad76c70e",
+     "kind": "feature",
+     "name": "tic-tac-toe.place-a-mark",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+     "short": "FEAT-ca9f0813",
+     "kind": "feature",
+     "name": "tic-tac-toe.see-the-result",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    },
+    {
+     "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+     "short": "FEAT-81b6a9ff",
+     "kind": "feature",
+     "name": "tic-tac-toe.start-a-new-game",
+     "status": "unknown",
+     "total": 1,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 1
+     }
+    },
+    {
+     "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+     "short": "LIB-1ad2c929",
+     "kind": "library",
+     "name": "tic-tac-toe.scoreboard",
+     "status": "unknown",
+     "total": 1,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 1
+     }
+    },
+    {
+     "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+     "short": "LIB-2b097214",
+     "kind": "library",
+     "name": "tic-tac-toe.app",
+     "status": "unknown",
+     "total": 6,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 6
+     }
+    },
+    {
+     "id": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677",
+     "short": "LIB-501ed677",
+     "kind": "library",
+     "name": "tic-tac-toe.computer-player",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "queue"
+  ],
+  "out": {
+   "queue": [
+    {
+     "id": "Q-01a281ed-8e5e-713f-8847-f2ba7a77ce32",
+     "short": "Q-7a77ce32",
+     "kind": "question",
+     "name": "keep-score",
+     "status": "open",
+     "about": [
+      "tic-tac-toe"
+     ],
+     "undo": "cheap",
+     "minted_at": "2026-12-17T02:55:59.070Z",
+     "file": "atlas.kdl",
+     "line": 8
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "gaps"
+  ],
+  "out": {
+   "gaps": [
+    {
+     "file": "tic-tac-toe.kdl",
+     "line": 14,
+     "col": 1,
+     "code": "no-pattern",
+     "message": "\"tic-tac-toe.rules\" follows no pattern"
+    },
+    {
+     "file": "tic-tac-toe.kdl",
+     "line": 62,
+     "col": 5,
+     "code": "no-contract",
+     "message": "requires \"tic-tac-toe.rules\" names nothing it uses"
+    },
+    {
+     "file": "tic-tac-toe.kdl",
+     "line": 86,
+     "col": 14,
+     "code": "unexposed",
+     "message": "\"tic-tac-toe.rules\" does not expose \"winner\""
+    },
+    {
+     "file": "tic-tac-toe.kdl",
+     "line": 100,
+     "col": 1,
+     "code": "no-evals",
+     "message": "\"tic-tac-toe.start-a-new-game\" has no accept, invariant, budget or promise"
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "shape"
+  ],
+  "out": {
+   "shape": [
+    {
+     "file": "tic-tac-toe.kdl",
+     "line": 107,
+     "col": 1,
+     "code": "orphan",
+     "message": "\"tic-tac-toe.scoreboard\" is required by no node, so no feature lands on it"
+    },
+    {
+     "file": "tic-tac-toe.kdl",
+     "line": 114,
+     "col": 1,
+     "code": "orphan",
+     "message": "\"tic-tac-toe.app\" is required by no node, so no feature lands on it"
+    },
+    {
+     "file": "tic-tac-toe.kdl",
+     "line": 143,
+     "col": 1,
+     "code": "orphan",
+     "message": "\"tic-tac-toe.computer-player\" is required by no node, so no feature lands on it"
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "queue",
+   "tic-tac-toe"
+  ],
+  "out": {
+   "system": "tic-tac-toe",
+   "queue": [
+    {
+     "id": "Q-01a281ed-8e5e-713f-8847-f2ba7a77ce32",
+     "short": "Q-7a77ce32",
+     "kind": "question",
+     "name": "keep-score",
+     "status": "open",
+     "about": [
+      "tic-tac-toe"
+     ],
+     "undo": "cheap",
+     "minted_at": "2026-12-17T02:55:59.070Z",
+     "file": "atlas.kdl",
+     "line": 8
+    }
+   ]
+  }
+ }
+]

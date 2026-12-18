@@ -1,0 +1,8494 @@
+[
+ {
+  "args": [
+   "node",
+   "engine"
+  ],
+  "out": {
+   "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+   "short": "SYS-aa78587e",
+   "kind": "system",
+   "name": "engine",
+   "parent": null,
+   "system": "engine",
+   "file": "atlas.kdl",
+   "line": 4,
+   "col": 1,
+   "intent": "Runs a game: it steps the world, draws it and reads the player.",
+   "flagged": false,
+   "minted_at": "2026-12-16T17:17:15.353Z",
+   "children": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math"
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs"
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+     "short": "LIB-c2ce1625",
+     "kind": "library",
+     "name": "engine.renderer"
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "short": "LIB-1022cdd9",
+     "kind": "library",
+     "name": "engine.game-state"
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+     "short": "LIB-b8f1122e",
+     "kind": "library",
+     "name": "engine.controls"
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity"
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame"
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause"
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace"
+    },
+    {
+     "id": "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28",
+     "short": "ADR-7aaffb28",
+     "kind": "decision",
+     "name": "engine.archetype-storage"
+    },
+    {
+     "id": "Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce",
+     "short": "Q-8521b4ce",
+     "kind": "question",
+     "name": "engine.table-allocator"
+    },
+    {
+     "id": "PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32",
+     "short": "PROP-c0314a32",
+     "kind": "proposal",
+     "name": "engine.promote-the-ecs"
+    }
+   ],
+   "requires": 2,
+   "required_by": 0,
+   "evals": {
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "requires": [
+    {
+     "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+     "short": "OUT-37f7ed9e",
+     "kind": "outside",
+     "name": "clock",
+     "uses": [
+      {
+       "name": "now"
+      }
+     ]
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+     "short": "OUT-2417fbcb",
+     "kind": "outside",
+     "name": "input",
+     "uses": [
+      {
+       "name": "poll-events"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "requires": [
+    {
+     "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+     "short": "OUT-37f7ed9e",
+     "kind": "outside",
+     "name": "clock",
+     "depth": 1
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+     "short": "OUT-2417fbcb",
+     "kind": "outside",
+     "name": "input",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine"
+  ],
+  "out": {
+   "component": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "features": []
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine"
+  ],
+  "out": {
+   "node": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "evals": [
+    {
+     "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e:promise:1",
+     "kind": "promise",
+     "text": "One call steps the world once and draws it once.",
+     "subject": "run-frame",
+     "file": "atlas.kdl",
+     "line": 15,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e:invariant:1",
+     "kind": "invariant",
+     "text": "The world is stepped by the time the clock gives, never by a frame count.",
+     "file": "atlas.kdl",
+     "line": 17,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e:contract:OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+     "kind": "contract",
+     "text": "engine uses now of clock",
+     "subject": "now",
+     "detail": {
+      "provider": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+      "provider_name": "clock",
+      "uses": [
+       {
+        "name": "now"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "now",
+        "takes": [],
+        "gives": [
+         "Instant"
+        ],
+        "fails": [],
+        "promises": [
+         "A later call never gives an earlier instant."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "atlas.kdl",
+     "line": 6,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e:contract:OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+     "kind": "contract",
+     "text": "engine uses poll-events of input",
+     "subject": "poll-events",
+     "detail": {
+      "provider": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+      "provider_name": "input",
+      "uses": [
+       {
+        "name": "poll-events"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "poll-events",
+        "takes": [],
+        "gives": [
+         "InputEvent"
+        ],
+        "fails": [],
+        "promises": [
+         "An event is given once, in the order it happened."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "atlas.kdl",
+     "line": 9,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine"
+  ],
+  "out": {
+   "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+   "short": "SYS-aa78587e",
+   "kind": "system",
+   "name": "engine",
+   "status": "unknown",
+   "total": 4,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "clock"
+  ],
+  "out": {
+   "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+   "short": "OUT-37f7ed9e",
+   "kind": "outside",
+   "name": "clock",
+   "parent": null,
+   "file": "atlas.kdl",
+   "line": 20,
+   "col": 1,
+   "intent": "The monotonic time the machine gives.",
+   "flagged": false,
+   "minted_at": "2026-12-16T17:17:15.353Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 2,
+   "evals": {
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "clock"
+  ],
+  "out": {
+   "node": {
+    "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+    "short": "OUT-37f7ed9e",
+    "kind": "outside",
+    "name": "clock"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+     "short": "SYS-aa78587e",
+     "kind": "system",
+     "name": "engine",
+     "uses": [
+      {
+       "name": "now"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "short": "LIB-1022cdd9",
+     "kind": "library",
+     "name": "engine.game-state",
+     "uses": [
+      {
+       "name": "now"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "clock"
+  ],
+  "out": {
+   "node": {
+    "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+    "short": "OUT-37f7ed9e",
+    "kind": "outside",
+    "name": "clock"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "clock"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "clock"
+  ],
+  "out": {
+   "component": {
+    "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+    "short": "OUT-37f7ed9e",
+    "kind": "outside",
+    "name": "clock"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "clock"
+  ],
+  "out": {
+   "node": {
+    "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+    "short": "OUT-37f7ed9e",
+    "kind": "outside",
+    "name": "clock"
+   },
+   "evals": [
+    {
+     "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e:promise:1",
+     "kind": "promise",
+     "text": "A later call never gives an earlier instant.",
+     "subject": "now",
+     "file": "atlas.kdl",
+     "line": 26,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "clock"
+  ],
+  "out": {
+   "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+   "short": "OUT-37f7ed9e",
+   "kind": "outside",
+   "name": "clock",
+   "status": "unknown",
+   "total": 1,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "input"
+  ],
+  "out": {
+   "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+   "short": "OUT-2417fbcb",
+   "kind": "outside",
+   "name": "input",
+   "parent": null,
+   "file": "atlas.kdl",
+   "line": 30,
+   "col": 1,
+   "intent": "The keyboard, pointer and pads the player holds.",
+   "flagged": false,
+   "minted_at": "2026-12-16T17:17:15.353Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 2,
+   "evals": {
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "input"
+  ],
+  "out": {
+   "node": {
+    "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+    "short": "OUT-2417fbcb",
+    "kind": "outside",
+    "name": "input"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+     "short": "SYS-aa78587e",
+     "kind": "system",
+     "name": "engine",
+     "uses": [
+      {
+       "name": "poll-events"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+     "short": "LIB-b8f1122e",
+     "kind": "library",
+     "name": "engine.controls",
+     "uses": [
+      {
+       "name": "poll-events"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "input"
+  ],
+  "out": {
+   "node": {
+    "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+    "short": "OUT-2417fbcb",
+    "kind": "outside",
+    "name": "input"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "input"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "input"
+  ],
+  "out": {
+   "component": {
+    "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+    "short": "OUT-2417fbcb",
+    "kind": "outside",
+    "name": "input"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "input"
+  ],
+  "out": {
+   "node": {
+    "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+    "short": "OUT-2417fbcb",
+    "kind": "outside",
+    "name": "input"
+   },
+   "evals": [
+    {
+     "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb:promise:1",
+     "kind": "promise",
+     "text": "An event is given once, in the order it happened.",
+     "subject": "poll-events",
+     "file": "atlas.kdl",
+     "line": 36,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "input"
+  ],
+  "out": {
+   "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+   "short": "OUT-2417fbcb",
+   "kind": "outside",
+   "name": "input",
+   "status": "unknown",
+   "total": 1,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.math"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+   "short": "LIB-84378766",
+   "kind": "library",
+   "name": "engine.math",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 8,
+   "col": 1,
+   "intent": "The numbers every other part of the engine computes with.",
+   "class": "burn",
+   "flagged": false,
+   "pattern": "numeric-library",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector"
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix"
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform"
+    }
+   ],
+   "requires": 3,
+   "required_by": 2,
+   "evals": {
+    "unknown": 7
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.math"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+    "short": "LIB-84378766",
+    "kind": "library",
+    "name": "engine.math"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "uses": [
+      {
+       "name": "Mat4"
+      },
+      {
+       "name": "multiply"
+      },
+      {
+       "name": "inverse"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "uses": [
+      {
+       "name": "Transform"
+      },
+      {
+       "name": "compose"
+      },
+      {
+       "name": "to-matrix"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "uses": [
+      {
+       "name": "Vec3"
+      },
+      {
+       "name": "dot"
+      },
+      {
+       "name": "cross"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "uses": [
+      {
+       "name": "Transform"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "short": "LIB-39d27203",
+     "kind": "library",
+     "name": "engine.renderer.draw-queue",
+     "uses": [
+      {
+       "name": "Mat4"
+      },
+      {
+       "name": "multiply"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.math"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+    "short": "LIB-84378766",
+    "kind": "library",
+    "name": "engine.math"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.math"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.math"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+    "short": "LIB-84378766",
+    "kind": "library",
+    "name": "engine.math"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 4
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.math"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+    "short": "LIB-84378766",
+    "kind": "library",
+    "name": "engine.math"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766:promise:1",
+     "kind": "promise",
+     "text": "A scalar is a 32-bit float.",
+     "subject": "Scalar",
+     "file": "engine.kdl",
+     "line": 27,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766:promise:2",
+     "kind": "promise",
+     "text": "Two scalars that differ by less than the epsilon compare equal.",
+     "subject": "approx-equal",
+     "file": "engine.kdl",
+     "line": 32,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766:promise:3",
+     "kind": "promise",
+     "text": "Each is the part's own type, passed along unchanged: copied by value, holding no pointer.",
+     "subject": "Vec3, Mat4, Transform",
+     "file": "engine.kdl",
+     "line": 35,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766:promise:4",
+     "kind": "promise",
+     "text": "Each is the part's own operation, passed along unchanged.",
+     "subject": "dot, cross, multiply, inverse, compose, to-matrix",
+     "file": "engine.kdl",
+     "line": 38,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766:contract:LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "kind": "contract",
+     "text": "engine.math uses Vec3, dot, cross of engine.math.vector",
+     "subject": "Vec3, dot, cross",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+      "provider_name": "engine.math.vector",
+      "uses": [
+       {
+        "name": "Vec3"
+       },
+       {
+        "name": "dot"
+       },
+       {
+        "name": "cross"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "Vec3",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "A vector is copied by value and holds no pointer."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "dot",
+        "takes": [
+         "Vec3",
+         "Vec3"
+        ],
+        "gives": [
+         "Scalar"
+        ],
+        "fails": [],
+        "promises": [
+         "The dot product of a vector with itself is its length squared."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "cross",
+        "takes": [
+         "Vec3",
+         "Vec3"
+        ],
+        "gives": [
+         "Vec3"
+        ],
+        "fails": [],
+        "promises": [
+         "The cross product is perpendicular to both of its arguments."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 11,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766:contract:LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "kind": "contract",
+     "text": "engine.math uses Mat4, multiply, inverse of engine.math.matrix",
+     "subject": "Mat4, multiply, inverse",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+      "provider_name": "engine.math.matrix",
+      "uses": [
+       {
+        "name": "Mat4"
+       },
+       {
+        "name": "multiply"
+       },
+       {
+        "name": "inverse"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "Mat4",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "A matrix is copied by value and holds no pointer."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "multiply",
+        "takes": [
+         "Mat4",
+         "Mat4"
+        ],
+        "gives": [
+         "Mat4"
+        ],
+        "fails": [],
+        "promises": [
+         "Multiplying by the identity gives the other matrix."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "inverse",
+        "takes": [
+         "Mat4"
+        ],
+        "gives": [
+         "Mat4"
+        ],
+        "fails": [
+         "Singular"
+        ],
+        "promises": [
+         "A matrix times its inverse is the identity within the epsilon."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 16,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766:contract:LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "kind": "contract",
+     "text": "engine.math uses Transform, compose, to-matrix of engine.math.transform",
+     "subject": "Transform, compose, to-matrix",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+      "provider_name": "engine.math.transform",
+      "uses": [
+       {
+        "name": "Transform"
+       },
+       {
+        "name": "compose"
+       },
+       {
+        "name": "to-matrix"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "Transform",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "A transform is copied by value and holds no pointer."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "compose",
+        "takes": [
+         "Transform",
+         "Transform"
+        ],
+        "gives": [
+         "Transform"
+        ],
+        "fails": [],
+        "promises": [
+         "Composing a transform with the identity transform gives the same transform."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "to-matrix",
+        "takes": [
+         "Transform"
+        ],
+        "gives": [
+         "Mat4"
+        ],
+        "fails": [],
+        "promises": [
+         "The matrix of a transform moves a point as the transform moves it."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 21,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.math"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+   "short": "LIB-84378766",
+   "kind": "library",
+   "name": "engine.math",
+   "status": "unknown",
+   "total": 7,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 7
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.math.vector"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+   "short": "LIB-580fcdab",
+   "kind": "library",
+   "name": "engine.math.vector",
+   "parent": {
+    "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+    "short": "LIB-84378766",
+    "kind": "library",
+    "name": "engine.math"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 41,
+   "col": 5,
+   "intent": "Vectors of two, three and four scalars.",
+   "class": "burn",
+   "flagged": false,
+   "pattern": "value-type",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 1,
+   "evals": {
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.math.vector"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+    "short": "LIB-580fcdab",
+    "kind": "library",
+    "name": "engine.math.vector"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "uses": [
+      {
+       "name": "Vec3"
+      },
+      {
+       "name": "dot"
+      },
+      {
+       "name": "cross"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.math.vector"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+    "short": "LIB-580fcdab",
+    "kind": "library",
+    "name": "engine.math.vector"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.math.vector"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.math.vector"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+    "short": "LIB-580fcdab",
+    "kind": "library",
+    "name": "engine.math.vector"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 5
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.math.vector"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+    "short": "LIB-580fcdab",
+    "kind": "library",
+    "name": "engine.math.vector"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab:promise:1",
+     "kind": "promise",
+     "text": "A vector is copied by value and holds no pointer.",
+     "subject": "Vec3",
+     "file": "engine.kdl",
+     "line": 45,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab:promise:2",
+     "kind": "promise",
+     "text": "The dot product of a vector with itself is its length squared.",
+     "subject": "dot",
+     "file": "engine.kdl",
+     "line": 50,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab:promise:3",
+     "kind": "promise",
+     "text": "The cross product is perpendicular to both of its arguments.",
+     "subject": "cross",
+     "file": "engine.kdl",
+     "line": 55,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab:accept:1",
+     "kind": "accept",
+     "text": "Perpendicular vectors have a dot product of zero.",
+     "detail": {
+      "given": [
+       "the vectors (1, 0, 0) and (0, 1, 0)"
+      ],
+      "when": [
+       "their dot product is taken"
+      ],
+      "then": [
+       "it is zero"
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 57,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.math.vector"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+   "short": "LIB-580fcdab",
+   "kind": "library",
+   "name": "engine.math.vector",
+   "status": "unknown",
+   "total": 4,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.math.matrix"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+   "short": "LIB-9304b20e",
+   "kind": "library",
+   "name": "engine.math.matrix",
+   "parent": {
+    "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+    "short": "LIB-84378766",
+    "kind": "library",
+    "name": "engine.math"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 64,
+   "col": 5,
+   "intent": "Four by four matrices of scalars.",
+   "class": "burn",
+   "flagged": false,
+   "pattern": "value-type",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 1,
+   "evals": {
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.math.matrix"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+    "short": "LIB-9304b20e",
+    "kind": "library",
+    "name": "engine.math.matrix"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "uses": [
+      {
+       "name": "Mat4"
+      },
+      {
+       "name": "multiply"
+      },
+      {
+       "name": "inverse"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.math.matrix"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+    "short": "LIB-9304b20e",
+    "kind": "library",
+    "name": "engine.math.matrix"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.math.matrix"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.math.matrix"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+    "short": "LIB-9304b20e",
+    "kind": "library",
+    "name": "engine.math.matrix"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 5
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.math.matrix"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+    "short": "LIB-9304b20e",
+    "kind": "library",
+    "name": "engine.math.matrix"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e:promise:1",
+     "kind": "promise",
+     "text": "A matrix is copied by value and holds no pointer.",
+     "subject": "Mat4",
+     "file": "engine.kdl",
+     "line": 68,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e:promise:2",
+     "kind": "promise",
+     "text": "Multiplying by the identity gives the other matrix.",
+     "subject": "multiply",
+     "file": "engine.kdl",
+     "line": 73,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e:promise:3",
+     "kind": "promise",
+     "text": "A matrix times its inverse is the identity within the epsilon.",
+     "subject": "inverse",
+     "file": "engine.kdl",
+     "line": 79,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e:invariant:1",
+     "kind": "invariant",
+     "text": "The identity matrix has ones on the diagonal and zeros elsewhere.",
+     "file": "engine.kdl",
+     "line": 82,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.math.matrix"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+   "short": "LIB-9304b20e",
+   "kind": "library",
+   "name": "engine.math.matrix",
+   "status": "unknown",
+   "total": 4,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.math.transform"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+   "short": "LIB-624226e8",
+   "kind": "library",
+   "name": "engine.math.transform",
+   "parent": {
+    "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+    "short": "LIB-84378766",
+    "kind": "library",
+    "name": "engine.math"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 85,
+   "col": 5,
+   "intent": "Where an object is: a position, a rotation and a scale.",
+   "class": "burn",
+   "flagged": false,
+   "pattern": "value-type",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 1,
+   "evals": {
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.math.transform"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+    "short": "LIB-624226e8",
+    "kind": "library",
+    "name": "engine.math.transform"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "uses": [
+      {
+       "name": "Transform"
+      },
+      {
+       "name": "compose"
+      },
+      {
+       "name": "to-matrix"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.math.transform"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+    "short": "LIB-624226e8",
+    "kind": "library",
+    "name": "engine.math.transform"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.math.transform"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.math.transform"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+    "short": "LIB-624226e8",
+    "kind": "library",
+    "name": "engine.math.transform"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 5
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.math.transform"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+    "short": "LIB-624226e8",
+    "kind": "library",
+    "name": "engine.math.transform"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8:promise:1",
+     "kind": "promise",
+     "text": "A transform is copied by value and holds no pointer.",
+     "subject": "Transform",
+     "file": "engine.kdl",
+     "line": 89,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8:promise:2",
+     "kind": "promise",
+     "text": "Composing a transform with the identity transform gives the same transform.",
+     "subject": "compose",
+     "file": "engine.kdl",
+     "line": 94,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8:promise:3",
+     "kind": "promise",
+     "text": "The matrix of a transform moves a point as the transform moves it.",
+     "subject": "to-matrix",
+     "file": "engine.kdl",
+     "line": 99,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8:invariant:1",
+     "kind": "invariant",
+     "text": "The rotation of a transform always has unit length.",
+     "file": "engine.kdl",
+     "line": 101,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.math.transform"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+   "short": "LIB-624226e8",
+   "kind": "library",
+   "name": "engine.math.transform",
+   "status": "unknown",
+   "total": 4,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.ecs"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+   "short": "LIB-2342fddd",
+   "kind": "library",
+   "name": "engine.ecs",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 107,
+   "col": 1,
+   "intent": "Holds the entities of a world and runs the systems over them.",
+   "class": "budget",
+   "flagged": false,
+   "pattern": "ecs-facade",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry"
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage"
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries"
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler"
+    }
+   ],
+   "requires": 4,
+   "required_by": 4,
+   "evals": {
+    "unknown": 10
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.ecs"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+    "short": "LIB-2342fddd",
+    "kind": "library",
+    "name": "engine.ecs"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "uses": [
+      {
+       "name": "query"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "uses": [
+      {
+       "name": "create"
+      },
+      {
+       "name": "destroy"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "uses": [
+      {
+       "name": "run-systems"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "uses": [
+      {
+       "name": "read-component"
+      },
+      {
+       "name": "write-component"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "short": "LIB-1022cdd9",
+     "kind": "library",
+     "name": "engine.game-state",
+     "uses": [
+      {
+       "name": "step"
+      },
+      {
+       "name": "read-transform",
+       "access": "read"
+      }
+     ]
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "uses": [
+      {
+       "name": "read-transform",
+       "access": "read"
+      }
+     ]
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "uses": [
+      {
+       "name": "read-transform",
+       "access": "read"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "short": "LIB-39d27203",
+     "kind": "library",
+     "name": "engine.renderer.draw-queue",
+     "uses": [
+      {
+       "name": "read-transform",
+       "access": "read"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.ecs"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+    "short": "LIB-2342fddd",
+    "kind": "library",
+    "name": "engine.ecs"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 3
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.ecs"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.ecs"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+    "short": "LIB-2342fddd",
+    "kind": "library",
+    "name": "engine.ecs"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 4
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.ecs"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+    "short": "LIB-2342fddd",
+    "kind": "library",
+    "name": "engine.ecs"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd:promise:1",
+     "kind": "promise",
+     "text": "Read access to a transform is safe while a frame is rendered.",
+     "subject": "read-transform",
+     "file": "engine.kdl",
+     "line": 128,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd:budget:1",
+     "kind": "budget",
+     "text": "Iterate 10,000 transforms",
+     "subject": "read-transform",
+     "under": "1ms",
+     "file": "engine.kdl",
+     "line": 129,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd:promise:2",
+     "kind": "promise",
+     "text": "A spawned entity is found by the next query.",
+     "subject": "spawn",
+     "file": "engine.kdl",
+     "line": 135,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd:promise:3",
+     "kind": "promise",
+     "text": "A despawned entity is found by no query after the call.",
+     "subject": "despawn",
+     "file": "engine.kdl",
+     "line": 139,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd:promise:4",
+     "kind": "promise",
+     "text": "Every system runs once in a step.",
+     "subject": "step",
+     "file": "engine.kdl",
+     "line": 144,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd:invariant:1",
+     "kind": "invariant",
+     "text": "Nothing outside this node reads how components are laid out in memory.",
+     "file": "engine.kdl",
+     "line": 146,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd:contract:LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "kind": "contract",
+     "text": "engine.ecs uses read-component, write-component of engine.ecs.storage",
+     "subject": "read-component, write-component",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+      "provider_name": "engine.ecs.storage",
+      "uses": [
+       {
+        "name": "read-component"
+       },
+       {
+        "name": "write-component"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "read-component",
+        "takes": [
+         "EntityId",
+         "ComponentType"
+        ],
+        "gives": [
+         "ComponentView"
+        ],
+        "fails": [],
+        "promises": [
+         "A read of a component that was written returns what was written."
+        ],
+        "budgets": [
+         {
+          "text": "Iterate 10,000 transforms",
+          "under": "0.5ms"
+         }
+        ]
+       },
+       {
+        "name": "write-component",
+        "takes": [
+         "EntityId",
+         "ComponentType",
+         "ComponentValue"
+        ],
+        "gives": [],
+        "fails": [
+         "DeadEntity"
+        ],
+        "promises": [],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 110,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd:contract:LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "kind": "contract",
+     "text": "engine.ecs uses query of engine.ecs.queries",
+     "subject": "query",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+      "provider_name": "engine.ecs.queries",
+      "uses": [
+       {
+        "name": "query"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "query",
+        "takes": [
+         "ComponentSet"
+        ],
+        "gives": [
+         "list-of EntityId"
+        ],
+        "fails": [],
+        "promises": [
+         "A query gives every live entity that has all its components, once."
+        ],
+        "budgets": [
+         {
+          "text": "Resolve a query over 100 archetypes",
+          "under": "50us"
+         }
+        ]
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 114,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd:contract:LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "kind": "contract",
+     "text": "engine.ecs uses run-systems of engine.ecs.scheduler",
+     "subject": "run-systems",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+      "provider_name": "engine.ecs.scheduler",
+      "uses": [
+       {
+        "name": "run-systems"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "run-systems",
+        "takes": [
+         "SystemList",
+         "Duration"
+        ],
+        "gives": [],
+        "fails": [
+         "SystemConflict"
+        ],
+        "promises": [
+         "Two systems that write one component never run at the same time."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 117,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd:contract:LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "kind": "contract",
+     "text": "engine.ecs uses create, destroy of engine.ecs.registry",
+     "subject": "create, destroy",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+      "provider_name": "engine.ecs.registry",
+      "uses": [
+       {
+        "name": "create"
+       },
+       {
+        "name": "destroy"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "create",
+        "takes": [],
+        "gives": [
+         "EntityId"
+        ],
+        "fails": [
+         "OutOfCapacity"
+        ],
+        "promises": [],
+        "budgets": []
+       },
+       {
+        "name": "destroy",
+        "takes": [
+         "EntityId"
+        ],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "A destroyed id is never alive again, even when its slot is reused."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 120,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.ecs"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+   "short": "LIB-2342fddd",
+   "kind": "library",
+   "name": "engine.ecs",
+   "status": "unknown",
+   "total": 10,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 10
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.ecs.registry"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+   "short": "LIB-6b9f10bf",
+   "kind": "library",
+   "name": "engine.ecs.registry",
+   "parent": {
+    "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+    "short": "LIB-2342fddd",
+    "kind": "library",
+    "name": "engine.ecs"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 148,
+   "col": 5,
+   "intent": "Gives out entity ids and says whether one is still alive.",
+   "class": "burn",
+   "flagged": false,
+   "pattern": "generational-index",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 2,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.ecs.registry"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+    "short": "LIB-6b9f10bf",
+    "kind": "library",
+    "name": "engine.ecs.registry"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "uses": [
+      {
+       "name": "create"
+      },
+      {
+       "name": "destroy"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "uses": [
+      {
+       "name": "is-alive"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.ecs.registry"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+    "short": "LIB-6b9f10bf",
+    "kind": "library",
+    "name": "engine.ecs.registry"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.ecs.registry"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.ecs.registry"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+    "short": "LIB-6b9f10bf",
+    "kind": "library",
+    "name": "engine.ecs.registry"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 5
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.ecs.registry"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+    "short": "LIB-6b9f10bf",
+    "kind": "library",
+    "name": "engine.ecs.registry"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf:promise:1",
+     "kind": "promise",
+     "text": "A destroyed id is never alive again, even when its slot is reused.",
+     "subject": "destroy",
+     "file": "engine.kdl",
+     "line": 157,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf:invariant:1",
+     "kind": "invariant",
+     "text": "An entity id is never given out twice while the first is alive.",
+     "file": "engine.kdl",
+     "line": 163,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf:accept:1",
+     "kind": "accept",
+     "text": "A reused slot gives a new id.",
+     "detail": {
+      "given": [
+       "an entity that was created and destroyed"
+      ],
+      "when": [
+       "another entity is created in the same slot"
+      ],
+      "then": [
+       "the new id differs from the old and the old id is not alive"
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 164,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.ecs.registry"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+   "short": "LIB-6b9f10bf",
+   "kind": "library",
+   "name": "engine.ecs.registry",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.ecs.storage"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+   "short": "LIB-6178db6b",
+   "kind": "library",
+   "name": "engine.ecs.storage",
+   "parent": {
+    "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+    "short": "LIB-2342fddd",
+    "kind": "library",
+    "name": "engine.ecs"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 171,
+   "col": 5,
+   "intent": "Keeps the components of the entities of one archetype next to each other.",
+   "class": "budget",
+   "flagged": true,
+   "pattern": "ecs-archetype",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 2,
+   "required_by": 2,
+   "evals": {
+    "unknown": 7
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.ecs.storage"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+    "short": "LIB-6178db6b",
+    "kind": "library",
+    "name": "engine.ecs.storage"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "uses": [
+      {
+       "name": "is-alive"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "uses": [
+      {
+       "name": "Transform"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "uses": [
+      {
+       "name": "read-component"
+      },
+      {
+       "name": "write-component"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "uses": [
+      {
+       "name": "read-component"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.ecs.storage"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+    "short": "LIB-6178db6b",
+    "kind": "library",
+    "name": "engine.ecs.storage"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.ecs.storage"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.ecs.storage"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+    "short": "LIB-6178db6b",
+    "kind": "library",
+    "name": "engine.ecs.storage"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 5
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.ecs.storage"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+    "short": "LIB-6178db6b",
+    "kind": "library",
+    "name": "engine.ecs.storage"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b:budget:1",
+     "kind": "budget",
+     "text": "Iterate 10,000 transforms",
+     "subject": "read-component",
+     "under": "0.5ms",
+     "file": "engine.kdl",
+     "line": 184,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b:promise:1",
+     "kind": "promise",
+     "text": "A read of a component that was written returns what was written.",
+     "subject": "read-component",
+     "file": "engine.kdl",
+     "line": 185,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b:invariant:1",
+     "kind": "invariant",
+     "text": "The components of one archetype sit in one contiguous block.",
+     "file": "engine.kdl",
+     "line": 191,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b:invariant:2",
+     "kind": "invariant",
+     "text": "A component of a dead entity is never returned.",
+     "file": "engine.kdl",
+     "line": 192,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b:accept:1",
+     "kind": "accept",
+     "text": "Iterating transforms stays inside the edge budget.",
+     "detail": {
+      "given": [
+       "10,000 live entities that each have a transform"
+      ],
+      "when": [
+       "every transform is read once in a row"
+      ],
+      "then": [
+       "the pass takes under 0.5ms"
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 193,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b:contract:LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "kind": "contract",
+     "text": "engine.ecs.storage uses Transform of engine.math",
+     "subject": "Transform",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+      "provider_name": "engine.math",
+      "uses": [
+       {
+        "name": "Transform"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "Transform",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "Each is the part's own type, passed along unchanged: copied by value, holding no pointer."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 174,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b:contract:LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "kind": "contract",
+     "text": "engine.ecs.storage uses is-alive of engine.ecs.registry",
+     "subject": "is-alive",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+      "provider_name": "engine.ecs.registry",
+      "uses": [
+       {
+        "name": "is-alive"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "is-alive",
+        "takes": [
+         "EntityId"
+        ],
+        "gives": [
+         "truth"
+        ],
+        "fails": [],
+        "promises": [],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 177,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.ecs.storage"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+   "short": "LIB-6178db6b",
+   "kind": "library",
+   "name": "engine.ecs.storage",
+   "status": "unknown",
+   "total": 7,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 7
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.ecs.queries"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+   "short": "LIB-af3907f9",
+   "kind": "library",
+   "name": "engine.ecs.queries",
+   "parent": {
+    "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+    "short": "LIB-2342fddd",
+    "kind": "library",
+    "name": "engine.ecs"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 200,
+   "col": 5,
+   "intent": "Finds the entities that have a given set of components.",
+   "class": "burn",
+   "flagged": false,
+   "pattern": "archetype-query",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 2,
+   "evals": {
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.ecs.queries"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+    "short": "LIB-af3907f9",
+    "kind": "library",
+    "name": "engine.ecs.queries"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "uses": [
+      {
+       "name": "read-component"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "uses": [
+      {
+       "name": "query"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "uses": [
+      {
+       "name": "query"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.ecs.queries"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+    "short": "LIB-af3907f9",
+    "kind": "library",
+    "name": "engine.ecs.queries"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 3
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.ecs.queries"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.ecs.queries"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+    "short": "LIB-af3907f9",
+    "kind": "library",
+    "name": "engine.ecs.queries"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 5
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.ecs.queries"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+    "short": "LIB-af3907f9",
+    "kind": "library",
+    "name": "engine.ecs.queries"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9:budget:1",
+     "kind": "budget",
+     "text": "Resolve a query over 100 archetypes",
+     "subject": "query",
+     "under": "50us",
+     "file": "engine.kdl",
+     "line": 209,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9:promise:1",
+     "kind": "promise",
+     "text": "A query gives every live entity that has all its components, once.",
+     "subject": "query",
+     "file": "engine.kdl",
+     "line": 210,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9:accept:1",
+     "kind": "accept",
+     "text": "A query ignores an entity that lacks one component.",
+     "detail": {
+      "given": [
+       "two entities and only one of them has a velocity"
+      ],
+      "when": [
+       "the entities with a transform and a velocity are queried"
+      ],
+      "then": [
+       "only the entity that has both is given"
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 212,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9:contract:LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "kind": "contract",
+     "text": "engine.ecs.queries uses read-component of engine.ecs.storage",
+     "subject": "read-component",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+      "provider_name": "engine.ecs.storage",
+      "uses": [
+       {
+        "name": "read-component"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "read-component",
+        "takes": [
+         "EntityId",
+         "ComponentType"
+        ],
+        "gives": [
+         "ComponentView"
+        ],
+        "fails": [],
+        "promises": [
+         "A read of a component that was written returns what was written."
+        ],
+        "budgets": [
+         {
+          "text": "Iterate 10,000 transforms",
+          "under": "0.5ms"
+         }
+        ]
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 203,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.ecs.queries"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+   "short": "LIB-af3907f9",
+   "kind": "library",
+   "name": "engine.ecs.queries",
+   "status": "unknown",
+   "total": 4,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.ecs.scheduler"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+   "short": "LIB-4dca717b",
+   "kind": "library",
+   "name": "engine.ecs.scheduler",
+   "parent": {
+    "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+    "short": "LIB-2342fddd",
+    "kind": "library",
+    "name": "engine.ecs"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 219,
+   "col": 5,
+   "intent": "Orders the systems of a step by the components each reads and writes.",
+   "class": "burn",
+   "flagged": false,
+   "pattern": "dependency-scheduler",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 1,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.ecs.scheduler"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+    "short": "LIB-4dca717b",
+    "kind": "library",
+    "name": "engine.ecs.scheduler"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "uses": [
+      {
+       "name": "query"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "uses": [
+      {
+       "name": "run-systems"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.ecs.scheduler"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+    "short": "LIB-4dca717b",
+    "kind": "library",
+    "name": "engine.ecs.scheduler"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 4
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.ecs.scheduler"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.ecs.scheduler"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+    "short": "LIB-4dca717b",
+    "kind": "library",
+    "name": "engine.ecs.scheduler"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 5
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.ecs.scheduler"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+    "short": "LIB-4dca717b",
+    "kind": "library",
+    "name": "engine.ecs.scheduler"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b:promise:1",
+     "kind": "promise",
+     "text": "Two systems that write one component never run at the same time.",
+     "subject": "run-systems",
+     "file": "engine.kdl",
+     "line": 229,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b:invariant:1",
+     "kind": "invariant",
+     "text": "A system runs after every system that writes a component it reads.",
+     "file": "engine.kdl",
+     "line": 231,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b:contract:LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "kind": "contract",
+     "text": "engine.ecs.scheduler uses query of engine.ecs.queries",
+     "subject": "query",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+      "provider_name": "engine.ecs.queries",
+      "uses": [
+       {
+        "name": "query"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "query",
+        "takes": [
+         "ComponentSet"
+        ],
+        "gives": [
+         "list-of EntityId"
+        ],
+        "fails": [],
+        "promises": [
+         "A query gives every live entity that has all its components, once."
+        ],
+        "budgets": [
+         {
+          "text": "Resolve a query over 100 archetypes",
+          "under": "50us"
+         }
+        ]
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 222,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.ecs.scheduler"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+   "short": "LIB-4dca717b",
+   "kind": "library",
+   "name": "engine.ecs.scheduler",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.renderer"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+   "short": "LIB-c2ce1625",
+   "kind": "library",
+   "name": "engine.renderer",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 236,
+   "col": 1,
+   "intent": "Draws the world as it stands at the end of a step.",
+   "class": "budget",
+   "flagged": false,
+   "pattern": "frame-renderer",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+     "short": "LIB-7d0c9b26",
+     "kind": "library",
+     "name": "engine.renderer.resource-cache"
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "short": "LIB-39d27203",
+     "kind": "library",
+     "name": "engine.renderer.draw-queue"
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+     "short": "LIB-4276f681",
+     "kind": "library",
+     "name": "engine.renderer.frame-graph"
+    }
+   ],
+   "requires": 1,
+   "required_by": 2,
+   "evals": {
+    "unknown": 5
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.renderer"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+    "short": "LIB-c2ce1625",
+    "kind": "library",
+    "name": "engine.renderer"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+     "short": "LIB-4276f681",
+     "kind": "library",
+     "name": "engine.renderer.frame-graph",
+     "uses": [
+      {
+       "name": "build-graph"
+      },
+      {
+       "name": "execute"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "uses": [
+      {
+       "name": "frame-trace"
+      }
+     ]
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "uses": [
+      {
+       "name": "render-frame"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.renderer"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+    "short": "LIB-c2ce1625",
+    "kind": "library",
+    "name": "engine.renderer"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+     "short": "LIB-4276f681",
+     "kind": "library",
+     "name": "engine.renderer.frame-graph",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "short": "LIB-39d27203",
+     "kind": "library",
+     "name": "engine.renderer.draw-queue",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+     "short": "LIB-7d0c9b26",
+     "kind": "library",
+     "name": "engine.renderer.resource-cache",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 4
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.renderer"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.renderer"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+    "short": "LIB-c2ce1625",
+    "kind": "library",
+    "name": "engine.renderer"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.renderer"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+    "short": "LIB-c2ce1625",
+    "kind": "library",
+    "name": "engine.renderer"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625:budget:1",
+     "kind": "budget",
+     "text": "Build the draw list for 10,000 entities",
+     "subject": "render-frame",
+     "under": "4ms",
+     "file": "engine.kdl",
+     "line": 247,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625:promise:1",
+     "kind": "promise",
+     "text": "A frame drawn twice from the same world is the same frame.",
+     "subject": "render-frame",
+     "file": "engine.kdl",
+     "line": 248,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625:promise:2",
+     "kind": "promise",
+     "text": "Every stage of the last frame has exactly one timing.",
+     "subject": "frame-trace",
+     "file": "engine.kdl",
+     "line": 252,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625:invariant:1",
+     "kind": "invariant",
+     "text": "The renderer never writes to the world.",
+     "file": "engine.kdl",
+     "line": 254,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625:contract:LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+     "kind": "contract",
+     "text": "engine.renderer uses build-graph, execute of engine.renderer.frame-graph",
+     "subject": "build-graph, execute",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+      "provider_name": "engine.renderer.frame-graph",
+      "uses": [
+       {
+        "name": "build-graph"
+       },
+       {
+        "name": "execute"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "build-graph",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "A pass runs after every pass it reads from."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "execute",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "A pass runs after every pass it reads from."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 239,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.renderer"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+   "short": "LIB-c2ce1625",
+   "kind": "library",
+   "name": "engine.renderer",
+   "status": "unknown",
+   "total": 5,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 5
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.renderer.resource-cache"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+   "short": "LIB-7d0c9b26",
+   "kind": "library",
+   "name": "engine.renderer.resource-cache",
+   "parent": {
+    "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+    "short": "LIB-c2ce1625",
+    "kind": "library",
+    "name": "engine.renderer"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 256,
+   "col": 5,
+   "intent": "Keeps the meshes and textures a frame uses, and drops the ones nothing uses.",
+   "class": "budget",
+   "flagged": false,
+   "pattern": "resource-cache",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 1,
+   "evals": {
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.renderer.resource-cache"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+    "short": "LIB-7d0c9b26",
+    "kind": "library",
+    "name": "engine.renderer.resource-cache"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+     "short": "LIB-4276f681",
+     "kind": "library",
+     "name": "engine.renderer.frame-graph",
+     "uses": [
+      {
+       "name": "acquire"
+      },
+      {
+       "name": "release"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.renderer.resource-cache"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+    "short": "LIB-7d0c9b26",
+    "kind": "library",
+    "name": "engine.renderer.resource-cache"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.renderer.resource-cache"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.renderer.resource-cache"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+    "short": "LIB-7d0c9b26",
+    "kind": "library",
+    "name": "engine.renderer.resource-cache"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 3
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.renderer.resource-cache"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+    "short": "LIB-7d0c9b26",
+    "kind": "library",
+    "name": "engine.renderer.resource-cache"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26:budget:1",
+     "kind": "budget",
+     "text": "Acquire a resource already held",
+     "subject": "acquire",
+     "under": "10us",
+     "file": "engine.kdl",
+     "line": 264,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26:invariant:1",
+     "kind": "invariant",
+     "text": "A resource held by a frame is never dropped before the frame ends.",
+     "file": "engine.kdl",
+     "line": 269,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.renderer.resource-cache"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+   "short": "LIB-7d0c9b26",
+   "kind": "library",
+   "name": "engine.renderer.resource-cache",
+   "status": "unknown",
+   "total": 2,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.renderer.draw-queue"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+   "short": "LIB-39d27203",
+   "kind": "library",
+   "name": "engine.renderer.draw-queue",
+   "parent": {
+    "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+    "short": "LIB-c2ce1625",
+    "kind": "library",
+    "name": "engine.renderer"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 272,
+   "col": 5,
+   "intent": "Collects the draws of a frame, one for each visible entity.",
+   "class": "budget",
+   "flagged": false,
+   "pattern": "command-queue",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 2,
+   "required_by": 1,
+   "evals": {
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.renderer.draw-queue"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+    "short": "LIB-39d27203",
+    "kind": "library",
+    "name": "engine.renderer.draw-queue"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "uses": [
+      {
+       "name": "read-transform",
+       "access": "read"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "uses": [
+      {
+       "name": "Mat4"
+      },
+      {
+       "name": "multiply"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+     "short": "LIB-4276f681",
+     "kind": "library",
+     "name": "engine.renderer.frame-graph",
+     "uses": [
+      {
+       "name": "submit"
+      },
+      {
+       "name": "drain"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.renderer.draw-queue"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+    "short": "LIB-39d27203",
+    "kind": "library",
+    "name": "engine.renderer.draw-queue"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.renderer.draw-queue"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.renderer.draw-queue"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+    "short": "LIB-39d27203",
+    "kind": "library",
+    "name": "engine.renderer.draw-queue"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 3
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.renderer.draw-queue"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+    "short": "LIB-39d27203",
+    "kind": "library",
+    "name": "engine.renderer.draw-queue"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203:promise:1",
+     "kind": "promise",
+     "text": "Draws drain in the order they were submitted within a pass.",
+     "subject": "submit, drain",
+     "file": "engine.kdl",
+     "line": 283,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203:accept:1",
+     "kind": "accept",
+     "text": "An entity moves in the next frame's draws.",
+     "detail": {
+      "given": [
+       "an entity whose transform changed in the last step"
+      ],
+      "when": [
+       "the draw queue is filled"
+      ],
+      "then": [
+       "its draw uses the new transform"
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 285,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203:contract:LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "kind": "contract",
+     "text": "engine.renderer.draw-queue uses read-transform of engine.ecs",
+     "subject": "read-transform",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+      "provider_name": "engine.ecs",
+      "uses": [
+       {
+        "name": "read-transform",
+        "access": "read"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "read-transform",
+        "takes": [
+         "EntityId"
+        ],
+        "gives": [
+         "TransformView"
+        ],
+        "fails": [],
+        "promises": [
+         "Read access to a transform is safe while a frame is rendered."
+        ],
+        "budgets": [
+         {
+          "text": "Iterate 10,000 transforms",
+          "under": "1ms"
+         }
+        ]
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 275,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203:contract:LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "kind": "contract",
+     "text": "engine.renderer.draw-queue uses Mat4, multiply of engine.math",
+     "subject": "Mat4, multiply",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+      "provider_name": "engine.math",
+      "uses": [
+       {
+        "name": "Mat4"
+       },
+       {
+        "name": "multiply"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "Mat4",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "Each is the part's own type, passed along unchanged: copied by value, holding no pointer."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "multiply",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "Each is the part's own operation, passed along unchanged."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 278,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.renderer.draw-queue"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+   "short": "LIB-39d27203",
+   "kind": "library",
+   "name": "engine.renderer.draw-queue",
+   "status": "unknown",
+   "total": 4,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.renderer.frame-graph"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+   "short": "LIB-4276f681",
+   "kind": "library",
+   "name": "engine.renderer.frame-graph",
+   "parent": {
+    "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+    "short": "LIB-c2ce1625",
+    "kind": "library",
+    "name": "engine.renderer"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 292,
+   "col": 5,
+   "intent": "Orders the passes of a frame by what each reads and writes.",
+   "class": "burn",
+   "flagged": false,
+   "pattern": "frame-graph",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 2,
+   "required_by": 1,
+   "evals": {
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.renderer.frame-graph"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+    "short": "LIB-4276f681",
+    "kind": "library",
+    "name": "engine.renderer.frame-graph"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "short": "LIB-39d27203",
+     "kind": "library",
+     "name": "engine.renderer.draw-queue",
+     "uses": [
+      {
+       "name": "submit"
+      },
+      {
+       "name": "drain"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+     "short": "LIB-7d0c9b26",
+     "kind": "library",
+     "name": "engine.renderer.resource-cache",
+     "uses": [
+      {
+       "name": "acquire"
+      },
+      {
+       "name": "release"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+     "short": "LIB-c2ce1625",
+     "kind": "library",
+     "name": "engine.renderer",
+     "uses": [
+      {
+       "name": "build-graph"
+      },
+      {
+       "name": "execute"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.renderer.frame-graph"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+    "short": "LIB-4276f681",
+    "kind": "library",
+    "name": "engine.renderer.frame-graph"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "short": "LIB-39d27203",
+     "kind": "library",
+     "name": "engine.renderer.draw-queue",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+     "short": "LIB-7d0c9b26",
+     "kind": "library",
+     "name": "engine.renderer.resource-cache",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 3
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.renderer.frame-graph"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.renderer.frame-graph"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+    "short": "LIB-4276f681",
+    "kind": "library",
+    "name": "engine.renderer.frame-graph"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "system": "engine",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.renderer.frame-graph"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+    "short": "LIB-4276f681",
+    "kind": "library",
+    "name": "engine.renderer.frame-graph"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681:promise:1",
+     "kind": "promise",
+     "text": "A pass runs after every pass it reads from.",
+     "subject": "build-graph, execute",
+     "file": "engine.kdl",
+     "line": 304,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681:invariant:1",
+     "kind": "invariant",
+     "text": "A frame graph has no cycle.",
+     "file": "engine.kdl",
+     "line": 306,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681:contract:LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+     "kind": "contract",
+     "text": "engine.renderer.frame-graph uses acquire, release of engine.renderer.resource-cache",
+     "subject": "acquire, release",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+      "provider_name": "engine.renderer.resource-cache",
+      "uses": [
+       {
+        "name": "acquire"
+       },
+       {
+        "name": "release"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "acquire",
+        "takes": [
+         "ResourceKey"
+        ],
+        "gives": [
+         "ResourceHandle"
+        ],
+        "fails": [
+         "MissingResource"
+        ],
+        "promises": [],
+        "budgets": [
+         {
+          "text": "Acquire a resource already held",
+          "under": "10us"
+         }
+        ]
+       },
+       {
+        "name": "release",
+        "takes": [
+         "ResourceHandle"
+        ],
+        "gives": [],
+        "fails": [],
+        "promises": [],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 295,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681:contract:LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "kind": "contract",
+     "text": "engine.renderer.frame-graph uses submit, drain of engine.renderer.draw-queue",
+     "subject": "submit, drain",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+      "provider_name": "engine.renderer.draw-queue",
+      "uses": [
+       {
+        "name": "submit"
+       },
+       {
+        "name": "drain"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "submit",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "Draws drain in the order they were submitted within a pass."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "drain",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "Draws drain in the order they were submitted within a pass."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 299,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.renderer.frame-graph"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+   "short": "LIB-4276f681",
+   "kind": "library",
+   "name": "engine.renderer.frame-graph",
+   "status": "unknown",
+   "total": 4,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.game-state"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+   "short": "LIB-1022cdd9",
+   "kind": "library",
+   "name": "engine.game-state",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 311,
+   "col": 1,
+   "intent": "Holds the session and steps the world by the time that passed.",
+   "class": "burn",
+   "flagged": false,
+   "pattern": "game-loop-state",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [
+    {
+     "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+     "short": "DM-4fd9e5b4",
+     "kind": "data-model",
+     "name": "engine.game-state.session"
+    }
+   ],
+   "requires": 3,
+   "required_by": 2,
+   "evals": {
+    "unknown": 6
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.game-state"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+    "short": "LIB-1022cdd9",
+    "kind": "library",
+    "name": "engine.game-state"
+   },
+   "requires": [
+    {
+     "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+     "short": "OUT-37f7ed9e",
+     "kind": "outside",
+     "name": "clock",
+     "uses": [
+      {
+       "name": "now"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "uses": [
+      {
+       "name": "step"
+      },
+      {
+       "name": "read-transform",
+       "access": "read"
+      }
+     ]
+    },
+    {
+     "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+     "short": "DM-4fd9e5b4",
+     "kind": "data-model",
+     "name": "engine.game-state.session",
+     "uses": [
+      {
+       "name": "Session"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "uses": [
+      {
+       "name": "step-world"
+      }
+     ]
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "uses": [
+      {
+       "name": "pause"
+      },
+      {
+       "name": "resume"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.game-state"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+    "short": "LIB-1022cdd9",
+    "kind": "library",
+    "name": "engine.game-state"
+   },
+   "requires": [
+    {
+     "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+     "short": "OUT-37f7ed9e",
+     "kind": "outside",
+     "name": "clock",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+     "short": "DM-4fd9e5b4",
+     "kind": "data-model",
+     "name": "engine.game-state.session",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 4
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.game-state"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.game-state"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+    "short": "LIB-1022cdd9",
+    "kind": "library",
+    "name": "engine.game-state"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.game-state"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+    "short": "LIB-1022cdd9",
+    "kind": "library",
+    "name": "engine.game-state"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9:promise:1",
+     "kind": "promise",
+     "text": "The world is stepped by the time since the last call and by nothing else.",
+     "subject": "step-world",
+     "file": "engine.kdl",
+     "line": 326,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9:promise:2",
+     "kind": "promise",
+     "text": "While the session is paused, no transform changes.",
+     "subject": "pause, resume",
+     "file": "engine.kdl",
+     "line": 329,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9:invariant:1",
+     "kind": "invariant",
+     "text": "The session's elapsed time never goes down.",
+     "file": "engine.kdl",
+     "line": 331,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9:contract:LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "kind": "contract",
+     "text": "engine.game-state uses step, read-transform of engine.ecs",
+     "subject": "step, read-transform",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+      "provider_name": "engine.ecs",
+      "uses": [
+       {
+        "name": "step"
+       },
+       {
+        "name": "read-transform",
+        "access": "read"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "step",
+        "takes": [
+         "Duration"
+        ],
+        "gives": [],
+        "fails": [
+         "SystemConflict"
+        ],
+        "promises": [
+         "Every system runs once in a step."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "read-transform",
+        "takes": [
+         "EntityId"
+        ],
+        "gives": [
+         "TransformView"
+        ],
+        "fails": [],
+        "promises": [
+         "Read access to a transform is safe while a frame is rendered."
+        ],
+        "budgets": [
+         {
+          "text": "Iterate 10,000 transforms",
+          "under": "1ms"
+         }
+        ]
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 314,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9:contract:DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+     "kind": "contract",
+     "text": "engine.game-state uses Session of engine.game-state.session",
+     "subject": "Session",
+     "detail": {
+      "provider": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+      "provider_name": "engine.game-state.session",
+      "uses": [
+       {
+        "name": "Session"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "Session",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 318,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9:contract:OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+     "kind": "contract",
+     "text": "engine.game-state uses now of clock",
+     "subject": "now",
+     "detail": {
+      "provider": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+      "provider_name": "clock",
+      "uses": [
+       {
+        "name": "now"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "now",
+        "takes": [],
+        "gives": [
+         "Instant"
+        ],
+        "fails": [],
+        "promises": [
+         "A later call never gives an earlier instant."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 321,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.game-state"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+   "short": "LIB-1022cdd9",
+   "kind": "library",
+   "name": "engine.game-state",
+   "status": "unknown",
+   "total": 6,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 6
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.game-state.session"
+  ],
+  "out": {
+   "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+   "short": "DM-4fd9e5b4",
+   "kind": "data-model",
+   "name": "engine.game-state.session",
+   "parent": {
+    "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+    "short": "LIB-1022cdd9",
+    "kind": "library",
+    "name": "engine.game-state"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 333,
+   "col": 5,
+   "intent": "Whether the game is paused and how long it has run.",
+   "class": "burn",
+   "flagged": false,
+   "pattern": "state-record",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 1,
+   "evals": {
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.game-state.session"
+  ],
+  "out": {
+   "node": {
+    "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+    "short": "DM-4fd9e5b4",
+    "kind": "data-model",
+    "name": "engine.game-state.session"
+   },
+   "requires": [],
+   "required_by": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "short": "LIB-1022cdd9",
+     "kind": "library",
+     "name": "engine.game-state",
+     "uses": [
+      {
+       "name": "Session"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.game-state.session"
+  ],
+  "out": {
+   "node": {
+    "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+    "short": "DM-4fd9e5b4",
+    "kind": "data-model",
+    "name": "engine.game-state.session"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.game-state.session"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.game-state.session"
+  ],
+  "out": {
+   "component": {
+    "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+    "short": "DM-4fd9e5b4",
+    "kind": "data-model",
+    "name": "engine.game-state.session"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 2
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.game-state.session"
+  ],
+  "out": {
+   "node": {
+    "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+    "short": "DM-4fd9e5b4",
+    "kind": "data-model",
+    "name": "engine.game-state.session"
+   },
+   "evals": [
+    {
+     "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4:invariant:1",
+     "kind": "invariant",
+     "text": "A paused session's elapsed time does not change.",
+     "file": "engine.kdl",
+     "line": 341,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.game-state.session"
+  ],
+  "out": {
+   "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+   "short": "DM-4fd9e5b4",
+   "kind": "data-model",
+   "name": "engine.game-state.session",
+   "status": "unknown",
+   "total": 1,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 1
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.controls"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+   "short": "LIB-b8f1122e",
+   "kind": "library",
+   "name": "engine.controls",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 345,
+   "col": 1,
+   "intent": "Turns the events of the input devices into the actions of the game.",
+   "class": "burn",
+   "flagged": false,
+   "pattern": "input-mapper",
+   "pattern_version": "1",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 2,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.controls"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+    "short": "LIB-b8f1122e",
+    "kind": "library",
+    "name": "engine.controls"
+   },
+   "requires": [
+    {
+     "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+     "short": "OUT-2417fbcb",
+     "kind": "outside",
+     "name": "input",
+     "uses": [
+      {
+       "name": "poll-events"
+      }
+     ]
+    }
+   ],
+   "required_by": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "uses": [
+      {
+       "name": "action-for"
+      }
+     ]
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "uses": [
+      {
+       "name": "action-for"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.controls"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+    "short": "LIB-b8f1122e",
+    "kind": "library",
+    "name": "engine.controls"
+   },
+   "requires": [
+    {
+     "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+     "short": "OUT-2417fbcb",
+     "kind": "outside",
+     "name": "input",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.controls"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.controls"
+  ],
+  "out": {
+   "component": {
+    "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+    "short": "LIB-b8f1122e",
+    "kind": "library",
+    "name": "engine.controls"
+   },
+   "features": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "system": "engine",
+     "depth": 1
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "evals",
+   "engine.controls"
+  ],
+  "out": {
+   "node": {
+    "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+    "short": "LIB-b8f1122e",
+    "kind": "library",
+    "name": "engine.controls"
+   },
+   "evals": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e:promise:1",
+     "kind": "promise",
+     "text": "An event bound to an action gives that action, and any other event gives none.",
+     "subject": "action-for",
+     "file": "engine.kdl",
+     "line": 355,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e:accept:1",
+     "kind": "accept",
+     "text": "A bound key gives its action.",
+     "detail": {
+      "given": [
+       "the right arrow is bound to the move-right action"
+      ],
+      "when": [
+       "the right arrow is pressed"
+      ],
+      "then": [
+       "the action given is move-right"
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 357,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e:contract:OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+     "kind": "contract",
+     "text": "engine.controls uses poll-events of input",
+     "subject": "poll-events",
+     "detail": {
+      "provider": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+      "provider_name": "input",
+      "uses": [
+       {
+        "name": "poll-events"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "poll-events",
+        "takes": [],
+        "gives": [
+         "InputEvent"
+        ],
+        "fails": [],
+        "promises": [
+         "An event is given once, in the order it happened."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 348,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.controls"
+  ],
+  "out": {
+   "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+   "short": "LIB-b8f1122e",
+   "kind": "library",
+   "name": "engine.controls",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.move-entity"
+  ],
+  "out": {
+   "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+   "short": "FEAT-16a23332",
+   "kind": "feature",
+   "name": "engine.move-entity",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 364,
+   "col": 1,
+   "intent": "The player moves an entity with the controls.",
+   "audience": "product",
+   "flagged": false,
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 3,
+   "required_by": 0,
+   "evals": {
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.move-entity"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+    "short": "FEAT-16a23332",
+    "kind": "feature",
+    "name": "engine.move-entity"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+     "short": "LIB-b8f1122e",
+     "kind": "library",
+     "name": "engine.controls",
+     "uses": [
+      {
+       "name": "action-for"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "uses": [
+      {
+       "name": "read-transform",
+       "access": "read"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "short": "LIB-1022cdd9",
+     "kind": "library",
+     "name": "engine.game-state",
+     "uses": [
+      {
+       "name": "step-world"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.move-entity"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+    "short": "FEAT-16a23332",
+    "kind": "feature",
+    "name": "engine.move-entity"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+     "short": "LIB-b8f1122e",
+     "kind": "library",
+     "name": "engine.controls",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "short": "LIB-1022cdd9",
+     "kind": "library",
+     "name": "engine.game-state",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+     "short": "OUT-37f7ed9e",
+     "kind": "outside",
+     "name": "clock",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+     "short": "DM-4fd9e5b4",
+     "kind": "data-model",
+     "name": "engine.game-state.session",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+     "short": "OUT-2417fbcb",
+     "kind": "outside",
+     "name": "input",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 4
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.move-entity"
+  ],
+  "out": {
+   "feature": {
+    "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+    "short": "FEAT-16a23332",
+    "kind": "feature",
+    "name": "engine.move-entity"
+   },
+   "components": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+     "short": "LIB-b8f1122e",
+     "kind": "library",
+     "name": "engine.controls",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "short": "LIB-1022cdd9",
+     "kind": "library",
+     "name": "engine.game-state",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+     "short": "OUT-37f7ed9e",
+     "kind": "outside",
+     "name": "clock",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+     "short": "DM-4fd9e5b4",
+     "kind": "data-model",
+     "name": "engine.game-state.session",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+     "short": "OUT-2417fbcb",
+     "kind": "outside",
+     "name": "input",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 4
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.move-entity"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "engine.move-entity"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+    "short": "FEAT-16a23332",
+    "kind": "feature",
+    "name": "engine.move-entity"
+   },
+   "evals": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332:accept:1",
+     "kind": "accept",
+     "text": "An entity moves by its speed times the time that passed.",
+     "detail": {
+      "given": [
+       "an entity at the origin that moves at 2 units a second"
+      ],
+      "when": [
+       "the player holds the right arrow for one second"
+      ],
+      "then": [
+       "its transform is 2 units along the x axis"
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 375,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332:contract:LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+     "kind": "contract",
+     "text": "engine.move-entity uses action-for of engine.controls",
+     "subject": "action-for",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+      "provider_name": "engine.controls",
+      "uses": [
+       {
+        "name": "action-for"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "action-for",
+        "takes": [
+         "InputEvent"
+        ],
+        "gives": [
+         "Action"
+        ],
+        "fails": [],
+        "promises": [
+         "An event bound to an action gives that action, and any other event gives none."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 366,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332:contract:LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "kind": "contract",
+     "text": "engine.move-entity uses step-world of engine.game-state",
+     "subject": "step-world",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+      "provider_name": "engine.game-state",
+      "uses": [
+       {
+        "name": "step-world"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "step-world",
+        "takes": [],
+        "gives": [
+         "Frame"
+        ],
+        "fails": [],
+        "promises": [
+         "The world is stepped by the time since the last call and by nothing else."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 369,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332:contract:LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "kind": "contract",
+     "text": "engine.move-entity uses read-transform of engine.ecs",
+     "subject": "read-transform",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+      "provider_name": "engine.ecs",
+      "uses": [
+       {
+        "name": "read-transform",
+        "access": "read"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "read-transform",
+        "takes": [
+         "EntityId"
+        ],
+        "gives": [
+         "TransformView"
+        ],
+        "fails": [],
+        "promises": [
+         "Read access to a transform is safe while a frame is rendered."
+        ],
+        "budgets": [
+         {
+          "text": "Iterate 10,000 transforms",
+          "under": "1ms"
+         }
+        ]
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 372,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.move-entity"
+  ],
+  "out": {
+   "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+   "short": "FEAT-16a23332",
+   "kind": "feature",
+   "name": "engine.move-entity",
+   "status": "unknown",
+   "total": 4,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 4
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.render-frame"
+  ],
+  "out": {
+   "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+   "short": "FEAT-a11c33b8",
+   "kind": "feature",
+   "name": "engine.render-frame",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 382,
+   "col": 1,
+   "intent": "The player sees the world drawn.",
+   "audience": "product",
+   "flagged": false,
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 2,
+   "required_by": 0,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.render-frame"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+    "short": "FEAT-a11c33b8",
+    "kind": "feature",
+    "name": "engine.render-frame"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "uses": [
+      {
+       "name": "read-transform",
+       "access": "read"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+     "short": "LIB-c2ce1625",
+     "kind": "library",
+     "name": "engine.renderer",
+     "uses": [
+      {
+       "name": "render-frame"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.render-frame"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+    "short": "FEAT-a11c33b8",
+    "kind": "feature",
+    "name": "engine.render-frame"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+     "short": "LIB-c2ce1625",
+     "kind": "library",
+     "name": "engine.renderer",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+     "short": "LIB-4276f681",
+     "kind": "library",
+     "name": "engine.renderer.frame-graph",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "short": "LIB-39d27203",
+     "kind": "library",
+     "name": "engine.renderer.draw-queue",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+     "short": "LIB-7d0c9b26",
+     "kind": "library",
+     "name": "engine.renderer.resource-cache",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 4
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.render-frame"
+  ],
+  "out": {
+   "feature": {
+    "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+    "short": "FEAT-a11c33b8",
+    "kind": "feature",
+    "name": "engine.render-frame"
+   },
+   "components": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+     "short": "LIB-c2ce1625",
+     "kind": "library",
+     "name": "engine.renderer",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+     "short": "LIB-4276f681",
+     "kind": "library",
+     "name": "engine.renderer.frame-graph",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "short": "LIB-39d27203",
+     "kind": "library",
+     "name": "engine.renderer.draw-queue",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+     "short": "LIB-7d0c9b26",
+     "kind": "library",
+     "name": "engine.renderer.resource-cache",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 4
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.render-frame"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "engine.render-frame"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+    "short": "FEAT-a11c33b8",
+    "kind": "feature",
+    "name": "engine.render-frame"
+   },
+   "evals": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8:accept:1",
+     "kind": "accept",
+     "text": "Every live entity with a transform is drawn.",
+     "detail": {
+      "given": [
+       "a world with 10,000 live entities that each have a transform"
+      ],
+      "when": [
+       "a frame is rendered"
+      ],
+      "then": [
+       "the frame holds one draw for each of them"
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 390,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8:contract:LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+     "kind": "contract",
+     "text": "engine.render-frame uses render-frame of engine.renderer",
+     "subject": "render-frame",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+      "provider_name": "engine.renderer",
+      "uses": [
+       {
+        "name": "render-frame"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "render-frame",
+        "takes": [
+         "FrameRequest"
+        ],
+        "gives": [
+         "Frame"
+        ],
+        "fails": [],
+        "promises": [
+         "A frame drawn twice from the same world is the same frame."
+        ],
+        "budgets": [
+         {
+          "text": "Build the draw list for 10,000 entities",
+          "under": "4ms"
+         }
+        ]
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 384,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8:contract:LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "kind": "contract",
+     "text": "engine.render-frame uses read-transform of engine.ecs",
+     "subject": "read-transform",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+      "provider_name": "engine.ecs",
+      "uses": [
+       {
+        "name": "read-transform",
+        "access": "read"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "read-transform",
+        "takes": [
+         "EntityId"
+        ],
+        "gives": [
+         "TransformView"
+        ],
+        "fails": [],
+        "promises": [
+         "Read access to a transform is safe while a frame is rendered."
+        ],
+        "budgets": [
+         {
+          "text": "Iterate 10,000 transforms",
+          "under": "1ms"
+         }
+        ]
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 387,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.render-frame"
+  ],
+  "out": {
+   "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+   "short": "FEAT-a11c33b8",
+   "kind": "feature",
+   "name": "engine.render-frame",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.pause"
+  ],
+  "out": {
+   "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+   "short": "FEAT-7ca9537e",
+   "kind": "feature",
+   "name": "engine.pause",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 397,
+   "col": 1,
+   "intent": "The player stops the game and starts it again.",
+   "audience": "product",
+   "flagged": false,
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 2,
+   "required_by": 0,
+   "evals": {
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.pause"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+    "short": "FEAT-7ca9537e",
+    "kind": "feature",
+    "name": "engine.pause"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+     "short": "LIB-b8f1122e",
+     "kind": "library",
+     "name": "engine.controls",
+     "uses": [
+      {
+       "name": "action-for"
+      }
+     ]
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "short": "LIB-1022cdd9",
+     "kind": "library",
+     "name": "engine.game-state",
+     "uses": [
+      {
+       "name": "pause"
+      },
+      {
+       "name": "resume"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.pause"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+    "short": "FEAT-7ca9537e",
+    "kind": "feature",
+    "name": "engine.pause"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+     "short": "LIB-b8f1122e",
+     "kind": "library",
+     "name": "engine.controls",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "short": "LIB-1022cdd9",
+     "kind": "library",
+     "name": "engine.game-state",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+     "short": "OUT-37f7ed9e",
+     "kind": "outside",
+     "name": "clock",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+     "short": "DM-4fd9e5b4",
+     "kind": "data-model",
+     "name": "engine.game-state.session",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+     "short": "OUT-2417fbcb",
+     "kind": "outside",
+     "name": "input",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 5
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.pause"
+  ],
+  "out": {
+   "feature": {
+    "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+    "short": "FEAT-7ca9537e",
+    "kind": "feature",
+    "name": "engine.pause"
+   },
+   "components": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+     "short": "LIB-b8f1122e",
+     "kind": "library",
+     "name": "engine.controls",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "short": "LIB-1022cdd9",
+     "kind": "library",
+     "name": "engine.game-state",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+     "short": "OUT-37f7ed9e",
+     "kind": "outside",
+     "name": "clock",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+     "short": "DM-4fd9e5b4",
+     "kind": "data-model",
+     "name": "engine.game-state.session",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+     "short": "OUT-2417fbcb",
+     "kind": "outside",
+     "name": "input",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 5
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.pause"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "engine.pause"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+    "short": "FEAT-7ca9537e",
+    "kind": "feature",
+    "name": "engine.pause"
+   },
+   "evals": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e:accept:1",
+     "kind": "accept",
+     "text": "A paused game keeps drawing and stops moving.",
+     "detail": {
+      "given": [
+       "a running game with a moving entity"
+      ],
+      "when": [
+       "the player pauses and a second passes"
+      ],
+      "then": [
+       "no transform has changed and a frame is still drawn"
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 406,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e:contract:LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+     "kind": "contract",
+     "text": "engine.pause uses action-for of engine.controls",
+     "subject": "action-for",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+      "provider_name": "engine.controls",
+      "uses": [
+       {
+        "name": "action-for"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "action-for",
+        "takes": [
+         "InputEvent"
+        ],
+        "gives": [
+         "Action"
+        ],
+        "fails": [],
+        "promises": [
+         "An event bound to an action gives that action, and any other event gives none."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 399,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e:contract:LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "kind": "contract",
+     "text": "engine.pause uses pause, resume of engine.game-state",
+     "subject": "pause, resume",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+      "provider_name": "engine.game-state",
+      "uses": [
+       {
+        "name": "pause"
+       },
+       {
+        "name": "resume"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "pause",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "While the session is paused, no transform changes."
+        ],
+        "budgets": []
+       },
+       {
+        "name": "resume",
+        "takes": [],
+        "gives": [],
+        "fails": [],
+        "promises": [
+         "While the session is paused, no transform changes."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 402,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.pause"
+  ],
+  "out": {
+   "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+   "short": "FEAT-7ca9537e",
+   "kind": "feature",
+   "name": "engine.pause",
+   "status": "unknown",
+   "total": 3,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 3
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.frame-trace"
+  ],
+  "out": {
+   "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+   "short": "FEAT-fdd6486a",
+   "kind": "feature",
+   "name": "engine.frame-trace",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 413,
+   "col": 1,
+   "intent": "A developer sees how long each stage of a frame took.",
+   "audience": "internal",
+   "flagged": false,
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 1,
+   "required_by": 0,
+   "evals": {
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.frame-trace"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+    "short": "FEAT-fdd6486a",
+    "kind": "feature",
+    "name": "engine.frame-trace"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+     "short": "LIB-c2ce1625",
+     "kind": "library",
+     "name": "engine.renderer",
+     "uses": [
+      {
+       "name": "frame-trace"
+      }
+     ]
+    }
+   ],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.frame-trace"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+    "short": "FEAT-fdd6486a",
+    "kind": "feature",
+    "name": "engine.frame-trace"
+   },
+   "requires": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+     "short": "LIB-c2ce1625",
+     "kind": "library",
+     "name": "engine.renderer",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+     "short": "LIB-4276f681",
+     "kind": "library",
+     "name": "engine.renderer.frame-graph",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "short": "LIB-39d27203",
+     "kind": "library",
+     "name": "engine.renderer.draw-queue",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+     "short": "LIB-7d0c9b26",
+     "kind": "library",
+     "name": "engine.renderer.resource-cache",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 5
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.frame-trace"
+  ],
+  "out": {
+   "feature": {
+    "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+    "short": "FEAT-fdd6486a",
+    "kind": "feature",
+    "name": "engine.frame-trace"
+   },
+   "components": [
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+     "short": "LIB-c2ce1625",
+     "kind": "library",
+     "name": "engine.renderer",
+     "system": "engine",
+     "depth": 1
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+     "short": "LIB-4276f681",
+     "kind": "library",
+     "name": "engine.renderer.frame-graph",
+     "system": "engine",
+     "depth": 2
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "short": "LIB-39d27203",
+     "kind": "library",
+     "name": "engine.renderer.draw-queue",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+     "short": "LIB-7d0c9b26",
+     "kind": "library",
+     "name": "engine.renderer.resource-cache",
+     "system": "engine",
+     "depth": 3
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "system": "engine",
+     "depth": 4
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "system": "engine",
+     "depth": 5
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "system": "engine",
+     "depth": 5
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.frame-trace"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "engine.frame-trace"
+  ],
+  "out": {
+   "node": {
+    "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+    "short": "FEAT-fdd6486a",
+    "kind": "feature",
+    "name": "engine.frame-trace"
+   },
+   "evals": [
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a:invariant:1",
+     "kind": "invariant",
+     "text": "Reading the timings of a frame never changes the frame.",
+     "file": "engine.kdl",
+     "line": 418,
+     "status": "unknown",
+     "stale": false
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a:contract:LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+     "kind": "contract",
+     "text": "engine.frame-trace uses frame-trace of engine.renderer",
+     "subject": "frame-trace",
+     "detail": {
+      "provider": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+      "provider_name": "engine.renderer",
+      "uses": [
+       {
+        "name": "frame-trace"
+       }
+      ],
+      "exposes": [
+       {
+        "name": "frame-trace",
+        "takes": [],
+        "gives": [
+         "StageTimings"
+        ],
+        "fails": [],
+        "promises": [
+         "Every stage of the last frame has exactly one timing."
+        ],
+        "budgets": []
+       }
+      ]
+     },
+     "file": "engine.kdl",
+     "line": 415,
+     "status": "unknown",
+     "stale": false
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.frame-trace"
+  ],
+  "out": {
+   "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+   "short": "FEAT-fdd6486a",
+   "kind": "feature",
+   "name": "engine.frame-trace",
+   "status": "unknown",
+   "total": 2,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 2
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.archetype-storage"
+  ],
+  "out": {
+   "id": "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28",
+   "short": "ADR-7aaffb28",
+   "kind": "decision",
+   "name": "engine.archetype-storage",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 424,
+   "col": 1,
+   "text": "Choice: component storage is archetype based. The entities that have\nthe same set of components keep them in one contiguous block, and an\nentity changes archetype when it gains or loses a component.\n\nReason: the hot path of a step is a pass over one kind of component\nfor every entity that has it. A contiguous block turns that pass into\na sequential read with the fewest cache misses; a table for each\ncomponent kind, or a box for each component, chases a pointer for\nevery entity.\n\nBudget: it is meant to meet the edge budget of the ECS, iterating\n10,000 transforms in 1ms, and its own, 0.5ms for the same pass on\nread-component. The accept line of the storage node checks the 0.5ms.",
+   "flagged": false,
+   "status": "accepted",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 0,
+   "evals": {}
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.archetype-storage"
+  ],
+  "out": {
+   "node": {
+    "id": "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28",
+    "short": "ADR-7aaffb28",
+    "kind": "decision",
+    "name": "engine.archetype-storage"
+   },
+   "requires": [],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.archetype-storage"
+  ],
+  "out": {
+   "node": {
+    "id": "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28",
+    "short": "ADR-7aaffb28",
+    "kind": "decision",
+    "name": "engine.archetype-storage"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.archetype-storage"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.archetype-storage"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "engine.archetype-storage"
+  ],
+  "out": {
+   "node": {
+    "id": "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28",
+    "short": "ADR-7aaffb28",
+    "kind": "decision",
+    "name": "engine.archetype-storage"
+   },
+   "evals": []
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.archetype-storage"
+  ],
+  "out": {
+   "id": "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28",
+   "short": "ADR-7aaffb28",
+   "kind": "decision",
+   "name": "engine.archetype-storage",
+   "status": "unknown",
+   "total": 0,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 0
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.table-allocator"
+  ],
+  "out": {
+   "id": "Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce",
+   "short": "Q-8521b4ce",
+   "kind": "question",
+   "name": "engine.table-allocator",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 443,
+   "col": 1,
+   "text": "Which allocator backs the archetype tables? The allocation pattern\nwithin a frame decides it, and that is measured, not argued.",
+   "flagged": false,
+   "status": "open",
+   "undo": "cheap",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 0,
+   "evals": {}
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.table-allocator"
+  ],
+  "out": {
+   "node": {
+    "id": "Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce",
+    "short": "Q-8521b4ce",
+    "kind": "question",
+    "name": "engine.table-allocator"
+   },
+   "requires": [],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.table-allocator"
+  ],
+  "out": {
+   "node": {
+    "id": "Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce",
+    "short": "Q-8521b4ce",
+    "kind": "question",
+    "name": "engine.table-allocator"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.table-allocator"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.table-allocator"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "engine.table-allocator"
+  ],
+  "out": {
+   "node": {
+    "id": "Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce",
+    "short": "Q-8521b4ce",
+    "kind": "question",
+    "name": "engine.table-allocator"
+   },
+   "evals": []
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.table-allocator"
+  ],
+  "out": {
+   "id": "Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce",
+   "short": "Q-8521b4ce",
+   "kind": "question",
+   "name": "engine.table-allocator",
+   "status": "unknown",
+   "total": 0,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 0
+   }
+  }
+ },
+ {
+  "args": [
+   "node",
+   "engine.promote-the-ecs"
+  ],
+  "out": {
+   "id": "PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32",
+   "short": "PROP-c0314a32",
+   "kind": "proposal",
+   "name": "engine.promote-the-ecs",
+   "parent": {
+    "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+    "short": "SYS-aa78587e",
+    "kind": "system",
+    "name": "engine"
+   },
+   "system": "engine",
+   "file": "engine.kdl",
+   "line": 456,
+   "col": 1,
+   "text": "Lift the entity component system into a project of its own with its\nown atlas. The engine would then hold an outside node pinned to a\nversion in its place. The edge and the IDs do not change.",
+   "flagged": false,
+   "status": "open",
+   "minted_at": "2026-12-16T17:17:15.364Z",
+   "children": [],
+   "requires": 0,
+   "required_by": 0,
+   "evals": {}
+  }
+ },
+ {
+  "args": [
+   "neighbours",
+   "engine.promote-the-ecs"
+  ],
+  "out": {
+   "node": {
+    "id": "PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32",
+    "short": "PROP-c0314a32",
+    "kind": "proposal",
+    "name": "engine.promote-the-ecs"
+   },
+   "requires": [],
+   "required_by": []
+  }
+ },
+ {
+  "args": [
+   "closure",
+   "engine.promote-the-ecs"
+  ],
+  "out": {
+   "node": {
+    "id": "PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32",
+    "short": "PROP-c0314a32",
+    "kind": "proposal",
+    "name": "engine.promote-the-ecs"
+   },
+   "requires": []
+  }
+ },
+ {
+  "args": [
+   "thread",
+   "engine.promote-the-ecs"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "dependents",
+   "engine.promote-the-ecs"
+  ],
+  "exit": 1
+ },
+ {
+  "args": [
+   "evals",
+   "engine.promote-the-ecs"
+  ],
+  "out": {
+   "node": {
+    "id": "PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32",
+    "short": "PROP-c0314a32",
+    "kind": "proposal",
+    "name": "engine.promote-the-ecs"
+   },
+   "evals": []
+  }
+ },
+ {
+  "args": [
+   "status",
+   "engine.promote-the-ecs"
+  ],
+  "out": {
+   "id": "PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32",
+   "short": "PROP-c0314a32",
+   "kind": "proposal",
+   "name": "engine.promote-the-ecs",
+   "status": "unknown",
+   "total": 0,
+   "counts": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "stale": 0,
+    "stale_fail": 0,
+    "unknown": 0
+   }
+  }
+ },
+ {
+  "args": [
+   "status"
+  ],
+  "out": {
+   "nodes": [
+    {
+     "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+     "short": "SYS-aa78587e",
+     "kind": "system",
+     "name": "engine",
+     "status": "unknown",
+     "total": 4,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 4
+     }
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+     "short": "OUT-37f7ed9e",
+     "kind": "outside",
+     "name": "clock",
+     "status": "unknown",
+     "total": 1,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 1
+     }
+    },
+    {
+     "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+     "short": "OUT-2417fbcb",
+     "kind": "outside",
+     "name": "input",
+     "status": "unknown",
+     "total": 1,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 1
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+     "short": "LIB-84378766",
+     "kind": "library",
+     "name": "engine.math",
+     "status": "unknown",
+     "total": 7,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 7
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+     "short": "LIB-580fcdab",
+     "kind": "library",
+     "name": "engine.math.vector",
+     "status": "unknown",
+     "total": 4,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 4
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+     "short": "LIB-9304b20e",
+     "kind": "library",
+     "name": "engine.math.matrix",
+     "status": "unknown",
+     "total": 4,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 4
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+     "short": "LIB-624226e8",
+     "kind": "library",
+     "name": "engine.math.transform",
+     "status": "unknown",
+     "total": 4,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 4
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+     "short": "LIB-2342fddd",
+     "kind": "library",
+     "name": "engine.ecs",
+     "status": "unknown",
+     "total": 10,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 10
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+     "short": "LIB-6b9f10bf",
+     "kind": "library",
+     "name": "engine.ecs.registry",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+     "short": "LIB-6178db6b",
+     "kind": "library",
+     "name": "engine.ecs.storage",
+     "status": "unknown",
+     "total": 7,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 7
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+     "short": "LIB-af3907f9",
+     "kind": "library",
+     "name": "engine.ecs.queries",
+     "status": "unknown",
+     "total": 4,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 4
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+     "short": "LIB-4dca717b",
+     "kind": "library",
+     "name": "engine.ecs.scheduler",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+     "short": "LIB-c2ce1625",
+     "kind": "library",
+     "name": "engine.renderer",
+     "status": "unknown",
+     "total": 5,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 5
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+     "short": "LIB-7d0c9b26",
+     "kind": "library",
+     "name": "engine.renderer.resource-cache",
+     "status": "unknown",
+     "total": 2,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 2
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+     "short": "LIB-39d27203",
+     "kind": "library",
+     "name": "engine.renderer.draw-queue",
+     "status": "unknown",
+     "total": 4,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 4
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+     "short": "LIB-4276f681",
+     "kind": "library",
+     "name": "engine.renderer.frame-graph",
+     "status": "unknown",
+     "total": 4,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 4
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+     "short": "LIB-1022cdd9",
+     "kind": "library",
+     "name": "engine.game-state",
+     "status": "unknown",
+     "total": 6,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 6
+     }
+    },
+    {
+     "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+     "short": "DM-4fd9e5b4",
+     "kind": "data-model",
+     "name": "engine.game-state.session",
+     "status": "unknown",
+     "total": 1,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 1
+     }
+    },
+    {
+     "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+     "short": "LIB-b8f1122e",
+     "kind": "library",
+     "name": "engine.controls",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+     "short": "FEAT-16a23332",
+     "kind": "feature",
+     "name": "engine.move-entity",
+     "status": "unknown",
+     "total": 4,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 4
+     }
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+     "short": "FEAT-a11c33b8",
+     "kind": "feature",
+     "name": "engine.render-frame",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+     "short": "FEAT-7ca9537e",
+     "kind": "feature",
+     "name": "engine.pause",
+     "status": "unknown",
+     "total": 3,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 3
+     }
+    },
+    {
+     "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+     "short": "FEAT-fdd6486a",
+     "kind": "feature",
+     "name": "engine.frame-trace",
+     "status": "unknown",
+     "total": 2,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 2
+     }
+    },
+    {
+     "id": "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28",
+     "short": "ADR-7aaffb28",
+     "kind": "decision",
+     "name": "engine.archetype-storage",
+     "status": "unknown",
+     "total": 0,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 0
+     }
+    },
+    {
+     "id": "Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce",
+     "short": "Q-8521b4ce",
+     "kind": "question",
+     "name": "engine.table-allocator",
+     "status": "unknown",
+     "total": 0,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 0
+     }
+    },
+    {
+     "id": "PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32",
+     "short": "PROP-c0314a32",
+     "kind": "proposal",
+     "name": "engine.promote-the-ecs",
+     "status": "unknown",
+     "total": 0,
+     "counts": {
+      "pass": 0,
+      "fail": 0,
+      "skip": 0,
+      "stale": 0,
+      "stale_fail": 0,
+      "unknown": 0
+     }
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "queue"
+  ],
+  "out": {
+   "queue": [
+    {
+     "id": "Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce",
+     "short": "Q-8521b4ce",
+     "kind": "question",
+     "name": "engine.table-allocator",
+     "status": "open",
+     "system": "engine",
+     "about": [
+      "engine.ecs.storage"
+     ],
+     "undo": "cheap",
+     "minted_at": "2026-12-16T17:17:15.364Z",
+     "file": "engine.kdl",
+     "line": 443
+    },
+    {
+     "id": "PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32",
+     "short": "PROP-c0314a32",
+     "kind": "proposal",
+     "name": "engine.promote-the-ecs",
+     "status": "open",
+     "system": "engine",
+     "about": [
+      "engine.ecs"
+     ],
+     "minted_at": "2026-12-16T17:17:15.364Z",
+     "file": "engine.kdl",
+     "line": 456
+    }
+   ]
+  }
+ },
+ {
+  "args": [
+   "gaps"
+  ],
+  "out": {
+   "gaps": []
+  }
+ },
+ {
+  "args": [
+   "shape"
+  ],
+  "out": {
+   "shape": []
+  }
+ },
+ {
+  "args": [
+   "queue",
+   "engine"
+  ],
+  "out": {
+   "system": "engine",
+   "queue": [
+    {
+     "id": "Q-01a27fdb-b6e4-71ec-996e-450f8521b4ce",
+     "short": "Q-8521b4ce",
+     "kind": "question",
+     "name": "engine.table-allocator",
+     "status": "open",
+     "system": "engine",
+     "about": [
+      "engine.ecs.storage"
+     ],
+     "undo": "cheap",
+     "minted_at": "2026-12-16T17:17:15.364Z",
+     "file": "engine.kdl",
+     "line": 443
+    },
+    {
+     "id": "PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32",
+     "short": "PROP-c0314a32",
+     "kind": "proposal",
+     "name": "engine.promote-the-ecs",
+     "status": "open",
+     "system": "engine",
+     "about": [
+      "engine.ecs"
+     ],
+     "minted_at": "2026-12-16T17:17:15.364Z",
+     "file": "engine.kdl",
+     "line": 456
+    }
+   ]
+  }
+ }
+]
