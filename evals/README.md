@@ -152,7 +152,7 @@ report's `file` is `<ID>/node.json`.
 | steer | `statuses` | The records the case names have its status |
 
 A name in a report matches a case's by its last dotted segment, and a gap by
-its code, file name and line. The graders read a node's own lines (its options,
+its code, line and the last two parts of its file name. The graders read a node's own lines (its options,
 its `from`, what it exposes) from the graph as `forma fmt` lays it out, in a copy.
 
 ## The shape cases
