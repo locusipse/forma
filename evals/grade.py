@@ -78,6 +78,7 @@ shape-check
                           graph has, says why, and is at most expect.max_findings
     steer_requests        every finding has a request that names one of its nodes
 """
+import collections
 import json
 import os
 import re
@@ -204,16 +205,33 @@ def entries(data, key):
     return [e for e in value if isinstance(e, dict)] if isinstance(value, list) else []
 
 
+def path_tail(path):
+    """The last two parts of a path, as graph/<ID>/node.json is
+    <ID>/node.json: the report may name the file with or without the
+    folders above its node folder, or by an absolute path."""
+    return "/".join(re.split(r"[\\/]+", str(path))[-2:])
+
+
 def grade_gap_check(trial, case, data, checks):
     base, after = base_of(trial), after_of(trial)
     expect = case.expect
     rows = tools.gaps(base)
-    reported = {(e.get("code"), str(e.get("file")), e.get("line")) for e in entries(data, "mechanical")}
 
-    def key(row):
-        return (row["code"], row["file"], row["line"])
+    def key(code, file, line):
+        return (code, path_tail(file), line)
 
-    missing = [key(r) for r in rows if key(r) not in reported]
+    def row_key(row):
+        return key(row["code"], row["file"], row["line"])
+
+    # Two gaps of one code on one node have the same place, so the report must
+    # hold as many entries of a key as the program has rows of it.
+    reported = collections.Counter(key(e.get("code"), e.get("file"), e.get("line")) for e in entries(data, "mechanical"))
+    wanted = collections.Counter(row_key(r) for r in rows)
+
+    def is_reported(k):
+        return reported[k] >= wanted[k]
+
+    missing = [k for k in wanted if not is_reported(k)]
     checks.append(check("mechanical_complete", not missing,
                         "not reported: " + ", ".join("%s %s:%s" % k for k in missing) if missing else
                         "%d gaps" % len(rows)))
@@ -222,7 +240,7 @@ def grade_gap_check(trial, case, data, checks):
         hit = [r for r in rows if r["code"] == p["code"] and p["contains"] in r["message"]]
         if len(hit) != 1:
             lost.append("%s %s: the program lists %d such gaps" % (p["code"], p["contains"], len(hit)))
-        elif key(hit[0]) not in reported:
+        elif not is_reported(row_key(hit[0])):
             lost.append("%s %s not reported" % (p["code"], p["contains"]))
     checks.append(check("planted_mechanical", not lost, "; ".join(lost)))
     rubric = entries(data, "rubric")
@@ -231,7 +249,7 @@ def grade_gap_check(trial, case, data, checks):
     checks.append(check("planted_rubric", not lost, "not found: " + ", ".join(lost) if lost else ""))
     bare = [str(e.get("code") or e.get("finding")) + " " + str(e.get("node", e.get("line")))
             for e in entries(data, "mechanical") + rubric if not str(e.get("edit", "")).strip()]
-    checks.append(check("edits_stated", not bare and (reported or rubric), "no edit for: " + ", ".join(bare) if bare else ""))
+    checks.append(check("edits_stated", not bare and (sum(reported.values()) or rubric), "no edit for: " + ", ".join(bare) if bare else ""))
     try:
         computed = tools.impact(after, base)
     except tools.FormaError as e:

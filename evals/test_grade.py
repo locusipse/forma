@@ -236,6 +236,37 @@ class Mutations(MutationHelpers):
         self.report_json(t, lambda d: d["mechanical"][0].update(line=d["mechanical"][0]["line"] + 1))
         self.assertFails(t, "mechanical_complete")
 
+    def test_gap_check_names_the_file_by_its_last_two_parts(self):
+        t = self.copy("gap-check-pass")
+
+        def move(d):
+            for e, prefix in zip(d["mechanical"], ("graph/", "/work/trial/base/graph/", "./", "")):
+                e["file"] = prefix + e["file"]
+        self.report_json(t, move)
+        checks = grade.grade(t)
+        self.assertNotIn("mechanical_complete", failed(checks), checks)
+        self.assertNotIn("planted_mechanical", failed(checks), checks)
+
+    def test_gap_check_with_two_gaps_of_one_code_on_one_node(self):
+        t = self.copy("gap-check-pass")
+
+        def bare(m):
+            for r in m["requires"]:
+                r.pop("uses", None)
+        self.edit_node(t, "base", "play", bare)
+        gaps = [g for g in tools.gaps(os.path.join(t, "base")) if g["code"] == "no-contract"]
+        self.assertEqual(2, len(gaps), gaps)
+        self.assertEqual(1, len({(g["code"], g["file"], g["line"]) for g in gaps}))
+        # the report still lists one of them
+        self.assertFails(t, "mechanical_complete")
+
+        def both(d):
+            entry = next(e for e in d["mechanical"] if e["code"] == "no-contract")
+            d["mechanical"].append(dict(entry))
+        self.report_json(t, both)
+        checks = grade.grade(t)
+        self.assertNotIn("mechanical_complete", failed(checks), checks)
+
     def test_gap_check_without_a_rubric_finding(self):
         t = self.copy("gap-check-pass")
         self.report_json(t, lambda d: d["rubric"].pop())
