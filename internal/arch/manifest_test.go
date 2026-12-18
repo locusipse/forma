@@ -179,7 +179,6 @@ func TestManifestSchemaRules(t *testing.T) {
 		{"product parent", "PROD", set("parent", "SYS-01a27f54-e1b5-7702-8000-000000000002"), "parent: is not allowed here (kind is product)"},
 		{"product exposes", "PROD", set("exposes", []any{}), "exposes: is not allowed here"},
 		{"node status", "SVC", set("status", "accepted"), "status: must be one of \"active\", \"parked\""},
-		{"record parent not an ID", "ADR-01a27f54-e1b5-7708", set("parent", "catalog"), "parent: "},
 		{"decision without about", "ADR-01a27f54-e1b5-7708", set("about", []any{}), "about: needs at least 1 item"},
 		{"decision without status", "ADR-01a27f54-e1b5-7708", drop("status"), "status: is required"},
 		{"decision status", "ADR-01a27f54-e1b5-7708", set("status", "open"), "status: must be one of \"accepted\", \"superseded\""},
@@ -214,6 +213,20 @@ func TestManifestSchemaRules(t *testing.T) {
 			}
 			t.Errorf("want a problem starting %q, got:\n%s", c.want, messages(problems))
 		})
+	}
+}
+
+// A record's parent is an ID like any node's, and the message says so in full.
+func TestManifestRecordParentNotAnID(t *testing.T) {
+	m := valid(t, "ADR-01a27f54-e1b5-7708")
+	m["parent"] = "catalog"
+	var got []string
+	for _, p := range readOne(t, m) {
+		got = append(got, p.Msg)
+	}
+	want := `parent: "catalog" does not match "^[A-Z]+-[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$": a prefix, a hyphen and a lowercase version 7 UUID`
+	if len(got) != 1 || got[0] != want {
+		t.Errorf("problems:\n%q\nwant exactly:\n%q", got, want)
 	}
 }
 

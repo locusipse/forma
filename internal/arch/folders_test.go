@@ -366,6 +366,23 @@ func TestFoldersLintRules(t *testing.T) {
 	}
 }
 
+// A node whose parent did not link is reported for that and not also for
+// a name it shares with a node at the top of the graph.
+func TestFoldersNoDuplicateNameForAnUnlinkedParent(t *testing.T) {
+	graph := copyGraph(t)
+	// a root node named like the library, and the library under a parent that
+	// is left out of the graph for its own problem
+	edit(t, graph, outID, func(m map[string]any) { m["name"] = "isbn" })
+	edit(t, graph, sysID, func(m map[string]any) { m["colour"] = "red" })
+	_, problems := load(t, graph)
+	if strings.Contains(problems, "already used") {
+		t.Errorf("a duplicate name is reported for a node whose parent did not link:\n%s", problems)
+	}
+	if !strings.Contains(problems, "parent: the parent "+sysID+" is left out") {
+		t.Errorf("the unlinked parent is not reported:\n%s", problems)
+	}
+}
+
 // A node that sits on a cycle of parents still gets a name, and the graph
 // is still returned for the commands that print it.
 func TestFoldersCycleTerminates(t *testing.T) {

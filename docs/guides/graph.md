@@ -62,9 +62,10 @@ one `budget`; a budget is `{"measure", "under"}`. `takes` and `fails` are
 lists; `gives` is one string, the operation's one result.
 
 The program ignores every name that starts with a dot, in the graph folder,
-in a node's folder and in a pattern's folder: such a file or folder is not linted and a file that
-a tool leaves behind, such as `.DS_Store`, does not fail a folder. A listed
-file is still checked, whatever its name. The product node, the one node of
+in a node's folder and in a pattern's folder: such a file or folder is not
+linted and does not make a node stale, so a file that a tool leaves behind,
+such as `.DS_Store`, does not fail a folder. A listed file is still checked,
+whatever its name. The product node, the one node of
 kind `product`, may not have `"status": "parked"` (code `parked-product`);
 `parked` is the status of other nodes.
 
@@ -89,17 +90,19 @@ field, such as `requires[0].node`, and fails a folder where:
 ### Names, parents and the product node
 
 Folders are flat: a node's parent is the `parent` field of its manifest, an
-ID. Every node except the product has a parent, records included: a
-record's parent is the scope it was written in, the product or a system, and
-its `about` list names the nodes it concerns, so a decision under the system
+ID. Every node except the product has a parent, records included. A record's
+parent is the scope it was written in, any node that is not a record, and its
+`about` list names the nodes it concerns, so a decision under the system
 `engine` named `archetype-storage` is `engine.archetype-storage`. Moving a
-node under another parent changes that one field and moves no folder. `name` is a plain label with no dot. The program works out the
-full dotted name from the chain of parents, such as `catalog.store.model`,
-and the product node adds no segment: a system whose parent is the product is
-named by its own name. Renaming a node changes its `name` field and moves no
-folder; the full names of the nodes below it follow. Every reference inside a
-manifest (`parent`, `requires[].node`, `about`, `supersedes`,
-`supersededBy`, `cites[].ref`) is an ID.
+node under another parent changes that one field and moves no folder.
+
+`name` is a plain label with no dot. The program works out the full dotted
+name from the chain of parents, such as `catalog.store.model`, and the product
+node adds no segment: a system whose parent is the product is named by its own
+name. Renaming a node changes its `name` field and moves no folder; the full
+names of the nodes below it follow. Every reference inside a manifest
+(`parent`, `requires[].node`, `about`, `supersedes`, `supersededBy`,
+`cites[].ref`) is an ID.
 
 The graph has exactly one node of kind `product`, prefix `PROD`: the atlas.
 It has no parent, and its prose file is the product's background. A system
@@ -114,7 +117,7 @@ These checks look across the nodes, on top of those above:
 |---|---|
 | `no-product`, `many-products` | The graph has no node of kind `product`, or more than one |
 | `unknown-reference` | A reference is the ID of no node of the graph |
-| `duplicate-name` | Two nodes have the same full name: two with the same parent, or the product and a child of it that has the product's name |
+| `duplicate-name` | Two nodes have the same full name: two with the same parent, or the product and a child of it that has the product's name; a node whose parent did not link is not checked until the parent is fixed |
 | `folder` (on `parent`) | A node other than the product has no parent, a system's parent is not the product, a parent is a record, the parents lead back to the node, or the parent's own folder has problems and is left out of the graph (each of its children is reported, so none is quietly left without a parent) |
 
 The product kind is written in a node folder only: a KDL file that holds a
@@ -253,9 +256,10 @@ An ID does not change when a node moves or is renamed. The prefixes are
 
 `dir` is the project folder, or the `graph/` folder itself; it defaults to the
 current folder. A graph folder with no `atlas.kdl` and node folders in it is
-linted as node folders: the [checks of a folder](#node-folders-and-the-manifest-schema)
-and the checks across nodes; the table below is for the KDL form. A path to a file is checked as a [pattern file](#pattern-files)
-instead. Lint prints every problem as
+linted as node folders: the
+[checks of a folder](#node-folders-and-the-manifest-schema) and the checks
+across nodes; the table below is for the KDL form. A path to a file is checked
+as a [pattern file](#pattern-files) instead. Lint prints every problem as
 `file:line:column: severity: message [code]`, then a count. It exits 1 if
 there is any error, 0 if there are none, and 2 if it cannot find or read the
 graph.

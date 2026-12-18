@@ -226,11 +226,19 @@ func unknownRef(n *FolderNode, field, id string) diag.Problem {
 // names works out each node's full name from its parents and checks that no
 // two nodes share one. Two nodes with the same parent and the same name
 // share one; so do the product and a child of it that has the product's
-// name, because the product adds no segment to the names below it.
+// name, because the product adds no segment to the names below it. A node
+// whose parent did not link is not checked, and cannot be found by name,
+// until the parent is fixed.
 func (g *FolderGraph) names() []diag.Problem {
 	var problems []diag.Problem
 	for _, n := range g.Nodes {
 		n.Path = g.pathOf(n)
+		if n.Parent == nil && n.Manifest.Parent != "" {
+			// The parent did not link, and that is reported with the links:
+			// the bare name stands for no place in the graph, so it can
+			// neither clash with a name nor be clashed with.
+			continue
+		}
 		if other, dup := g.byPath[n.Path]; dup {
 			problems = append(problems, fileErr(n.File(), "name", "duplicate-name",
 				"the name %q is already used by %s at %s: names are unique among the nodes that share a parent", n.Path, other.ID, other.File()))
