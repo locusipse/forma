@@ -26,11 +26,34 @@ func runFmt(args []string, out, errw io.Writer) int {
 	if len(pos) == 0 {
 		pos = []string{"."}
 	}
-	files, err := sourceFiles(pos)
+	graphs, err := folderGraphs(pos)
 	if err != nil {
 		return fail(errw, err)
 	}
 	unformatted := 0
+	for _, dir := range graphs {
+		minted, problems, err := arch.FormatFolders(dir, *check)
+		if err != nil {
+			return fail(errw, err)
+		}
+		for _, m := range minted {
+			unformatted++
+			fmt.Fprintln(out, filepath.Join(m.Old, arch.NodeManifestFile))
+			if !*check {
+				fmt.Fprintf(out, "  assigned id %s\n  named the folder %s\n", m.ID, m.Dir)
+			}
+		}
+		for _, p := range problems {
+			fmt.Fprintln(errw, p)
+		}
+		if len(problems) > 0 {
+			return ExitProblems
+		}
+	}
+	files, err := sourceFiles(pos)
+	if err != nil {
+		return fail(errw, err)
+	}
 	for _, path := range files {
 		src, err := os.ReadFile(path)
 		if err != nil {
@@ -73,6 +96,42 @@ func runFmt(args []string, out, errw io.Writer) int {
 		return ExitProblems
 	}
 	return ExitOK
+}
+
+// folderGraphs finds the graph folders of node folders at or below the paths.
+// A folder that holds node folders is one, and what is inside it is not
+// searched.
+func folderGraphs(paths []string) ([]string, error) {
+	var out []string
+	for _, p := range paths {
+		info, err := os.Stat(p)
+		if err != nil {
+			return nil, err
+		}
+		if !info.IsDir() {
+			continue
+		}
+		err = filepath.WalkDir(p, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if !d.IsDir() {
+				return nil
+			}
+			if path != p && (d.Name() == "node_modules" || d.Name()[0] == '.') {
+				return filepath.SkipDir
+			}
+			if arch.IsFolderGraph(path) {
+				out = append(out, path)
+				return filepath.SkipDir
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // sourceFiles expands folders to the .kdl files below them.

@@ -38,6 +38,13 @@ func runLint(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
+	if arch.IsFolderGraph(dir) {
+		_, problems, err := arch.LoadFolders(dir)
+		if err != nil {
+			return fail(errw, err)
+		}
+		return report(problems, out)
+	}
 	g, problems, err := arch.Load(dir)
 	if err != nil {
 		return fail(errw, err)
@@ -93,24 +100,42 @@ func runID(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	g, _, err := arch.Load(dir)
-	if err != nil {
-		return fail(errw, err)
+	var lines []string
+	if arch.IsFolderGraph(dir) {
+		g, _, err := arch.LoadFolders(dir)
+		if err != nil {
+			return fail(errw, err)
+		}
+		for _, n := range g.ByEnding(ending) {
+			lines = append(lines, folderNodeLine(n))
+		}
+	} else {
+		g, _, err := arch.Load(dir)
+		if err != nil {
+			return fail(errw, err)
+		}
+		for _, n := range g.ByEnding(ending) {
+			lines = append(lines, nodeLine(n))
+		}
 	}
-	found := g.ByEnding(ending)
-	switch len(found) {
+	switch len(lines) {
 	case 0:
 		fmt.Fprintf(errw, "forma: no node has an id ending %q\n", ending)
 		return ExitProblems
 	case 1:
-		fmt.Fprintln(out, nodeLine(found[0]))
+		fmt.Fprintln(out, lines[0])
 		return ExitOK
 	}
-	fmt.Fprintf(errw, "forma: %q ends %d ids; give more of it:\n", ending, len(found))
-	for _, n := range found {
-		fmt.Fprintln(errw, "  "+nodeLine(n))
+	fmt.Fprintf(errw, "forma: %q ends %d ids; give more of it:\n", ending, len(lines))
+	for _, l := range lines {
+		fmt.Fprintln(errw, "  "+l)
 	}
 	return ExitProblems
+}
+
+// folderNodeLine is nodeLine for a node folder: the place is its manifest.
+func folderNodeLine(n *arch.FolderNode) string {
+	return strings.Join([]string{n.ID, n.Kind, n.Path, n.File()}, "\t")
 }
 
 // nodeLine is the one-line form of a node: id, kind, name and where it is.

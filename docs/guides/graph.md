@@ -43,10 +43,11 @@ a small game engine whose components are fine-grained where the inside matters.
 ## Node folders and the manifest schema
 
 The graph's next stored form is one folder per node, `graph/<ID>/`, that
-holds `node.json` and the files the manifest lists. The program reads these
-folders (`arch.ReadNodeFolders`) and checks them, but `forma lint` and the
-other commands still read the KDL files above: the folders are not yet the
-graph's source.
+holds `node.json` and the files the manifest lists. `forma lint`, `forma fmt`
+and `forma id` read a graph folder of node folders (one with no `atlas.kdl`)
+as one graph ([below](#names-parents-and-the-product-node)); the other
+commands still read the KDL files above, and the folders are not yet the
+graph's source for them.
 
 The JSON Schemas are in [schema/](../../schema/): `node.schema.json` for a
 node or a record, and `pattern.schema.json` for a pattern's `pattern.json`.
@@ -83,6 +84,37 @@ field, such as `requires[0].node`, and fails a folder where:
 | `file-outside` | A listed path leaves the folder, goes through a symbolic link, or names the manifest |
 | `duplicate-file` | A path is listed twice |
 | `folder` | The folder has no manifest, is not named by the node's ID, or holds the product node with a parked status |
+
+### Names, parents and the product node
+
+Folders are flat: a node's parent is the `parent` field of its manifest, an
+ID, and moving a node under another parent changes that one field and moves
+no folder. `name` is a plain label with no dot. The program works out the
+full dotted name from the chain of parents, such as `catalog.store.model`,
+and the product node adds no segment: a system whose parent is the product is
+named by its own name. Renaming a node changes its `name` field and moves no
+folder; the full names of the nodes below it follow. Every reference inside a
+manifest (`parent`, `requires[].node`, `about`, `supersedes`,
+`supersededBy`, `cites[].ref`) is an ID.
+
+The graph has exactly one node of kind `product`, prefix `PROD`: the atlas.
+It has no parent, and its prose file is the product's background. A system
+takes it as its parent, an outside node has a parent, and a parent is never
+a record. On the command line a name is its full dotted name, and a node is
+also found by any unique ending of its ID; a text that fits a name and an
+ending means the name.
+
+These checks look across the nodes, on top of those above:
+
+| Code | Means |
+|---|---|
+| `no-product`, `many-products` | The graph has no node of kind `product`, or more than one |
+| `unknown-reference` | A reference is the ID of no node of the graph |
+| `duplicate-name` | Two nodes have the same full name: two with the same parent, or one with no parent and one that is a child of the product |
+| `folder` (on `parent`) | A system's parent is not the product, a system or an outside node has no parent, a parent is a record, or the parents lead back to the node |
+
+The product kind is written in a node folder only: a KDL file that holds a
+`product` line is an `unknown-kind` error.
 
 ## A node
 
@@ -209,12 +241,16 @@ lowercase, such as `ADR-01a27f55-3574-7406-b795-240fc5787d24`. Only the
 program mints one. IDs minted in turn sort by the time they were minted. The
 short form is the prefix and the last eight characters, `ADR-c5787d24`.
 
-An ID does not change when a node moves or is renamed.
+An ID does not change when a node moves or is renamed. The prefixes are
+`PROD` (the product node), `FEAT`, `SYS`, `SVC`, `LIB`, `DM`, `CLI`, `OUT`,
+`ADR`, `PROP` and `Q`. In a node folder the folder is named by the ID.
 
 ## `forma lint [dir | pattern-file]`
 
 `dir` is the project folder, or the `graph/` folder itself; it defaults to the
-current folder. A path to a file is checked as a [pattern file](#pattern-files)
+current folder. A graph folder with no `atlas.kdl` and node folders in it is
+linted as node folders: the [checks of a folder](#node-folders-and-the-manifest-schema)
+and the checks across nodes; the table below is for the KDL form. A path to a file is checked as a [pattern file](#pattern-files)
 instead. Lint prints every problem as
 `file:line:column: severity: message [code]`, then a count. It exits 1 if
 there is any error, 0 if there are none, and 2 if it cannot find or read the
@@ -320,7 +356,17 @@ name any node. Another kind is a `wrong-kind` error.
 
 ## `forma fmt`
 
-On a file or folder of the graph, `forma fmt` gives every node that has no ID
+On a graph of node folders, `forma fmt` gives every manifest that has no
+`id` one, minted for its kind and written as one more key after `version`,
+and names the folder by it: `graph/draft/` becomes `graph/<ID>/`. It changes
+nothing else, not another byte of the manifest, and leaves a node that has an
+ID alone, whatever its folder is called (`forma lint` reports that). A
+manifest with no known kind is reported and gets no ID. It prints the manifest's
+old path, the ID and the new folder; `--check` writes and renames nothing and
+exits 1 if a folder would change. Names that start with a dot are not looked
+at.
+
+On a file or folder of the KDL form, `forma fmt` gives every node that has no ID
 a freshly minted one, written after the node's other properties, and prints
 each ID it assigned. It keeps the rest of the file as it was, including
 comments, spacing and lines commented out. A node with an unknown kind gets no
@@ -339,8 +385,8 @@ file outside a graph folder that does not parse is left as it is.
 ## `forma id [dir] <ending>`
 
 Prints the node whose full ID ends with the text, in any case and with or
-without the prefix, on one line: its ID, kind, dotted name and `file:line`,
-separated by tabs. When no node or several nodes fit, it prints the
+without the prefix, on one line: its ID, kind, dotted name and `file:line`
+(for a node folder, the path of its manifest), separated by tabs. When no node or several nodes fit, it prints the
 candidates on the error stream and exits 1.
 
 ## Placement and the structure check
