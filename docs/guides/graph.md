@@ -47,7 +47,10 @@ holds `node.json` and the files the manifest lists. `forma lint`, `forma fmt`
 and `forma id` read a graph folder of node folders (one with no `atlas.kdl`)
 as one graph ([below](#names-parents-and-the-product-node)); the other
 commands still read the KDL files above, and the folders are not yet the
-graph's source for them.
+graph's source for them. The rules for records, parked nodes and staleness are
+[written below](#records-status-and-staleness-in-node-folders) and tested
+against the folders; the commands that use them move to the folders with the
+rest.
 
 The JSON Schemas are in [schema/](../../schema/): `node.schema.json` for a
 node or a record, and `pattern.schema.json` for a pattern's `pattern.json`.
@@ -65,9 +68,9 @@ The program ignores every name that starts with a dot, in the graph folder,
 in a node's folder and in a pattern's folder: such a file or folder is not
 linted and does not make a node stale, so a file that a tool leaves behind,
 such as `.DS_Store`, does not fail a folder. A listed file is still checked,
-whatever its name. The product node, the one node of
-kind `product`, may not have `"status": "parked"` (code `parked-product`);
-`parked` is the status of other nodes.
+whatever its name. The product node, the one node of kind `product`, may not
+have `"status": "parked"` (code `parked-product`); `parked` is the status of
+other nodes.
 
 A manifest lists its other files as `{"path", "type"}`, with a type of
 `prose`, `example`, `exact-text`, `verdict`, `diagram` or `migration`. The
@@ -86,6 +89,43 @@ field, such as `requires[0].node`, and fails a folder where:
 | `duplicate-file` | A path is listed twice |
 | `folder` | The folder has no manifest, or is not named by the node's ID |
 | `parked-product` | The product node has `"status": "parked"` |
+
+### Records, status and staleness in node folders
+
+A decision, a proposal and a question are node folders like the others. A
+record's manifest names the nodes it is about by ID in `about` (at least one),
+and lists at most one file, of type `prose`, that holds its text. Its `parent`
+is the scope it was written in. The schema holds the template of each kind:
+
+| Kind | Status | Needs |
+|---|---|---|
+| `decision` | `accepted` or `superseded` | `about`; `supersededBy` when superseded, and not otherwise. May have `supersedes` |
+| `proposal` | `open`, `accepted` or `rejected` | `about` |
+| `question` | `open` or `answered` | `about`, `options` (at least one), `undo` (`cheap`, `costly` or `one-way`). May have one `recommend`, a string |
+
+A decision is replaced by another decision: `supersedes` and `supersededBy`
+name one, never the decision itself. A record cites another in `cites`, each
+as `{"ref", "superseded"}`; citing a decision that is superseded needs
+`"superseded": true` on the cite, or the citation is an `uncited-supersede`
+error. A record's status moves only with `forma record`.
+
+Every node but a record may carry `"status": "parked"`. A parked node is left
+out of the build plan and of the projections, and it stays in the graph: a
+name or an ID ending finds it and every query answers for it. It is no unit,
+so the plan has no wave for it, no unit waits on it and a parked feature lands
+no change. Parking a node does not park what is under it. The product node may
+not be parked.
+
+A node is stale when anything in its folder changes: the manifest or any file
+the folder holds, except names that start with a dot. Its full name counts
+too, because a unit's spec is named by it. A decision binds the nodes it names
+and everything under them, so a decision that is added, changed, superseded or
+removed makes stale the units it concerns; a proposal or a question stales
+nothing. Parking or unparking a node makes stale the units that require it.
+Then every unit that requires a stale unit is stale, through any number of
+`requires`. The level four spec of a unit carries the prose file of each
+accepted decision that binds it, quoted under Decisions; a superseded decision
+is not given, and an open question or proposal is given under Not decided.
 
 ### Names, parents and the product node
 
@@ -118,6 +158,8 @@ These checks look across the nodes, on top of those above:
 | `no-product`, `many-products` | The graph has no node of kind `product`, or more than one |
 | `unknown-reference` | A reference is the ID of no node of the graph |
 | `duplicate-name` | Two nodes have the same full name: two with the same parent, or the product and a child of it that has the product's name; a node whose parent did not link is not checked until the parent is fixed |
+| `uncited-supersede` | A record cites a decision that is superseded without `"superseded": true` on the cite |
+| `record-template` | A decision is replaced by, or replaces, a node that is not another decision (or itself), or a record lists a second prose file |
 | `folder` (on `parent`) | A node other than the product has no parent, a system's parent is not the product, a parent is a record, the parents lead back to the node, or the parent's own folder has problems and is left out of the graph (each of its children is reported, so none is quietly left without a parent) |
 
 The product kind is written in a node folder only: a KDL file that holds a

@@ -61,7 +61,9 @@ func IsFolderGraph(dir string) bool {
 // across nodes: every reference is the ID of a node of the graph, a parent
 // is no record and makes no cycle, the graph has exactly one product node
 // and it has no parent, every other node has one, a system's parent is the
-// product, and no two nodes share a full name. A node that breaks its
+// product, no two nodes share a full name, and the records follow what their
+// templates need of other nodes (a decision is replaced by a decision, a
+// citation of a superseded decision says so). A node that breaks its
 // own folder's rules is left out of the graph, and what names it is
 // reported. The problems are sorted by file, line and column. The error is
 // for a folder or file that cannot be read.
@@ -81,6 +83,7 @@ func LoadFolders(graphDir string) (*FolderGraph, []diag.Problem, error) {
 	problems = append(problems, g.link()...)
 	problems = append(problems, g.product(graphDir)...)
 	problems = append(problems, g.references()...)
+	problems = append(problems, g.records()...)
 	problems = append(problems, g.names()...)
 	SortProblems(problems)
 	return g, problems, nil
