@@ -26,14 +26,11 @@ Keep each shape’s method and templates together under its skill directory.
 The `forma` program is Go with no cgo; its one module, the SQLite
 driver `github.com/ncruces/go-sqlite3` (SQLite translated to Go; only
 `internal/store` imports it), is pinned in `go.mod` and vendored, so `make
-test` runs offline. The program reads no KDL: `tools/convert/` is a Go module of
-its own, with its own vendored kdl-go, that converts a graph written in KDL
-once (it keeps the comment that opens `atlas.kdl` as the product's background), and `make convert-test` runs its test (`make test` includes it); it is
-temporary, and its README lists what goes when it is removed. To move a pin, run `go get <module>@<tag>`, `go mod tidy`
+test` runs offline. The program reads no KDL. To move a pin, run `go get <module>@<tag>`, `go mod tidy`
 and `go mod vendor`; the module is public, so no `GOPRIVATE` is needed. The
 binary is about 20 MB.
 Before reporting done, run `make test` (`gofmt`, `go vet` and `go test`, then
-the converter's test, the package checks, then the model-free layer of the skill evals) and
+the package checks, then the model-free layer of the skill evals) and
 `git diff --check`. For packaging
 changes also run the two-host smoke test described in the architecture.
 

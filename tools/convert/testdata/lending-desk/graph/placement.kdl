@@ -1,9 +1,0 @@
-// Which files of the project belong to which node. Paths are relative to the
-// folder that holds graph/. forma check reads the imports of these files and
-// fails one that crosses between two nodes with no requires path.
-
-place "catalog.model" "src/catalog/model/" language="go"
-place "catalog.search" "src/catalog/search/" language="go"
-place "catalog.search.ranking" "src/catalog/search/ranking/" language="go"
-place "lending.loans" "src/lending/loans/" language="go"
-place "lending.desk" "src/lending/desk/" language="go"
