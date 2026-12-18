@@ -14,7 +14,7 @@ with `forma serve`, the structure check, `forma check` with
 and `forma results`, and the level four specs and the build plan with `forma
 spec` and `forma plan`, the projections `forma render` and
 `forma diagram`, and the two commands for changing a graph, `forma impact`
-and `forma record`. These are all of the program's commands.
+and `forma record`, which also lists what changed status since a commit. These are all of the program's commands.
 
 ## The files
 
@@ -1179,6 +1179,52 @@ is refused with the `uncited-supersede` errors and nothing changes.
 $ forma record engine.table-allocator answered
 engine.table-allocator: open -> answered (graph/Q-01a27f55-3574-7406-b795-240fc5787d24/node.json)
 ```
+
+### `forma record --since <commit> [--json] [dir]`
+
+Lists the records whose status changed since a commit, so a reviewer of a graph
+change sees which decisions, questions and proposals moved without reading the
+`node.json` of each. It writes nothing and moves no status: it takes no `ref`
+and `status`, and no `--by`.
+
+The program reads the graph as git holds it at `<commit>` (any name git
+resolves: a hash, a tag, `HEAD~3`, `origin/main`) and compares its records by
+ID with the graph in the working tree, so an uncommitted status change is
+listed too. `dir` is the project, as for the other commands, and may be a
+folder inside the repository. A row is one record, in the order of the graph:
+
+- a record in both graphs with a different status is `changed`, with its old
+  and new status;
+- a record only in the working tree is `added`, with its status;
+- a record only at the commit is `removed`, with the status it had.
+
+Every record is listed, whatever the status of the node it is nested under, a
+parked one included. A record that was only renamed, or whose file changed
+otherwise, is not listed. A graph that did not exist at the commit has every
+record added.
+
+```
+$ forma record --since main~3
+Q-01a27f55-3574-7406-b795-240fc5787d24  engine.table-allocator  open -> answered
+ADR-01a27f55-3574-7409-8c4e-1f0a0f4a2b11  engine.pooled-storage  added: accepted
+```
+
+With `--json` the same rows are written as one object: `version`, `since` (the
+commit as named), `commit` (the hash it names) and `records`, a list that is
+empty when nothing moved. Each row has `id`, `kind`, `name` (the full dotted
+name), `change` (`changed`, `added` or `removed`) and `old` and `new`, which a
+row leaves out when it has no such status.
+
+```json
+{"version": 1, "since": "main~3", "commit": "<hash>", "records": [
+  {"id": "Q-...", "kind": "question", "name": "engine.table-allocator", "change": "changed", "old": "open", "new": "answered"}
+]}
+```
+
+It fails, naming the cause, outside a git repository, for a commit git does not
+know, when `git` is not installed, and when either graph has lint errors: a
+graph that does not lint cannot be compared record by record. Exit 1 is a
+graph with lint errors; exit 2 is any other failure.
 
 ## Skills that change a graph
 
