@@ -378,3 +378,42 @@ func TestConvertPatternRefusals(t *testing.T) {
 		t.Errorf("flagged #true is lost:\n%s", res.Files["pattern.json"])
 	}
 }
+
+func TestConvertRefusesACommentedOutRecord(t *testing.T) {
+	const system = `node "catalog" kind="system" id="SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf" {
+    intent "Which books the library holds."
+}
+`
+	cases := []struct{ name, src string }{
+		{"decision", system + `/-node "use-redis" kind="decision" status="accepted" id="ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5" {
+    about "catalog"
+    text "Keep it in Redis."
+}
+`},
+		{"record with no status", system + `/-node "ask" kind="question" id="Q-01a27f54-e1b5-77bd-80bc-344b08653dd6" {
+    about "catalog"
+    text "Why?"
+}
+`},
+		{"record in a commented-out node", `/-node "catalog" kind="system" id="SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf" {
+    intent "Which books the library holds."
+    node "use-redis" kind="decision" status="accepted" id="ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5" {
+        about "catalog"
+        text "Keep it in Redis."
+    }
+}
+`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "atlas.kdl"), []byte(c.src), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			_, err := ConvertGraph(dir, Options{Product: "library"})
+			if err == nil || !strings.Contains(err.Error(), "is commented out") {
+				t.Errorf("error %v, want one that says the record is commented out", err)
+			}
+		})
+	}
+}

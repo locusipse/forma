@@ -300,6 +300,13 @@ func (c *converter) collect(fileName string, kn *kdl.Node, nested *knode, prefix
 	if strings.Contains(n.name, ".") {
 		c.failf("%s: the name %q has a dot", where, n.name)
 	}
+	if parked && isRecord(n.kind) {
+		// The old reader ignored a record that was commented out, or written
+		// in a commented-out node. A record is never parked in a node
+		// folder, so it would come out active and bind what it bound
+		// nothing before.
+		c.failf("%s: the %s %q is commented out; delete it or remove the comment before converting", where, n.kind, n.name)
+	}
 	if n.id == "" {
 		c.failf("%s: %q has no id; run forma fmt on the KDL graph first", where, n.name)
 	}
@@ -327,6 +334,11 @@ func (c *converter) collect(fileName string, kn *kdl.Node, nested *knode, prefix
 			c.collect(fileName, ch, n, prefix, parked || ch.CommentedOut, atlas, false)
 		}
 	}
+}
+
+// isRecord says whether a kind is one of the three kinds of record.
+func isRecord(kind string) bool {
+	return kind == "decision" || kind == "proposal" || kind == "question"
 }
 
 // link gives every node its parent: the node whose block it is written in,
