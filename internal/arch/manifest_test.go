@@ -55,7 +55,7 @@ func TestManifestValidGraph(t *testing.T) {
 	if svc.Kind != "service" || svc.Class != "budget" || !svc.Flagged || len(svc.Requires) != 1 || svc.Requires[0].Uses[0].Access != "call" {
 		t.Errorf("service read wrong: %+v", svc)
 	}
-	if b := svc.Exposes[0].Budget; b == nil || b.Under != "200ms" || svc.Exposes[0].Fails[0] != "unavailable" {
+	if b := svc.Exposes[0].Budget; b == nil || b.Measure != "Search 10,000 books" || b.Under != "200ms" || svc.Exposes[0].Fails[0] != "unavailable" {
 		t.Errorf("exposure read wrong: %+v", svc.Exposes[0])
 	}
 	if dm := find(t, ms, "model"); dm.Entities[0].Fields[0].Unique != true || dm.Entities[0].BelongsTo[0] != "Shelf" {
@@ -154,7 +154,9 @@ func TestManifestSchemaRules(t *testing.T) {
 		{"requires without a node", "SVC", set("requires", []any{map[string]any{"uses": []any{}}}), "requires[0].node: is required"},
 		{"requires node not an ID", "SVC", set("requires", []any{map[string]any{"node": "isbn"}}), "requires[0].node: "},
 		{"use without a name", "SVC", set("requires", []any{map[string]any{"node": "LIB-01a27f54-e1b5-7704-8000-000000000004", "uses": []any{map[string]any{"access": "call"}}}}), "requires[0].uses[0].name: is required"},
-		{"budget without under", "SVC", set("exposes", []any{map[string]any{"name": "x", "budget": map[string]any{}}}), "exposes[0].budget.under: is required"},
+		{"budget without under", "SVC", set("exposes", []any{map[string]any{"name": "x", "budget": map[string]any{"measure": "m"}}}), "exposes[0].budget.under: is required"},
+		{"budget without measure", "SVC", set("exposes", []any{map[string]any{"name": "x", "budget": map[string]any{"under": "1ms"}}}), "exposes[0].budget.measure: is required"},
+		{"gives as text", "SVC", set("exposes", []any{map[string]any{"name": "x", "gives": "books"}}), "exposes[0].gives: must be an array, not a string"},
 		{"empty takes", "SVC", set("exposes", []any{map[string]any{"name": "x", "takes": []any{}}}), "exposes[0].takes: needs at least 1 item"},
 		{"pattern without version", "SYS", set("pattern", map[string]any{"name": "x"}), "pattern.version: is required"},
 		{"invariants not a list", "SYS", set("invariants", "a"), "invariants: must be an array, not a string"},

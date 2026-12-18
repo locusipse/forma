@@ -24,6 +24,7 @@
       "name": "find-book",
       "promise": "A search returns books or an empty list.",
       "budget": {
+        "measure": "Search 10,000 books",
         "under": "200ms"
       },
       "takes": [

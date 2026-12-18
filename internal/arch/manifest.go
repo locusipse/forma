@@ -99,9 +99,11 @@ type Exposure struct {
 	Fails   []string `json:"fails"`
 }
 
-// A Budget bounds what an exposed term may cost.
+// A Budget bounds what an exposed term may cost: what is measured and the
+// limit it stays under.
 type Budget struct {
-	Under string `json:"under"`
+	Measure string `json:"measure"`
+	Under   string `json:"under"`
 }
 
 // An Acceptance is a line that proves a feature's behaviour.

@@ -55,6 +55,10 @@ checks a manifest against them with the Go standard library only. A manifest
 opens with `"forma": "node"` and `"version": 1`; keys are camelCase. A
 decision, a proposal and a question each name at least one node in `about`.
 
+An exposed term in `exposes` has a name and at most one `promise` and one
+`budget`; a budget is `{"measure", "under"}`, and `takes`, `gives` and
+`fails` are lists, also for one item.
+
 A manifest lists its other files as `{"path", "type"}`, with a type of
 `prose`, `example`, `exact-text`, `verdict`, `diagram` or `migration`. The
 check reports each problem with the manifest's file and the path of the

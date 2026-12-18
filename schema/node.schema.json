@@ -786,10 +786,6 @@
       "pattern": "^[A-Z]+-[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "description": "a prefix, a hyphen and a lowercase version 7 UUID"
     },
-    "text": {
-      "type": "string",
-      "minLength": 1
-    },
     "file": {
       "type": "object",
       "additionalProperties": false,
@@ -880,18 +876,27 @@
         },
         "promise": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "the one promise of the term; a term has at most one"
         },
         "budget": {
           "type": "object",
+          "description": "the one budget of the term; a term has at most one",
           "additionalProperties": false,
           "required": [
+            "measure",
             "under"
           ],
           "properties": {
+            "measure": {
+              "type": "string",
+              "minLength": 1,
+              "description": "what is measured"
+            },
             "under": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "description": "the limit it stays under"
             }
           }
         },
@@ -909,7 +914,8 @@
             "type": "string",
             "minLength": 1
           },
-          "minItems": 1
+          "minItems": 1,
+          "description": "what the term gives, as a list, also when it gives one thing"
         },
         "fails": {
           "type": "array",
