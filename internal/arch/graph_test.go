@@ -517,7 +517,7 @@ func TestKDLFilesIgnoreDotNamesAndAgreeInNumber(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range problems {
-		if p.Code == "kdl-files" && (!strings.Contains(p.Msg, "1 .kdl file,") || !strings.Contains(p.Msg, "convert it with")) {
+		if p.Code == "kdl-files" && (!strings.Contains(p.Msg, "1 .kdl file,") || !strings.Contains(p.Msg, "does not read")) {
 			t.Errorf("kdl-files message for one file: %q", p.Msg)
 		}
 	}
@@ -526,7 +526,7 @@ func TestKDLFilesIgnoreDotNamesAndAgreeInNumber(t *testing.T) {
 	}
 	_, problems, _ = Load(graph)
 	for _, p := range problems {
-		if p.Code == "kdl-files" && (!strings.Contains(p.Msg, "2 .kdl files") || !strings.Contains(p.Msg, "convert them with")) {
+		if p.Code == "kdl-files" && (!strings.Contains(p.Msg, "2 .kdl files") || !strings.Contains(p.Msg, "does not read")) {
 			t.Errorf("kdl-files message for two files: %q", p.Msg)
 		}
 	}

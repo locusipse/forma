@@ -171,10 +171,10 @@ func TestLintPatternFolder(t *testing.T) {
 }
 
 // A graph folder that still holds the KDL files that forma read before node
-// folders gets a one-line hint to the converter, whether it holds node
+// folders gets a one-line note that they are not read, whether it holds node
 // folders too, none, or is not a graph folder at all.
-func TestLintHintsAtTheConverterForKDLFiles(t *testing.T) {
-	const hint = "tools/convert"
+func TestLintNotesThatKDLFilesAreNotRead(t *testing.T) {
+	const hint = "does not read"
 	kdl := []byte("node \"a\" kind=\"system\"\n")
 
 	// beside node folders: a warning, and the graph is read as it is
@@ -212,11 +212,11 @@ func TestLintHintsAtTheConverterForKDLFiles(t *testing.T) {
 		t.Errorf("a folder of KDL files: exit %d %q", code, errw)
 	}
 	if lines := strings.Count(strings.TrimSpace(errw), "\n") + 1; lines != 1 {
-		t.Errorf("the hint is %d lines, want one: %q", lines, errw)
+		t.Errorf("the note is %d lines, want one: %q", lines, errw)
 	}
 
-	// no hint where there is no KDL file
+	// no note where there is no KDL file
 	if _, out, _ := run("lint", graphExample); strings.Contains(out, hint) {
-		t.Errorf("the example graph gets a hint:\n%s", out)
+		t.Errorf("the example graph gets a note:\n%s", out)
 	}
 }
