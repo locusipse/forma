@@ -27,7 +27,7 @@ Hosts:
              Reads, Glob, Grep and the Skill tool; Edit and Write only in the
              project copy and the base folder; Bash only for the commands the
              skills need (CLAUDE_BASH: forma, read-only git, git worktree and
-             git archive, mkdir, cp, ls, cat, diff). Anything else is denied.
+             git archive, mkdir, cp, rsync, ls, cat, diff). Anything else is denied.
     codex    `codex exec` in the workspace-write sandbox: it writes only in the
              project copy and the base folder, not in /tmp or $TMPDIR, and has
              no network inside the sandbox. The plugin is not installed for
@@ -64,11 +64,14 @@ PLUGIN = os.path.join(tools.ROOT, "plugins", "forma")
 CLAUDE_TOOLS = ["Read", "Glob", "Grep", "Skill"]
 # The commands the skills need, as Claude Code permission patterns. git is
 # read-only except worktree and archive, which make a base from a commit.
+# rsync is there because Claude Code in dontAsk mode refuses every recursive cp
+# (-R, -r, -a), even with Bash(cp:*) allowed; rsync -a copies a folder into the
+# base folder and is allowed when it is on the list.
 CLAUDE_BASH = ["Bash(forma:*)",
                "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)",
                "Bash(git rev-parse:*)", "Bash(git ls-files:*)", "Bash(git worktree:*)",
                "Bash(git archive:*)",
-               "Bash(mkdir:*)", "Bash(cp:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(diff:*)"]
+               "Bash(mkdir:*)", "Bash(cp:*)", "Bash(rsync:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(diff:*)"]
 GIT_VARIABLES = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")
 IGNORED_DIRS = (".git", "__pycache__")
 
@@ -121,6 +124,9 @@ def codex_otel(env):
 BASH_RULE = ("Run each shell command in its own Bash call, alone: no cd, no ; or && and no pipes. "
              "Stay in the current folder and give forma and the other commands the paths they need. "
              "Read files with the Read tool, not cat.")
+# This run refuses a recursive cp, so the graph is copied with rsync.
+RSYNC_RULE = ("This run refuses a recursive cp, so copy the graph with "
+              "`rsync -a graph/ %s/graph/` (one command, as above).")
 
 
 def prompt(case, host, project, base_made):
@@ -141,6 +147,8 @@ def prompt(case, host, project, base_made):
         lines.append("The skill edits nothing, so it makes no base copy.")
     else:
         lines.append("Make the base copy the skill describes in %s." % base_made)
+        if host == "claude":
+            lines.append(RSYNC_RULE % base_made)
     lines += ["Write the report to forma-report.md in the current folder.",
               "Do not commit anything."]
     if case.skill == "author":

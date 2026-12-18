@@ -167,6 +167,20 @@ class GraphSkillPrompts(unittest.TestCase):
                     self.assertIn(word, text)
                 self.assertNotIn(live.BASH_RULE, live.prompt(c, "codex", "/p", "/b"))
 
+    def test_claude_is_told_to_copy_the_graph_with_rsync_and_codex_is_not(self):
+        for c in cases.all_cases():
+            if c.skill in cases.SHAPES or c.skill == "shape-check":
+                continue
+            with self.subTest(case=c.name):
+                text = live.prompt(c, "claude", "/p", "/b")
+                self.assertIn("refuses a recursive cp", text)
+                self.assertIn("`rsync -a graph/ /b/graph/`", text)
+                codex = live.prompt(c, "codex", "/p", "/b")
+                self.assertNotIn("rsync", codex)
+                self.assertNotIn("recursive cp", codex)
+        text = live.prompt(cases.load("shape-check", "bookshop-planted"), "claude", "/p", "/b")
+        self.assertNotIn("rsync", text)
+
     def test_the_allow_list_is_not_widened_to_take_a_compound_command(self):
         for pattern in live.CLAUDE_BASH:
             for joiner in (";", "&&", "|"):
@@ -257,7 +271,7 @@ class Commands(unittest.TestCase):
         self.assertEqual(sorted(live.CLAUDE_BASH), sorted(a for a in allowed if a.startswith("Bash")))
         self.assertEqual(["Read", "Glob", "Grep", "Skill"], [a for a in allowed if "(" not in a])
         commands = {a[len("Bash("):-len(":*)")] for a in live.CLAUDE_BASH}
-        self.assertEqual({"forma", "git worktree", "git archive", "mkdir", "cp", "ls", "cat", "diff"},
+        self.assertEqual({"forma", "git worktree", "git archive", "mkdir", "cp", "rsync", "ls", "cat", "diff"},
                          commands - {"git status", "git diff", "git log", "git show", "git rev-parse", "git ls-files"})
         for a in live.CLAUDE_BASH:
             self.assertTrue(a.startswith("Bash(") and a.endswith(":*)"), a)
