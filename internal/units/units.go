@@ -64,6 +64,8 @@ type Set struct {
 	about   map[string][]string        // by node ID: the IDs of the records about it, in file order
 	exposes map[string][]store.ExposeRow
 	evals   map[string][]store.EvalRow
+
+	folder *arch.FolderGraph // set when the units were read from node folders
 }
 
 // A CaseError is two units whose names are equal ignoring case. A
@@ -79,16 +81,28 @@ func (e *CaseError) Error() string {
 // two units whose names are equal ignoring case, which would be one spec file
 // on a case-insensitive file system.
 func New(g *arch.Graph, snap store.Snapshot) (*Set, error) {
-	s := &Set{
-		byID: map[string]*Unit{}, nodes: map[string]*arch.Node{}, rows: map[string]store.NodeRow{},
-		edges: map[string][]store.EdgeRow{}, about: map[string][]string{},
-		exposes: map[string][]store.ExposeRow{}, evals: map[string][]store.EvalRow{},
-	}
+	s := newSet()
 	for _, n := range g.Nodes {
 		if n.ID != "" {
 			s.nodes[n.ID] = n
 		}
 	}
+	return s.read(snap)
+}
+
+func newSet() *Set {
+	return &Set{
+		byID: map[string]*Unit{}, nodes: map[string]*arch.Node{}, rows: map[string]store.NodeRow{},
+		edges: map[string][]store.EdgeRow{}, about: map[string][]string{},
+		exposes: map[string][]store.ExposeRow{}, evals: map[string][]store.EvalRow{},
+	}
+}
+
+// read fills the set from the rows of a snapshot. A node whose status is
+// parked is no unit and lands no change: it is left out of the units, the
+// waits and the features, and stays among the rows so a spec can still name
+// it.
+func (s *Set) read(snap store.Snapshot) (*Set, error) {
 	for _, r := range snap.Nodes {
 		s.rows[r.ID] = r
 	}
@@ -106,7 +120,7 @@ func New(g *arch.Graph, snap store.Snapshot) (*Set, error) {
 	}
 	folded := map[string]string{}
 	for _, r := range snap.Nodes {
-		if !IsUnitKind(r.Kind) {
+		if !IsUnitKind(r.Kind) || r.Status == arch.StatusParked {
 			continue
 		}
 		if strings.ContainsAny(r.Name, `/\`) {
@@ -137,7 +151,7 @@ func New(g *arch.Graph, snap store.Snapshot) (*Set, error) {
 		sort.Slice(u.Waits, func(i, j int) bool { return u.Waits[i].Name < u.Waits[j].Name })
 	}
 	for _, r := range snap.Nodes {
-		if r.Kind != "feature" {
+		if r.Kind != "feature" || r.Status == arch.StatusParked {
 			continue
 		}
 		for _, e := range s.edges[r.ID] {

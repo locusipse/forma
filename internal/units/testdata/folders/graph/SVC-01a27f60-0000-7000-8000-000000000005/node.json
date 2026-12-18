@@ -1,0 +1,16 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a27f60-0000-7000-8000-000000000005",
+  "kind": "service",
+  "name": "reports",
+  "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+  "status": "parked",
+  "intent": "Reports on sales.",
+  "requires": [
+    {
+      "node": "SVC-01a27f60-0000-7000-8000-000000000003"
+    }
+  ],
+  "files": []
+}

@@ -19,7 +19,6 @@ import (
 // wait on it, and of each node it requires only what that node exposes.
 func (s *Set) Spec(u *Unit) []byte {
 	w := &writer{}
-	n := u.Node
 	r := u.Row
 
 	w.f("# %s\n\n", u.Name)
@@ -33,8 +32,8 @@ func (s *Set) Spec(u *Unit) []byte {
 	if r.System != "" {
 		w.f("- System: `%s`\n", r.System)
 	}
-	if n.Parent != nil {
-		w.f("- Nested in: `%s`\n", n.Parent.Path)
+	if p := s.nestedIn(u); p != "" {
+		w.f("- Nested in: `%s`\n", p)
 	}
 	if r.Class != "" {
 		w.f("- Class: %s\n", r.Class)
@@ -61,17 +60,17 @@ func (s *Set) Spec(u *Unit) []byte {
 		w.f("`%s`, version `%s`. Patterns are kept in another repository and this program does not read them yet.\n\n", r.Pattern, r.Version)
 	}
 
-	if owns := ownedNames(n.KDL); len(owns) > 0 {
+	if owns := s.owns(u); len(owns) > 0 {
 		w.f("## Owns\n\n")
 		for _, o := range owns {
 			w.f("- %s\n", o)
 		}
 		w.f("\n")
 	}
-	if inv := arch.Lines(n.KDL, "invariant"); len(inv) > 0 {
+	if inv := s.invariants(u); len(inv) > 0 {
 		w.f("## Invariants\n\n")
 		for _, l := range inv {
-			w.f("- %s\n", one(arch.FirstArg(l)))
+			w.f("- %s\n", one(l))
 		}
 		w.f("\n")
 	}
@@ -80,7 +79,7 @@ func (s *Set) Spec(u *Unit) []byte {
 		w.interfaces(ex, "###")
 	}
 	if r.Kind == "data-model" {
-		if ents := arch.Lines(n.KDL, "entity"); len(ents) > 0 {
+		if ents := s.entities(u); len(ents) > 0 {
 			w.f("## Entities\n\n")
 			for _, e := range ents {
 				w.entity(e)
@@ -124,26 +123,7 @@ func (s *Set) Spec(u *Unit) []byte {
 	}
 	w.f("\n")
 
-	bound, open := s.records(u)
-	w.f("## Decisions\n\n")
-	if len(bound) == 0 {
-		w.f("None. No accepted decision is about this unit, the nodes it is nested in or its system.\n\n")
-	} else {
-		w.f("Accepted decisions about this unit, the nodes it is nested in and its system. They bind how it is generated.\n\n")
-		for _, d := range bound {
-			s.record(w, d, "Decision")
-		}
-	}
-
-	w.f("## Not decided\n\n")
-	if len(open) == 0 {
-		w.f("None. No open question or open proposal is about this unit, the nodes it is nested in or its system.\n\n")
-	} else {
-		w.f("Open questions and open proposals about this unit, the nodes it is nested in and its system. None of them binds: build nothing on them.\n\n")
-		for _, d := range open {
-			s.record(w, d, strings.ToUpper(d.Kind[:1])+d.Kind[1:])
-		}
-	}
+	s.recordSections(w, u)
 
 	w.f("## Requires\n\n")
 	reqs := s.requires(r.ID)
@@ -172,12 +152,85 @@ func (w *writer) f(format string, args ...any) { fmt.Fprintf(&w.b, format, args.
 // one makes the text of a line one line: runs of white space are one space.
 func one(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-func ownedNames(kn *kdl.Node) []string {
+// nestedIn is the full name of the component the unit is nested in, or ""
+// when it is not nested in one.
+func (s *Set) nestedIn(u *Unit) string {
+	if s.folder != nil {
+		if p := s.folder.ByID(u.Row.ID).Parent; p != nil && p.Kind != "system" && p.Kind != arch.ProductKind {
+			return p.Path
+		}
+		return ""
+	}
+	if p := u.Node.Parent; p != nil {
+		return p.Path
+	}
+	return ""
+}
+
+func (s *Set) owns(u *Unit) []string {
 	var out []string
-	for _, l := range arch.Lines(kn, "owns") {
+	if s.folder != nil {
+		for _, o := range s.folder.ByID(u.Row.ID).Manifest.Owns {
+			out = append(out, one(o))
+		}
+		return out
+	}
+	for _, l := range arch.Lines(u.Node.KDL, "owns") {
 		for _, v := range l.Args() {
 			out = append(out, one(v.Str()))
 		}
+	}
+	return out
+}
+
+func (s *Set) invariants(u *Unit) []string {
+	if s.folder != nil {
+		return s.folder.ByID(u.Row.ID).Manifest.Invariants
+	}
+	var out []string
+	for _, l := range arch.Lines(u.Node.KDL, "invariant") {
+		out = append(out, arch.FirstArg(l))
+	}
+	return out
+}
+
+// An entityText is an entity of a data model as the spec shows it.
+type entityText struct {
+	Name      string
+	Fields    []fieldText
+	BelongsTo []string
+}
+
+type fieldText struct {
+	Name, Type string
+	Unique     bool
+}
+
+func (s *Set) entities(u *Unit) []entityText {
+	var out []entityText
+	if s.folder != nil {
+		for _, e := range s.folder.ByID(u.Row.ID).Manifest.Entities {
+			t := entityText{Name: e.Name, BelongsTo: e.BelongsTo}
+			for _, f := range e.Fields {
+				t.Fields = append(t.Fields, fieldText{f.Name, f.Type, f.Unique})
+			}
+			out = append(out, t)
+		}
+		return out
+	}
+	for _, e := range arch.Lines(u.Node.KDL, "entity") {
+		t := entityText{Name: arch.FirstArg(e)}
+		for _, f := range arch.Lines(e, "field") {
+			unique := false
+			if v, ok := f.Prop("unique"); ok && v.Kind == kdl.Bool && v.Bool() {
+				unique = true
+			}
+			t.Fields = append(t.Fields, fieldText{arch.FirstArg(f), arch.Prop(f, "type"), unique})
+		}
+		for _, b := range arch.Lines(e, "belongs-to") {
+			t.BelongsTo = append(t.BelongsTo, arch.FirstArg(b))
+		}
+		out = append(out, t)
 	}
 	return out
 }
@@ -317,17 +370,17 @@ func sameInterface(a, b store.ExposeRow) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-func (w *writer) entity(e *kdl.Node) {
-	w.f("- `%s`\n", arch.FirstArg(e))
-	for _, f := range arch.Lines(e, "field") {
-		w.f("  - Field `%s`: %s", arch.FirstArg(f), arch.Prop(f, "type"))
-		if v, ok := f.Prop("unique"); ok && v.Kind == kdl.Bool && v.Bool() {
+func (w *writer) entity(e entityText) {
+	w.f("- `%s`\n", e.Name)
+	for _, f := range e.Fields {
+		w.f("  - Field `%s`: %s", f.Name, f.Type)
+		if f.Unique {
 			w.f(", unique")
 		}
 		w.f("\n")
 	}
-	for _, b := range arch.Lines(e, "belongs-to") {
-		w.f("  - Belongs to `%s`\n", arch.FirstArg(b))
+	for _, b := range e.BelongsTo {
+		w.f("  - Belongs to `%s`\n", b)
 	}
 }
 
@@ -360,10 +413,63 @@ func (w *writer) eval(e store.EvalRow, from string) {
 	}
 }
 
-// records finds the decisions that bind a unit and the open questions and
+// A recordText is a decision, question or proposal as the spec shows it.
+type recordText struct {
+	Label     string // Decision, Question or Proposal
+	Name      string
+	Short     string
+	About     []string // the dotted names of the nodes it is about
+	Undo      string
+	Intent    string
+	Options   []string
+	Recommend []string
+	Text      string // the prose, shown quoted
+}
+
+// recordSections writes the Decisions and Not decided sections of a unit's
+// spec: the accepted decisions that bind it, with their prose, and the open
+// questions and proposals that wait on it.
+func (s *Set) recordSections(w *writer, u *Unit) {
+	bound, open := s.recordsOf(u)
+	w.f("## Decisions\n\n")
+	if len(bound) == 0 {
+		w.f("None. No accepted decision is about this unit, the nodes it is nested in or its system.\n\n")
+	} else {
+		w.f("Accepted decisions about this unit, the nodes it is nested in and its system. They bind how it is generated.\n\n")
+		for _, d := range bound {
+			writeRecord(w, d)
+		}
+	}
+
+	w.f("## Not decided\n\n")
+	if len(open) == 0 {
+		w.f("None. No open question or open proposal is about this unit, the nodes it is nested in or its system.\n\n")
+	} else {
+		w.f("Open questions and open proposals about this unit, the nodes it is nested in and its system. None of them binds: build nothing on them.\n\n")
+		for _, d := range open {
+			writeRecord(w, d)
+		}
+	}
+}
+
+// recordsOf finds the decisions that bind a unit and the open questions and
 // proposals that wait on it: those about the unit, the nodes it is nested
 // in and its system. A decision binds while it is accepted; a question is
 // open until it is answered and a proposal until it is accepted or rejected.
+func (s *Set) recordsOf(u *Unit) (bound, open []recordText) {
+	if s.folder != nil {
+		return s.folderRecords(u)
+	}
+	b, o := s.records(u)
+	for _, r := range b {
+		bound = append(bound, s.recordOf(r, "Decision"))
+	}
+	for _, r := range o {
+		open = append(open, s.recordOf(r, strings.ToUpper(r.Kind[:1])+r.Kind[1:]))
+	}
+	return bound, open
+}
+
 func (s *Set) records(u *Unit) (bound, open []store.NodeRow) {
 	scope := map[string]bool{}
 	for id := u.Row.ID; id != ""; id = s.rows[id].Parent {
@@ -396,14 +502,31 @@ func (s *Set) records(u *Unit) (bound, open []store.NodeRow) {
 	return bound, open
 }
 
-// record writes one decision, question or proposal about a unit.
-func (s *Set) record(w *writer, r store.NodeRow, label string) {
-	w.f("### %s `%s` (`%s`)\n\n", label, r.Name, r.Short)
-	var about []string
+// recordOf reads a record of the KDL graph from its row and its lines.
+func (s *Set) recordOf(r store.NodeRow, label string) recordText {
+	t := recordText{Label: label, Name: r.Name, Short: r.Short, Undo: r.Undo, Intent: r.Intent, Text: r.Text}
 	for _, e := range s.edges[r.ID] {
 		if e.Rel == "about" {
-			about = append(about, "`"+s.rows[e.Dst].Name+"`")
+			t.About = append(t.About, s.rows[e.Dst].Name)
 		}
+	}
+	if r.Kind == "question" {
+		for _, o := range arch.Lines(s.nodes[r.ID].KDL, "option") {
+			t.Options = append(t.Options, arch.FirstArg(o))
+		}
+		for _, o := range arch.Lines(s.nodes[r.ID].KDL, "recommend") {
+			t.Recommend = append(t.Recommend, arch.FirstArg(o))
+		}
+	}
+	return t
+}
+
+// writeRecord writes one decision, question or proposal about a unit.
+func writeRecord(w *writer, r recordText) {
+	w.f("### %s `%s` (`%s`)\n\n", r.Label, r.Name, r.Short)
+	var about []string
+	for _, name := range r.About {
+		about = append(about, "`"+name+"`")
 	}
 	if len(about) > 0 {
 		w.f("- About: %s\n", strings.Join(about, ", "))
@@ -414,13 +537,11 @@ func (s *Set) record(w *writer, r store.NodeRow, label string) {
 	if r.Intent != "" {
 		w.f("- Intent: %s\n", one(r.Intent))
 	}
-	if r.Kind == "question" {
-		for _, o := range arch.Lines(s.nodes[r.ID].KDL, "option") {
-			w.f("- Option: %s\n", one(arch.FirstArg(o)))
-		}
-		for _, o := range arch.Lines(s.nodes[r.ID].KDL, "recommend") {
-			w.f("- Recommended: %s\n", one(arch.FirstArg(o)))
-		}
+	for _, o := range r.Options {
+		w.f("- Option: %s\n", one(o))
+	}
+	for _, o := range r.Recommend {
+		w.f("- Recommended: %s\n", one(o))
 	}
 	w.f("\n")
 	if r.Text != "" {

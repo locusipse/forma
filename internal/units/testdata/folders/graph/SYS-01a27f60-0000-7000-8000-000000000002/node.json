@@ -1,0 +1,10 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a27f60-0000-7000-8000-000000000002",
+  "kind": "system",
+  "name": "store",
+  "parent": "PROD-01a27f60-0000-7000-8000-000000000001",
+  "intent": "Everything the shop sells.",
+  "files": []
+}

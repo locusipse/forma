@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a27f60-0000-7000-8000-00000000000a",
+  "kind": "decision",
+  "name": "money-in-cents",
+  "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+  "status": "accepted",
+  "about": [
+    "SYS-01a27f60-0000-7000-8000-000000000002"
+  ],
+  "files": [
+    {
+      "path": "reason.md",
+      "type": "prose"
+    }
+  ]
+}

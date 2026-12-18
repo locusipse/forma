@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a27f60-0000-7000-8000-00000000000c",
+  "kind": "question",
+  "name": "tax-rounding",
+  "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+  "status": "open",
+  "undo": "cheap",
+  "about": [
+    "SVC-01a27f60-0000-7000-8000-000000000006"
+  ],
+  "options": [
+    "Round each line.",
+    "Round the total."
+  ],
+  "recommend": "Round the total.",
+  "files": [
+    {
+      "path": "question.md",
+      "type": "prose"
+    }
+  ]
+}

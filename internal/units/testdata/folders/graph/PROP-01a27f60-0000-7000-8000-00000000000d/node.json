@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROP-01a27f60-0000-7000-8000-00000000000d",
+  "kind": "proposal",
+  "name": "add-refunds",
+  "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+  "status": "open",
+  "about": [
+    "SVC-01a27f60-0000-7000-8000-000000000003"
+  ],
+  "files": [
+    {
+      "path": "proposal.md",
+      "type": "prose"
+    }
+  ]
+}
