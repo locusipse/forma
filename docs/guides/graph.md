@@ -40,6 +40,36 @@ A working example is in [examples/graph/lending-desk/](../../examples/graph/lend
 A second, larger one with no code is [examples/graph/game-engine/](../../examples/graph/game-engine/):
 a small game engine whose components are fine-grained where the inside matters.
 
+## Node folders and the manifest schema
+
+The graph's next stored form is one folder per node, `graph/<ID>/`, that
+holds `node.json` and the files the manifest lists. The program reads these
+folders (`arch.ReadNodeFolders`) and checks them, but `forma lint` and the
+other commands still read the KDL files above: the folders are not yet the
+graph's source.
+
+The JSON Schemas are in [schema/](../../schema/): `node.schema.json` for a
+node or a record, and `pattern.schema.json` for a pattern's `pattern.json`.
+Both are version 1, list every key and are embedded in the program, which
+checks a manifest against them with the Go standard library only. A manifest
+opens with `"forma": "node"` and `"version": 1`; keys are camelCase.
+
+A manifest lists its other files as `{"path", "type"}`, with a type of
+`prose`, `example`, `exact-text`, `verdict`, `diagram` or `migration`. The
+check reports each problem with the manifest's file and the path of the
+field, such as `requires[0].node`, and fails a folder where:
+
+| Code | Means |
+|---|---|
+| `syntax` | `node.json` is not JSON; the line and column are the error's |
+| `schema` | A field is missing, unknown, of the wrong type or not allowed for the kind |
+| `unknown-file-type` | A listed file's type is outside the closed list |
+| `unlisted-file` | The folder holds a file the manifest does not list |
+| `missing-file` | A listed file is not in the folder |
+| `file-outside` | A listed path leaves the folder, or names the manifest |
+| `duplicate-file` | A path is listed twice |
+| `folder` | The folder has no manifest, or is not named by the node's ID |
+
 ## A node
 
 ```kdl

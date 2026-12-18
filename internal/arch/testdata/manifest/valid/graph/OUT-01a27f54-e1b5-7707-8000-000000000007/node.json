@@ -1,0 +1,16 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "OUT-01a27f54-e1b5-7707-8000-000000000007",
+  "kind": "outside",
+  "name": "mailer",
+  "parent": "PROD-01a27f54-e1b5-7701-8000-000000000001",
+  "intent": "The mail service.",
+  "exposes": [
+    {
+      "name": "send-mail",
+      "promise": "A message is delivered or reported as failed."
+    }
+  ],
+  "files": []
+}

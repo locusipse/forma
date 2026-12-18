@@ -1,0 +1,23 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a27f54-e1b5-770a-8000-00000000000a",
+  "kind": "question",
+  "name": "reminder-timing",
+  "status": "open",
+  "undo": "cheap",
+  "about": [
+    "FEAT-01a27f54-e1b5-7706-8000-000000000006"
+  ],
+  "options": [
+    "Two days before the due date.",
+    "On the due date."
+  ],
+  "recommend": "Two days before the due date.",
+  "files": [
+    {
+      "path": "question.md",
+      "type": "prose"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a27f54-e1b5-7706-8000-000000000006",
+  "kind": "feature",
+  "name": "search",
+  "parent": "SYS-01a27f54-e1b5-7702-8000-000000000002",
+  "audience": "product",
+  "requires": [
+    {
+      "node": "SVC-01a27f54-e1b5-7703-8000-000000000003",
+      "uses": [
+        {
+          "name": "find-book"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "find by title",
+      "given": [
+        "a book titled Dune"
+      ],
+      "when": [
+        "a member searches for Dune"
+      ],
+      "then": [
+        "the book is listed"
+      ]
+    }
+  ],
+  "files": []
+}

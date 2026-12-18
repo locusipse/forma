@@ -1,0 +1,38 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a27f54-e1b5-7705-8000-000000000005",
+  "kind": "data-model",
+  "name": "model",
+  "parent": "SVC-01a27f54-e1b5-7703-8000-000000000003",
+  "entities": [
+    {
+      "name": "Book",
+      "fields": [
+        {
+          "name": "isbn",
+          "type": "Isbn",
+          "unique": true
+        },
+        {
+          "name": "title",
+          "type": "Text"
+        }
+      ],
+      "belongsTo": [
+        "Shelf"
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "name": "Book"
+    }
+  ],
+  "files": [
+    {
+      "path": "schema.sql",
+      "type": "migration"
+    }
+  ]
+}

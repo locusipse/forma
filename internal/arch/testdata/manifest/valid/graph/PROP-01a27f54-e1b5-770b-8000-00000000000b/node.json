@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROP-01a27f54-e1b5-770b-8000-00000000000b",
+  "kind": "proposal",
+  "name": "add-reservations",
+  "status": "open",
+  "about": [
+    "FEAT-01a27f54-e1b5-7706-8000-000000000006"
+  ],
+  "cites": [
+    {
+      "ref": "ADR-01a27f54-e1b5-7709-8000-000000000009",
+      "superseded": true
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,15 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27f54-e1b5-7704-8000-000000000004",
+  "kind": "library",
+  "name": "isbn",
+  "parent": "SYS-01a27f54-e1b5-7702-8000-000000000002",
+  "state": "kept",
+  "exposes": [
+    {
+      "name": "parse-isbn"
+    }
+  ],
+  "files": []
+}
