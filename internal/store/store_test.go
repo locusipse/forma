@@ -297,6 +297,13 @@ func TestQueryNode(t *testing.T) {
 	if rec := ask(t, v, "node", "use-sqlite"); rec["status"] != "accepted" || rec["system"] != nil && rec["system"] != "" || !strings.Contains(rec["text"].(string), "SQLite") {
 		t.Errorf("record: %v", rec)
 	}
+	// the product answers with its background, the prose file its manifest lists
+	if p := ask(t, v, "node", "lending-desk"); true {
+		text, _ := p["text"].(string)
+		if p["kind"] != "product" || !strings.Contains(text, "small lending library") || strings.HasSuffix(text, "\n") {
+			t.Errorf("product: %v", p)
+		}
+	}
 	if q := ask(t, v, "node", "reminder-timing"); q["undo"] != "cheap" || q["minted_at"] != "2026-12-16T14:49:58.965Z" {
 		t.Errorf("question: %v", q)
 	}

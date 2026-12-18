@@ -2,6 +2,11 @@
   "forma": "graph-view",
   "version": 1,
   "hash": "7c09fa04f0792fad6c7ef2a41bc49e651606613ba50d94ef9009a2f4a9719ff7",
+  "product": {
+    "id": "PROD-01a27f54-e1b4-7c16-8ac0-73e3b151f328",
+    "short": "PROD-b151f328",
+    "name": "lending-desk"
+  },
   "nodes": [
     {
       "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
