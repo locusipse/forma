@@ -271,23 +271,7 @@ func (s *side) closure(roots map[string]bool) map[string]bool {
 			dependents[w.Row.ID] = append(dependents[w.Row.ID], u.Row.ID)
 		}
 	}
-	stale := map[string]bool{}
-	var queue []string
-	for id := range roots {
-		stale[id] = true
-		queue = append(queue, id)
-	}
-	for len(queue) > 0 {
-		id := queue[0]
-		queue = queue[1:]
-		for _, d := range dependents[id] {
-			if !stale[d] {
-				stale[d] = true
-				queue = append(queue, d)
-			}
-		}
-	}
-	return stale
+	return closeOver(dependents, roots)
 }
 
 // content is a canonical form of the node's own lines, the nodes nested in it
