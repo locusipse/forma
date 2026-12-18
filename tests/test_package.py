@@ -17,7 +17,7 @@ class Package(unittest.TestCase):
         for name in ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
             manifest = json.loads((PLUGIN / name).read_text())
             self.assertEqual(entry["name"], manifest["name"])
-            self.assertEqual("0.4.0", manifest["version"])
+            self.assertEqual("0.5.0", manifest["version"])
 
     def test_each_discovered_skill_reaches_its_templates_and_protocol(self):
         skills = list((PLUGIN / "skills").glob("*/SKILL.md"))
