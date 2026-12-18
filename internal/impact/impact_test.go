@@ -263,8 +263,8 @@ func TestCompareParked(t *testing.T) {
 }
 
 // Parking a node parks what is nested under it, though nothing in the nested
-// node's folder changed: its evals leave the eval data file, and what required
-// it is rebuilt.
+// node's folder changed: its evals leave the eval data file, and no unit is
+// rebuilt for it.
 func TestCompareParkingANodeParksWhatIsNestedUnderIt(t *testing.T) {
 	nest := func(dir string) {
 		editJSON(t, dir, billID, func(m map[string]any) {
@@ -312,8 +312,7 @@ func mustCompare(t *testing.T, base, cur string) Report {
 }
 
 // A decision binds only while it is accepted: editing one that is already
-// superseded in both graphs stales nothing, and so does a decision that is
-// added already superseded.
+// superseded in both graphs stales nothing.
 func TestCompareEditingASupersededDecisionStalesNothing(t *testing.T) {
 	const old = "ADR-01a27f60-0000-7000-8000-000000000009"
 	rep := compare(t, func(dir string) {
@@ -321,6 +320,22 @@ func TestCompareEditingASupersededDecisionStalesNothing(t *testing.T) {
 	})
 	if got := nodeNames(rep.Nodes.Changed); got != "store.plain-files" {
 		t.Errorf("changed: %s", got)
+	}
+	if len(rep.Units) != 0 || len(rep.Evals) != 0 {
+		t.Errorf("a superseded decision binds nothing: stale %q, evals %+v", staleNames(rep), rep.Evals)
+	}
+}
+
+// A decision that is added already superseded binds nothing, so it stales
+// nothing either.
+func TestCompareAddingASupersededDecisionStalesNothing(t *testing.T) {
+	const newID = "ADR-01a27f60-0000-7000-8000-0000000000ab"
+	rep := compare(t, func(dir string) {
+		testutil.Write(t, dir, map[string]string{newID + "/node.json": `{"forma":"node","version":1,"id":"` + newID +
+			`","kind":"decision","name":"old-rule","parent":"` + sysID + `","status":"superseded","supersededBy":"ADR-01a27f60-0000-7000-8000-00000000000a","about":["` + catID + `"],"files":[]}`})
+	})
+	if got := nodeNames(rep.Nodes.Added); got != "store.old-rule" {
+		t.Errorf("added: %s", got)
 	}
 	if len(rep.Units) != 0 || len(rep.Evals) != 0 {
 		t.Errorf("a superseded decision binds nothing: stale %q, evals %+v", staleNames(rep), rep.Evals)
