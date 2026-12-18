@@ -44,7 +44,7 @@ func init() {
 		"render":  {"Write a quick view of the architecture graph as a document in generated/: product, as a PRD", runRender},
 		"spec":    {"Write the level four spec of every component of the architecture graph into generated/specs/; it refuses a graph with lint errors", runUnitSpecs},
 		"impact":  {"Compare the graph with a base graph in another folder and report the nodes added, removed and changed, the units that go stale and the evals to redo", runImpact},
-		"record":  {"Move a decision, proposal or question to a status its kind allows, by rewriting the status in its file", runRecord},
+		"record":  {"Move a decision, proposal or question to a status its kind allows, by rewriting the status in its file; with --since <commit>, list the records whose status changed since that commit", runRecord},
 		"plan":    {"Write the build plan of the architecture graph, the components in waves with their specs and feature changes, to generated/plan.json; it refuses a graph with lint errors or a requires cycle", runUnitPlan},
 	}
 }
