@@ -28,7 +28,8 @@ driver `github.com/ncruces/go-sqlite3` (SQLite translated to Go; only
 `internal/store` imports it), is pinned in `go.mod` and vendored, so `make
 test` runs offline. The program reads no KDL: `tools/convert/` is a Go module of
 its own, with its own vendored kdl-go, that converts a graph written in KDL
-once, and `make convert-test` runs its test (`make test` includes it). To move a pin, run `go get <module>@<tag>`, `go mod tidy`
+once, and `make convert-test` runs its test (`make test` includes it); it is
+temporary, and its README lists what goes when it is removed. To move a pin, run `go get <module>@<tag>`, `go mod tidy`
 and `go mod vendor`; the module is public, so no `GOPRIVATE` is needed. The
 binary is about 20 MB.
 Before reporting done, run `make test` (`gofmt`, `go vet` and `go test`, then
