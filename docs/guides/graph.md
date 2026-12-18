@@ -868,7 +868,9 @@ formatting it likes.
 ### `forma evals [dir]`
 
 Writes `generated/evals.json` in the project folder (beside `graph/`),
-replacing the old file, and prints how many evals it holds. It refuses a graph
+replacing the old file, and prints how many evals it holds. The evals of a
+parked node, and of every node under it, are not in the file: the view still
+answers `forma query evals` for them, but a runner is not asked to run them. It refuses a graph
 with lint errors as `forma view` does: it prints the problems, writes nothing
 and exits 1. It exits 2 if it cannot find the graph or write the file. The
 file is generated: a runner reads it and nobody edits it.
