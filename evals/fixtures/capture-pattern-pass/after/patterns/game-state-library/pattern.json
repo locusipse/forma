@@ -1,0 +1,31 @@
+{
+  "forma": "pattern",
+  "version": 1,
+  "name": "game-state-library",
+  "patternVersion": "1",
+  "kind": "library",
+  "skeleton": "exposes one operation per kind of move\ntakes the whole state and the move\ngives the new state\nfails with one of a fixed set of named errors",
+  "rules": [
+    "An operation returns a new state and leaves the one it was given as it was.",
+    "A refused move returns the state it was given and one of the library's named errors.",
+    "A move that is not allowed has a named error, never a bool or a message."
+  ],
+  "from": "game.PlayMove @ 4c1e9b2",
+  "purpose": "purpose.md",
+  "good": "good/play.go",
+  "bad": "bad/play.go",
+  "files": [
+    {
+      "path": "purpose.md",
+      "type": "prose"
+    },
+    {
+      "path": "good/play.go",
+      "type": "example"
+    },
+    {
+      "path": "bad/play.go",
+      "type": "example"
+    }
+  ]
+}

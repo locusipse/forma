@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+  "kind": "system",
+  "name": "catalog",
+  "parent": "PROD-01a27f54-e1b4-7732-894e-2843d2896cac",
+  "intent": "Which books the library holds, and how to find one.",
+  "exposes": [
+    {
+      "names": [
+        "find-book"
+      ],
+      "promise": "A book that is held is found by any word of its title.",
+      "takes": [
+        "text"
+      ],
+      "gives": "list-of Book"
+    }
+  ],
+  "invariants": [
+    "A book has one entry however many copies the library holds."
+  ],
+  "files": []
+}

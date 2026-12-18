@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+  "kind": "proposal",
+  "name": "add-reservations",
+  "parent": "PROD-01a27f54-e1b4-7732-894e-2843d2896cac",
+  "status": "open",
+  "about": [
+    "SYS-01a27f54-e1b5-77bb-8785-15673a631e39"
+  ],
+  "cites": [
+    {
+      "ref": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+      "superseded": true
+    }
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

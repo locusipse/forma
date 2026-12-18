@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a28203-d640-74e5-8aef-ae49d2cd8d01",
+  "kind": "question",
+  "name": "keep-score",
+  "parent": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "status": "open",
+  "about": [
+    "CLI-01a28203-d640-74df-bf2d-1271ff0ebf8e"
+  ],
+  "options": [
+    "Keep a running score across games in one session.",
+    "Keep no score."
+  ],
+  "recommend": "Keep no score.",
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

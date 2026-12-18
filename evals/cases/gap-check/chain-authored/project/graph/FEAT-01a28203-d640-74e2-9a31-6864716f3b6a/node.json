@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a28203-d640-74e2-9a31-6864716f3b6a",
+  "kind": "feature",
+  "name": "draw-a-game",
+  "parent": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "intent": "A full board with no three in a row ends the game as a draw.",
+  "requires": [
+    {
+      "node": "CLI-01a28203-d640-74df-bf2d-1271ff0ebf8e",
+      "uses": [
+        {
+          "name": "play"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "A full board is a draw",
+      "given": [
+        "Eight squares are filled and no line is complete"
+      ],
+      "when": [
+        "The ninth square is filled without completing a line"
+      ],
+      "then": [
+        "The game says it is a draw and stops taking moves"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

@@ -1,0 +1,22 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+  "kind": "command-line",
+  "name": "desk",
+  "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+  "intent": "The command a librarian types to lend and take back a copy.",
+  "pattern": {
+    "name": "command-line",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8"
+    }
+  ],
+  "invariants": [
+    "A command that fails changes no loan."
+  ],
+  "files": []
+}

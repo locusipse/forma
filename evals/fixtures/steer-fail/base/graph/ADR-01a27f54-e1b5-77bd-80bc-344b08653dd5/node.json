@@ -1,0 +1,19 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+  "kind": "decision",
+  "name": "use-sqlite",
+  "parent": "PROD-01a27f54-e1b4-7c16-8ac0-73e3b151f328",
+  "status": "accepted",
+  "about": [
+    "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf"
+  ],
+  "supersedes": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

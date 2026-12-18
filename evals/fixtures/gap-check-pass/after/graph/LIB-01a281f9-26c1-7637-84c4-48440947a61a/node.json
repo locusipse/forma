@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a281f9-26c1-7637-84c4-48440947a61a",
+  "kind": "library",
+  "name": "opening-preference",
+  "parent": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677",
+  "intent": "Chooses the centre, then a corner, then a side when there is no win or block.",
+  "invariants": [
+    "The centre is chosen before a corner and a corner before a side."
+  ],
+  "files": []
+}

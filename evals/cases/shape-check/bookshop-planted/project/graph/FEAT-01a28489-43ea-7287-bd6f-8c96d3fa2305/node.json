@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a28489-43ea-7287-bd6f-8c96d3fa2305",
+  "kind": "feature",
+  "name": "gift-wrap",
+  "parent": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+  "intent": "A customer asks for a book to be wrapped as a present.",
+  "accept": [
+    {
+      "name": "A wrapped book is marked.",
+      "given": [
+        "an order with one book"
+      ],
+      "when": [
+        "the customer asks for it to be wrapped"
+      ],
+      "then": [
+        "the order says the book is to be wrapped"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

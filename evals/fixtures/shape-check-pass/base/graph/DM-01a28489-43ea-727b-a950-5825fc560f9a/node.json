@@ -1,0 +1,40 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a28489-43ea-727b-a950-5825fc560f9a",
+  "kind": "data-model",
+  "name": "catalog",
+  "parent": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+  "intent": "The books the shop sells: title, author and ISBN.",
+  "pattern": {
+    "name": "relational-model",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "Book"
+      ]
+    }
+  ],
+  "invariants": [
+    "No two books share an ISBN."
+  ],
+  "entities": [
+    {
+      "name": "Book",
+      "fields": [
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "isbn",
+          "type": "text",
+          "unique": true
+        }
+      ]
+    }
+  ],
+  "files": []
+}

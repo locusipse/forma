@@ -1,0 +1,44 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a28489-43ea-7282-88cd-cc6e5d20d02c",
+  "kind": "service",
+  "name": "orders",
+  "parent": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+  "intent": "Keeps the orders customers have placed.",
+  "pattern": {
+    "name": "service",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "DM-01a28489-43ea-727b-a950-5825fc560f9a",
+      "uses": [
+        {
+          "name": "Book"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a28489-43ea-727d-adb4-ad8bd2c3c937",
+      "uses": [
+        {
+          "name": "price-of"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "place"
+      ],
+      "promise": "An order is kept once with the price it was placed at.",
+      "takes": [
+        "list-of Book"
+      ],
+      "gives": "text"
+    }
+  ],
+  "files": []
+}

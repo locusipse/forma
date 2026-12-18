@@ -1,0 +1,52 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "CLI-01a28489-43ea-7284-aa5c-f1c9f137d5a4",
+  "kind": "command-line",
+  "name": "shop-cli",
+  "parent": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+  "intent": "The screens: shows the catalog and takes the customer's choices.",
+  "pattern": {
+    "name": "command-line",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "SVC-01a28489-43ea-7283-a094-aa6bbefce23a",
+      "uses": [
+        {
+          "name": "pay"
+        }
+      ]
+    },
+    {
+      "node": "SVC-01a28489-43ea-7282-88cd-cc6e5d20d02c",
+      "uses": [
+        {
+          "name": "place"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a28489-43ea-727f-b995-73dd477580a6",
+      "uses": [
+        {
+          "name": "suggest"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "render-results"
+      ],
+      "promise": "Each book is shown on one line with its title.",
+      "takes": [
+        "list-of Book"
+      ],
+      "gives": "text"
+    }
+  ],
+  "files": []
+}

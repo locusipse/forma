@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2848b-6e74-7640-b89d-40be3df49758",
+  "kind": "question",
+  "name": "play-uses-rules",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "status": "open",
+  "about": [
+    "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127"
+  ],
+  "options": [
+    "play uses outcome and next-player of rules, and nothing else.",
+    "play uses nothing of rules and asks game for everything."
+  ],
+  "recommend": "play uses outcome and next-player of rules, and nothing else.",
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

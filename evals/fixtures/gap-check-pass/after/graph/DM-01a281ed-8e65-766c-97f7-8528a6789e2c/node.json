@@ -1,0 +1,39 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+  "kind": "data-model",
+  "name": "board",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "intent": "The nine squares and the mark in each.",
+  "pattern": {
+    "name": "relational-model",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "Square"
+      ]
+    }
+  ],
+  "invariants": [
+    "A board has nine squares, numbered one to nine, each empty or marked X or O."
+  ],
+  "entities": [
+    {
+      "name": "Square",
+      "fields": [
+        {
+          "name": "position",
+          "type": "whole"
+        },
+        {
+          "name": "mark",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a28489-43ea-7286-951b-d41bc8d987a4",
+  "kind": "feature",
+  "name": "buy-a-book",
+  "parent": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+  "intent": "A customer pays for the books in the cart.",
+  "requires": [
+    {
+      "node": "SVC-01a28489-43ea-7283-a094-aa6bbefce23a",
+      "uses": [
+        {
+          "name": "pay"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "A paid cart empties.",
+      "given": [
+        "a cart with one book and a card that works"
+      ],
+      "when": [
+        "the customer pays"
+      ],
+      "then": [
+        "the order is placed and the cart is empty"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

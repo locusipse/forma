@@ -1,0 +1,17 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "OUT-01a281f8-fbaf-76e9-86dd-69764eb1fbb7",
+  "kind": "outside",
+  "name": "page-title",
+  "parent": "PROD-01a281f8-fbae-737b-84df-a3634e579608",
+  "intent": "The web page whose title is fetched when a link is added.",
+  "exposes": [
+    {
+      "names": [
+        "fetch-title"
+      ]
+    }
+  ],
+  "files": []
+}

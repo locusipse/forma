@@ -1,0 +1,31 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a28489-43df-7555-93a3-09b3ac15bd98",
+  "kind": "system",
+  "name": "reports",
+  "parent": "PROD-01a28489-43de-7eed-897a-13000e701324",
+  "intent": "Tells the owner how the shop is doing, from the orders that were placed.",
+  "requires": [
+    {
+      "node": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+      "uses": [
+        {
+          "name": "place-order"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "weekly-summary"
+      ],
+      "promise": "The summary covers the seven days before it was asked for."
+    }
+  ],
+  "invariants": [
+    "A report counts an order once."
+  ],
+  "files": []
+}

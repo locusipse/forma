@@ -1,0 +1,47 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a281ed-8e65-7670-8203-22d1ad76c70e",
+  "kind": "feature",
+  "name": "place-a-mark",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "intent": "A player marks a free square on their turn.",
+  "requires": [
+    {
+      "node": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+      "uses": [
+        {
+          "name": "play-move"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "A player marks a free square.",
+      "given": [
+        "an empty board and X to move"
+      ],
+      "when": [
+        "X plays square five"
+      ],
+      "then": [
+        "square five shows X and O is to move"
+      ]
+    },
+    {
+      "name": "A taken square is refused.",
+      "given": [
+        "square five holds X"
+      ],
+      "when": [
+        "O plays square five"
+      ],
+      "then": [
+        "the move is refused and O is still to move"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

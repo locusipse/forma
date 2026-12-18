@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+  "kind": "question",
+  "name": "reminder-timing",
+  "parent": "PROD-01a27f54-e1b4-7c16-8ac0-73e3b151f328",
+  "status": "answered",
+  "about": [
+    "SYS-01a27f54-e1b5-77bb-8785-15673a631e39"
+  ],
+  "options": [
+    "Send one reminder two days before the due date.",
+    "Send one reminder on the due date."
+  ],
+  "recommend": "Send one reminder two days before the due date.",
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

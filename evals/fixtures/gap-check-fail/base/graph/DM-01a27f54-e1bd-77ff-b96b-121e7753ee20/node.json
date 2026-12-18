@@ -1,0 +1,53 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a27f54-e1bd-77ff-b96b-121e7753ee20",
+  "kind": "data-model",
+  "name": "model",
+  "parent": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+  "intent": "The books and the copies of each.",
+  "pattern": {
+    "name": "relational-model",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "Book",
+        "Copy"
+      ]
+    }
+  ],
+  "invariants": [
+    "A copy belongs to exactly one book."
+  ],
+  "entities": [
+    {
+      "name": "Book",
+      "fields": [
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "isbn",
+          "type": "text",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "Copy",
+      "fields": [
+        {
+          "name": "shelf",
+          "type": "text"
+        }
+      ],
+      "belongsTo": [
+        "Book"
+      ]
+    }
+  ],
+  "files": []
+}

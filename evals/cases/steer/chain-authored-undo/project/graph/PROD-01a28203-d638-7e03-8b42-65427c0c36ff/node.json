@@ -1,0 +1,8 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a28203-d638-7e03-8b42-65427c0c36ff",
+  "kind": "product",
+  "name": "chain-authored-undo",
+  "files": []
+}

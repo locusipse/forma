@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a281ed-8e5e-713f-8847-f2ba7a77ce32",
+  "kind": "question",
+  "name": "keep-score",
+  "parent": "PROD-01a281ed-8e5d-7eae-84f5-d5b68e9e80f8",
+  "status": "open",
+  "about": [
+    "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286"
+  ],
+  "options": [
+    "Keep a running score across games.",
+    "Keep no score; each game stands alone."
+  ],
+  "recommend": "Keep no score; each game stands alone.",
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

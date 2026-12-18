@@ -1,0 +1,47 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a28203-d640-74e0-8a10-031aa34b2a9e",
+  "kind": "feature",
+  "name": "take-a-turn",
+  "parent": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "intent": "The player whose turn it is picks a free square by number and the board is shown.",
+  "requires": [
+    {
+      "node": "CLI-01a28203-d640-74df-bf2d-1271ff0ebf8e",
+      "uses": [
+        {
+          "name": "play"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "A move is placed and the board printed",
+      "given": [
+        "A new game"
+      ],
+      "when": [
+        "X types 5"
+      ],
+      "then": [
+        "The board is printed with X in the centre and it is O's turn"
+      ]
+    },
+    {
+      "name": "Players alternate",
+      "given": [
+        "X has played 5"
+      ],
+      "when": [
+        "O types 1"
+      ],
+      "then": [
+        "The board shows O in the top left and it is X's turn"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

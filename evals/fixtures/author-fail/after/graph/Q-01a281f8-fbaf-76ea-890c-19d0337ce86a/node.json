@@ -1,0 +1,23 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a281f8-fbaf-76ea-890c-19d0337ce86a",
+  "kind": "question",
+  "name": "duplicate-link",
+  "parent": "PROD-01a281f8-fbae-737b-84df-a3634e579608",
+  "status": "answered",
+  "about": [
+    "SYS-01a281f8-fbaf-76e8-a110-68e8a4978625"
+  ],
+  "options": [
+    "Refuse the second add.",
+    "Add the tag to the link already there."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

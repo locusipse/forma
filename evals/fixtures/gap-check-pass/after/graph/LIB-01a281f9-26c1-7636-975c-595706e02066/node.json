@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a281f9-26c1-7636-975c-595706e02066",
+  "kind": "library",
+  "name": "win-or-block",
+  "parent": "LIB-01a281ee-7fab-7170-a344-4cf8501ed677",
+  "intent": "Finds a square that completes a line for the computer or stops one for the opponent.",
+  "invariants": [
+    "A winning square is chosen before a blocking square."
+  ],
+  "files": []
+}

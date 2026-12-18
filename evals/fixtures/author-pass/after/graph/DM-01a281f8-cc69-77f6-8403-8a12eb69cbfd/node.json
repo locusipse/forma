@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a281f8-cc69-77f6-8403-8a12eb69cbfd",
+  "kind": "data-model",
+  "name": "board",
+  "parent": "SYS-01a281f8-cc63-7200-b8b5-8bf8aa668809",
+  "intent": "The nine squares, numbered one to nine from the top left, and the mark in each.",
+  "exposes": [
+    {
+      "names": [
+        "Square"
+      ]
+    }
+  ],
+  "invariants": [
+    "A square is empty or holds X or O."
+  ],
+  "entities": [
+    {
+      "name": "Square",
+      "fields": [
+        {
+          "name": "position",
+          "type": "whole"
+        },
+        {
+          "name": "mark",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,32 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a28203-d640-74dd-aad6-d849dbd76c2d",
+  "kind": "data-model",
+  "name": "board",
+  "parent": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "intent": "The nine squares and the mark each one holds.",
+  "exposes": [
+    {
+      "names": [
+        "Board"
+      ],
+      "promise": "Squares are numbered one to nine, one the top left and nine the bottom right."
+    }
+  ],
+  "owns": [
+    "the contents of the nine squares"
+  ],
+  "entities": [
+    {
+      "name": "Board",
+      "fields": [
+        {
+          "name": "squares",
+          "type": "list-of text"
+        }
+      ]
+    }
+  ],
+  "files": []
+}

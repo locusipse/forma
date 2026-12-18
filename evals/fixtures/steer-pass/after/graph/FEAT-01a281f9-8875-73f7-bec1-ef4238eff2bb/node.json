@@ -1,0 +1,47 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a281f9-8875-73f7-bec1-ef4238eff2bb",
+  "kind": "feature",
+  "name": "undo-last-move",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "intent": "A player takes back the last mark, before the other player has moved.",
+  "requires": [
+    {
+      "node": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+      "uses": [
+        {
+          "name": "undo-move"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "The last mark comes off and the player moves again.",
+      "given": [
+        "X holds square five and O is to move"
+      ],
+      "when": [
+        "X asks to take back the move"
+      ],
+      "then": [
+        "square five is empty and X is to move"
+      ]
+    },
+    {
+      "name": "Nothing is taken back from an empty board.",
+      "given": [
+        "an empty board"
+      ],
+      "when": [
+        "a player asks to take back a move"
+      ],
+      "then": [
+        "the request is refused and the board is unchanged"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

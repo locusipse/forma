@@ -1,0 +1,52 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a28203-d640-74de-85d4-90e934778a1b",
+  "kind": "library",
+  "name": "rules",
+  "parent": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "intent": "Decides whether a move is allowed and what state a board is in.",
+  "requires": [
+    {
+      "node": "DM-01a28203-d640-74dd-aad6-d849dbd76c2d",
+      "uses": [
+        {
+          "name": "Board"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "NotFree"
+      ]
+    },
+    {
+      "names": [
+        "place"
+      ],
+      "promise": "A mark goes only on a free square from one to nine; otherwise the board is unchanged.",
+      "takes": [
+        "Board",
+        "whole",
+        "text"
+      ],
+      "gives": "Board",
+      "fails": [
+        "NotFree"
+      ]
+    },
+    {
+      "names": [
+        "outcome"
+      ],
+      "promise": "Three equal marks across, down or diagonally is a win for that mark; a full board with none is a draw; anything else is in progress.",
+      "takes": [
+        "Board"
+      ],
+      "gives": "text"
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,32 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a281f8-cc69-77f7-8a45-f81941f36b03",
+  "kind": "library",
+  "name": "rules",
+  "parent": "SYS-01a281f8-cc63-7200-b8b5-8bf8aa668809",
+  "intent": "Decides whose turn it is and whether the game is won, drawn or still going.",
+  "requires": [
+    {
+      "node": "DM-01a281f8-cc69-77f6-8403-8a12eb69cbfd",
+      "uses": [
+        {
+          "name": "Square"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "outcome"
+      ],
+      "promise": "Three equal marks in a row, column or diagonal win for that mark; a full board with no such line is a draw.",
+      "takes": [
+        "list-of Square"
+      ],
+      "gives": "text"
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a28489-43ea-7285-b7d1-5dbd04abce33",
+  "kind": "feature",
+  "name": "find-a-book",
+  "parent": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+  "intent": "A customer finds a book by a word of its title.",
+  "requires": [
+    {
+      "node": "LIB-01a28489-43ea-7280-891c-ae1c426a99a7",
+      "uses": [
+        {
+          "name": "find-book"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "A word of a title finds the book.",
+      "given": [
+        "a catalog with the book Dune"
+      ],
+      "when": [
+        "the customer searches for dune"
+      ],
+      "then": [
+        "Dune is in the results"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

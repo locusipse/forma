@@ -1,0 +1,8 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a281ed-8e5d-7a77-8ea7-d544ebf0c6d4",
+  "kind": "product",
+  "name": "tic-tac-toe-undo",
+  "files": []
+}

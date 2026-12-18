@@ -1,0 +1,36 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a28489-43ea-727f-b995-73dd477580a6",
+  "kind": "library",
+  "name": "recommend",
+  "parent": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+  "intent": "Suggests books a customer may like from the ones in their cart.",
+  "pattern": {
+    "name": "pure-library",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "DM-01a28489-43ea-727b-a950-5825fc560f9a",
+      "uses": [
+        {
+          "name": "Book"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "suggest"
+      ],
+      "promise": "A suggestion is never a book already in the cart.",
+      "takes": [
+        "list-of Book"
+      ],
+      "gives": "list-of Book"
+    }
+  ],
+  "files": []
+}

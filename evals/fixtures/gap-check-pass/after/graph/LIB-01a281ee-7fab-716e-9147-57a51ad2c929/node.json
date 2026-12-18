@@ -1,0 +1,29 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+  "kind": "library",
+  "name": "scoreboard",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "intent": "Keeps each player's count of games won, across games, until the program ends.",
+  "pattern": {
+    "name": "pure-library",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "record-win"
+      ],
+      "promise": "The count of the player named is one higher afterwards.",
+      "takes": [
+        "text"
+      ],
+      "gives": "whole"
+    }
+  ],
+  "invariants": [
+    "A player's count only goes up, by one, when that player wins a game."
+  ],
+  "files": []
+}

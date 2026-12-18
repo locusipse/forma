@@ -1,0 +1,42 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a281f8-cc69-77f9-bcd5-d2666c014901",
+  "kind": "feature",
+  "name": "place-a-mark",
+  "parent": "SYS-01a281f8-cc63-7200-b8b5-8bf8aa668809",
+  "intent": "A player picks a free square by its number on their turn.",
+  "requires": [
+    {
+      "node": "CLI-01a281f8-cc69-77f8-a075-9cf1b42908c7"
+    }
+  ],
+  "accept": [
+    {
+      "name": "X moves first and the players alternate.",
+      "given": [
+        "an empty board"
+      ],
+      "when": [
+        "X plays square five, then O plays square one"
+      ],
+      "then": [
+        "square five shows X and square one shows O"
+      ]
+    },
+    {
+      "name": "A square that is not free is refused without losing the turn.",
+      "given": [
+        "square five holds X and it is O's turn"
+      ],
+      "when": [
+        "O types five"
+      ],
+      "then": [
+        "the player is told so and O is asked again"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

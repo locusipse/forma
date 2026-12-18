@@ -1,0 +1,30 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a281f8-cc69-77fb-95d0-5256ede92a12",
+  "kind": "feature",
+  "name": "start-a-new-game",
+  "parent": "SYS-01a281f8-cc63-7200-b8b5-8bf8aa668809",
+  "intent": "The players start another game without quitting.",
+  "requires": [
+    {
+      "node": "CLI-01a281f8-cc69-77f8-a075-9cf1b42908c7"
+    }
+  ],
+  "accept": [
+    {
+      "name": "A new game starts empty.",
+      "given": [
+        "a finished game"
+      ],
+      "when": [
+        "the players ask for a new game"
+      ],
+      "then": [
+        "the board is empty and X moves first"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

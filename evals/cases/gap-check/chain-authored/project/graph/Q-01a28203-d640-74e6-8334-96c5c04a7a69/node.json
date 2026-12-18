@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a28203-d640-74e6-8334-96c5c04a7a69",
+  "kind": "question",
+  "name": "play-computer",
+  "parent": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "status": "open",
+  "about": [
+    "SYS-01a28203-d639-7081-b083-3d6d54f94bc9"
+  ],
+  "options": [
+    "Two humans only.",
+    "Offer a computer opponent for one side."
+  ],
+  "recommend": "Two humans only.",
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

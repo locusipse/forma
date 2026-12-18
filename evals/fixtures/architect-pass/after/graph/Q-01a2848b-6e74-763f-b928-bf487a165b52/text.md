@@ -1,0 +1,1 @@
+app reads the typed square, draws the board and the prompts, decides who has won, keeps the list of moves and saves finished games. Those change for different reasons, and the rules library already decides who has won. Should app be split?

@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "kind": "system",
+  "name": "tic-tac-toe",
+  "parent": "PROD-01a281ed-8e5d-7b5e-8036-54cab97fe035",
+  "intent": "Two players take turns on one keyboard to get three marks in a row.",
+  "invariants": [
+    "A game has two players, X and O, who alternate, X first."
+  ],
+  "files": []
+}
