@@ -437,8 +437,8 @@ that was just written.
 ## `forma id [dir] <ending>`
 
 Prints the node whose full ID ends with the text, in any case and with or
-without the prefix, on one line: its ID, kind, dotted name and `file:line`
-(the path of its manifest), separated by tabs. When no node or several nodes
+without the prefix, on one line: its ID, kind, dotted name and the path of
+its manifest (`node.json`, with no line number), separated by tabs. When no node or several nodes
 fit, it prints the candidates on the error stream and exits 1.
 
 ## Placement and the structure check
