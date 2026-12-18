@@ -429,3 +429,123 @@ func TestConvertRefusesACommentedOutRecord(t *testing.T) {
 		})
 	}
 }
+
+// manifestOf reads the node.json of the node folder that holds a node of the
+// given name.
+func manifestOf(t *testing.T, files map[string][]byte, name string) map[string]any {
+	t.Helper()
+	for p, b := range files {
+		if !strings.HasSuffix(p, "/node.json") {
+			continue
+		}
+		var m map[string]any
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		if m["name"] == name {
+			return m
+		}
+	}
+	t.Fatalf("no node %q in the converted files", name)
+	return nil
+}
+
+func convertSource(t *testing.T, src string) map[string][]byte {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "atlas.kdl"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res, err := ConvertGraph(dir, Options{Product: "library"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.Files
+}
+
+const catalogNode = `node "catalog" kind="system" id="SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf" {
+    intent "Which books the library holds."
+}
+`
+
+// The comment that opens atlas.kdl is the background of the product: a prose
+// file of the product node, the comment without its slashes.
+func TestConvertKeepsTheOpeningCommentAsTheProductBackground(t *testing.T) {
+	files := convertSource(t, "// A small library: books\n// and the people who borrow them.\n//\n// Two systems.\n\n"+catalogNode)
+	prod := manifestOf(t, files, "library")
+	list, _ := prod["files"].([]any)
+	if len(list) != 1 || !reflect.DeepEqual(list[0], map[string]any{"path": "background.md", "type": "prose"}) {
+		t.Fatalf("the product lists %v, want its background as prose", prod["files"])
+	}
+	got := string(files[prod["id"].(string)+"/background.md"])
+	want := "A small library: books\nand the people who borrow them.\n\nTwo systems.\n"
+	if got != want {
+		t.Errorf("background %q, want %q", got, want)
+	}
+}
+
+func TestConvertWritesNoBackgroundWithoutAnOpeningComment(t *testing.T) {
+	files := convertSource(t, catalogNode+"// a comment after the node\n")
+	prod := manifestOf(t, files, "library")
+	if list, _ := prod["files"].([]any); len(list) != 0 {
+		t.Errorf("the product lists %v, want no file", list)
+	}
+	for p := range files {
+		if strings.HasSuffix(p, "/background.md") {
+			t.Errorf("%s was written for a graph with no opening comment", p)
+		}
+	}
+}
+
+func TestConvertRefusesAnOpeningBlockComment(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "atlas.kdl"), []byte("/* about the product */\n"+catalogNode), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ConvertGraph(dir, Options{Product: "library"}); err == nil || !strings.Contains(err.Error(), "block comment") {
+		t.Errorf("error %v, want one that says a block comment cannot be read", err)
+	}
+}
+
+// Only a node whose own block was commented out is parked in its manifest. A
+// node written in it is parked by the node folder's own rule, so its manifest
+// has no status.
+func TestConvertParksOnlyTheNodeWhoseBlockWasCommentedOut(t *testing.T) {
+	files := convertSource(t, catalogNode+`/-node "search" kind="component" id="CMP-01a27f54-e1b5-77bd-80bc-344b08653d01" {
+    intent "Finds a book."
+    node "index" kind="component" id="CMP-01a27f54-e1b5-77bd-80bc-344b08653d02" {
+        intent "Keeps the words."
+    }
+}
+`)
+	if s := manifestOf(t, files, "search")["status"]; s != "parked" {
+		t.Errorf("the commented-out node has status %v, want parked", s)
+	}
+	if s, ok := manifestOf(t, files, "index")["status"]; ok {
+		t.Errorf("the node written in it has status %v, want none: it is parked by its parent", s)
+	}
+	if s := manifestOf(t, files, "catalog")["status"]; s != nil {
+		t.Errorf("an active node has status %v", s)
+	}
+}
+
+// A node whose own block is commented out inside an active node is parked, and
+// the nodes of its own block are not written as parked.
+func TestConvertParksANestedNodeOnItsOwn(t *testing.T) {
+	files := convertSource(t, `node "catalog" kind="system" id="SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf" {
+    intent "Which books the library holds."
+    /-node "search" kind="component" id="CMP-01a27f54-e1b5-77bd-80bc-344b08653d01" {
+        intent "Finds a book."
+        node "index" kind="component" id="CMP-01a27f54-e1b5-77bd-80bc-344b08653d02" {
+            intent "Keeps the words."
+        }
+    }
+}
+`)
+	if s := manifestOf(t, files, "search")["status"]; s != "parked" {
+		t.Errorf("status %v, want parked", s)
+	}
+	if s := manifestOf(t, files, "index")["status"]; s != nil {
+		t.Errorf("the node under it has status %v, want none", s)
+	}
+}

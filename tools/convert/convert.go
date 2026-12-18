@@ -182,6 +182,9 @@ type converter struct {
 	byID   map[string]*knode
 	out    map[string][]byte
 	prod   *knode // the product node
+	// background is the comment that opens atlas.kdl, which becomes the
+	// prose of the product node, or "".
+	background string
 }
 
 func (c *converter) failf(format string, args ...any) {
@@ -217,6 +220,13 @@ func ConvertGraph(dir string, opt Options) (*Result, error) {
 		if e.Name() == "placement.kdl" {
 			placementSrc = src
 			continue
+		}
+		if e.Name() == "atlas.kdl" {
+			bg, err := leadingComment(src)
+			if err != nil {
+				c.failf("atlas.kdl: %v", err)
+			}
+			c.background = bg
 		}
 		doc, err := kdl.ParseVersion(src, kdl.V2)
 		if err != nil {
@@ -254,7 +264,7 @@ func ConvertGraph(dir string, opt Options) (*Result, error) {
 			if prefix != "" && prop(n, "kind") == "system" && firstArg(n) == prefix {
 				p = ""
 			}
-			c.collect(d.name, n, nil, p, n.CommentedOut, d.name == "atlas.kdl", true)
+			c.collect(d.name, n, nil, p, n.CommentedOut, false, d.name == "atlas.kdl")
 		}
 	}
 	c.product()
@@ -290,7 +300,11 @@ func prop(n *kdl.Node, key string) string {
 
 // collect reads one node block and the blocks nested in it. prefix is the
 // system a file at the top of a system's file puts before every name.
-func (c *converter) collect(fileName string, kn *kdl.Node, nested *knode, prefix string, parked, atlas, top bool) {
+//
+// parked says the node's own block is commented out, and under that a block
+// it is written in is: only the first is written as the node's status, since
+// a node folder parks everything nested under a parked node on its own.
+func (c *converter) collect(fileName string, kn *kdl.Node, nested *knode, prefix string, parked, under, atlas bool) {
 	n := &knode{kn: kn, file: fileName, name: firstArg(kn), kind: prop(kn, "kind"), id: prop(kn, "id"), nested: nested, parked: parked}
 	where := fmt.Sprintf("%s:%s", fileName, kn.Pos)
 	if n.name == "" || n.kind == "" {
@@ -300,7 +314,7 @@ func (c *converter) collect(fileName string, kn *kdl.Node, nested *knode, prefix
 	if strings.Contains(n.name, ".") {
 		c.failf("%s: the name %q has a dot", where, n.name)
 	}
-	if parked && isRecord(n.kind) {
+	if (parked || under) && isRecord(n.kind) {
 		// The old reader ignored a record that was commented out, or written
 		// in a commented-out node. A record is never parked in a node
 		// folder, so it would come out active and bind what it bound
@@ -331,7 +345,7 @@ func (c *converter) collect(fileName string, kn *kdl.Node, nested *knode, prefix
 	}
 	for _, ch := range kn.ChildNodes() {
 		if ch.Name == "node" {
-			c.collect(fileName, ch, n, prefix, parked || ch.CommentedOut, atlas, false)
+			c.collect(fileName, ch, n, prefix, ch.CommentedOut, under || parked, atlas)
 		}
 	}
 }
@@ -598,7 +612,35 @@ func (c *converter) exposure(n *knode, l *kdl.Node) exposure {
 
 func (c *converter) emitProduct() {
 	p := c.prod
-	c.out[p.id+"/node.json"] = marshal(manifest{Forma: "node", Version: 1, ID: p.id, Kind: "product", Name: p.name, Files: []file{}})
+	m := manifest{Forma: "node", Version: 1, ID: p.id, Kind: "product", Name: p.name, Files: []file{}}
+	if c.background != "" {
+		m.Files = append(m.Files, file{Path: "background.md", Type: "prose"})
+		c.out[p.id+"/background.md"] = []byte(c.background + "\n")
+	}
+	c.out[p.id+"/node.json"] = marshal(m)
+}
+
+// leadingComment returns the comment that opens a KDL file, before its first
+// node, as plain text: the lines without their slashes, a blank line kept
+// between paragraphs. A file that opens with a node has none.
+func leadingComment(src []byte) (string, error) {
+	var out []string
+	for _, line := range strings.Split(string(src), "\n") {
+		t := strings.TrimSpace(line)
+		switch {
+		case t == "":
+			if len(out) > 0 && out[len(out)-1] != "" {
+				out = append(out, "")
+			}
+		case strings.HasPrefix(t, "//"):
+			out = append(out, strings.TrimSpace(strings.TrimPrefix(t, "//")))
+		case strings.HasPrefix(t, "/*"):
+			return "", errors.New("the file opens with a block comment, and the converter reads only // lines there")
+		default:
+			return strings.TrimSpace(strings.Join(out, "\n")), nil
+		}
+	}
+	return strings.TrimSpace(strings.Join(out, "\n")), nil
 }
 
 // placement converts the place lines.
