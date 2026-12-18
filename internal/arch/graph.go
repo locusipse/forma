@@ -66,21 +66,24 @@ func Dir(path string) (string, error) {
 		return path, nil
 	}
 	if n := kdlFiles(path); n > 0 {
-		return "", fmt.Errorf("no graph in %s: it holds %d .kdl %s, which forma no longer reads; %s", path, n, plural(n, "file", "files"), kdlHint)
+		return "", fmt.Errorf("no graph in %s: it holds %d .kdl %s, which forma no longer reads; %s", path, n, plural(n, "file", "files"), kdlHint(n))
 	}
 	return "", fmt.Errorf("no graph in %s: expected a graph/ folder or a folder of node folders", path)
 }
 
 // kdlHint is the end of what is said about a graph folder that still holds
-// the files forma read before node folders.
-const kdlHint = "convert them with tools/convert (docs/guides/graph.md says how)"
+// the files forma read before node folders, in the number of the n files.
+func kdlHint(n int) string {
+	return "convert " + plural(n, "it", "them") + " with tools/convert (docs/guides/graph.md says how)"
+}
 
-// kdlFiles counts the .kdl files directly in a folder.
+// kdlFiles counts the .kdl files directly in a folder, not those whose name
+// starts with a dot: the program ignores those in a graph folder.
 func kdlFiles(dir string) int {
 	entries, _ := os.ReadDir(dir)
 	n := 0
 	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".kdl") {
+		if !e.IsDir() && !isHidden(e.Name()) && strings.HasSuffix(e.Name(), ".kdl") {
 			n++
 		}
 	}
@@ -141,7 +144,7 @@ func Load(graphDir string) (*Graph, []diag.Problem, error) {
 	problems = append(problems, g.semantics()...)
 	if n := kdlFiles(graphDir); n > 0 {
 		problems = append(problems, diag.Problem{Loc: diag.Loc{File: graphDir, Line: 1, Col: 1}, Severity: diag.Warning, Code: "kdl-files",
-			Msg: fmt.Sprintf("the folder holds %d .kdl %s, which forma no longer reads; %s", n, plural(n, "file", "files"), kdlHint)})
+			Msg: fmt.Sprintf("the folder holds %d .kdl %s, which forma no longer reads; %s", n, plural(n, "file", "files"), kdlHint(n))})
 	}
 	SortProblems(problems)
 	return g, problems, nil

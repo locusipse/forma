@@ -491,6 +491,44 @@ func TestIsGraphFolderAndDir(t *testing.T) {
 	}
 }
 
+// A .kdl file whose name starts with a dot is one the program ignores in a
+// graph folder, so it draws no kdl-files warning; one that is not hidden does,
+// and the message agrees in number with the files it counts.
+func TestKDLFilesIgnoreDotNamesAndAgreeInNumber(t *testing.T) {
+	graph := copyGraph(t)
+	if err := os.WriteFile(filepath.Join(graph, ".old.kdl"), []byte("node\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, msgs := load(t, graph); strings.Contains(msgs, "kdl-files") || strings.Contains(msgs, ".kdl file") {
+		t.Errorf("a dot-named .kdl file drew a warning:\n%s", msgs)
+	}
+	if n := kdlFiles(graph); n != 0 {
+		t.Errorf("kdlFiles counted %d dot-named files", n)
+	}
+
+	if err := os.WriteFile(filepath.Join(graph, "atlas.kdl"), []byte("node\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, problems, err := Load(graph)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range problems {
+		if p.Code == "kdl-files" && (!strings.Contains(p.Msg, "1 .kdl file,") || !strings.Contains(p.Msg, "convert it with")) {
+			t.Errorf("kdl-files message for one file: %q", p.Msg)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(graph, "engine.kdl"), []byte("node\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, problems, _ = Load(graph)
+	for _, p := range problems {
+		if p.Code == "kdl-files" && (!strings.Contains(p.Msg, "2 .kdl files") || !strings.Contains(p.Msg, "convert them with")) {
+			t.Errorf("kdl-files message for two files: %q", p.Msg)
+		}
+	}
+}
+
 const noID = `{
   "forma": "node",
   "version": 1,
