@@ -65,13 +65,13 @@ describe("classifyGraphAnswer", () => {
       error: "the graph has 1 error",
       errors: 1,
       warnings: 0,
-      problems: [{ file: "lending.kdl", line: 3, col: 5, severity: "error", code: "unknown-kind", message: "no such kind" }],
+      problems: [{ file: "graph/SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf/node.json", line: 3, col: 5, severity: "error", code: "unknown-kind", message: "no such kind" }],
     });
     const a = classifyGraphAnswer(409, body);
     expect(a.state).toBe("refused");
     if (a.state === "refused") {
       expect(a.message).toBe("the graph has 1 error");
-      expect(a.problems.map((p) => `${p.file}:${p.line}:${p.col} ${p.code}`)).toEqual(["lending.kdl:3:5 unknown-kind"]);
+      expect(a.problems.map((p) => `${p.file}:${p.line}:${p.col} ${p.code}`)).toEqual(["graph/SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf/node.json:3:5 unknown-kind"]);
     }
   });
   it("is none for what is not the server's: a page, a missing route, another document", () => {
@@ -118,7 +118,7 @@ describe("the page's way to the server", () => {
     expect(await loadGraph(fake(500, '{"error":"boom"}'))).toEqual({ state: "error", message: "boom" });
   });
   it("carries the problem list of a 409 from a query or a note call", async () => {
-    const body = JSON.stringify({ error: "the graph has 1 error", problems: [{ file: "a.kdl", line: 1, col: 2, severity: "error", code: "c", message: "m" }] });
+    const body = JSON.stringify({ error: "the graph has 1 error", problems: [{ file: "graph/SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf/node.json", line: 1, col: 2, severity: "error", code: "c", message: "m" }] });
     for (const call of [() => query("node", ["lending"], fake(409, body)), () => listNotes("lending", fake(409, body)), () => addNote("lending", "t", fake(409, body))]) {
       const e = await call().then(
         () => undefined,
@@ -129,7 +129,7 @@ describe("the page's way to the server", () => {
       expect(a?.state).toBe("refused");
       if (a?.state === "refused") {
         expect(a.message).toBe("the graph has 1 error");
-        expect(a.problems.map((p) => p.file)).toEqual(["a.kdl"]);
+        expect(a.problems.map((p) => p.file)).toEqual(["graph/SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf/node.json"]);
       }
     }
   });
