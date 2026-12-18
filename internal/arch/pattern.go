@@ -175,7 +175,7 @@ func (p *patternLint) line(ch *kdl.Node) {
 	}
 	switch ch.Name {
 	case "kind":
-		if fam, ok := FamilyOf(v.Str()); !ok || fam == FamilyRecord {
+		if fam, ok := FamilyOf(v.Str()); !ok || fam == FamilyRecord || fam == FamilyProduct {
 			p.err(loc, "unknown-kind", "%q is not a kind a pattern applies to (one of %s)", v.Str(), strings.Join(patternKinds(), ", "))
 		}
 	case "class":
@@ -187,11 +187,12 @@ func (p *patternLint) line(ch *kdl.Node) {
 	}
 }
 
-// patternKinds lists the kinds a pattern may apply to: every kind but a record.
+// patternKinds lists the kinds a pattern may apply to: every kind but a
+// record and the product.
 func patternKinds() []string {
 	var out []string
 	for _, k := range kinds {
-		if k.Family != FamilyRecord {
+		if k.Family != FamilyRecord && k.Family != FamilyProduct {
 			out = append(out, k.Name)
 		}
 	}

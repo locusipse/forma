@@ -72,6 +72,9 @@ func TestCheck1Example(t *testing.T) {
 		seen[n.Kind] = true
 	}
 	for _, k := range Kinds() {
+		if k == ProductKind {
+			continue // the product is a node folder; no KDL graph holds it
+		}
 		if !seen[k] {
 			t.Errorf("the example has no node of kind %s", k)
 		}
@@ -84,11 +87,11 @@ func TestCheck1Example(t *testing.T) {
 }
 
 func TestCheck1EveryKind(t *testing.T) {
-	want := []string{"feature", "system", "service", "library", "data-model", "command-line", "outside", "decision", "proposal", "question"}
+	want := []string{"product", "feature", "system", "service", "library", "data-model", "command-line", "outside", "decision", "proposal", "question"}
 	if strings.Join(Kinds(), " ") != strings.Join(want, " ") {
 		t.Fatalf("kinds: %v", Kinds())
 	}
-	prefixes := map[string]string{"feature": "FEAT", "system": "SYS", "service": "SVC", "library": "LIB", "data-model": "DM",
+	prefixes := map[string]string{"product": "PROD", "feature": "FEAT", "system": "SYS", "service": "SVC", "library": "LIB", "data-model": "DM",
 		"command-line": "CLI", "outside": "OUT", "decision": "ADR", "proposal": "PROP", "question": "Q"}
 	for kind, prefix := range prefixes {
 		if p, _ := Prefix(kind); p != prefix {
@@ -101,6 +104,13 @@ func TestCheck1EveryKind(t *testing.T) {
 	}
 	if _, ok := Mint("widget"); ok {
 		t.Error("an ID was minted for a kind outside the set")
+	}
+}
+
+func TestCheck1ProductIsNoKDLLine(t *testing.T) {
+	_, problems := build(t, map[string]string{"atlas.kdl": `node "desk" kind="product"` + "\n"})
+	if !has(problems, "unknown-kind") {
+		t.Errorf("a product line in KDL: %v", problems)
 	}
 }
 

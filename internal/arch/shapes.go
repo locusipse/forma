@@ -76,6 +76,8 @@ var (
 func kidsOf(kind string) []string {
 	k, _ := kindOf(kind)
 	switch {
+	case kind == ProductKind:
+		return nil // the product is a node folder; a KDL file holds no such line
 	case kind == "outside":
 		return kidsOutside
 	case kind == "data-model":
@@ -93,7 +95,7 @@ func kidsOf(kind string) []string {
 func propsOf(kind string) map[string]propSpec {
 	k, _ := kindOf(kind)
 	switch {
-	case kind == "outside":
+	case kind == ProductKind, kind == "outside":
 		return nil
 	case k.Family == FamilyIntent:
 		return map[string]propSpec{"audience": enum("product", "internal")}

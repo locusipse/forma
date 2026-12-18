@@ -483,8 +483,8 @@ func TestManifestSchemaKindsMatchTheProgram(t *testing.T) {
 			t.Errorf("the node schema does not tie kind %q to the prefix %s", k, prefix)
 		}
 	}
-	if !have["product"] || len(have) != len(Kinds())+1 {
-		t.Errorf("the node schema's kinds are the program's kinds and product: %v", sch.Properties.Kind.Enum)
+	if len(have) != len(Kinds()) {
+		t.Errorf("the node schema's kinds are the program's kinds: %v", sch.Properties.Kind.Enum)
 	}
 }
 

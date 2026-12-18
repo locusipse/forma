@@ -331,6 +331,9 @@ func (l *loader) node(file string, kn *kdl.Node, parent *Node, prefix string) *N
 		kind = kindEntry.Value.Str()
 		if _, kindKnown = kindOf(kind); !kindKnown {
 			l.err(at(file, kindEntry.Pos), "unknown-kind", "%q is not a kind (the kinds are %s)", kind, strings.Join(Kinds(), ", "))
+		} else if kind == ProductKind {
+			kindKnown = false
+			l.err(at(file, kindEntry.Pos), "unknown-kind", "the product node is a node folder with a manifest, not a line of a KDL file")
 		}
 	}
 	n.Kind = kind

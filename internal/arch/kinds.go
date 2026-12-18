@@ -8,6 +8,7 @@ const (
 	FamilyIntent       = "intent"
 	FamilyArchitecture = "architecture"
 	FamilyRecord       = "record"
+	FamilyProduct      = "product"
 )
 
 type kindInfo struct {
@@ -16,9 +17,13 @@ type kindInfo struct {
 	Family string
 }
 
+// ProductKind is the kind of the one node at the top of the graph.
+const ProductKind = "product"
+
 // kinds is the set of node kinds, in the order the docs list them. A kind
 // outside it is an error.
 var kinds = []kindInfo{
+	{ProductKind, "PROD", FamilyProduct},
 	{"feature", "FEAT", FamilyIntent},
 	{"system", "SYS", FamilyArchitecture},
 	{"service", "SVC", FamilyArchitecture},
