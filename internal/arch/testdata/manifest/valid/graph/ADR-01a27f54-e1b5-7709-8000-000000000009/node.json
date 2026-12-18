@@ -4,6 +4,7 @@
   "id": "ADR-01a27f54-e1b5-7709-8000-000000000009",
   "kind": "decision",
   "name": "plain-files",
+  "parent": "SYS-01a27f54-e1b5-7702-8000-000000000002",
   "status": "superseded",
   "about": [
     "SVC-01a27f54-e1b5-7703-8000-000000000003"

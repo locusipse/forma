@@ -44,7 +44,8 @@
       "description": "a plain label with no dot, no control character and no space at either end; the full dotted name is worked out from the parents"
     },
     "parent": {
-      "$ref": "#/$defs/id"
+      "$ref": "#/$defs/id",
+      "description": "the ID of the node this one is under; every node but the product has one, and a record's is the scope it was written in"
     },
     "status": {
       "type": "string"
@@ -582,7 +583,6 @@
       },
       "then": {
         "properties": {
-          "parent": false,
           "pattern": false,
           "requires": false,
           "exposes": false,

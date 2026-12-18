@@ -60,8 +60,8 @@ func IsFolderGraph(dir string) bool {
 // graph. On top of what ReadNodeFolders reports for each folder it checks
 // across nodes: every reference is the ID of a node of the graph, a parent
 // is no record and makes no cycle, the graph has exactly one product node
-// and it has no parent, a system's parent is the product, an outside node
-// has a parent, and no two nodes share a full name. A node that breaks its
+// and it has no parent, every other node has one, a system's parent is the
+// product, and no two nodes share a full name. A node that breaks its
 // own folder's rules is left out of the graph, and what names it is
 // reported. The problems are sorted by file, line and column. The error is
 // for a folder or file that cannot be read.
@@ -92,17 +92,21 @@ func (g *FolderGraph) link() []diag.Problem {
 	for _, n := range g.Nodes {
 		m := n.Manifest
 		if m.Parent == "" {
-			if n.Kind == "system" || n.Kind == "outside" {
+			switch n.Kind {
+			case ProductKind:
+			case "system", "outside":
 				problems = append(problems, folderErr(n.File(), "parent", "a %s takes the product as its parent", n.Kind))
+			default:
+				problems = append(problems, folderErr(n.File(), "parent", "a %s has no parent: every node but the product has one", n.Kind))
 			}
 			continue
 		}
 		p, ok := g.byID[m.Parent]
 		switch {
+		case !ok && g.unknown(m.Parent):
+			problems = append(problems, unknownRef(n, "parent", m.Parent))
 		case !ok:
-			if g.unknown(m.Parent) {
-				problems = append(problems, unknownRef(n, "parent", m.Parent))
-			}
+			problems = append(problems, folderErr(n.File(), "parent", "the parent %s is left out of the graph for the problems in its own folder, so %q has no parent until they are fixed", m.Parent, n.Name))
 		case isRecord(p.Kind):
 			problems = append(problems, folderErr(n.File(), "parent", "the parent %s is a %s: a record is about nodes and holds none", p.ID, p.Kind))
 		case n.Kind == "system" && p.Kind != ProductKind:
@@ -221,8 +225,8 @@ func unknownRef(n *FolderNode, field, id string) diag.Problem {
 
 // names works out each node's full name from its parents and checks that no
 // two nodes share one. Two nodes with the same parent and the same name
-// share one; so do a node with no parent and a child of the product, which
-// are both at the top of the dotted names.
+// share one; so do the product and a child of it that has the product's
+// name, because the product adds no segment to the names below it.
 func (g *FolderGraph) names() []diag.Problem {
 	var problems []diag.Problem
 	for _, n := range g.Nodes {

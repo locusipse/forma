@@ -210,7 +210,7 @@ func ReadNodeFolders(graphDir string) ([]*Manifest, []diag.Problem, error) {
 			problems = append(problems, folderErr(file, "id", "the folder is named %q and the ID is %q: a node's folder is named by its ID", e.Name(), id))
 		}
 		if doc.fields["kind"] == "product" && doc.fields["status"] == "parked" {
-			problems = append(problems, folderErr(file, "status", "the product node may not be parked: it is the root of the graph"))
+			problems = append(problems, fileErr(file, "status", "parked-product", "the product node may not be parked: it is the root of the graph"))
 		}
 		if misnamed || len(ps) > 0 || len(doc.schemaErrs) > 0 {
 			continue

@@ -157,12 +157,12 @@ func TestManifestSchemaRules(t *testing.T) {
 		{"budget without under", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "budget": map[string]any{"measure": "m"}}}), "exposes[0].budget.under: is required"},
 		{"budget without measure", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "budget": map[string]any{"under": "1ms"}}}), "exposes[0].budget.measure: is required"},
 		{"gives as a list", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "gives": []any{"books"}}}), "exposes[0].gives: must be a string, not an array"},
-		{"empty gives", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "gives": ""}}), "exposes[0].gives: "},
+		{"empty gives", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "gives": ""}}), "exposes[0].gives: must not be empty"},
 		{"takes as text", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "takes": "title"}}), "exposes[0].takes: must be an array, not a string"},
 		{"empty takes", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "takes": []any{}}}), "exposes[0].takes: needs at least 1 item"},
 		{"exposure without names", "SVC", set("exposes", []any{map[string]any{"promise": "p"}}), "exposes[0].names: is required"},
 		{"exposure with empty names", "SVC", set("exposes", []any{map[string]any{"names": []any{}}}), "exposes[0].names: needs at least 1 item"},
-		{"exposure with the old name key", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "name": "x"}}), "exposes[0].name: "},
+		{"exposure with the old name key", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "name": "x"}}), "exposes[0].name: is not a key of this manifest"},
 		{"exposure names as text", "SVC", set("exposes", []any{map[string]any{"names": "x"}}), "exposes[0].names: must be an array, not a string"},
 		{"pattern without version", "SYS", set("pattern", map[string]any{"name": "x"}), "pattern.version: is required"},
 		{"invariants not a list", "SYS", set("invariants", "a"), "invariants: must be an array, not a string"},
@@ -179,7 +179,7 @@ func TestManifestSchemaRules(t *testing.T) {
 		{"product parent", "PROD", set("parent", "SYS-01a27f54-e1b5-7702-8000-000000000002"), "parent: is not allowed here (kind is product)"},
 		{"product exposes", "PROD", set("exposes", []any{}), "exposes: is not allowed here"},
 		{"node status", "SVC", set("status", "accepted"), "status: must be one of \"active\", \"parked\""},
-		{"record parent", "ADR-01a27f54-e1b5-7708", set("parent", "SYS-01a27f54-e1b5-7702-8000-000000000002"), "parent: is not allowed here"},
+		{"record parent not an ID", "ADR-01a27f54-e1b5-7708", set("parent", "catalog"), "parent: "},
 		{"decision without about", "ADR-01a27f54-e1b5-7708", set("about", []any{}), "about: needs at least 1 item"},
 		{"decision without status", "ADR-01a27f54-e1b5-7708", drop("status"), "status: is required"},
 		{"decision status", "ADR-01a27f54-e1b5-7708", set("status", "open"), "status: must be one of \"accepted\", \"superseded\""},
@@ -363,7 +363,7 @@ func TestManifestProductMayNotBeParked(t *testing.T) {
 	m := valid(t, "PROD")
 	m["status"] = "parked"
 	ps := readOne(t, m)
-	if len(ps) != 1 || ps[0].Code != "folder" || !strings.HasPrefix(ps[0].Msg, "status: ") || !strings.Contains(ps[0].Msg, "parked") {
+	if len(ps) != 1 || ps[0].Code != "parked-product" || !strings.HasPrefix(ps[0].Msg, "status: ") || !strings.Contains(ps[0].Msg, "parked") {
 		t.Errorf("want one problem on status, got:\n%s", messages(ps))
 	}
 	m["status"] = "active"
@@ -547,6 +547,20 @@ func TestPatternFolderValid(t *testing.T) {
 	}
 	if len(problems) > 0 || m == nil || m.Name != "retry-client" || m.PatternVersion != "1" || m.Good != "examples/good.go" {
 		t.Errorf("m = %+v\n%s", m, messages(problems))
+	}
+}
+
+// A pattern folder ignores every name that starts with a dot, as a node
+// folder does.
+func TestPatternFolderDotNamesAreIgnored(t *testing.T) {
+	dir := patternDir(t, patternJSON)
+	testutil.Write(t, dir, map[string]string{".DS_Store": "junk\n", ".cache/x.bin": "junk\n", "examples/.keep": "\n"})
+	m, problems, err := ReadPatternFolder(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(problems) > 0 || m == nil {
+		t.Errorf("a dot name fails a pattern folder:\n%s", messages(problems))
 	}
 }
 

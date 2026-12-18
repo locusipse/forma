@@ -21,6 +21,8 @@ const (
 	outID   = "OUT-01a27f54-e1b5-7707-8000-000000000007"
 	adrID   = "ADR-01a27f54-e1b5-7708-8000-000000000008"
 	cliID   = "CLI-01a27f54-e1b5-770c-8000-00000000000c"
+	qID     = "Q-01a27f54-e1b5-770a-8000-00000000000a"
+	propID  = "PROP-01a27f54-e1b5-770b-8000-00000000000b"
 	validGr = "testdata/manifest/valid/graph"
 )
 
@@ -97,7 +99,7 @@ func TestFoldersValidGraph(t *testing.T) {
 	}
 	for id, path := range map[string]string{
 		prodID: "lending-desk", sysID: "catalog", svcID: "catalog.store", dmID: "catalog.store.model",
-		libID: "catalog.isbn", featID: "catalog.search", cliID: "catalog.desk", outID: "mailer", adrID: "use-sqlite",
+		libID: "catalog.isbn", featID: "catalog.search", cliID: "catalog.desk", outID: "mailer", adrID: "catalog.use-sqlite", propID: "catalog.add-reservations", qID: "reminder-timing",
 	} {
 		n := g.ByID(id)
 		if n == nil || n.Path != path {
@@ -107,8 +109,31 @@ func TestFoldersValidGraph(t *testing.T) {
 	if p := g.ByID(svcID).Parent; p == nil || p.ID != sysID {
 		t.Errorf("the store's parent is %v", p)
 	}
-	if kids := g.ByID(prodID).Children; len(kids) != 2 || kids[0].ID != outID || kids[1].ID != sysID {
+	if kids := g.ByID(prodID).Children; len(kids) != 3 || kids[0].ID != outID || kids[1].ID != qID || kids[2].ID != sysID {
 		t.Errorf("the product's children: %v", kids)
+	}
+}
+
+// A record's full name follows its parent, the scope it was written in.
+func TestFoldersRecordNameFollowsItsScope(t *testing.T) {
+	graph := copyGraph(t)
+	g, problems := load(t, graph)
+	if problems != "" {
+		t.Fatal(problems)
+	}
+	if n := mustResolve(t, g, "catalog.use-sqlite"); n.ID != adrID {
+		t.Errorf("catalog.use-sqlite is %s", n.ID)
+	}
+	edit(t, graph, adrID, func(m map[string]any) { m["parent"] = prodID })
+	g, problems = load(t, graph)
+	if problems != "" {
+		t.Fatal(problems)
+	}
+	if n := mustResolve(t, g, "use-sqlite"); n.ID != adrID || n.Path != "use-sqlite" {
+		t.Errorf("a record under the product: %+v", n)
+	}
+	if _, err := g.Resolve("catalog.use-sqlite"); err == nil {
+		t.Error("the old full name still finds the record")
 	}
 }
 
@@ -206,7 +231,7 @@ func TestFoldersResolve(t *testing.T) {
 		"SVC-" + svcID[len(svcID)-8:]: svcID,
 		"000000000003":                svcID,
 		"svc-000000000003":            svcID,
-		"use-sqlite":                  adrID,
+		"catalog.use-sqlite":          adrID,
 	} {
 		if n := mustResolve(t, g, ref); n.ID != want {
 			t.Errorf("%q finds %s, want %s", ref, n.ID, want)
@@ -246,7 +271,7 @@ func TestFoldersLintRules(t *testing.T) {
 			edit(t, graph, libID, func(m map[string]any) { m["parent"] = svcID; m["name"] = "model" })
 		}, "duplicate-name", "name"},
 		{"a child of the product shares a name with a record", func(t *testing.T, graph string) {
-			edit(t, graph, adrID, func(m map[string]any) { m["name"] = "catalog" })
+			edit(t, graph, qID, func(m map[string]any) { m["name"] = "catalog" })
 		}, "duplicate-name", "name"},
 		{"the product shares a name with a system", func(t *testing.T, graph string) {
 			edit(t, graph, sysID, func(m map[string]any) { m["name"] = "lending-desk" })
@@ -270,6 +295,27 @@ func TestFoldersLintRules(t *testing.T) {
 		{"a system has no parent", func(t *testing.T, graph string) {
 			edit(t, graph, sysID, func(m map[string]any) { delete(m, "parent") })
 		}, "folder", "parent"},
+		{"a service has no parent", func(t *testing.T, graph string) {
+			edit(t, graph, svcID, func(m map[string]any) { delete(m, "parent") })
+		}, "folder", "parent: a service has no parent"},
+		{"a feature has no parent", func(t *testing.T, graph string) {
+			edit(t, graph, featID, func(m map[string]any) { delete(m, "parent") })
+		}, "folder", "parent: a feature has no parent"},
+		{"a decision has no parent", func(t *testing.T, graph string) {
+			edit(t, graph, adrID, func(m map[string]any) { delete(m, "parent") })
+		}, "folder", "parent: a decision has no parent"},
+		{"a question has no parent", func(t *testing.T, graph string) {
+			edit(t, graph, qID, func(m map[string]any) { delete(m, "parent") })
+		}, "folder", "parent: a question has no parent"},
+		{"a proposal has no parent", func(t *testing.T, graph string) {
+			edit(t, graph, propID, func(m map[string]any) { delete(m, "parent") })
+		}, "folder", "parent: a proposal has no parent"},
+		{"a parent whose folder is left out for its own problems", func(t *testing.T, graph string) {
+			edit(t, graph, svcID, func(m map[string]any) { m["colour"] = "red" })
+		}, "folder", "parent: the parent " + svcID + " is left out"},
+		{"the product is parked", func(t *testing.T, graph string) {
+			edit(t, graph, prodID, func(m map[string]any) { m["status"] = "parked" })
+		}, "parked-product", "status"},
 		{"a system under a system", func(t *testing.T, graph string) {
 			other := "SYS-01a27f54-e1b5-7702-8000-0000000000ff"
 			testutil.Write(t, graph, map[string]string{other + "/node.json": `{"forma":"node","version":1,"id":"` + other +
