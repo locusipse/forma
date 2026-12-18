@@ -114,7 +114,7 @@ class MutationHelpers(unittest.TestCase):
         """The folder of graph/ under t/<side> whose manifest has this name
         (and kind)."""
         found = [d for d, m in tools.manifests(os.path.join(t, side)).items()
-                 if m["name"] == name and (kind is None or m["kind"] == kind)]
+                 if (name is None or m["name"] == name) and (kind is None or m["kind"] == kind)]
         self.assertEqual(1, len(found), "%s %s: %s" % (side, name, found))
         return os.path.join(t, side, "graph", found[0])
 
@@ -135,15 +135,15 @@ class MutationHelpers(unittest.TestCase):
     def id_of(self, t, side, name, kind=None):
         return os.path.basename(self.folder(t, side, name, kind))
 
-    def add_node(self, t, side, kind, name, parent, **fields):
-        """Write a node folder with a made-up ID; the program does not check
-        where an ID came from."""
+    def add_node(self, t, side, kind, name, **fields):
+        """Write a node folder under the product with a made-up ID; the
+        program does not check where an ID came from."""
         graph = os.path.join(t, side, "graph")
         prefix = {"decision": "ADR", "proposal": "PROP", "question": "Q"}[kind]
         ident = "%s-01a2ffff-0000-7000-8000-%012x" % (prefix, len(os.listdir(graph)))
         os.makedirs(os.path.join(graph, ident))
         data = {"forma": "node", "version": 1, "id": ident, "kind": kind, "name": name,
-                "parent": self.id_of(t, side, parent), **fields, "files": []}
+                "parent": self.id_of(t, side, None, "product"), **fields, "files": []}
         with open(os.path.join(graph, ident, "node.json"), "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
             f.write("\n")
@@ -274,7 +274,7 @@ class Mutations(MutationHelpers):
         t = self.copy("steer-pass")
         system = self.id_of(t, "after", "tic-tac-toe")
         for i in range(5):
-            self.add_node(t, "after", "question", "q%d" % i, "steer-pass", status="open", undo="cheap",
+            self.add_node(t, "after", "question", "q%d" % i, status="open", undo="cheap",
                           about=[system], options=["a", "b"], recommend="a")
         self.assertFails(t, "touches_only_expected")
 
@@ -386,13 +386,13 @@ class ArchitectMutations(MutationHelpers):
 
     def test_a_decision_added_with_no_author_to_make_it(self):
         t = self.copy("architect-pass")
-        self.add_node(t, "after", "decision", "split-app", "architect-pass", status="accepted",
+        self.add_node(t, "after", "decision", "split-app", status="accepted",
                       about=[self.id_of(t, "after", "app")])
         self.assertFails(t, "edits_only_visited")
 
     def test_a_question_that_no_stop_reports(self):
         t = self.copy("architect-pass")
-        self.add_node(t, "after", "question", "spare", "architect-pass", status="open", undo="cheap",
+        self.add_node(t, "after", "question", "spare", status="open", undo="cheap",
                       about=[self.id_of(t, "after", "tic-tac-toe")], options=["a", "b"], recommend="a")
         self.assertFails(t, "edits_only_visited", "impact_matches")
 
@@ -446,7 +446,7 @@ class CaptureMutations(MutationHelpers):
 
     def test_a_node_added_that_the_case_does_not_allow(self):
         t = self.copy("capture-run-pass")
-        self.add_node(t, "after", "proposal", "more", "capture-run-pass", status="open",
+        self.add_node(t, "after", "proposal", "more", status="open",
                       about=[self.id_of(t, "after", "tic-tac-toe")])
         self.assertFails(t, "touches_only_expected")
 

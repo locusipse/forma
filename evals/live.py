@@ -157,7 +157,7 @@ def prompt(case, host, project, base_made):
         if case.revision:
             lines.append("The code is at revision %s; the project is not a git checkout." % case.revision)
         if case.folder:
-            lines.append("Write any pattern file under %s/ in the current folder." % case.folder)
+            lines.append("Write any pattern folder under %s/ in the current folder." % case.folder)
         lines += ["", "The request:", "", case.task()]
     else:
         lines += ["", case.task()]

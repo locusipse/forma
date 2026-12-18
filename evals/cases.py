@@ -16,7 +16,7 @@ A case is a folder evals/cases/<skill>/<name>/ with a case.json:
     inputs    capture: files of the case's inputs/ folder that are put in the
               project's inputs/ folder (a saved run, a file of code)
     revision  capture: the revision the code is at, which the prompt gives
-    folder    capture: the folder the prompt names for a pattern file
+    folder    capture: the folder the prompt names for a pattern folder
     about     what is planted, in words
     answers   interview: the engineer's answers, [{"ask", "answer"}], which
               the live prompt gives the skill in place of the engineer
