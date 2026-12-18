@@ -29,7 +29,7 @@ is measured against it.
    |---|---|
    | `vague` | Someone with only this node and what it requires could not build it: its `intent` says nothing a test could fail, its exposed terms have no `takes`, `gives` or `promise`, or it names a job without saying what it does |
    | `too-much` | It holds several jobs that change for different reasons: it owns or exposes things that belong to unrelated parts, or its intent needs "and" to say what it is |
-   | `needs-children` | It is one job, but the inside has parts that matter and a builder would have to decide them: an ordered set of steps, distinct strategies, or a piece with its own invariant. Being testable as written does not rule it out: an intent that lists several rules a builder must order or combine (a retry that waits, backs off, stops at a limit and then falls back) has this finding |
+   | `needs-children` | It is one job, but the inside has parts that matter and a builder would have to decide them: an ordered set of steps, distinct strategies, or a piece with its own invariant. Being testable as written does not rule it out: an intent that lists several rules a builder must order or combine (a grace period, then a rate, then a cap, then a waiver) has this finding |
 
    Report a node under one finding. Do not report a node that is simply
    small, and do not report the same defect twice. Judge against the graph's
