@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fc1-64d1-70ba-8eb6-60115206b555",
+  "kind": "library",
+  "name": "zeta",
+  "parent": "SYS-01a27fc1-64cb-7400-b128-741c0b494d18",
+  "intent": "Zeta.",
+  "pattern": {
+    "name": "p",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "z"
+      ],
+      "promise": "Z works."
+    }
+  ],
+  "invariants": [
+    "Zeta holds."
+  ],
+  "files": []
+}

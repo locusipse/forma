@@ -1,0 +1,1030 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/locusipse/forma/schema/node.schema.json",
+  "title": "A Forma node manifest",
+  "description": "node.json in the folder graph/<ID>/ of a node or a record, version 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "forma",
+    "version",
+    "id",
+    "kind",
+    "name",
+    "files"
+  ],
+  "properties": {
+    "forma": {
+      "const": "node"
+    },
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "kind": {
+      "enum": [
+        "product",
+        "feature",
+        "system",
+        "service",
+        "library",
+        "data-model",
+        "command-line",
+        "outside",
+        "decision",
+        "proposal",
+        "question"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[^.\\s](?:[^.\\x00-\\x1f]*[^.\\s])?$",
+      "description": "a plain label with no dot, no control character and no space at either end; the full dotted name is worked out from the parents"
+    },
+    "parent": {
+      "$ref": "#/$defs/id",
+      "description": "the ID of the node this one is under; every node but the product has one, and a record's is the scope it was written in"
+    },
+    "status": {
+      "type": "string"
+    },
+    "intent": {
+      "type": "string",
+      "minLength": 1
+    },
+    "from": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pattern": {
+      "$ref": "#/$defs/pattern"
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/require"
+      }
+    },
+    "exposes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/exposure"
+      }
+    },
+    "owns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "accept": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/acceptance"
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entity"
+      }
+    },
+    "audience": {
+      "enum": [
+        "product",
+        "internal"
+      ]
+    },
+    "class": {
+      "enum": [
+        "burn",
+        "budget",
+        "migrate"
+      ]
+    },
+    "state": {
+      "const": "kept"
+    },
+    "flagged": {
+      "type": "boolean"
+    },
+    "about": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    },
+    "supersedes": {
+      "$ref": "#/$defs/id"
+    },
+    "supersededBy": {
+      "$ref": "#/$defs/id"
+    },
+    "cites": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cite"
+      }
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "recommend": {
+      "type": "string",
+      "minLength": 1
+    },
+    "undo": {
+      "enum": [
+        "cheap",
+        "costly",
+        "one-way"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/file"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "description": "kind is product",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "product"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^PROD-",
+            "description": "the ID of a product starts with PROD-"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is feature",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "feature"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^FEAT-",
+            "description": "the ID of a feature starts with FEAT-"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is system",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "system"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^SYS-",
+            "description": "the ID of a system starts with SYS-"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is service",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "service"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^SVC-",
+            "description": "the ID of a service starts with SVC-"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is library",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "library"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^LIB-",
+            "description": "the ID of a library starts with LIB-"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is data-model",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "data-model"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^DM-",
+            "description": "the ID of a data-model starts with DM-"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is command-line",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "command-line"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^CLI-",
+            "description": "the ID of a command-line starts with CLI-"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is outside",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "outside"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^OUT-",
+            "description": "the ID of a outside starts with OUT-"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is decision",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "decision"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^ADR-",
+            "description": "the ID of a decision starts with ADR-"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is proposal",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "proposal"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^PROP-",
+            "description": "the ID of a proposal starts with PROP-"
+          },
+          "about": {
+            "minItems": 1
+          }
+        },
+        "required": [
+          "status",
+          "about"
+        ]
+      }
+    },
+    {
+      "if": {
+        "description": "kind is question",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "question"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "id": {
+            "pattern": "^Q-",
+            "description": "the ID of a question starts with Q-"
+          },
+          "about": {
+            "minItems": 1
+          }
+        },
+        "required": [
+          "status",
+          "about",
+          "options",
+          "undo"
+        ]
+      }
+    },
+    {
+      "if": {
+        "description": "kind is product",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "product"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parent": false,
+          "pattern": false,
+          "requires": false,
+          "exposes": false,
+          "owns": false,
+          "invariants": false,
+          "accept": false,
+          "entities": false,
+          "audience": false,
+          "class": false,
+          "state": false,
+          "flagged": false,
+          "about": false,
+          "supersedes": false,
+          "supersededBy": false,
+          "cites": false,
+          "options": false,
+          "recommend": false,
+          "undo": false
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is feature",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "feature"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "owns": false,
+          "exposes": false,
+          "class": false,
+          "state": false,
+          "flagged": false,
+          "entities": false,
+          "about": false,
+          "supersedes": false,
+          "supersededBy": false,
+          "cites": false,
+          "options": false,
+          "recommend": false,
+          "undo": false
+        },
+        "required": [
+          "audience"
+        ]
+      }
+    },
+    {
+      "if": {
+        "description": "kind is one of system, service, library, data-model, command-line",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "system",
+              "service",
+              "library",
+              "data-model",
+              "command-line"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "audience": false,
+          "about": false,
+          "supersedes": false,
+          "supersededBy": false,
+          "cites": false,
+          "options": false,
+          "recommend": false,
+          "undo": false
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is one of system, service, library, command-line",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "system",
+              "service",
+              "library",
+              "command-line"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "entities": false
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is outside",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "outside"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "pattern": false,
+          "requires": false,
+          "owns": false,
+          "accept": false,
+          "entities": false,
+          "audience": false,
+          "class": false,
+          "state": false,
+          "flagged": false,
+          "about": false,
+          "supersedes": false,
+          "supersededBy": false,
+          "cites": false,
+          "options": false,
+          "recommend": false,
+          "undo": false
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is one of decision, proposal, question",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "decision",
+              "proposal",
+              "question"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "pattern": false,
+          "requires": false,
+          "exposes": false,
+          "owns": false,
+          "invariants": false,
+          "accept": false,
+          "entities": false,
+          "audience": false,
+          "class": false,
+          "state": false,
+          "flagged": false
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is decision",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "decision"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "about",
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "accepted",
+              "superseded"
+            ]
+          },
+          "about": {
+            "minItems": 1
+          },
+          "options": false,
+          "recommend": false,
+          "undo": false
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is proposal",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "proposal"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "status",
+          "about"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "rejected"
+            ]
+          },
+          "supersedes": false,
+          "supersededBy": false,
+          "options": false,
+          "recommend": false,
+          "undo": false,
+          "about": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is question",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "question"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "status",
+          "about",
+          "options",
+          "undo"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "open",
+              "answered"
+            ]
+          },
+          "options": {
+            "minItems": 1
+          },
+          "supersedes": false,
+          "supersededBy": false,
+          "about": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "status is superseded",
+        "required": [
+          "kind",
+          "status"
+        ],
+        "properties": {
+          "kind": {
+            "const": "decision"
+          },
+          "status": {
+            "const": "superseded"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "supersededBy"
+        ]
+      }
+    },
+    {
+      "if": {
+        "description": "status is accepted",
+        "required": [
+          "kind",
+          "status"
+        ],
+        "properties": {
+          "kind": {
+            "const": "decision"
+          },
+          "status": {
+            "const": "accepted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "supersededBy": false
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is one of product, feature, system, service, library, data-model, command-line, outside",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "product",
+              "feature",
+              "system",
+              "service",
+              "library",
+              "data-model",
+              "command-line",
+              "outside"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "enum": [
+              "active",
+              "parked"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Z]+-[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "a prefix, a hyphen and a lowercase version 7 UUID"
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "type"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "prose",
+            "example",
+            "exact-text",
+            "verdict",
+            "diagram",
+            "migration"
+          ]
+        }
+      }
+    },
+    "pattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "require": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node"
+      ],
+      "properties": {
+        "node": {
+          "$ref": "#/$defs/id"
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/use"
+          }
+        }
+      }
+    },
+    "use": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "access": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "exposure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "names"
+      ],
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "the terms the exposure shows; terms that share one promise or budget are one exposure"
+        },
+        "promise": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the one promise of the exposure, shared by its terms; an exposure has at most one"
+        },
+        "budget": {
+          "type": "object",
+          "description": "the one budget of the exposure, shared by its terms; an exposure has at most one",
+          "additionalProperties": false,
+          "required": [
+            "measure"
+          ],
+          "properties": {
+            "measure": {
+              "type": "string",
+              "minLength": 1,
+              "description": "what is measured"
+            },
+            "under": {
+              "type": "string",
+              "minLength": 1,
+              "description": "the limit it stays under; a budget may have none"
+            }
+          }
+        },
+        "takes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "gives": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the one result of the operation"
+        },
+        "fails": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "given",
+        "when",
+        "then"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "given": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "when": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "then": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "type"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "unique": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "belongsTo": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "cite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ref"
+      ],
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/id"
+        },
+        "superseded": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

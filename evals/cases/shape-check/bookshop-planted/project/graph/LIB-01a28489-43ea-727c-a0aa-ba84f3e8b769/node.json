@@ -1,0 +1,36 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a28489-43ea-727c-a0aa-ba84f3e8b769",
+  "kind": "library",
+  "name": "cart",
+  "parent": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+  "intent": "Holds the books a customer has picked and not yet bought.",
+  "pattern": {
+    "name": "pure-library",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "DM-01a28489-43ea-727b-a950-5825fc560f9a",
+      "uses": [
+        {
+          "name": "Book"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "add-to-cart"
+      ],
+      "promise": "Adding a book that is in the cart twice puts two copies in it.",
+      "takes": [
+        "Book"
+      ],
+      "gives": "list-of Book"
+    }
+  ],
+  "files": []
+}

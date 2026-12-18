@@ -1,141 +1,103 @@
 package arch
 
 import (
+	"fmt"
 	"strings"
-
-	kdl "github.com/locusipse/kdl-go"
 
 	"github.com/locusipse/forma/internal/diag"
 )
 
-// semantics checks what only the whole graph can say: the references, the
-// citations of superseded decisions, and the mechanical gaps.
-func (l *loader) semantics() {
-	terms := l.terms()
-	for _, n := range l.g.Nodes {
-		k, ok := kindOf(n.Kind)
-		if !ok {
-			continue
+// semantics checks what only the whole graph can say about the nodes: what a
+// requires names and reaches, the types of the contracts, and the mechanical
+// gaps, which are warnings and fail nothing.
+func (g *Graph) semantics() []diag.Problem {
+	var problems []diag.Problem
+	terms := g.terms()
+	for _, n := range g.Nodes {
+		m := n.Manifest
+		for i, req := range m.Requires {
+			problems = append(problems, g.requires(n, i, req, terms)...)
 		}
-		file := n.Loc.File
-		kn := n.KDL
-		kids := kidsOf(n.Kind) // lines the node may not hold are already reported
-		if contains(kids, "requires") {
-			for _, req := range children(kn, "requires") {
-				l.requires(n, req)
-			}
-		}
-		if contains(kids, "exposes") {
-			for _, ex := range children(kn, "exposes") {
-				for _, name := range []string{"takes", "gives", "fails"} {
-					for _, ch := range children(ex, name) {
-						l.types(file, ch, terms)
-					}
-				}
-			}
-		}
-		if n.Kind == "data-model" {
-			for _, ent := range children(kn, "entity") {
-				for _, f := range children(ent, "field") {
-					if e := entry(f, "type"); e != nil {
-						l.typeExpr(file, e, terms)
-					}
-				}
-			}
-		}
-		for _, name := range []string{"about", "supersedes", "superseded-by"} {
-			if !contains(kids, name) {
-				continue
-			}
-			for _, ch := range children(kn, name) {
-				for _, e := range ch.Entries {
-					if e.IsProp || e.CommentedOut {
+		for i, ex := range m.Exposes {
+			for _, list := range []struct {
+				field string
+				types []string
+			}{{"takes", ex.Takes}, {"fails", ex.Fails}, {"gives", []string{ex.Gives}}} {
+				for j, t := range list.types {
+					if t == "" {
 						continue
 					}
-					target := l.ref(file, e)
-					if _, known := kindOf(targetKind(target)); known && name != "about" && target.Kind != "decision" {
-						l.err(at(file, e.Pos), "wrong-kind", "%s names a decision; %q is a %s", name, target.Path, target.Kind)
+					field := fmt.Sprintf("exposes[%d].%s", i, list.field)
+					if list.field != "gives" {
+						field = fmt.Sprintf("%s[%d]", field, j)
 					}
+					problems = append(problems, typeProblem(n, field, t, terms)...)
 				}
 			}
 		}
-		if contains(kids, "cites") {
-			for _, ch := range children(kn, "cites") {
-				l.cites(file, ch)
+		for i, ent := range m.Entities {
+			for j, f := range ent.Fields {
+				problems = append(problems, typeProblem(n, fmt.Sprintf("entities[%d].fields[%d].type", i, j), f.Type, terms)...)
 			}
 		}
-		l.gaps(n, k)
+		problems = append(problems, g.gaps(n)...)
 	}
+	return problems
 }
 
-// ref resolves the reference written in the argument e, reporting it when
-// it names no node or more than one.
-func (l *loader) ref(file string, e *kdl.Entry) *Node {
-	if e.Value.Kind != kdl.String {
-		return nil // reported as a bad value
+// requires checks one requires entry of a node: it names an architecture or
+// outside node, that node is not parked while this one is active, it is not a
+// part of a node this one is outside of, and what it uses is exposed.
+func (g *Graph) requires(n *Node, i int, req Requirement, terms map[string]bool) []diag.Problem {
+	var problems []diag.Problem
+	field := fmt.Sprintf("requires[%d]", i)
+	t := g.byID[req.Node]
+	if len(req.Uses) == 0 && !n.Parked() {
+		problems = append(problems, g.warn(n, "no-contract", "requires %q names nothing it uses", nameOrID(t, req.Node)))
 	}
-	n, err := l.g.Resolve(e.Value.Str())
-	if err != nil {
-		l.err(at(file, e.Pos), "unknown-reference", "%v", err)
-		return nil
+	if t == nil {
+		return problems // reported as an unknown reference
 	}
-	return n
-}
-
-func firstArgEntry(n *kdl.Node) *kdl.Entry {
-	for _, e := range n.Entries {
-		if !e.IsProp && !e.CommentedOut {
-			return e
-		}
+	if fam, ok := FamilyOf(t.Kind); ok && fam != FamilyArchitecture {
+		return append(problems, fileErr(n.File(), field+".node", "wrong-kind", "requires names an architecture or outside node; %q is a %s", t.Path, t.Kind))
 	}
-	return nil
-}
-
-func (l *loader) requires(from *Node, req *kdl.Node) {
-	file := from.Loc.File
-	e := firstArgEntry(req)
-	if e == nil {
-		return
+	if t.Parked() && !n.Parked() {
+		problems = append(problems, fileErr(n.File(), field+".node", "parked-reference",
+			"%q is parked and %q is not: a parked node is left out of the build, so an active node cannot require it; park %q too or unpark %q", t.Path, n.Path, n.Path, t.Path))
 	}
-	target := l.ref(file, e)
-	uses := children(req, "uses")
-	if len(uses) == 0 {
-		l.add(at(file, req.Pos), diag.Warning, "no-contract", "requires %q names nothing it uses", e.Value.Str())
-	}
-	if target == nil {
-		return
-	}
-	if k, ok := kindOf(target.Kind); ok && k.Family != FamilyArchitecture {
-		l.err(at(file, e.Pos), "wrong-kind", "requires names an architecture or outside node; %q is a %s", target.Path, target.Kind)
-		return
-	}
-	if outer := target.Parent; outer != nil && !within(from, outer) {
-		l.err(at(file, e.Pos), "nested-reach",
-			"%q is a part of %q, and %q is not inside it: require %q and use what it exposes", target.Path, outer.Path, from.Path, outer.Path)
+	if outer := t.Parent; outer != nil && outer.Kind != "system" && outer.Kind != ProductKind && !n.within(outer) {
+		problems = append(problems, fileErr(n.File(), field+".node", "nested-reach",
+			"%q is a part of %q, and %q is not inside it: require %q and use what it exposes", t.Path, outer.Path, n.Path, outer.Path))
 	}
 	exposed := map[string]bool{}
-	for _, ex := range children(target.KDL, "exposes") {
-		for _, v := range ex.Args() {
-			exposed[v.Str()] = true
+	for _, ex := range t.Manifest.Exposes {
+		for _, name := range ex.Names {
+			exposed[name] = true
 		}
 	}
-	for _, u := range uses {
-		ue := firstArgEntry(u)
-		if ue == nil || ue.Value.Kind != kdl.String {
-			continue
-		}
-		if !exposed[ue.Value.Str()] {
-			l.add(at(file, ue.Pos), diag.Warning, "unexposed", "%q does not expose %q", target.Path, ue.Value.Str())
+	for _, u := range req.Uses {
+		if !exposed[u.Name] && !n.Parked() {
+			problems = append(problems, g.warn(n, "unexposed", "%q does not expose %q", t.Path, u.Name))
 		}
 	}
+	return problems
+}
+
+func nameOrID(n *Node, id string) string {
+	if n != nil {
+		return n.Path
+	}
+	return id
 }
 
 // within reports whether n is outer or nested at any depth inside it.
-func within(n, outer *Node) bool {
-	for ; n != nil; n = n.Parent {
-		if n == outer {
+func (n *Node) within(outer *Node) bool {
+	seen := map[*Node]bool{}
+	for c := n; c != nil && !seen[c]; c = c.Parent {
+		if c == outer {
 			return true
 		}
+		seen[c] = true
 	}
 	return false
 }
@@ -149,95 +111,69 @@ var wrappers = []string{"list-of", "optional"}
 // terms is every name a node of the graph exposes: the types of the graph
 // besides the neutral ones. An entity is a term only when its data model
 // exposes it.
-func (l *loader) terms() map[string]bool {
+func (g *Graph) terms() map[string]bool {
 	terms := map[string]bool{}
-	for _, n := range l.g.Nodes {
-		if _, ok := kindOf(n.Kind); !ok || !contains(kidsOf(n.Kind), "exposes") {
-			continue
-		}
-		for _, ex := range children(n.KDL, "exposes") {
-			for _, e := range ex.Entries {
-				if !e.IsProp && !e.CommentedOut && e.Value.Kind == kdl.String {
-					terms[e.Value.Str()] = true
-				}
+	for _, n := range g.Nodes {
+		for _, ex := range n.Manifest.Exposes {
+			for _, name := range ex.Names {
+				terms[name] = true
 			}
 		}
 	}
 	return terms
 }
 
-// types checks each argument of a takes, gives or fails line.
-func (l *loader) types(file string, line *kdl.Node, terms map[string]bool) {
-	for _, e := range line.Entries {
-		if !e.IsProp && !e.CommentedOut {
-			l.typeExpr(file, e, terms)
-		}
-	}
-}
-
-// typeExpr checks that the text of e is a type: a neutral type or an exposed
+// typeProblem checks that the text is a type: a neutral type or an exposed
 // term, alone or after list-of or optional.
-func (l *loader) typeExpr(file string, e *kdl.Entry, terms map[string]bool) {
-	if e.Value.Kind != kdl.String {
-		return // reported as a bad value
-	}
-	words := strings.Fields(e.Value.Str())
+func typeProblem(n *Node, field, text string, terms map[string]bool) []diag.Problem {
+	words := strings.Fields(text)
 	for len(words) > 0 && contains(wrappers, words[0]) {
 		words = words[1:]
 	}
 	if len(words) == 1 && (contains(neutral, words[0]) || terms[words[0]]) {
-		return
+		return nil
 	}
 	if len(words) == 1 {
-		l.err(at(file, e.Pos), "unknown-type", "%q is no type: it is neither one of %s nor a term some node exposes",
-			words[0], strings.Join(neutral, ", "))
-		return
+		return []diag.Problem{fileErr(n.File(), field, "unknown-type", "%q is no type: it is neither one of %s nor a term some node exposes",
+			words[0], strings.Join(neutral, ", "))}
 	}
-	l.err(at(file, e.Pos), "unknown-type", "%q is no type: write one type, alone or after list-of or optional", e.Value.Str())
+	return []diag.Problem{fileErr(n.File(), field, "unknown-type", "%q is no type: write one type, alone or after list-of or optional", text)}
 }
 
-// cites checks a citation: citing a superseded decision must say so.
-func (l *loader) cites(file string, ch *kdl.Node) {
-	e := firstArgEntry(ch)
-	if e == nil {
-		return
+// gaps reports the mechanical gaps of a node. A record, an outside node, the
+// product and a parked node have none: they are not built.
+func (g *Graph) gaps(n *Node) []diag.Problem {
+	if n.IsRecord() || n.Kind == "outside" || n.Kind == ProductKind || n.Parked() {
+		return nil
 	}
-	target := l.ref(file, e)
-	if target == nil || target.Kind != "decision" {
-		return
-	}
-	if prop(target.KDL, "status") != "superseded" {
-		return
-	}
-	if v, ok := ch.Prop("superseded"); !ok || !v.Bool() {
-		l.err(at(file, e.Pos), "uncited-supersede",
-			"%q is superseded; write cites with superseded=#true to cite it", target.Path)
-	}
-}
-
-// gaps reports the mechanical gaps of a node without failing the graph.
-func (l *loader) gaps(n *Node, k kindInfo) {
-	if k.Family == FamilyRecord || n.Kind == "outside" {
-		return
-	}
-	evals := len(children(n.KDL, "accept")) > 0 || len(children(n.KDL, "invariant")) > 0
-	for _, ex := range children(n.KDL, "exposes") {
-		if len(children(ex, "budget")) > 0 || len(children(ex, "promise")) > 0 {
+	var problems []diag.Problem
+	m := n.Manifest
+	evals := len(m.Accept) > 0 || len(m.Invariants) > 0
+	for _, ex := range m.Exposes {
+		if ex.Budget != nil || ex.Promise != "" {
 			evals = true
 		}
 	}
 	if !evals {
-		l.add(n.Loc, diag.Warning, "no-evals", "%q has no accept, invariant, budget or promise", n.Path)
+		problems = append(problems, g.warn(n, "no-evals", "%q has no accept, invariant, budget or promise", n.Path))
 	}
-	if k.Family == FamilyArchitecture && n.Kind != "system" && len(children(n.KDL, "pattern")) == 0 {
-		l.add(n.Loc, diag.Warning, "no-pattern", "%q follows no pattern", n.Path)
+	if fam, _ := FamilyOf(n.Kind); fam == FamilyArchitecture && n.Kind != "system" && m.Pattern == nil {
+		problems = append(problems, g.warn(n, "no-pattern", "%q follows no pattern", n.Path))
 	}
+	return problems
 }
 
-// targetKind is the kind of a resolved node, or "" when there is none.
-func targetKind(n *Node) string {
-	if n == nil {
-		return ""
+// warn is a warning at the start of a node's manifest. It carries the text
+// of the message alone: where it is, the gap row says by the node's file.
+func (g *Graph) warn(n *Node, code, format string, args ...any) diag.Problem {
+	return diag.Problem{Loc: diag.Loc{File: n.File(), Line: 1, Col: 1}, Severity: diag.Warning, Code: code, Msg: fmt.Sprintf(format, args...)}
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
 	}
-	return n.Kind
+	return false
 }

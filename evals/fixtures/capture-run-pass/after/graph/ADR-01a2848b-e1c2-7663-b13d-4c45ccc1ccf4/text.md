@@ -1,0 +1,1 @@
+A refused move prints "That square is not free, X." naming the player who moves again, and the prompt is printed again. The first run printed nothing and the person at the keyboard thought the program had hung; the second printed a full usage text that pushed the board off the screen.

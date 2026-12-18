@@ -1,0 +1,26 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+  "kind": "outside",
+  "name": "clock",
+  "parent": "PROD-01a27fdb-b6d8-7d7f-8ffd-952adceb4b41",
+  "intent": "The monotonic time the machine gives.",
+  "from": "the operating system",
+  "exposes": [
+    {
+      "names": [
+        "Instant",
+        "Duration"
+      ]
+    },
+    {
+      "names": [
+        "now"
+      ],
+      "promise": "A later call never gives an earlier instant.",
+      "gives": "Instant"
+    }
+  ],
+  "files": []
+}

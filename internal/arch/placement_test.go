@@ -1,9 +1,8 @@
 package arch
 
 import (
-	"os"
+	"fmt"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -12,27 +11,28 @@ import (
 	"github.com/locusipse/forma/internal/testutil"
 )
 
-func lib(name string, requires ...string) string {
-	s := "node \"" + name + "\" kind=\"library\" {\n    pattern \"pure-library\" version=\"1\"\n    invariant \"x\"\n    exposes \"api\" { promise \"p\" }\n"
-	for _, r := range requires {
-		s += "    requires \"" + r + "\" { uses \"api\" }\n"
+func loadWithPlacement(t *testing.T, graph testutil.Graph, placement string) (*Placement, []diag.Problem) {
+	t.Helper()
+	testutil.Write(t, graph.Dir, map[string]string{PlacementFile: placement})
+	g, problems, err := Load(graph.Dir)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return s + "}\n"
+	pl, more, err := LoadPlacement(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pl, append(problems, more...)
 }
 
 func TestPlacementOwner(t *testing.T) {
-	g, _ := build(t, map[string]string{"atlas.kdl": lib("root") + lib("a") + lib("ab") + lib("file")})
-	dir := t.TempDir()
-	testutil.Write(t, dir, map[string]string{PlacementFile: strings.Join([]string{
-		`place "root" "." language="go"`,
-		`place "a" "x/a" language="go"`,
-		`place "ab" "x/a/b/" language="go"`,
-		`place "file" "x/a/f.go" language="ts"`,
-	}, "\n") + "\n"})
-	g.Dir = dir
-	pl, problems, err := LoadPlacement(g)
-	if err != nil || len(problems) != 0 {
-		t.Fatalf("%v %v", problems, err)
+	graph := testutil.WriteGraph(t, t.TempDir(), lib("root"), lib("a"), lib("ab"), lib("file"))
+	pl, problems := loadWithPlacement(t, graph, testutil.Placement(graph,
+		[3]string{"root", ".", "go"}, [3]string{"a", "x/a", "go"}, [3]string{"ab", "x/a/b/", "go"}, [3]string{"file", "x/a/f.go", "ts"}))
+	for _, p := range problems {
+		if p.Severity == diag.Error {
+			t.Fatal(p)
+		}
 	}
 	for path, want := range map[string]string{
 		"main.go": "root", "./": "root", "x/other.go": "root", "x/ax.go": "root",
@@ -48,53 +48,78 @@ func TestPlacementOwner(t *testing.T) {
 	}
 }
 
-// Each line a marker names is reported at that line, and nothing else is.
-var placeMarker = regexp.MustCompile(`// VIOLATION ([a-z -]+)`)
+// Each entry of the placement file that is wrong has the problem its code
+// names, said at the entry it is in, and places nothing.
+func TestPlacementViolations(t *testing.T) {
+	nodes := []testutil.Node{
+		testutil.System("shop"), lib("ledger"), lib("report"), lib("audit"),
+		{Name: "wire", Kind: "outside", Props: map[string]any{"exposes": []any{map[string]any{"names": []any{"send"}}}}},
+		{Name: "feat", Kind: "feature", Props: map[string]any{"audience": "internal", "invariants": []any{"x"}}},
+		{Name: "note", Kind: "decision", Props: map[string]any{"status": "accepted", "about": []any{"@shop"}}},
+	}
+	for _, n := range []string{"lib1", "lib2", "lib3", "lib4", "lib5", "lib6", "lib7"} {
+		nodes = append(nodes, lib(n))
+	}
+	graph := testutil.WriteGraph(t, t.TempDir(), nodes...)
+	id := graph.ID
+	entry := func(node, path, extra string) string {
+		return `{"node":"` + id(node) + `","path":"` + path + `","language":"go"` + extra + `}`
+	}
+	cases := []struct{ name, entry, code, key string }{
+		{"a node placed twice", entry("ledger", "other/", ""), "duplicate-placement", "node"},
+		{"a node that does not exist", `{"node":"LIB-01a27f60-0000-7000-8000-0000000000ee","path":"ghost/","language":"go"}`, "unknown-reference", "node"},
+		{"an outside node", entry("wire", "wire/", ""), "wrong-kind", "node"},
+		{"a decision", entry("note", "note/", ""), "wrong-kind", "node"},
+		{"a feature", entry("feat", "feat/", ""), "wrong-kind", "node"},
+		{"a language that is none", strings.Replace(entry("lib1", "a/", ""), `"go"`, `"rust"`, 1), "unknown-language", "language"},
+		{"no language", `{"node":"` + id("lib2") + `","path":"b/"}`, "bad-value", "language"},
+		{"a key of no place", entry("lib3", "c/", `,"mode":"fast"`), "unknown-property", "mode"},
+		{"an absolute path", entry("lib4", "/etc/shop", ""), "bad-path", "path"},
+		{"a path out of the project", entry("lib5", "../shop", ""), "bad-path", "path"},
+		{"an empty path", entry("lib6", "", ""), "bad-path", "path"},
+		{"no path", `{"node":"` + id("shop") + `","language":"go"}`, "bad-value", "path"},
+		{"a path that is a number", `{"node":"` + id("shop") + `","path":7,"language":"go"}`, "bad-value", "path"},
+		{"a place that is no object", `"shop"`, "bad-value", ""},
+		{"a path used twice", entry("lib7", "ledger/", ""), "duplicate-path", "path"},
+	}
+	places := []string{entry("ledger", "ledger/", ""), entry("report", "report/", "")}
+	for _, c := range cases {
+		places = append(places, c.entry)
+	}
+	places = append(places, entry("shop", "shop/", ""))
+	doc := `{"forma":"placement","version":1,"places":[` + strings.Join(places, ",") + `]}`
+	pl, problems := loadWithPlacement(t, graph, doc)
 
-func TestCheck3PlacementViolations(t *testing.T) {
-	dir := "testdata/placement/graph"
-	var want []string
-	for _, name := range []string{"atlas.kdl", PlacementFile} {
-		path := filepath.Join(dir, name)
-		src, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for i, line := range strings.Split(string(src), "\n") {
-			if m := placeMarker.FindStringSubmatch(line); m != nil {
-				for _, c := range strings.Fields(m[1]) {
-					want = append(want, key(path, i+1, c))
-				}
-			}
+	var got, want []string
+	for _, p := range problems {
+		if p.Severity == diag.Error {
+			got = append(got, p.Code+" "+strings.SplitN(p.Msg, ":", 2)[0])
+		} else if p.Code != "no-placement" {
+			t.Errorf("unexpected warning: %v", p)
 		}
 	}
-	g, problems, err := Load(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	pl, more, err := LoadPlacement(g)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got []string
-	for _, p := range append(problems, more...) {
-		if p.Loc.Line < 1 || p.Loc.Col < 1 {
-			t.Errorf("no position: %v", p)
+	for i, c := range cases {
+		field := fmt.Sprintf("places[%d]", i+2) // the two valid entries come first
+		if c.key != "" {
+			field += "." + c.key
 		}
-		got = append(got, key(p.Loc.File, p.Loc.Line, p.Code))
+		want = append(want, c.code+" "+field)
 	}
-	sort.Strings(want)
 	sort.Strings(got)
+	sort.Strings(want)
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("problems differ\nwant:\n%s\ngot:\n%s", strings.Join(want, "\n"), strings.Join(got, "\n"))
 	}
-	for _, c := range []string{"unknown-reference", "wrong-kind", "duplicate-placement", "duplicate-path", "unknown-language",
-		"unknown-property", "bad-path", "bad-value", "unknown-child", "no-placement"} {
-		if !strings.Contains(strings.Join(want, "\n"), " "+c) {
-			t.Errorf("the fixture plants no %s", c)
+	var warned []string
+	for _, p := range problems {
+		if p.Code == "no-placement" {
+			warned = append(warned, p.Msg)
 		}
 	}
-	// the lines with an error place nothing; the two valid ones and the last place
+	if len(warned) != 1 || !strings.Contains(warned[0], `"audit"`) {
+		t.Errorf("only audit is placed in no entry: %v", warned)
+	}
+	// the entries with an error place nothing; the two valid ones and the last place
 	var placed []string
 	for _, p := range pl.Places {
 		placed = append(placed, p.Node.Path)
@@ -106,53 +131,78 @@ func TestCheck3PlacementViolations(t *testing.T) {
 
 // A warning never fails: no-placement is a warning, and without a placement
 // file nothing is asked of the nodes.
-func TestCheck3NoPlacementFile(t *testing.T) {
-	g, _ := build(t, map[string]string{"atlas.kdl": lib("alpha")})
+func TestPlacementNoPlacementFile(t *testing.T) {
+	graph := testutil.WriteGraph(t, t.TempDir(), lib("alpha"))
+	g, _, err := Load(graph.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if pl, problems, err := LoadPlacement(g); pl != nil || problems != nil || err != nil {
 		t.Errorf("no file: %v %v %v", pl, problems, err)
 	}
 }
 
-// placement.kdl is no system's file, and a system cannot take its name.
-func TestPlacementFileIsNotASystemFile(t *testing.T) {
-	root := project(t, map[string]string{"atlas.kdl": lib("alpha")}, "place \"alpha\" \"alpha/\" language=\"go\"\n", nil)
-	_, problems, err := Load(filepath.Join(root, "graph"))
-	if err != nil || has(problems, "unknown-system-file") || has(problems, "unknown-child") || len(codes(problems, diag.Error)) != 0 {
-		t.Errorf("%v %v", problems, err)
+// The placement file is not a node folder: it sits beside them and the graph
+// reads it as no node.
+func TestPlacementFileIsNoNode(t *testing.T) {
+	graph := testutil.WriteGraph(t, t.TempDir(), lib("alpha"))
+	testutil.Write(t, graph.Dir, map[string]string{PlacementFile: testutil.Placement(graph, [3]string{"alpha", "alpha/", "go"})})
+	_, problems, err := Load(graph.Dir)
+	if err != nil {
+		t.Fatal(err)
 	}
-	_, problems = build(t, map[string]string{"atlas.kdl": "node \"placement\" kind=\"system\" {\n    invariant \"x\"\n    exposes \"r\" { promise \"p\" }\n}\n"})
-	if !has(problems, "reserved-name") {
-		t.Errorf("a system named placement: %v", problems)
+	for _, p := range problems {
+		if p.Severity == diag.Error {
+			t.Errorf("%v", p)
+		}
 	}
 }
 
 // A Go node is placed on a package folder: a Go import names a package, so a
 // node placed on one file could never be the target of an import.
 func TestPlacementGoFile(t *testing.T) {
-	g, _ := build(t, map[string]string{"atlas.kdl": lib("pkg") + lib("one") + lib("two")})
-	dir := t.TempDir()
-	testutil.Write(t, dir, map[string]string{PlacementFile: strings.Join([]string{
-		`place "pkg" "x/pkg/" language="go"`,
-		`place "one" "x/one/main.go" language="go"`,
-		`place "two" "x/two.ts" language="ts"`,
-	}, "\n") + "\n"})
-	g.Dir = dir
-	pl, problems, err := LoadPlacement(g)
-	if err != nil {
-		t.Fatal(err)
-	}
+	graph := testutil.WriteGraph(t, t.TempDir(), lib("pkg"), lib("one"), lib("two"))
+	pl, problems := loadWithPlacement(t, graph, testutil.Placement(graph,
+		[3]string{"pkg", "x/pkg/", "go"}, [3]string{"one", "x/one/main.go", "go"}, [3]string{"two", "x/two.ts", "ts"}))
 	var errs []diag.Problem
 	for _, p := range problems {
 		if p.Severity == diag.Error {
 			errs = append(errs, p)
 		}
 	}
-	if len(errs) != 1 || errs[0].Code != "bad-path" || errs[0].Loc.Line != 2 || !strings.Contains(errs[0].Msg, "package folder") {
+	if len(errs) != 1 || errs[0].Code != "bad-path" || !strings.HasPrefix(errs[0].Msg, "places[1].path") || !strings.Contains(errs[0].Msg, "package folder") {
 		t.Errorf("problems: %v", problems)
 	}
 	for _, p := range pl.Places {
 		if p.Node.Path == "one" {
-			t.Errorf("the line with the error is part of the placement")
+			t.Errorf("the entry with the error is part of the placement")
+		}
+	}
+}
+
+func TestPlacementSyntax(t *testing.T) {
+	graph := testutil.WriteGraph(t, t.TempDir(), lib("alpha"))
+	for name, doc := range map[string]string{
+		"not json":       "place \"alpha\"",
+		"not an object":  "[]",
+		"wrong forma":    `{"forma":"nodes","version":1,"places":[]}`,
+		"wrong version":  `{"forma":"placement","version":2,"places":[]}`,
+		"no places":      `{"forma":"placement","version":1}`,
+		"another key":    `{"forma":"placement","version":1,"places":[],"extra":1}`,
+		"a repeated key": `{"forma":"placement","version":1,"places":[],"places":[]}`,
+	} {
+		_, problems := loadWithPlacement(t, graph, doc)
+		errs := 0
+		for _, p := range problems {
+			if p.Severity == diag.Error {
+				errs++
+				if !strings.HasSuffix(filepath.ToSlash(p.Loc.File), "/"+PlacementFile) {
+					t.Errorf("%s: a problem of another file: %v", name, p)
+				}
+			}
+		}
+		if errs == 0 {
+			t.Errorf("%s: no error", name)
 		}
 	}
 }

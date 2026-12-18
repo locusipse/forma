@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -126,8 +127,8 @@ func TestCheck6EvalsFile(t *testing.T) {
 	if err := json.Unmarshal(all, &nodes); err != nil {
 		t.Fatal(err)
 	}
-	if len(nodes.Nodes) != 14 {
-		t.Fatalf("the view has %d nodes, want 14", len(nodes.Nodes))
+	if len(nodes.Nodes) != 15 {
+		t.Fatalf("the view has %d nodes, want 15", len(nodes.Nodes))
 	}
 	for _, node := range nodes.Nodes {
 		n := node.ID
@@ -190,8 +191,8 @@ func TestEvalsFileIsByteStable(t *testing.T) {
 
 func TestEvalsCommandExitCodes(t *testing.T) {
 	// a graph with lint errors writes nothing and exits 1
-	bad := testutil.Copy(t, "../arch/testdata/violations")
-	if code, out, errw := run("evals", bad); code != ExitProblems || out != "" || !strings.Contains(errw, "[unknown-kind]") ||
+	bad := violations(t)
+	if code, out, errw := run("evals", bad); code != ExitProblems || out != "" || !strings.Contains(errw, "[schema]") ||
 		!strings.Contains(errw, "the eval data file is not written") {
 		t.Errorf("violations: exit %d\n%s%s", code, out, errw)
 	}
@@ -263,7 +264,7 @@ func TestCheck6LoadResults(t *testing.T) {
 		t.Errorf("budget: %v", search[1])
 	}
 	all := queryJSON(t, dir, "status")["nodes"].([]any)
-	if len(all) != 14 {
+	if len(all) != 15 {
 		t.Errorf("status of every node lists %d", len(all))
 	}
 	if got := queryJSON(t, dir, "node", "lending.loans")["evals"].(map[string]any); got["fail"].(float64) != 1 || got["skip"].(float64) != 1 || got["pass"].(float64) != 1 {
@@ -321,7 +322,7 @@ func TestResultsRefusesBadFilesAndLoadsNothing(t *testing.T) {
 		}
 	}
 	// a graph with lint errors loads nothing
-	bad := testutil.Copy(t, "../arch/testdata/violations")
+	bad := violations(t)
 	if code, _, errw := run("results", bad, good); code != ExitProblems || !strings.Contains(errw, "no results are loaded") {
 		t.Errorf("violations: exit %d %s", code, errw)
 	}
@@ -382,9 +383,7 @@ func TestResultsOfAnotherGraphAreMarkedStale(t *testing.T) {
 	if got := queryJSON(t, dir, "status", "lending.borrow-a-book"); got["status"] != "pass" {
 		t.Fatalf("fresh: %v", got)
 	}
-	f := filepath.Join(dir, "graph", "lending.kdl")
-	src, _ := os.ReadFile(f)
-	os.WriteFile(f, []byte(strings.Replace(string(src), "Records a loan and its due date.", "Records a loan.", 1)), 0o644)
+	editNode(t, dir, "lending.loans", func(m map[string]any) { m["intent"] = "Records a loan." })
 	if got := queryJSON(t, dir, "status", "lending.borrow-a-book"); got["status"] != "unknown" || got["counts"].(map[string]any)["stale"].(float64) != 2 {
 		t.Errorf("after a change of the graph: %v", got)
 	}
@@ -413,9 +412,9 @@ func TestCheck6ResultsSurviveRebuild(t *testing.T) {
 		t.Error("a query's rebuild lost the results")
 	}
 	// a rebuild after the graph changed keeps them, now stale
-	f := filepath.Join(dir, "graph", "lending.kdl")
+	f := nodeByPath(t, dir, "lending.loans").File()
 	src, _ := os.ReadFile(f)
-	os.WriteFile(f, append(src, []byte("\n// a comment\n")...), 0o644)
+	os.WriteFile(f, append(src, []byte("\n")...), 0o644)
 	got := queryJSON(t, dir, "status", "lending.loans")
 	if got["counts"].(map[string]any)["stale"].(float64) != 3 {
 		t.Errorf("after a rebuild of a changed graph: %v", got)
@@ -511,5 +510,50 @@ func TestStatusQueryUsage(t *testing.T) {
 	// the status is a query, not a command of its own
 	if code, _, _ := run("status", t.TempDir()); code == ExitOK {
 		t.Error("forma status is not a command")
+	}
+}
+
+// A parked node and everything under it are left out of the eval data file,
+// and the view still answers for them. The count forma evals prints is the
+// file's.
+func TestEvalsFileLeavesParkedNodesOut(t *testing.T) {
+	dir := testutil.Copy(t, graphExample)
+	const lending = "graph/SYS-01a27f54-e1b5-77bb-8785-15673a631e39/node.json"
+	raw, err := os.ReadFile(filepath.Join(dir, lending))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	m["status"] = "parked"
+	parked, _ := json.MarshalIndent(m, "", "  ")
+	testutil.Write(t, dir, map[string]string{lending: string(parked) + "\n"})
+	if code, _, errw := run("lint", dir); code != ExitOK {
+		t.Fatalf("lint: exit %d\n%s", code, errw)
+	}
+
+	code, out, errw := run("evals", dir)
+	if code != ExitOK || errw != "" {
+		t.Fatalf("evals: exit %d\n%s%s", code, out, errw)
+	}
+	doc, _ := readEvals(t, dir)
+	if want := fmt.Sprintf("%d evals", len(doc.Evals)); !strings.Contains(out, want) {
+		t.Errorf("the count says %q, the file holds %d", strings.TrimSpace(out), len(doc.Evals))
+	}
+	if len(doc.Evals) == 0 || len(doc.Evals) >= 20 {
+		t.Errorf("the file holds %d evals, want some of the 20 and not all", len(doc.Evals))
+	}
+	for _, e := range doc.Evals {
+		if e.Name == "lending" || strings.HasPrefix(e.Name, "lending.") {
+			t.Errorf("the file holds an eval of the parked %s", e.Name)
+		}
+	}
+
+	// the view still answers for the parked node
+	got := queryJSON(t, dir, "evals", "lending")["evals"].([]any)
+	if len(got) == 0 {
+		t.Error("the evals query is empty for the parked node")
 	}
 }

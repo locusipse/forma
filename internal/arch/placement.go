@@ -9,21 +9,26 @@ import (
 	"sort"
 	"strings"
 
-	kdl "github.com/locusipse/kdl-go"
-
 	"github.com/locusipse/forma/internal/code"
 	"github.com/locusipse/forma/internal/diag"
 )
 
 // PlacementFile is the file that says which files of the project belong to
-// which node. It sits in the graph folder but is not a system's file and
-// holds no nodes: Load does not read it, and LoadPlacement does.
-const PlacementFile = "placement.kdl"
+// which node. It sits in the graph folder, apart from the node folders, and
+// holds no nodes: LoadPlacement reads it.
+//
+//	{"forma": "placement", "version": 1, "places": [
+//	  {"node": "LIB-...", "path": "src/search/", "language": "go"}
+//	]}
+//
+// A place names a node by its ID.
+const PlacementFile = "placement.json"
 
-// Languages are the values of the language property of a place line.
+// Languages are the values of the language key of a place.
 var Languages = []string{"go", "c", "cpp", "ts", "js"}
 
-// A Place is one valid `place` line: a node and the files it holds.
+// A Place is one valid entry of the placement file: a node and the files it
+// holds.
 type Place struct {
 	Node     *Node
 	Path     string // as written
@@ -34,7 +39,7 @@ type Place struct {
 	folder bool
 }
 
-// A Placement is the valid place lines of graph/placement.kdl.
+// A Placement is the valid places of graph/placement.json.
 type Placement struct {
 	File   string
 	Places []*Place
@@ -44,8 +49,8 @@ type Placement struct {
 
 // LoadPlacement reads the placement file of the graph's folder and checks it
 // against the graph. It returns a nil Placement when the folder has no
-// placement file. The problems are sorted by line and column; a line with an
-// error is not part of the Placement.
+// placement file. The problems are sorted by file, line and column; an entry
+// with an error is not part of the Placement.
 func LoadPlacement(g *Graph) (*Placement, []diag.Problem, error) {
 	file := filepath.Join(g.Dir, PlacementFile)
 	src, err := os.ReadFile(file)
@@ -57,28 +62,40 @@ func LoadPlacement(g *Graph) (*Placement, []diag.Problem, error) {
 	}
 	pl := &Placement{File: file}
 	var problems []diag.Problem
-	add := func(loc diag.Loc, sev diag.Severity, code, format string, args ...any) {
-		problems = append(problems, diag.Problem{Loc: loc, Severity: sev, Code: code, Msg: fmt.Sprintf(format, args...)})
+	loc := diag.Loc{File: file, Line: 1, Col: 1}
+	add := func(code, field, format string, args ...any) {
+		problems = append(problems, diag.Problem{Loc: loc, Severity: diag.Error, Code: code, Msg: fieldMsg(field, fmt.Sprintf(format, args...))})
 	}
-	doc, err := kdl.ParseVersion(src, kdl.V2)
-	if err != nil {
-		var perr *kdl.Error
-		if !errors.As(err, &perr) {
-			return nil, nil, fmt.Errorf("parse %s: %w", file, err)
+	var doc any
+	if err := decodeJSON(src, &doc); err != nil {
+		return pl, []diag.Problem{syntaxProblem(file, src, err)}, nil
+	}
+	top, ok := doc.(map[string]any)
+	if !ok {
+		add("bad-value", "", "the placement file is one JSON object")
+		return pl, problems, nil
+	}
+	for key := range top {
+		if key != "forma" && key != "version" && key != "places" {
+			add("unknown-property", key, "is not a key of the placement file")
 		}
-		add(diag.Loc{File: file, Line: perr.Pos.Line, Col: perr.Pos.Column}, diag.Error, "syntax",
-			"%s (the graph is KDL version 2)", perr.Msg)
+	}
+	if top["forma"] != "placement" {
+		add("bad-value", "forma", `must be "placement"`)
+	}
+	if v, ok := top["version"].(interface{ String() string }); !ok || v.String() != "1" {
+		add("bad-value", "version", "must be 1")
+	}
+	list, ok := top["places"].([]any)
+	if !ok {
+		add("bad-value", "places", "must be an array of places")
 		return pl, problems, nil
 	}
 	placed := map[*Node]*Place{}
+	named := map[string]bool{} // IDs that a place names, even one with another error
 	byPath := map[string]*Place{}
-	for _, kn := range kdl.Active(doc.Nodes) {
-		loc := at(file, kn.Pos)
-		if kn.Name != "place" {
-			add(loc, diag.Error, "unknown-child", "%s holds only place lines, not %q", PlacementFile, kn.Name)
-			continue
-		}
-		if p := pl.place(g, kn, file, placed, byPath, add); p != nil {
+	for i, item := range list {
+		if p := pl.place(g, i, item, loc, placed, byPath, named, add); p != nil {
 			pl.Places = append(pl.Places, p)
 		}
 	}
@@ -87,113 +104,95 @@ func LoadPlacement(g *Graph) (*Placement, []diag.Problem, error) {
 
 	for _, n := range g.Nodes {
 		k, ok := kindOf(n.Kind)
-		if !ok || k.Family != FamilyArchitecture || n.Kind == "system" || n.Kind == "outside" || placed[n] != nil {
+		if !ok || k.Family != FamilyArchitecture || n.Kind == "system" || n.Kind == "outside" || n.Parked() || placed[n] != nil || named[n.ID] {
 			continue
 		}
-		if !hasPlaceLine(doc, g, n) {
-			add(n.Loc, diag.Warning, "no-placement", "%q is placed in no line of %s", n.Path, PlacementFile)
-		}
+		problems = append(problems, diag.Problem{Loc: loc, Severity: diag.Warning, Code: "no-placement",
+			Msg: fmt.Sprintf("%q is placed in no entry of %s", n.Path, PlacementFile)})
 	}
 	SortProblems(problems)
 	return pl, problems, nil
 }
 
-// hasPlaceLine reports whether a place line names the node, even a line
-// that has another error: that error is reported, and so need not be
-// followed by a warning that the node is unplaced.
-func hasPlaceLine(doc *kdl.Document, g *Graph, n *Node) bool {
-	for _, kn := range kdl.Active(doc.Nodes) {
-		if kn.Name != "place" {
-			continue
-		}
-		if e := firstArgEntry(kn); e != nil && e.Value.Kind == kdl.String {
-			if r, err := g.Resolve(e.Value.Str()); err == nil && r == n {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// place checks one place line. It returns nil when the line has an error.
-// A node and a path the line names are recorded in placed and byPath even
-// when the line has another error, so that a later line naming either is
-// reported as a duplicate.
-func (pl *Placement) place(g *Graph, kn *kdl.Node, file string, placed map[*Node]*Place, byPath map[string]*Place,
-	add func(diag.Loc, diag.Severity, string, string, ...any)) *Place {
-	loc := at(file, kn.Pos)
+// place checks one entry of the placement file. It returns nil when the entry
+// has an error. A node and a path the entry names are recorded even when the
+// entry has another error, so that a later entry naming either is reported
+// as a duplicate.
+func (pl *Placement) place(g *Graph, i int, item any, loc diag.Loc, placed map[*Node]*Place, byPath map[string]*Place, named map[string]bool,
+	add func(code, field, format string, args ...any)) *Place {
+	at := fmt.Sprintf("places[%d]", i)
 	bad := false
-	fail := func(l diag.Loc, code, format string, args ...any) {
-		add(l, diag.Error, code, format, args...)
+	fail := func(code, key, format string, args ...any) {
+		field := at
+		if key != "" {
+			field += "." + key
+		}
+		add(code, field, format, args...)
 		bad = true
 	}
-	var args []*kdl.Entry
-	var langEntry *kdl.Entry
-	for _, e := range kn.Entries {
-		if e.CommentedOut {
-			continue
-		}
-		switch {
-		case !e.IsProp:
-			args = append(args, e)
-			if e.Value.Kind != kdl.String {
-				fail(at(file, e.Pos), "bad-value", "place takes strings")
-			}
-		case e.Key == "language":
-			langEntry = e
-		default:
-			fail(at(file, e.Pos), "unknown-property", "place has no property %q", e.Key)
-		}
-	}
-	if len(args) != 2 {
-		fail(loc, "bad-value", "place takes a node and a path, not %d argument(s)", len(args))
+	m, ok := item.(map[string]any)
+	if !ok {
+		fail("bad-value", "", "a place is an object with a node, a path and a language")
 		return nil
 	}
-	language := ""
-	switch {
-	case langEntry == nil:
-		fail(loc, "bad-value", "place needs language=")
-	case langEntry.Value.Kind != kdl.String:
-		fail(at(file, langEntry.Pos), "bad-value", "language is a string")
-	case !contains(Languages, langEntry.Value.Str()):
-		fail(at(file, langEntry.Pos), "unknown-language", "%q is not a language (the languages are %s)",
-			langEntry.Value.Str(), strings.Join(Languages, ", "))
-	default:
-		language = langEntry.Value.Str()
+	for key := range m {
+		if key != "node" && key != "path" && key != "language" {
+			fail("unknown-property", key, "is not a key of a place")
+		}
 	}
-	if args[0].Value.Kind != kdl.String || args[1].Value.Kind != kdl.String {
+	str := func(key string) (string, bool) {
+		v, present := m[key]
+		if !present {
+			fail("bad-value", key, "a place needs %s", key)
+			return "", false
+		}
+		s, ok := v.(string)
+		if !ok {
+			fail("bad-value", key, "must be a string")
+			return "", false
+		}
+		return s, true
+	}
+	id, idOK := str("node")
+	written, pathOK := str("path")
+	lang, langOK := str("language")
+	if langOK && !contains(Languages, lang) {
+		fail("unknown-language", "language", "%q is not a language (the languages are %s)", lang, strings.Join(Languages, ", "))
+		langOK = false
+	}
+	if !idOK || !pathOK {
 		return nil
 	}
 
-	node, err := g.Resolve(args[0].Value.Str())
 	nodeOK := false
+	node := g.ByID(id)
 	switch {
-	case err != nil:
-		fail(at(file, args[0].Pos), "unknown-reference", "%v", err)
+	case node == nil:
+		fail("unknown-reference", "node", "%q is the ID of no node of the graph", id)
 	case node.Kind == "outside":
-		fail(at(file, args[0].Pos), "wrong-kind", "%q is an outside node: no code of the project is in it", node.Path)
+		fail("wrong-kind", "node", "%q is an outside node: no code of the project is in it", node.Path)
 	default:
+		named[id] = true
 		if k, ok := kindOf(node.Kind); ok && k.Family != FamilyArchitecture {
-			fail(at(file, args[0].Pos), "wrong-kind", "place names an architecture node; %q is a %s", node.Path, node.Kind)
+			fail("wrong-kind", "node", "place names an architecture node; %q is a %s", node.Path, node.Kind)
 		} else if prev := placed[node]; prev != nil {
-			fail(at(file, args[0].Pos), "duplicate-placement", "%q is already placed at %s", node.Path, prev.Loc)
+			fail("duplicate-placement", "node", "%q is already placed at %s", node.Path, prev.Loc)
 		} else {
 			nodeOK = true
 		}
 	}
 
-	written := args[1].Value.Str()
 	clean, folder, ok := cleanPlacePath(written)
 	if !ok {
-		fail(at(file, args[1].Pos), "bad-path", "%q is no path inside the project folder: write it relative to the folder that holds graph/", written)
-	} else if language == "go" && !folder {
-		fail(at(file, args[1].Pos), "bad-path", "%q is a file: a Go node is placed on a package folder (a path ending in /), because a Go import names a package", written)
+		fail("bad-path", "path", "%q is no path inside the project folder: write it relative to the folder that holds graph/", written)
+	} else if langOK && lang == "go" && !folder {
+		fail("bad-path", "path", "%q is a file: a Go node is placed on a package folder (a path ending in /), because a Go import names a package", written)
 		ok = false
 	} else if prev := byPath[clean]; prev != nil {
-		fail(at(file, args[1].Pos), "duplicate-path", "%q is already the path of another place line at %s", written, prev.Loc)
+		fail("duplicate-path", "path", "%q is already the path of another place at %s", written, prev.Loc)
 		ok = false
 	}
-	pp := &Place{Node: node, Path: written, Language: language, Loc: loc, clean: clean, folder: folder}
+	pp := &Place{Node: node, Path: written, Language: lang, Loc: diag.Loc{File: loc.File, Line: 1, Col: 1}, clean: clean, folder: folder}
 	if nodeOK {
 		placed[node] = pp
 	}

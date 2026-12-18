@@ -1,14 +1,11 @@
 package cli
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"os"
 	"sort"
 	"strings"
-
-	kdl "github.com/locusipse/kdl-go"
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/atomicfile"
@@ -17,17 +14,14 @@ import (
 
 // recordMoves are the moves of a record's status that the program makes, by
 // kind and from the status the record has. Any other move is refused.
-var recordMoves = map[string]map[string][]string{
-	"question": {"open": {"answered"}},
-	"proposal": {"open": {"accepted", "rejected"}},
-	"decision": {"accepted": {"superseded"}},
-}
+var recordMoves = arch.RecordMoves
 
 // runRecord moves a record to another status by rewriting the status in its
-// file and nothing else the file holds. It does not commit.
+// manifest and nothing else the file holds, and for a decision the one key
+// that names its successor. It does not commit.
 func runRecord(args []string, out, errw io.Writer) int {
 	fs := newFlags("record", "[dir] <ref> <status>", errw)
-	by := fs.String("by", "", "for a decision moved to superseded: the decision that replaces it, which the file then names in a superseded-by line")
+	by := fs.String("by", "", "for a decision moved to superseded: the decision that replaces it, which the manifest then names")
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
@@ -42,13 +36,30 @@ func runRecord(args []string, out, errw io.Writer) int {
 		fs.Usage()
 		return ExitUsage
 	}
-	p, err := openGraphProject(root)
+	dir, err := arch.Dir(root)
 	if err != nil {
 		return fail(errw, err)
 	}
-	g, _, code, ok := p.loadRefusing("no record is changed", errw)
-	if !ok {
-		return code
+	return moveRecord(dir, ref, status, *by, out, errw)
+}
+
+// moveRecord moves the record ref of the graph in dir to status.
+func moveRecord(dir, ref, status, by string, out, errw io.Writer) int {
+	g, problems, err := arch.Load(dir)
+	if err != nil {
+		return fail(errw, err)
+	}
+	if hasErrors(problems) {
+		refused := &lintErrors{problems: problems}
+		for _, p := range problems {
+			if p.Severity == diag.Error {
+				refused.errors++
+			} else {
+				refused.warnings++
+			}
+		}
+		refused.report(errw, "no record is changed")
+		return ExitProblems
 	}
 	n, err := g.Resolve(ref)
 	if err != nil {
@@ -60,40 +71,43 @@ func runRecord(args []string, out, errw io.Writer) int {
 		fmt.Fprintf(errw, "forma: %s is a %s, not a record: only a decision, a proposal or a question has a status\n", n.Path, n.Kind)
 		return ExitProblems
 	}
-	old := ""
-	if v, ok := n.KDL.Prop("status"); ok {
-		old = v.Str()
-	}
+	old := n.Manifest.Status
 	if !contains(moves[old], status) {
-		fmt.Fprintf(errw, "forma: %s\n", refusedMove(n, old, status, moves))
+		fmt.Fprintf(errw, "forma: %s\n", refusedMove(n.Path, n.Kind, old, status, moves))
 		return ExitProblems
 	}
-	var successor *arch.Node
+	successor := ""
 	switch {
 	case n.Kind == "decision":
-		if *by == "" {
+		if by == "" {
 			fmt.Fprintf(errw, "forma: a superseded decision names the decision that replaces it: give --by <ref> for %s\n", n.Path)
 			return ExitProblems
 		}
-		if successor, err = g.Resolve(*by); err != nil {
+		next, err := g.Resolve(by)
+		if err != nil {
 			fmt.Fprintf(errw, "forma: --by: %v\n", err)
 			return ExitProblems
 		}
-		if successor.Kind != "decision" || successor == n {
-			fmt.Fprintf(errw, "forma: --by names another decision, and %s is %s\n", successor.Path, aKind(successor, n))
+		if next.Kind != "decision" || next == n {
+			what := "a " + next.Kind
+			if next == n {
+				what = "the decision itself"
+			}
+			fmt.Fprintf(errw, "forma: --by names another decision, and %s is %s\n", next.Path, what)
 			return ExitProblems
 		}
-	case *by != "":
+		successor = next.ID
+	case by != "":
 		fmt.Fprintf(errw, "forma: --by is for a decision moved to superseded, and %s is a %s\n", n.Path, n.Kind)
 		return ExitProblems
 	}
 
-	file := n.Loc.File
+	file := n.File()
 	src, err := os.ReadFile(file)
 	if err != nil {
 		return fail(errw, err)
 	}
-	next, err := moveRecord(src, n, status, successor)
+	next, err := arch.SetStatus(src, status, successor)
 	if err != nil {
 		return fail(errw, fmt.Errorf("%s: %w", file, err))
 	}
@@ -102,7 +116,7 @@ func runRecord(args []string, out, errw io.Writer) int {
 	}
 	// the new file must leave a graph that lints; if it does not, the old
 	// file is put back
-	if _, problems, err := arch.Load(p.dir); err != nil || hasErrors(problems) {
+	if _, after, err := arch.Load(dir); err != nil || hasErrors(after) {
 		if werr := atomicfile.Write(file, src); werr != nil {
 			return fail(errw, werr)
 		}
@@ -110,27 +124,20 @@ func runRecord(args []string, out, errw io.Writer) int {
 			return fail(errw, err)
 		}
 		hint := false
-		for _, pr := range problems {
+		for _, pr := range after {
 			if pr.Severity == diag.Error {
 				fmt.Fprintln(errw, pr)
 				hint = hint || pr.Code == "uncited-supersede"
 			}
 		}
 		if hint {
-			fmt.Fprintln(errw, "forma: write superseded=#true on the cites lines of the decision, then move it")
+			fmt.Fprintln(errw, `forma: write "superseded": true on the cites of the decision, then move it`)
 		}
 		fmt.Fprintf(errw, "forma: the move would leave the graph with errors, so %s is unchanged\n", file)
 		return ExitProblems
 	}
 	fmt.Fprintf(out, "%s: %s -> %s (%s)\n", n.Path, old, status, file)
 	return ExitOK
-}
-
-func aKind(n, self *arch.Node) string {
-	if n == self {
-		return "the decision itself"
-	}
-	return "a " + n.Kind
 }
 
 func hasErrors(problems []diag.Problem) bool {
@@ -152,11 +159,11 @@ func contains(list []string, s string) bool {
 }
 
 // refusedMove says why a record may not move from its status to another.
-func refusedMove(n *arch.Node, old, status string, moves map[string][]string) string {
+func refusedMove(path, kind, old, status string, moves map[string][]string) string {
 	if len(moves[old]) == 0 {
-		return fmt.Sprintf("%s is a %s with status %q, which no move leaves; the moves of a %s are %s", n.Path, n.Kind, old, n.Kind, listMoves(n.Kind))
+		return fmt.Sprintf("%s is a %s with status %q, which no move leaves; the moves of a %s are %s", path, kind, old, kind, listMoves(kind))
 	}
-	return fmt.Sprintf("a %s moves from %s to %s, not to %q; %s is %s", n.Kind, old, strings.Join(moves[old], " or "), status, n.Path, old)
+	return fmt.Sprintf("a %s moves from %s to %s, not to %q; %s is %s", kind, old, strings.Join(moves[old], " or "), status, path, old)
 }
 
 // listMoves lists the moves of a kind, such as "open to answered".
@@ -171,54 +178,4 @@ func listMoves(kind string) string {
 		parts = append(parts, from+" to "+strings.Join(recordMoves[kind][from], " or "))
 	}
 	return strings.Join(parts, "; ")
-}
-
-// moveRecord returns the file with the status of the node n set to status.
-// Every other byte of the file is the same. A decision gains a superseded-by
-// line naming successor, after its last about line.
-func moveRecord(src []byte, n *arch.Node, status string, successor *arch.Node) ([]byte, error) {
-	doc, err := kdl.ParseVersion(src, kdl.V2)
-	if err != nil {
-		return nil, err
-	}
-	doc.QuoteStrings = true
-	k := findAt(doc.Nodes, n.KDL.Pos)
-	if k == nil {
-		return nil, fmt.Errorf("the node %s is not at %s any more", n.Path, n.KDL.Pos)
-	}
-	k.SetProp("status", kdl.NewString(status))
-	if successor != nil {
-		line := kdl.NewNode("superseded-by")
-		line.AddArg(kdl.NewString(successor.Path))
-		at := len(k.Children.Nodes)
-		for i, ch := range k.Children.Nodes {
-			if ch.Name == "about" && !ch.CommentedOut {
-				at = i + 1
-			}
-		}
-		nodes := k.Children.Nodes
-		nodes = append(nodes[:at:at], append([]*kdl.Node{line}, nodes[at:]...)...)
-		k.Children.Nodes = nodes
-	}
-	next := doc.Bytes()
-	if bytes.Equal(next, src) {
-		return nil, fmt.Errorf("the file would not change")
-	}
-	return next, nil
-}
-
-// findAt finds the active node that starts at pos, at any depth.
-func findAt(nodes []*kdl.Node, pos kdl.Position) *kdl.Node {
-	for _, n := range nodes {
-		if n.CommentedOut {
-			continue
-		}
-		if n.Pos == pos {
-			return n
-		}
-		if f := findAt(n.ChildNodes(), pos); f != nil {
-			return f
-		}
-	}
-	return nil
 }

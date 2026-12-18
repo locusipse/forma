@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/locusipse/forma/internal/testutil"
 )
 
 func run(args ...string) (int, string, string) {
@@ -44,43 +46,28 @@ func TestHelpListsTheGraphCommands(t *testing.T) {
 	}
 }
 
+// A manifest that is no JSON is a problem of the graph it is in, with its
+// place; fmt names it and exits 1.
 func TestFmtSyntaxError(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "atlas.kdl"), []byte("node \"a\"\n"), 0o644)
-	path := filepath.Join(dir, "bad.kdl")
-	os.WriteFile(path, []byte("node \"a\" {\n"), 0o644)
-	code, _, errw := run("fmt", "--check", dir)
-	if code != ExitProblems || !strings.Contains(errw, "bad.kdl:") || !strings.Contains(errw, "[syntax]") || !strings.Contains(errw, "(the sources are KDL version 2)") {
-		t.Errorf("exit %d %q", code, errw)
+	testutil.Write(t, dir, map[string]string{"graph/draft/node.json": "{\n"})
+	code, out, errw := run("fmt", "--check", dir)
+	if code != ExitProblems || !strings.Contains(errw, filepath.Join("draft", "node.json")+":") {
+		t.Errorf("exit %d %q %q", code, out, errw)
 	}
 	if code, _, _ := run("fmt", "no/such/dir"); code != ExitUsage {
 		t.Errorf("missing folder: exit %d", code)
 	}
 }
 
-// A file outside a graph folder that does not parse is not the graph's: fmt
-// leaves it alone and the run goes on.
-func TestFmtLeavesBrokenOtherFilesAlone(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "broken.kdl")
-	src := "thing \"x\" {\n"
-	os.WriteFile(path, []byte(src), 0o644)
-	if code, out, errw := run("fmt", dir); code != ExitOK || out != "" || errw != "" {
-		t.Fatalf("exit %d %q %q", code, out, errw)
-	}
-	if got, _ := os.ReadFile(path); string(got) != src {
-		t.Errorf("fmt rewrote %q", got)
-	}
-}
-
-// A file outside a graph folder that is not written as graph nodes is not
-// the graph's: fmt leaves it alone.
+// A file outside a graph folder is not the graph's: fmt leaves it alone and
+// the run goes on.
 func TestFmtLeavesOtherFilesAlone(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "other.kdl")
-	src := "thing   \"x\"   {\n  a 1\n}\n"
+	path := filepath.Join(dir, "other.json")
+	src := "{ \"a\":   1 }\n"
 	os.WriteFile(path, []byte(src), 0o644)
-	if code, out, errw := run("fmt", dir); code != ExitOK || out != "" {
+	if code, out, errw := run("fmt", dir); code != ExitOK || out != "" || errw != "" {
 		t.Fatalf("exit %d %q %q", code, out, errw)
 	}
 	if got, _ := os.ReadFile(path); string(got) != src {

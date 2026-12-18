@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a28203-d640-74e7-8200-f32502e71c0e",
+  "kind": "question",
+  "name": "how-to-quit",
+  "parent": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "status": "open",
+  "about": [
+    "CLI-01a28203-d640-74df-bf2d-1271ff0ebf8e"
+  ],
+  "options": [
+    "Ask after each game whether to play again, and quit on a no.",
+    "A quit command typed at any prompt.",
+    "Interrupt the program (Ctrl-C) only."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

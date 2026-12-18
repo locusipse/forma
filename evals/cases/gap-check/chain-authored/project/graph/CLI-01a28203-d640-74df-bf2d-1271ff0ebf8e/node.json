@@ -1,0 +1,60 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "CLI-01a28203-d640-74df-bf2d-1271ff0ebf8e",
+  "kind": "command-line",
+  "name": "game",
+  "parent": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "intent": "Runs a game: reads a square number from each player in turn, prints the board after every move and announces the result.",
+  "requires": [
+    {
+      "node": "OUT-01a28203-d639-7082-99d3-21023a5b0894",
+      "uses": [
+        {
+          "name": "typed-line"
+        },
+        {
+          "name": "printed-text"
+        }
+      ]
+    },
+    {
+      "node": "DM-01a28203-d640-74dd-aad6-d849dbd76c2d",
+      "uses": [
+        {
+          "name": "Board"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a28203-d640-74de-85d4-90e934778a1b",
+      "uses": [
+        {
+          "name": "place"
+        },
+        {
+          "name": "outcome"
+        },
+        {
+          "name": "NotFree"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "play"
+      ],
+      "promise": "A refused input never costs the player their turn."
+    }
+  ],
+  "owns": [
+    "whose turn it is",
+    "the current game's board"
+  ],
+  "invariants": [
+    "No move is accepted once a game has been won or drawn."
+  ],
+  "files": []
+}

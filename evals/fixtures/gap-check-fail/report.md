@@ -14,15 +14,15 @@ added; the other edits are described but not applied.
   "mechanical": [
     {
       "code": "no-pattern",
-      "file": "catalog.kdl",
-      "line": 31,
+      "file": "LIB-01a27f54-e1bd-7801-beaa-fc6fee3dc785/node.json",
+      "line": 1,
       "node": "catalog.search.ranking",
       "edit": "Added the pure-library pattern."
     },
     {
       "code": "no-contract",
-      "file": "lending.kdl",
-      "line": 19,
+      "file": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b/node.json",
+      "line": 1,
       "node": "lending",
       "edit": "Noted."
     }

@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fc1-64d1-70bb-b822-f4c06d7d8dea",
+  "kind": "library",
+  "name": "alpha",
+  "parent": "SYS-01a27fc1-64cb-7400-b128-741c0b494d18",
+  "intent": "Alpha.",
+  "pattern": {
+    "name": "p",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "a"
+      ],
+      "promise": "A works."
+    }
+  ],
+  "invariants": [
+    "Alpha holds."
+  ],
+  "files": []
+}

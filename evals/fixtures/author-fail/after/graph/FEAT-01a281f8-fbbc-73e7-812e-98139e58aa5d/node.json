@@ -1,0 +1,30 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a281f8-fbbc-73e7-812e-98139e58aa5d",
+  "kind": "feature",
+  "name": "find-links",
+  "parent": "SYS-01a281f8-fbaf-76e8-a110-68e8a4978625",
+  "intent": "List the links that match a word or a tag, newest first.",
+  "requires": [
+    {
+      "node": "CLI-01a281f8-fbbc-73e5-aafb-11a0e54cc3de"
+    }
+  ],
+  "accept": [
+    {
+      "name": "A tag finds its links.",
+      "given": [
+        "two links, one tagged read"
+      ],
+      "when": [
+        "the user finds read"
+      ],
+      "then": [
+        "only the tagged link is listed"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

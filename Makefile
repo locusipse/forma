@@ -1,11 +1,12 @@
-.PHONY: test go-check build host-test viewer-test serve
+.PHONY: test go-check convert-test build host-test viewer-test serve
 
-GO_DIRS := cmd internal $(wildcard *.go)
+GO_DIRS := cmd internal schema $(wildcard *.go)
 
-# make test: the package checks, the Go gate and the model-free layer of the
-# skill evals. All run offline: kdl-go is vendored. The live layer of the evals
-# calls models and is not part of it (evals/README.md).
-test: go-check
+# make test: the package checks, the Go gate, the test of the one-time
+# converter and the model-free layer of the skill evals. All run offline: the
+# Go modules are vendored. The live layer of the evals calls models and is not
+# part of it (evals/README.md).
+test: go-check convert-test
 	python3 -m unittest discover -s tests
 	python3 -m unittest discover -s evals -t . -p 'test_*.py'
 
@@ -13,6 +14,13 @@ go-check:
 	@test -z "$$(gofmt -l $(GO_DIRS))" || { gofmt -l $(GO_DIRS); exit 1; }
 	go vet ./...
 	go test ./...
+
+# make convert-test: the converter from KDL graphs to node folders, a Go
+# module of its own in tools/convert, so the Go gate above does not run it. It
+# builds the forma program and compares its answers with the ones recorded
+# while it read KDL.
+convert-test:
+	cd tools/convert && test -z "$$(gofmt -l .)" && go vet ./... && go test ./...
 
 # make build: a static forma binary in bin/.
 build:

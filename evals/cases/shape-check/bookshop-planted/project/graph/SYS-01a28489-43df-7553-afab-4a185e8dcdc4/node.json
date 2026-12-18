@@ -1,0 +1,39 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+  "kind": "system",
+  "name": "storefront",
+  "parent": "PROD-01a28489-43de-7eed-897a-13000e701324",
+  "intent": "What the customer sees and does. Its layers, from the top: the command-line screens, then the services that carry out an order, then the libraries and models they share. A layer may require the ones below it and never one above it.",
+  "requires": [
+    {
+      "node": "SYS-01a28489-43df-7554-a181-a6de0e08fb7d",
+      "uses": [
+        {
+          "name": "reserve-copy"
+        }
+      ]
+    },
+    {
+      "node": "OUT-01a28489-43df-7556-b1da-237362a5a5a1",
+      "uses": [
+        {
+          "name": "charge"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "place-order"
+      ],
+      "promise": "A placed order is paid for and has a copy reserved for it."
+    }
+  ],
+  "invariants": [
+    "An order is never placed for a book that has no copy on the shelf."
+  ],
+  "files": []
+}

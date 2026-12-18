@@ -1,0 +1,43 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+  "kind": "system",
+  "name": "engine",
+  "parent": "PROD-01a27fdb-b6d8-7d7f-8ffd-952adceb4b41",
+  "intent": "Runs a game: it steps the world, draws it and reads the player.",
+  "requires": [
+    {
+      "node": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+      "uses": [
+        {
+          "name": "now"
+        }
+      ]
+    },
+    {
+      "node": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+      "uses": [
+        {
+          "name": "poll-events"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "run-frame"
+      ],
+      "promise": "One call steps the world once and draws it once.",
+      "takes": [
+        "Duration"
+      ],
+      "gives": "Frame"
+    }
+  ],
+  "invariants": [
+    "The world is stepped by the time the clock gives, never by a frame count."
+  ],
+  "files": []
+}

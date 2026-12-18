@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2848b-6e74-763f-b928-bf487a165b52",
+  "kind": "question",
+  "name": "app-jobs",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "status": "open",
+  "about": [
+    "LIB-01a281ee-7fab-716f-84d1-64a82b097214"
+  ],
+  "options": [
+    "Split app into a reader of moves, a drawer of the board and a saver of finished games.",
+    "Keep app as one library and say in its intent what ties the three jobs together."
+  ],
+  "recommend": "Split app into a reader of moves, a drawer of the board and a saver of finished games.",
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

@@ -39,7 +39,7 @@ None.
 
 ## Decisions
 
-Accepted decisions about this unit, the nodes it is nested in and its system. They bind how it is generated.
+Accepted decisions about this unit, the nodes it is nested in, its system and the product. They bind how it is generated.
 
 ### Decision `use-sqlite` (`ADR-08653dd5`)
 
@@ -50,7 +50,7 @@ Accepted decisions about this unit, the nodes it is nested in and its system. Th
 
 ## Not decided
 
-None. No open question or open proposal is about this unit, the nodes it is nested in or its system.
+None. No open question or open proposal is about this unit, the nodes it is nested in, its system or the product.
 
 ## Requires
 

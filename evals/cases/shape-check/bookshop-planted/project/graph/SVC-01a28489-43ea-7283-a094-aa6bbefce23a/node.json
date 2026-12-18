@@ -1,0 +1,76 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a28489-43ea-7283-a094-aa6bbefce23a",
+  "kind": "service",
+  "name": "checkout",
+  "parent": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+  "intent": "Takes the cart through payment and out of the stock room.",
+  "pattern": {
+    "name": "service",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a28489-43ea-727c-a0aa-ba84f3e8b769",
+      "uses": [
+        {
+          "name": "add-to-cart"
+        }
+      ]
+    },
+    {
+      "node": "DM-01a28489-43ea-727b-a950-5825fc560f9a",
+      "uses": [
+        {
+          "name": "Book"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a28489-43ea-727e-bc2b-65552ddacacf",
+      "uses": [
+        {
+          "name": "calculate-price"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a28489-43ea-7281-a085-4547fc3d107d",
+      "uses": [
+        {
+          "name": "copies-left"
+        }
+      ]
+    },
+    {
+      "node": "OUT-01a28489-43df-7556-b1da-237362a5a5a1",
+      "uses": [
+        {
+          "name": "charge"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a28489-43ee-7734-83fe-c9d3339abc2d",
+      "uses": [
+        {
+          "name": "take-copy"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "pay"
+      ],
+      "promise": "A cart is paid for once.",
+      "takes": [
+        "list-of Book"
+      ],
+      "gives": "text"
+    }
+  ],
+  "files": []
+}

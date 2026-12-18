@@ -1,0 +1,31 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "CLI-01a27fc1-642f-7045-84db-a6d06a29a884",
+  "kind": "command-line",
+  "name": "tool",
+  "parent": "SYS-01a27fc1-6438-76ec-a465-f71c78ba3440",
+  "intent": "Empties and reads the store from a shell.",
+  "pattern": {
+    "name": "command-line",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a27fc1-642f-7041-98f9-f647c1bcefa6",
+      "uses": [
+        {
+          "name": "purge"
+        },
+        {
+          "name": "put",
+          "access": "write"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "A purge asks first."
+  ],
+  "files": []
+}

@@ -1,8 +1,15 @@
 {
   "forma": "evals",
   "version": 1,
-  "graph": "b9d9543360c0867f8304e6a9dba91dd5b7ec5459bed7cb3ce0384e98ef11aae8",
+  "graph": "7c09fa04f0792fad6c7ef2a41bc49e651606613ba50d94ef9009a2f4a9719ff7",
   "evals": [
+    {
+      "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf:invariant:1",
+      "node": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+      "name": "catalog",
+      "kind": "invariant",
+      "text": "A book has one entry however many copies the library holds."
+    },
     {
       "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf:promise:1",
       "node": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
@@ -12,13 +19,6 @@
       "subject": [
         "find-book"
       ]
-    },
-    {
-      "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf:invariant:1",
-      "node": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
-      "name": "catalog",
-      "kind": "invariant",
-      "text": "A book has one entry however many copies the library holds."
     },
     {
       "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39:invariant:1",
@@ -206,52 +206,6 @@
       ]
     },
     {
-      "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:invariant:1",
-      "node": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
-      "name": "lending.desk",
-      "kind": "invariant",
-      "text": "A command that fails changes no loan."
-    },
-    {
-      "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:contract:SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
-      "node": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
-      "name": "lending.desk",
-      "kind": "contract",
-      "text": "lending.desk uses lend, return-copy of lending.loans",
-      "provider": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
-      "provider_name": "lending.loans",
-      "uses": [
-        {
-          "name": "lend"
-        },
-        {
-          "name": "return-copy"
-        }
-      ],
-      "exposes": [
-        {
-          "name": "lend",
-          "takes": [],
-          "gives": [],
-          "fails": [],
-          "promises": [
-            "A loan is recorded before the call returns."
-          ],
-          "budgets": []
-        },
-        {
-          "name": "return-copy",
-          "takes": [],
-          "gives": [],
-          "fails": [],
-          "promises": [
-            "A loan is recorded before the call returns."
-          ],
-          "budgets": []
-        }
-      ]
-    },
-    {
       "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14:accept:1",
       "node": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14",
       "name": "lending.borrow-a-book",
@@ -317,6 +271,52 @@
         }
       ],
       "exposes": [
+        {
+          "name": "return-copy",
+          "takes": [],
+          "gives": [],
+          "fails": [],
+          "promises": [
+            "A loan is recorded before the call returns."
+          ],
+          "budgets": []
+        }
+      ]
+    },
+    {
+      "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:invariant:1",
+      "node": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+      "name": "lending.desk",
+      "kind": "invariant",
+      "text": "A command that fails changes no loan."
+    },
+    {
+      "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:contract:SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "node": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+      "name": "lending.desk",
+      "kind": "contract",
+      "text": "lending.desk uses lend, return-copy of lending.loans",
+      "provider": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "provider_name": "lending.loans",
+      "uses": [
+        {
+          "name": "lend"
+        },
+        {
+          "name": "return-copy"
+        }
+      ],
+      "exposes": [
+        {
+          "name": "lend",
+          "takes": [],
+          "gives": [],
+          "fails": [],
+          "promises": [
+            "A loan is recorded before the call returns."
+          ],
+          "budgets": []
+        },
         {
           "name": "return-copy",
           "takes": [],

@@ -1,0 +1,27 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a27fd1-642f-7045-b063-c835c42bf354",
+  "kind": "service",
+  "name": "reader",
+  "parent": "SYS-01a27fd1-6438-76ec-a465-f71c78ba3440",
+  "intent": "Reads the store, and says so twice.",
+  "pattern": {
+    "name": "service",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a27fd1-642f-7041-98f9-f647c1bcefa6",
+      "uses": [
+        {
+          "name": "get"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a27fd1-642f-7041-98f9-f647c1bcefa6"
+    }
+  ],
+  "files": []
+}

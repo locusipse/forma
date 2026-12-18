@@ -1,0 +1,55 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+  "kind": "library",
+  "name": "matrix",
+  "parent": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+  "intent": "Four by four matrices of scalars.",
+  "pattern": {
+    "name": "value-type",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "Mat4"
+      ],
+      "promise": "A matrix is copied by value and holds no pointer."
+    },
+    {
+      "names": [
+        "multiply"
+      ],
+      "promise": "Multiplying by the identity gives the other matrix.",
+      "takes": [
+        "Mat4",
+        "Mat4"
+      ],
+      "gives": "Mat4"
+    },
+    {
+      "names": [
+        "inverse"
+      ],
+      "promise": "A matrix times its inverse is the identity within the epsilon.",
+      "takes": [
+        "Mat4"
+      ],
+      "gives": "Mat4",
+      "fails": [
+        "Singular"
+      ]
+    },
+    {
+      "names": [
+        "Singular"
+      ]
+    }
+  ],
+  "invariants": [
+    "The identity matrix has ones on the diagonal and zeros elsewhere."
+  ],
+  "class": "burn",
+  "files": []
+}

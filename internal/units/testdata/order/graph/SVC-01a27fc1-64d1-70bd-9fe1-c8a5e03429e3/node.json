@@ -1,0 +1,43 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a27fc1-64d1-70bd-9fe1-c8a5e03429e3",
+  "kind": "service",
+  "name": "top",
+  "parent": "SYS-01a27fc1-64cb-7400-b128-741c0b494d18",
+  "intent": "Top.",
+  "pattern": {
+    "name": "p",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a27fc1-64d1-70ba-8eb6-60115206b555",
+      "uses": [
+        {
+          "name": "z"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a27fc1-64d1-70bb-b822-f4c06d7d8dea",
+      "uses": [
+        {
+          "name": "a"
+        }
+      ]
+    },
+    {
+      "node": "OUT-01a27fc1-64cb-7401-b281-c96e04068e30",
+      "uses": [
+        {
+          "name": "order-stock"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "Top holds."
+  ],
+  "files": []
+}

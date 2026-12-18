@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a27f54-e1b5-7701-8000-000000000001",
+  "kind": "product",
+  "name": "lending-desk",
+  "files": [
+    {
+      "path": "background.md",
+      "type": "essay"
+    }
+  ]
+}

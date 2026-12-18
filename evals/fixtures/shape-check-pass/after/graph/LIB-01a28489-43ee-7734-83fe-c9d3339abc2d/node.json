@@ -1,0 +1,29 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a28489-43ee-7734-83fe-c9d3339abc2d",
+  "kind": "library",
+  "name": "shelves",
+  "parent": "SYS-01a28489-43df-7554-a181-a6de0e08fb7d",
+  "intent": "Knows which shelf each copy is on and takes a copy off it.",
+  "pattern": {
+    "name": "pure-library",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "take-copy"
+      ],
+      "promise": "A copy taken is no longer on any shelf.",
+      "takes": [
+        "text"
+      ],
+      "gives": "truth"
+    }
+  ],
+  "invariants": [
+    "A copy is on at most one shelf."
+  ],
+  "files": []
+}

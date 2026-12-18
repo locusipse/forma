@@ -23,32 +23,32 @@ duplicate, misplaced and lopsided.
   },
   "rows": [
     {
-      "file": "reports.kdl",
-      "line": 3,
-      "col": 1,
-      "code": "orphan",
-      "message": "\"reports.weekly-summary\" is required by no node, so no feature lands on it"
-    },
-    {
-      "file": "storefront.kdl",
-      "line": 3,
+      "file": "DM-01a28489-43ea-727b-a950-5825fc560f9a/node.json",
+      "line": 1,
       "col": 1,
       "code": "hub",
       "message": "\"storefront.catalog\" is required by 8 nodes, more than 5"
     },
     {
-      "file": "storefront.kdl",
-      "line": 111,
-      "col": 1,
-      "code": "cross-system",
-      "message": "\"storefront.checkout\" requires \"warehouse.shelves\", a part of system \"warehouse\": require \"warehouse\" and use what it exposes"
-    },
-    {
-      "file": "storefront.kdl",
-      "line": 182,
+      "file": "FEAT-01a28489-43ea-7287-bd6f-8c96d3fa2305/node.json",
+      "line": 1,
       "col": 1,
       "code": "unlanded",
       "message": "feature \"storefront.gift-wrap\" lands on nothing: it requires no node"
+    },
+    {
+      "file": "LIB-01a28489-43e5-7574-93db-ac1576d8b0ac/node.json",
+      "line": 1,
+      "col": 1,
+      "code": "orphan",
+      "message": "\"reports.weekly-summary\" is required by no node, so no feature lands on it"
+    },
+    {
+      "file": "SVC-01a28489-43ea-7283-a094-aa6bbefce23a/node.json",
+      "line": 1,
+      "col": 1,
+      "code": "cross-system",
+      "message": "\"storefront.checkout\" requires \"warehouse.shelves\", a part of system \"warehouse\": require \"warehouse\" and use what it exposes"
     }
   ],
   "systems": [

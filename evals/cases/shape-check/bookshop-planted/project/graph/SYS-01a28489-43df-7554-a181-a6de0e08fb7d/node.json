@@ -1,0 +1,21 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a28489-43df-7554-a181-a6de0e08fb7d",
+  "kind": "system",
+  "name": "warehouse",
+  "parent": "PROD-01a28489-43de-7eed-897a-13000e701324",
+  "intent": "Knows which books are on which shelves and moves copies in and out. It never talks to a customer.",
+  "exposes": [
+    {
+      "names": [
+        "reserve-copy"
+      ],
+      "promise": "A copy reserved is taken off the shelf for good or put back."
+    }
+  ],
+  "invariants": [
+    "A copy is on one shelf at a time."
+  ],
+  "files": []
+}

@@ -1,0 +1,14 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a27f60-0000-7000-8000-000000000001",
+  "kind": "product",
+  "name": "shop",
+  "intent": "An online shop.",
+  "files": [
+    {
+      "path": "background.md",
+      "type": "prose"
+    }
+  ]
+}

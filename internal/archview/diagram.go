@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	kdl "github.com/locusipse/kdl-go"
-
 	"github.com/locusipse/forma/internal/arch"
 )
 
@@ -44,15 +42,21 @@ func opened(g *arch.Graph, ref string) (*arch.Node, error) {
 		}
 		return nil, err
 	}
-	if !isArchitecture(n) {
+	if f, _ := arch.FamilyOf(n.Kind); f != arch.FamilyArchitecture {
 		return nil, fmt.Errorf("%q is a %s; a diagram draws a system, a component or an outside node", ref, n.Kind)
+	}
+	if n.Parked() {
+		return nil, fmt.Errorf("%q is parked; a diagram leaves out what is parked", ref)
 	}
 	return n, nil
 }
 
+// isArchitecture reports whether a node is drawn: a system, a component or an
+// outside node that is not parked, by its own status or by a node it is
+// under.
 func isArchitecture(n *arch.Node) bool {
 	f, _ := arch.FamilyOf(n.Kind)
-	return f == arch.FamilyArchitecture
+	return f == arch.FamilyArchitecture && !n.Parked()
 }
 
 // A place says where a node is against the opened one.
@@ -78,13 +82,13 @@ type drawing struct {
 	edges    []*edge
 }
 
-// parentOf is the node that holds n: the node it is nested in, or the
-// system whose file it is written in, or none at the top level.
+// parentOf is the node that holds n: the node it is under, or none at the
+// top level, where the node is under the product.
 func (d *drawing) parentOf(n *arch.Node) *arch.Node {
-	if n.Parent != nil {
-		return n.Parent
+	if p := n.Parent; p != nil && p.Kind != arch.ProductKind {
+		return p
 	}
-	return systemOf(d.g, n)
+	return nil
 }
 
 // place says where n is and, when it is inside, which direct child of the
@@ -117,9 +121,9 @@ func (d *drawing) collect() {
 		if !isArchitecture(src) {
 			continue
 		}
-		for _, req := range arch.Lines(src.KDL, "requires") {
-			dst, err := d.g.Resolve(arch.FirstArg(req))
-			if err != nil || !isArchitecture(dst) {
+		for _, req := range src.Manifest.Requires {
+			dst := d.g.ByID(req.Node)
+			if dst == nil || !isArchitecture(dst) {
 				continue
 			}
 			from, pf := d.place(src)
@@ -159,26 +163,25 @@ func (d *drawing) collect() {
 	}
 }
 
-// addExposed adds to names what a requires line uses of dst that dst
+// addExposed adds to names what a requirement uses of dst that dst
 // exposes, once each.
-func addExposed(names []string, req *kdl.Node, dst *arch.Node) []string {
+func addExposed(names []string, req arch.Requirement, dst *arch.Node) []string {
 	exposed := map[string]bool{}
-	for _, ex := range arch.Lines(dst.KDL, "exposes") {
-		for _, v := range ex.Args() {
-			exposed[v.Str()] = true
+	for _, ex := range dst.Manifest.Exposes {
+		for _, name := range ex.Names {
+			exposed[name] = true
 		}
 	}
-	for _, u := range arch.Lines(req, "uses") {
-		name := arch.FirstArg(u)
-		if !exposed[name] {
+	for _, u := range req.Uses {
+		if !exposed[u.Name] {
 			continue
 		}
 		dup := false
 		for _, have := range names {
-			dup = dup || have == name
+			dup = dup || have == u.Name
 		}
 		if !dup {
-			names = append(names, name)
+			names = append(names, u.Name)
 		}
 	}
 	return names

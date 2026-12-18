@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a27fc1-64cb-7400-b128-741c0b494d18",
+  "kind": "system",
+  "name": "shop",
+  "parent": "PROD-01a27fc1-64ca-7a72-81ab-33e5f49edad9",
+  "intent": "A shop.",
+  "invariants": [
+    "The shop sells."
+  ],
+  "files": []
+}

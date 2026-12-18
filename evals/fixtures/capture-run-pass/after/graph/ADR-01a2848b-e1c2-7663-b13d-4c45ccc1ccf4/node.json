@@ -1,0 +1,20 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2848b-e1c2-7663-b13d-4c45ccc1ccf4",
+  "kind": "decision",
+  "name": "refused-move-message",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "status": "accepted",
+  "intent": "A refused move says why and names the player who moves again.",
+  "from": "inputs/run.txt, the choice about refused moves",
+  "about": [
+    "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

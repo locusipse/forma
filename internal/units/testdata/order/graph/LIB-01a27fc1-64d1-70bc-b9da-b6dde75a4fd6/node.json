@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fc1-64d1-70bc-b9da-b6dde75a4fd6",
+  "kind": "library",
+  "name": "mid",
+  "parent": "SYS-01a27fc1-64cb-7400-b128-741c0b494d18",
+  "intent": "Mid.",
+  "pattern": {
+    "name": "p",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "m"
+      ],
+      "promise": "M works."
+    }
+  ],
+  "invariants": [
+    "Mid holds."
+  ],
+  "files": []
+}

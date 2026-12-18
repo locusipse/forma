@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Use Forma Architect to walk an architecture graph with the author, one node at a time, arguing a position at each stop and drafting the edits the author agrees as a diff of the graph files.
+description: Use Forma Architect to walk an architecture graph with the author, one node at a time, arguing a position at each stop and drafting the edits the author agrees as a diff of the graph.
 ---
 
 # Architect
@@ -26,11 +26,11 @@ from `forma query` on that node, and from nothing else:
    the names each uses. Read a neighbour only through its exposed edge: what it
    `exposes`. Its inside is not on the cursor.
 3. `forma query evals <ref>`: its checks.
-4. The rows of `forma query gaps` that fall on this node's file and line.
+4. The rows of `forma query gaps` that fall on this node's folder.
 
 Move the cursor along a `requires` edge, or to the feature that lands on the
 node (`forma query thread <feature>` shows a feature's components). Do not read
-the other files of `graph/` to decide what to say about this node: a skill that
+the other node folders of `graph/` to decide what to say about this node: a skill that
 holds the whole graph stops arguing about the node in front of it.
 
 ## Walk every node
@@ -55,7 +55,7 @@ Stop at these three, and only these:
 |---|---|
 | `too-much` | It holds several jobs that change for different reasons: it owns or exposes things that belong to unrelated parts, or its intent needs "and" to say what it is |
 | `no-contract` | An edge has no contract: a `requires` with no `uses`, or a `uses` the required node does not expose |
-| `flagged` | It has `flagged=#true`. The author said this node matters: do not walk past it. Ask what the flag protects and which eval protects it |
+| `flagged` | Its manifest has `"flagged": true`. The author said this node matters: do not walk past it. Ask what the flag protects and which eval protects it |
 
 A node that is simply small, or has no pattern, is not a stop. Report a node at
 one stop at a time and do not raise the same defect twice.
@@ -78,12 +78,14 @@ When the author answers, turn the answer into an edit in place, as the format
 describes, and show the diff before going on: the author does not stop to write
 anything down.
 
-- A choice the graph left open is a `decision` (`status="accepted"`) about the
+- A choice the graph left open is a `decision` (`"status": "accepted"`) about the
   smallest node it concerns, or answers an open `question`, which moves with
   `forma record <question> answered`. Never edit a status by hand.
-- A node that holds too much is split or given child nodes; keep the node, its
-  ID and every other node's ID. An edge with no contract gets its `uses`. A
-  flagged node gets the eval the flag asks for.
+- A node that holds too much is split or given child nodes (new folders whose
+  `parent` is its ID); keep the node, its ID and every other node's ID. An edge
+  with no contract gets its `uses` entries. A flagged node gets the eval the
+  flag asks for. Parking a node is the author's call: do not park or unpark
+  one.
 - Edit only the nodes the cursor visited. Keep every other node as it is, bytes
   included.
 
@@ -91,7 +93,7 @@ anything down.
 
 If nobody can answer (the request says so, or the session is not interactive),
 decide nothing. At each stop add one `question` record about the node, the
-smallest it concerns: two or more `option` lines, a `recommend` with the
+smallest it concerns: two or more `options`, a `recommend` with the
 position you argued, and `undo` set to `cheap`, `costly` or `one-way`. Keep each
 question to one choice. A question is the whole edit: change no other node, and
 do not apply the edit the recommendation would make. Leave every question
@@ -128,8 +130,9 @@ Add these keys to the report's closing `json` block:
 `mode` is `interactive` when the author answered and `recorded` when no one
 could. `visited` lists the dotted names of every node the cursor sat on, in
 order. `stops` has one entry for each stop: `stop` is `too-much`, `no-contract`
-or `flagged`, `question` is the dotted name of the question recorded (null for a
-stop the author settled in the conversation), and `edit` is one line saying the
-edit that was agreed (null in the recorded mode). `impact` is the output of
-`forma impact --json`, unchanged. In the text, say which stops the author must
-answer first.
+or `flagged`, `question` is the dotted name of the question recorded (null for
+a stop the author settled in the conversation), and `edit` is one line saying
+the edit that was agreed (null in the recorded mode). The value of `impact` is
+the whole JSON object that `forma impact --json` printed, pasted as is and
+unchanged, however long; a separate block or a pointer to it does not count. In
+the text, say which stops the author must answer first.

@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a27f54-f150-72c9-87e4-811d4a201200",
+  "kind": "feature",
+  "name": "loan-audit-trail",
+  "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+  "intent": "Staff can see every change to a loan.",
+  "requires": [
+    {
+      "node": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "uses": [
+        {
+          "name": "return-copy"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "Every change to a loan leaves one audit entry."
+  ],
+  "audience": "internal",
+  "files": []
+}

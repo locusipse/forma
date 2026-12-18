@@ -1,0 +1,47 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a281ed-8e65-7671-ac12-1695ca9f0813",
+  "kind": "feature",
+  "name": "see-the-result",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "intent": "The players are told when the game is won or drawn.",
+  "requires": [
+    {
+      "node": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+      "uses": [
+        {
+          "name": "outcome"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "Three in a row wins.",
+      "given": [
+        "X holds squares one and two"
+      ],
+      "when": [
+        "X plays square three"
+      ],
+      "then": [
+        "the game reports X as the winner and accepts no more moves"
+      ]
+    },
+    {
+      "name": "A full board with no line is a draw.",
+      "given": [
+        "eight squares are marked with no line and one is free"
+      ],
+      "when": [
+        "the last square is marked and makes no line"
+      ],
+      "then": [
+        "the game reports a draw"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

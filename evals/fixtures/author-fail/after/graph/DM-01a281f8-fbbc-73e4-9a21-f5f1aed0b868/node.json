@@ -1,0 +1,39 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a281f8-fbbc-73e4-9a21-f5f1aed0b868",
+  "kind": "data-model",
+  "name": "store",
+  "parent": "SYS-01a281f8-fbaf-76e8-a110-68e8a4978625",
+  "intent": "The links, their titles and their tags, kept in one file.",
+  "exposes": [
+    {
+      "names": [
+        "Link"
+      ]
+    }
+  ],
+  "invariants": [
+    "A link appears once."
+  ],
+  "entities": [
+    {
+      "name": "Link",
+      "fields": [
+        {
+          "name": "url",
+          "type": "text"
+        },
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "tags",
+          "type": "list-of text"
+        }
+      ]
+    }
+  ],
+  "files": []
+}

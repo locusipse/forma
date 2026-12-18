@@ -9,8 +9,8 @@ acceptance checks. Finished versions stay in the project and can be read by
 any engineer or build tool. Forma has no database or service, and it does
 not run or track the work a spec describes.
 
-Forma has a second way in: an architecture graph, written in KDL in a
-project's `graph/` folder, states its systems, components and features, and
+Forma has a second way in: an architecture graph, written as one folder
+with a JSON manifest for each node in a project's `graph/` folder, states its systems, components and features, and
 a `forma` program in Go checks it, draws views of it and generates specs and
 a build plan from it. The program never calls a model. Six more skills in
 the plugin write, change and review the graph for you. See the
@@ -18,9 +18,10 @@ the plugin write, change and review the graph for you. See the
 
 ## Status
 
-Status (2026-12-17): version 0.4.0 ships six shapes as Markdown skills, with
+Status (2026-12-18): version 0.5.0 ships six shapes as Markdown skills, with
 amendment and regeneration of finished versions, and six skills for the
-architecture graph (below). The graph skills and the shapes have model-free evals in
+architecture graph (below), which edit its node folders (`node.json` manifests
+and the files they list). The graph skills and the shapes have model-free evals in
 `make test`; the live layer, which calls models, runs only with `--live`
 ([how](evals/README.md#the-live-layer)). `make test` checks package
 integrity and that each shape skill's links reach its templates and the
@@ -74,9 +75,9 @@ a record's status moves only with `forma record`.
 |---|---|
 | `author` | Turn a dictated description into a rough graph: the system, its parts, the features with accept lines, and the questions the description leaves open |
 | `gap-check` | Find what a graph lacks: the gaps `forma query gaps` lists, and nodes too vague to build from, that hold too much or that need child nodes, each as an edit |
-| `steer` | Turn a requested change into edits of the graph files and show what it makes stale |
+| `steer` | Turn a requested change into edits of the graph's node folders and show what it makes stale |
 | `architect` | Walk the graph with you, one node at a time, from the gaps `forma query gaps` lists: it reads only that node's `forma query` slice, argues a position at a node that holds too much, an edge with no contract or a flagged node, draws on the decisions you accepted, and drafts what you agree. With no one to answer, it records each stop as a question with its options, a recommendation and an `undo` |
-| `capture` | Turn a saved run or code worth keeping into a decision, a data model or a signature in the graph, or into a [pattern file](docs/guides/graph.md#pattern-files) in a folder you name, each with `from` naming the run, or the code symbol and its revision |
+| `capture` | Turn a saved run or code worth keeping into a decision, a data model or a signature in the graph, or into a [pattern folder](docs/guides/graph.md#patterns) you name, each with `from` naming the run, or the code symbol and its revision |
 | `shape-check` | Review the whole graph without reading code and edit nothing: the rows of `forma query shape` (`orphan`, `unlanded`, `cross-system`, `hub`) as the program gave them, then judged findings (`layering`, `duplicate`, `misplaced`, `lopsided`), each with a request to give `steer` |
 
 In Claude Code they are `/forma:author`, `/forma:gap-check`, `/forma:steer`,

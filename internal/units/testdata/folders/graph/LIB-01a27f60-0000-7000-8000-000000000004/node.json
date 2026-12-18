@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27f60-0000-7000-8000-000000000004",
+  "kind": "library",
+  "name": "catalog",
+  "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+  "intent": "Finds what the shop sells.",
+  "exposes": [
+    {
+      "names": [
+        "lookup"
+      ],
+      "promise": "A lookup returns the item or nothing."
+    }
+  ],
+  "files": []
+}

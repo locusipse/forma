@@ -1,7 +1,7 @@
 # Change a graph and hand back the diff
 
 The graph skills that change a graph (author, gap-check, steer, architect and
-capture) work the same way. The skill edits the graph files in place. The
+capture) work the same way. The skill edits the node folders in place. The
 author then reads the result as an ordinary diff and accepts it, corrects it or
 rejects it. The skill never commits. Shape check, the sixth, edits nothing: it
 follows the first and last steps and the report, and has no base.
@@ -17,8 +17,8 @@ needs, and read files with the host's read tool instead of `cat`.
 
 ## The loop
 
-1. **Find the project.** Its graph is in `graph/` (the folder that holds
-   `atlas.kdl`). Work in the project folder the engineer names, else the
+1. **Find the project.** Its graph is in `graph/` (the folder of node folders,
+   one `<ID>/node.json` for each node). Work in the project folder the engineer names, else the
    current one. Edit only files under `graph/`, and only the nodes the job
    needs.
 2. **Make a base before the first edit.** The base is a folder that holds the
@@ -35,9 +35,21 @@ needs, and read files with the host's read tool instead of `cat`.
    holds. If the project has no graph yet, there is no base: every node is new
    and `forma impact` does not apply.
 3. **Edit** the files in place, following [the graph format](graph-format.md).
-   Write new nodes without `id`.
-4. **Mint IDs.** `forma fmt graph` gives every node without an ID one and
-   changes nothing else. Do not write an ID yourself.
+   Write new nodes without `id`, in a folder of any name, a layer at a time:
+   a node's `parent` and every reference is an ID, so mint a parent before
+   writing what names it.
+   **Remove a node** by deleting its folder: `rm -r graph/<ID>`, one folder
+   per call. The folders are flat, so a node's children are not inside its
+   folder: find every node nested under it (its own folder, found by
+   `parent`, and theirs in turn) and remove those too, the deepest first. Before
+   the first `rm`, remove or change every reference to a removed ID
+   (`parent`, `requires`, `about`, `supersedes`, `supersededBy`, `cites`, a
+   placement) in the nodes that stay, so `forma lint` stays clean. A record
+   about a removed node, or nested under it, is kept (give it a `parent` and
+   an `about` that remain) or moved with `forma record`, as the skill says.
+4. **Mint IDs.** `forma fmt graph` gives every node without an ID one, names
+   its folder by it, prints it and changes nothing else. Do not write an ID
+   yourself.
 5. **Lint.** `forma lint` must report no errors. Fix every error the edit
    caused and run it again. Warnings are not errors: report the ones that
    remain.
@@ -50,6 +62,10 @@ needs, and read files with the host's read tool instead of `cat`.
    accepted or rejected, a decision from accepted to superseded (with `--by`).
    Never edit a status by hand, and never move one the engineer did not
    settle. The program refuses any other move; do not work around the refusal.
+   The other status, `parked` on a node that is not a record, is the author's:
+   a skill never parks or unparks a node. A parked node, and everything
+   nested under it, is out of the build plan and the projections, and an
+   active node may not require it (`forma lint` fails it).
 8. **Report** and stop. Hand back the diff for the author to accept, correct
    or reject. Do not commit, and do not revert an edit the author has not
    rejected.
@@ -75,5 +91,7 @@ listed in the skill; every report also has:
 }
 ```
 
-Where the skill ran `forma impact`, the block's `impact` key holds the output
-of `forma impact --json` unchanged, not a summary of it.
+Where the skill ran `forma impact`, the value of the block's `impact` key is
+the whole JSON object that `forma impact --json` printed, pasted as is and unchanged, however
+long. A summary, a separate block above it or a pointer to one ("see the JSON
+above") does not count.

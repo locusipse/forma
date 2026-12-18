@@ -1,0 +1,15 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a27f60-0000-7000-8000-000000000006",
+  "kind": "service",
+  "name": "billing",
+  "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+  "intent": "Bills an order.",
+  "requires": [
+    {
+      "node": "SVC-01a27f60-0000-7000-8000-000000000003"
+    }
+  ],
+  "files": []
+}

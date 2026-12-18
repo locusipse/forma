@@ -40,7 +40,7 @@ func TestGameEngineExample(t *testing.T) {
 			components = append(components, n.Path)
 		}
 	}
-	for kind, want := range map[string]int{"system": 1, "outside": 2, "library": 15, "data-model": 1,
+	for kind, want := range map[string]int{"product": 1, "system": 1, "outside": 2, "library": 15, "data-model": 1,
 		"feature": 4, "decision": 1, "question": 1, "proposal": 1} {
 		if perKind[kind] != want {
 			t.Errorf("the example has %d nodes of kind %s, want %d", perKind[kind], kind, want)
@@ -113,7 +113,7 @@ func TestGameEngineExample(t *testing.T) {
 		}
 	}
 
-	// every node but a record has an eval, and the edge of the ECS carries
+	// every node but a record and the product has an eval, and the edge of the ECS carries
 	// its budget
 	doc, _ := readEvals(t, dir)
 	have := map[string]bool{}
@@ -121,7 +121,7 @@ func TestGameEngineExample(t *testing.T) {
 		have[e.Name] = true
 	}
 	for _, n := range g.Nodes {
-		if k := n.Kind; k == "decision" || k == "proposal" || k == "question" {
+		if k := n.Kind; k == "decision" || k == "proposal" || k == "question" || k == "product" {
 			continue
 		}
 		if !have[n.Path] {

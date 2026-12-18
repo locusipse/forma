@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a27fc1-6438-76ee-bbee-8aca1862c308",
+  "kind": "decision",
+  "name": "use-hash-index",
+  "parent": "PROD-01a27fc1-642e-7f0a-888b-a0c4788c4b31",
+  "status": "accepted",
+  "about": [
+    "LIB-01a27fc1-642f-7041-98f9-f647c1bcefa6"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

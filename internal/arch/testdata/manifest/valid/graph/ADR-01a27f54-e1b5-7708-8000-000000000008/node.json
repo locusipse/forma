@@ -1,0 +1,19 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a27f54-e1b5-7708-8000-000000000008",
+  "kind": "decision",
+  "name": "use-sqlite",
+  "parent": "SYS-01a27f54-e1b5-7702-8000-000000000002",
+  "status": "accepted",
+  "about": [
+    "SVC-01a27f54-e1b5-7703-8000-000000000003"
+  ],
+  "supersedes": "ADR-01a27f54-e1b5-7709-8000-000000000009",
+  "files": [
+    {
+      "path": "reason.md",
+      "type": "prose"
+    }
+  ]
+}

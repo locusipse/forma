@@ -1,0 +1,20 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a27f60-0000-7000-8000-000000000003",
+  "kind": "service",
+  "name": "orders",
+  "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+  "intent": "Takes and keeps orders.",
+  "requires": [
+    {
+      "node": "LIB-01a27f60-0000-7000-8000-000000000004",
+      "uses": [
+        {
+          "name": "lookup"
+        }
+      ]
+    }
+  ],
+  "files": []
+}

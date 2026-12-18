@@ -1,0 +1,47 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a28203-d640-74e3-80c0-aa4b98ac45bc",
+  "kind": "feature",
+  "name": "retry-bad-square",
+  "parent": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "intent": "An input that is not a free square is refused and the same player tries again.",
+  "requires": [
+    {
+      "node": "CLI-01a28203-d640-74df-bf2d-1271ff0ebf8e",
+      "uses": [
+        {
+          "name": "play"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "A taken square is refused",
+      "given": [
+        "X has played 5 and it is O's turn"
+      ],
+      "when": [
+        "O types 5"
+      ],
+      "then": [
+        "The game says the square is not free and asks O again"
+      ]
+    },
+    {
+      "name": "Non-numbers and out-of-range numbers are refused",
+      "given": [
+        "It is X's turn"
+      ],
+      "when": [
+        "X types 'hello' or 0 or 10"
+      ],
+      "then": [
+        "The game says it is not a free square and it is still X's turn"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

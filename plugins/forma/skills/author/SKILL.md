@@ -1,6 +1,6 @@
 ---
 name: author
-description: Use Forma Author to turn a dictated description of a system into a rough architecture graph in graph/ (KDL files), with its parts, features and open questions, ready to lint.
+description: Use Forma Author to turn a dictated description of a system into a rough architecture graph in graph/ (node folders), with its parts, features and open questions, ready to lint.
 ---
 
 # Author
@@ -17,26 +17,32 @@ what it leaves open into the graph as questions.
 
 ## What to write
 
-1. **The system.** One `system` node in `graph/atlas.kdl` with an `intent`
-   and any `invariant` the description states for the whole. Put what the
-   system uses but does not own (a web service, the clock, the file system) in
-   `outside` nodes, with an `intent` and what they `exposes`.
-2. **The parts.** Put the components in `graph/<system>.kdl`: a `service`,
-   `library`, `command-line` or `data-model` for each distinct job. For each,
-   write its `intent`, what it `owns`, what it `exposes` (name the operations
-   and what they take, give and fail with) and what it `requires` (with the
-   `uses` that say which exposed terms it relies on). Prefer a few parts with
-   one job each. Do not nest a part inside another unless the description
-   says the inner one matters.
+1. **The system.** One `system` node folder under the product, with an
+   `intent` and any invariant the description states for the whole. In a
+   project with no graph, the product node comes first: one `product` node,
+   named for the project, that every system and outside node takes as its
+   `parent`. Its prose file holds the product's background: what the
+   description says about the whole and its purpose. Put what the system uses but does not own (a web service, the
+   clock, the file system) in `outside` nodes, with an `intent` and what they
+   expose.
+2. **The parts.** Put the components in node folders whose `parent` is the
+   system: a `service`, `library`, `command-line` or `data-model` for each
+   distinct job. For each, write its `intent`, what it `owns`, what it
+   `exposes` (name the operations and what they take, give and fail with) and
+   what it `requires` (with the `uses` that say which exposed terms it relies
+   on). Prefer a few parts with one job each. Do not make a part the parent of
+   another unless the description says the inner one matters.
 3. **The features.** One `feature` node for each thing the description says
-   someone can do. Give it `audience="product"` (or `"internal"` for something
+   someone can do. Give it `"audience": "product"` (or `"internal"` for something
    only the team sees), `requires` the components it lands on, and at least one
-   `accept` line with its `given`, `when` and `then`, written as something an
-   observer could check. A feature with no `accept` line is unfinished: write
+   `accept` entry with its `given`, `when` and `then`, written as something an
+   observer could check. A feature with no `accept` entry is unfinished: write
    it or leave the feature out and ask about it.
 4. **The questions.** Where the description is silent or undecided on
    something a builder would have to choose, add a `question` record about the
-   smallest node it concerns: two or more `option` lines, a `recommend` if the
+   smallest node it concerns (its `parent` is the scope it was written in,
+   the product for a question about the whole; its `about` holds the node's ID,
+   and its prose file the question): two or more `options`, a `recommend` if the
    description leans one way, and `undo` set to `cheap`, `costly` or
    `one-way`. Do not decide it. Keep each question to one choice.
 
@@ -52,12 +58,14 @@ Follow the loop. In an empty project there is no base. If a graph already
 exists, make the base before the first edit and add to it without changing
 existing nodes. Then:
 
-1. Write the files, `forma fmt graph`, and `forma lint` until there are no
-   errors.
+1. Write the node folders a layer at a time (the product, then the systems
+   and outside nodes, then the components, then the features and records),
+   running `forma fmt graph` after each layer so the next can name the IDs
+   it printed, and `forma lint` until there are no errors.
 2. With a base, run `forma impact` and put its output in the report. Without
    one, say the graph is new.
 3. Leave statuses alone: a new question is written `open`, and only
-   `forma record` moves it later.
+   `forma record` moves it later. Park no node: that is the author's call.
 
 ## Report
 
@@ -76,5 +84,6 @@ Add these keys to the report's closing `json` block:
 ```
 
 `base` is a path when a graph already existed, and then the block also has
-`impact`. In the text, say what the draft assumes and which questions the
+`impact`: the whole JSON object that `forma impact --json` printed, pasted as
+is, however long; a separate block or a pointer to it does not count. In the text, say what the draft assumes and which questions the
 engineer should answer first.

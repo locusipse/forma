@@ -1,0 +1,30 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a27f60-0000-7000-8000-000000000007",
+  "kind": "feature",
+  "name": "checkout",
+  "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+  "audience": "product",
+  "intent": "A customer pays for a basket.",
+  "requires": [
+    {
+      "node": "SVC-01a27f60-0000-7000-8000-000000000003"
+    }
+  ],
+  "accept": [
+    {
+      "name": "pay",
+      "given": [
+        "a basket"
+      ],
+      "when": [
+        "the customer pays"
+      ],
+      "then": [
+        "an order exists"
+      ]
+    }
+  ],
+  "files": []
+}

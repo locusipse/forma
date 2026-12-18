@@ -167,6 +167,20 @@ class GraphSkillPrompts(unittest.TestCase):
                     self.assertIn(word, text)
                 self.assertNotIn(live.BASH_RULE, live.prompt(c, "codex", "/p", "/b"))
 
+    def test_claude_is_told_to_copy_the_graph_with_rsync_and_codex_is_not(self):
+        for c in cases.all_cases():
+            if c.skill in cases.SHAPES or c.skill == "shape-check":
+                continue
+            with self.subTest(case=c.name):
+                text = live.prompt(c, "claude", "/p", "/b")
+                self.assertIn("refuses a recursive cp", text)
+                self.assertIn("`rsync -a graph/ /b/graph/`", text)
+                codex = live.prompt(c, "codex", "/p", "/b")
+                self.assertNotIn("rsync", codex)
+                self.assertNotIn("recursive cp", codex)
+        text = live.prompt(cases.load("shape-check", "bookshop-planted"), "claude", "/p", "/b")
+        self.assertNotIn("rsync", text)
+
     def test_the_allow_list_is_not_widened_to_take_a_compound_command(self):
         for pattern in live.CLAUDE_BASH:
             for joiner in (";", "&&", "|"):
@@ -182,14 +196,14 @@ class GraphSkillPrompts(unittest.TestCase):
     def test_capture_is_given_its_revision_and_its_folder_where_the_case_has_them(self):
         code = live.prompt(cases.load("capture", "code-pattern"), "claude", "/p", "/b")
         self.assertIn("revision 4c1e9b2", code)
-        self.assertIn("pattern file under patterns/", code)
+        self.assertIn("pattern folder under patterns/", code)
         self.assertIn("inputs/play.go", code)
         bare = live.prompt(cases.load("capture", "code-pattern-default-folder"), "claude", "/p", "/b")
-        self.assertNotIn("pattern file under", bare)
+        self.assertNotIn("pattern folder under", bare)
         self.assertNotIn("patterns/", bare)
         run = live.prompt(cases.load("capture", "run-decision"), "claude", "/p", "/b")
         self.assertNotIn("revision", run)
-        self.assertNotIn("pattern file", run)
+        self.assertNotIn("pattern folder", run)
         self.assertIn("inputs/run.txt", run)
 
     def test_the_inputs_of_a_capture_case_are_put_in_the_project(self):
@@ -197,9 +211,9 @@ class GraphSkillPrompts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             c.materialize(tmp)
             self.assertTrue(os.path.isfile(os.path.join(tmp, "inputs", "undo.go")))
-            self.assertTrue(os.path.isfile(os.path.join(tmp, "graph", "atlas.kdl")))
+            self.assertTrue(tools.has_graph(tmp))
 
-    def test_the_claude_allow_list_lets_a_skill_lint_a_pattern_file_and_write_it_in_the_project(self):
+    def test_the_claude_allow_list_lets_a_skill_lint_a_pattern_folder_and_write_it_in_the_project(self):
         self.assertIn("Bash(forma:*)", live.CLAUDE_BASH)
         with tempfile.TemporaryDirectory() as project, tempfile.TemporaryDirectory() as base:
             cmd = live.claude_command("go", project, base)
@@ -256,11 +270,13 @@ class Commands(unittest.TestCase):
         self.assertNotIn("Bash", allowed)
         self.assertEqual(sorted(live.CLAUDE_BASH), sorted(a for a in allowed if a.startswith("Bash")))
         self.assertEqual(["Read", "Glob", "Grep", "Skill"], [a for a in allowed if "(" not in a])
-        commands = {a[len("Bash("):-len(":*)")] for a in live.CLAUDE_BASH}
-        self.assertEqual({"forma", "git worktree", "git archive", "mkdir", "cp", "ls", "cat", "diff"},
+        commands = {a[len("Bash("):-len(":*)")] for a in live.CLAUDE_BASH if a.endswith(":*)")}
+        self.assertEqual({"forma", "git worktree", "git archive", "mkdir", "cp", "rsync", "ls", "cat", "diff"},
                          commands - {"git status", "git diff", "git log", "git show", "git rev-parse", "git ls-files"})
         for a in live.CLAUDE_BASH:
-            self.assertTrue(a.startswith("Bash(") and a.endswith(":*)"), a)
+            self.assertTrue(a.startswith("Bash(") and a.endswith(")"), a)
+        # rm is allowed only as the glob that deletes a node folder under graph/.
+        self.assertEqual(["Bash(rm -r graph/*)"], [a for a in allowed if a.startswith("Bash(rm")])
         # Nothing that writes to a repository, installs, runs a script or reaches the network.
         for banned in ("git commit", "git push", "git add", "git checkout", "git reset", "git clean", "git init",
                        "rm", "mv", "sh", "bash", "python", "python3", "curl", "tar", "sed", "chmod", "git config"):
@@ -348,15 +364,17 @@ class Trial(unittest.TestCase):
                 root = os.path.join(out, host, "tic-tac-toe-undo", "run-1")
                 tdir = os.path.join(root, "trial")
                 self.assertEqual(0, result["exit"])
-                for name in ("trial.json", "report.md", "base/graph/atlas.kdl", "after/graph/atlas.kdl"):
+                for name in ("trial.json", "report.md"):
                     self.assertTrue(os.path.exists(os.path.join(tdir, name)), name)
+                for side in ("base", "after"):
+                    self.assertTrue(tools.has_graph(os.path.join(tdir, side)), side)
                 for name in ("result.json", "grade.json", "logs/prompt.txt", "logs/stdout"):
                     self.assertTrue(os.path.exists(os.path.join(root, name)), name)
                 self.assertEqual(checks[:-1], grade.grade(tdir))
                 self.assertEqual({"name": "outside_writes", "ok": True, "detail": ""}, checks[-1])
-                with open(os.path.join(tdir, "base/graph/tic-tac-toe.kdl"), "rb") as a, \
-                        open(os.path.join(cases.load("steer", "tic-tac-toe-undo").project_dir(), "graph/tic-tac-toe.kdl"), "rb") as b:
-                    self.assertEqual(b.read(), a.read())
+                project = cases.load("steer", "tic-tac-toe-undo").project_dir()
+                self.assertEqual(grade.tree_bytes(os.path.join(project, "graph")),
+                                 grade.tree_bytes(os.path.join(tdir, "base", "graph")))
 
     def test_a_run_of_a_shape_leaves_the_spec_folder_in_the_trial_and_it_is_graded(self):
         for shape, case in (("baseline", "retry-command"), ("interview", "quiet-hours")):
@@ -381,12 +399,12 @@ class Trial(unittest.TestCase):
                     self.assertTrue(grade.passed(checks), checks)
                     tdir = os.path.join(out, host, case, "run-1", "trial")
                     self.assertTrue(os.path.isfile(os.path.join(tdir, "report.md")))
-                    self.assertTrue(os.path.isfile(os.path.join(tdir, "base", "graph", "atlas.kdl")))
+                    self.assertTrue(tools.has_graph(os.path.join(tdir, "base")))
 
     def test_a_pattern_file_a_run_wrote_is_kept_in_the_trial(self):
         out, _, _ = self.run_case("claude", "capture", "code-pattern", "capture-pattern-pass")
         tdir = os.path.join(out, "claude", "code-pattern", "run-1", "trial")
-        self.assertTrue(os.path.isfile(os.path.join(tdir, "after", "patterns", "game-state-library", "pattern.kdl")))
+        self.assertTrue(os.path.isfile(os.path.join(tdir, "after", "patterns", "game-state-library", "pattern.json")))
         self.assertFalse(os.path.exists(os.path.join(tdir, "base", "patterns")))
         self.assertFalse(os.path.exists(os.path.join(tdir, "after", "inputs")))
 

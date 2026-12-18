@@ -1,0 +1,46 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a27fdb-b6e4-71e9-b1e5-cc707ca9537e",
+  "kind": "feature",
+  "name": "pause",
+  "parent": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+  "intent": "The player stops the game and starts it again.",
+  "requires": [
+    {
+      "node": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+      "uses": [
+        {
+          "name": "action-for"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+      "uses": [
+        {
+          "name": "pause"
+        },
+        {
+          "name": "resume"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "A paused game keeps drawing and stops moving.",
+      "given": [
+        "a running game with a moving entity"
+      ],
+      "when": [
+        "the player pauses and a second passes"
+      ],
+      "then": [
+        "no transform has changed and a frame is still drawn"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

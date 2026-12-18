@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a28489-43de-7eed-897a-13000e701324",
+  "kind": "product",
+  "name": "bookshop-planted",
+  "files": [
+    {
+      "path": "background.md",
+      "type": "prose"
+    }
+  ]
+}

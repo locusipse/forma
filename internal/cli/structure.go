@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -14,10 +13,10 @@ import (
 )
 
 // graphProjectRoot returns the project folder named by the arguments of
-// forma check when it holds graph/atlas.kdl, the mark of a project with a
+// forma check when it holds a graph folder, the mark of a project with a
 // graph, or when it is the graph folder itself (a folder called graph that
-// holds atlas.kdl), in which case the project folder is its parent. Without
-// an argument it is the current folder.
+// holds node folders), in which case the project folder is its parent.
+// Without an argument it is the current folder.
 func graphProjectRoot(pos []string) (string, bool) {
 	root := "."
 	switch len(pos) {
@@ -27,7 +26,7 @@ func graphProjectRoot(pos []string) (string, bool) {
 	default:
 		return "", false
 	}
-	if _, err := os.Stat(filepath.Join(root, "graph", arch.AtlasFile)); err == nil {
+	if arch.IsGraphFolder(filepath.Join(root, "graph")) {
 		return root, true
 	}
 	if parent, ok := graphFolderParent(root); ok {
@@ -37,9 +36,9 @@ func graphProjectRoot(pos []string) (string, bool) {
 }
 
 // graphFolderParent returns the folder above named when named is a graph
-// folder: a folder called graph that holds atlas.kdl.
+// folder: a folder called graph that holds node folders.
 func graphFolderParent(named string) (string, bool) {
-	if _, err := os.Stat(filepath.Join(named, arch.AtlasFile)); err != nil {
+	if !arch.IsGraphFolder(named) {
 		return "", false
 	}
 	abs, err := filepath.Abs(named)

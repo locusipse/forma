@@ -1,0 +1,30 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "CLI-01a27fc1-64d1-70be-b79d-edad5cc95ea5",
+  "kind": "command-line",
+  "name": "apex",
+  "parent": "SYS-01a27fc1-64cb-7400-b128-741c0b494d18",
+  "intent": "Apex.",
+  "pattern": {
+    "name": "p",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "SVC-01a27fc1-64d1-70bd-9fe1-c8a5e03429e3"
+    },
+    {
+      "node": "LIB-01a27fc1-64d1-70bc-b9da-b6dde75a4fd6",
+      "uses": [
+        {
+          "name": "m"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "Apex holds."
+  ],
+  "files": []
+}

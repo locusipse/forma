@@ -1,0 +1,21 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a281ed-8e65-7672-8b45-0a8781b6a9ff",
+  "kind": "feature",
+  "name": "start-a-new-game",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "intent": "The players start again from an empty board.",
+  "requires": [
+    {
+      "node": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+      "uses": [
+        {
+          "name": "new-game"
+        }
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

@@ -1,0 +1,10 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a27fd1-6438-76ec-a465-f71c78ba3440",
+  "kind": "system",
+  "name": "app",
+  "parent": "PROD-01a27fd1-642e-75d5-84de-b980d8f61ce3",
+  "intent": "The application.",
+  "files": []
+}

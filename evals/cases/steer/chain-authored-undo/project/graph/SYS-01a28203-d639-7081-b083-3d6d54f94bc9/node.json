@@ -1,0 +1,26 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "kind": "system",
+  "name": "tic-tac-toe",
+  "parent": "PROD-01a28203-d638-7e03-8b42-65427c0c36ff",
+  "intent": "A tic-tac-toe game played in the terminal by two people at the same keyboard.",
+  "requires": [
+    {
+      "node": "OUT-01a28203-d639-7082-99d3-21023a5b0894",
+      "uses": [
+        {
+          "name": "typed-line"
+        },
+        {
+          "name": "printed-text"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "X always moves first, and the players alternate after every accepted move."
+  ],
+  "files": []
+}

@@ -1,0 +1,38 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+  "kind": "command-line",
+  "name": "play",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "intent": "The command two players run: it shows the board and reads each move.",
+  "pattern": {
+    "name": "command-line",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+      "uses": [
+        {
+          "name": "new-game"
+        },
+        {
+          "name": "play-move"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+      "uses": [
+        {
+          "name": "outcome"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "A move that is not a free square from one to nine is refused and the same player moves again."
+  ],
+  "files": []
+}

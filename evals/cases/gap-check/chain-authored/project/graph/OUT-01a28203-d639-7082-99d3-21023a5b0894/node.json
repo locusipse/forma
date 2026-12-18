@@ -1,0 +1,22 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "OUT-01a28203-d639-7082-99d3-21023a5b0894",
+  "kind": "outside",
+  "name": "terminal",
+  "parent": "PROD-01a28203-d638-7e03-8b42-65427c0c36ff",
+  "intent": "The text console the players type into and read from.",
+  "exposes": [
+    {
+      "names": [
+        "typed-line"
+      ]
+    },
+    {
+      "names": [
+        "printed-text"
+      ]
+    }
+  ],
+  "files": []
+}

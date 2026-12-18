@@ -1,0 +1,16 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a281f8-fbbc-73e6-8f19-b26ceadc7e0a",
+  "kind": "feature",
+  "name": "add-a-link",
+  "parent": "SYS-01a281f8-fbaf-76e8-a110-68e8a4978625",
+  "intent": "Add a link with tags; its title is fetched from the page.",
+  "requires": [
+    {
+      "node": "CLI-01a281f8-fbbc-73e5-aafb-11a0e54cc3de"
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

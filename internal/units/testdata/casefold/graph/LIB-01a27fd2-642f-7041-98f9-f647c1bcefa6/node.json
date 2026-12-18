@@ -1,0 +1,14 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fd2-642f-7041-98f9-f647c1bcefa6",
+  "kind": "library",
+  "name": "Store",
+  "parent": "SYS-01a27fd2-6438-76ec-a465-f71c78ba3440",
+  "intent": "Keeps the values.",
+  "pattern": {
+    "name": "keyed-store",
+    "version": "2"
+  },
+  "files": []
+}

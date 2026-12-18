@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "OUT-01a28489-43df-7556-b1da-237362a5a5a1",
+  "kind": "outside",
+  "name": "payments",
+  "parent": "PROD-01a28489-43de-7eed-897a-13000e701324",
+  "intent": "The card service that takes a customer's money.",
+  "exposes": [
+    {
+      "names": [
+        "charge"
+      ],
+      "promise": "A charge is made once or not at all."
+    }
+  ],
+  "files": []
+}

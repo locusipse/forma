@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a281f8-cc63-7202-a70e-c9e3592ae2dd",
+  "kind": "question",
+  "name": "play-the-computer",
+  "parent": "PROD-01a281f8-cc62-75b5-80a9-098dcf5a0462",
+  "status": "open",
+  "about": [
+    "SYS-01a281f8-cc63-7200-b8b5-8bf8aa668809"
+  ],
+  "options": [
+    "Two people only.",
+    "Offer a computer opponent."
+  ],
+  "recommend": "Two people only.",
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

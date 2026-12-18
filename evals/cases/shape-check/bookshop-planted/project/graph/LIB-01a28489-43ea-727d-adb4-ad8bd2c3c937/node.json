@@ -1,0 +1,36 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a28489-43ea-727d-adb4-ad8bd2c3c937",
+  "kind": "library",
+  "name": "pricing",
+  "parent": "SYS-01a28489-43df-7553-afab-4a185e8dcdc4",
+  "intent": "Works out what a book costs after any discount.",
+  "pattern": {
+    "name": "pure-library",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "DM-01a28489-43ea-727b-a950-5825fc560f9a",
+      "uses": [
+        {
+          "name": "Book"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "price-of"
+      ],
+      "promise": "The price is never below zero.",
+      "takes": [
+        "Book"
+      ],
+      "gives": "number"
+    }
+  ],
+  "files": []
+}

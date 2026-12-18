@@ -1,0 +1,10 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a281f8-fbaf-76e8-a110-68e8a4978625",
+  "kind": "system",
+  "name": "bookmarks",
+  "parent": "PROD-01a281f8-fbae-737b-84df-a3634e579608",
+  "intent": "A command-line bookmark manager that keeps its links in one file in the home folder.",
+  "files": []
+}

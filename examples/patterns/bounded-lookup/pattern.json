@@ -1,0 +1,32 @@
+{
+  "forma": "pattern",
+  "version": 1,
+  "name": "bounded-lookup",
+  "patternVersion": "1",
+  "kind": "library",
+  "skeleton": "exposes one lookup operation that takes the query and a limit\ngives a list of the records found, never more than the limit\nfails with a named error for an empty query",
+  "rules": [
+    "The operation takes a limit and never returns more records than it.",
+    "An empty query fails with a named error and returns no records.",
+    "The same query on the same data gives the records in the same order."
+  ],
+  "class": "budget",
+  "from": "lookup.Find @ 4c1e9b2",
+  "purpose": "purpose.md",
+  "good": "good/lookup.go",
+  "bad": "bad/lookup.go",
+  "files": [
+    {
+      "path": "purpose.md",
+      "type": "prose"
+    },
+    {
+      "path": "good/lookup.go",
+      "type": "example"
+    },
+    {
+      "path": "bad/lookup.go",
+      "type": "example"
+    }
+  ]
+}

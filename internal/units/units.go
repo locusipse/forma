@@ -2,7 +2,7 @@
 // component, the features that land on each, the order the units are built
 // in, and the level four spec of each. It works on the rows that
 // store.Derive reads from a graph without lint errors, and on the graph's
-// own lines for what the rows do not hold.
+// manifests for what the rows do not hold.
 package units
 
 import (
@@ -58,12 +58,13 @@ type Set struct {
 	Units []*Unit // by name
 
 	byID    map[string]*Unit
-	nodes   map[string]*arch.Node
 	rows    map[string]store.NodeRow
 	edges   map[string][]store.EdgeRow // by source ID, in file order
 	about   map[string][]string        // by node ID: the IDs of the records about it, in file order
 	exposes map[string][]store.ExposeRow
 	evals   map[string][]store.EvalRow
+
+	g *arch.Graph
 }
 
 // A CaseError is two units whose names are equal ignoring case. A
@@ -74,21 +75,31 @@ func (e *CaseError) Error() string {
 	return fmt.Sprintf("the units %q and %q have names equal ignoring case, so their specs would be one file on a case-insensitive file system", e.A, e.B)
 }
 
-// New reads the units of a graph from its snapshot. The graph must have no
-// lint errors. It fails for a unit whose name cannot be a file name and for
-// two units whose names are equal ignoring case, which would be one spec file
-// on a case-insensitive file system.
+// New reads the units of a graph from its snapshot (store.Derive). The graph
+// must have no lint errors. A parked node is left out: a parked component is
+// no unit and so is not in the plan, a parked feature lands on no unit, and no
+// unit waits on a parked component. The parked node stays among the graph and
+// the rows, so it is still named and still answers a query. The spec of a unit
+// carries the prose of the decisions that bind it, which the snapshot holds as
+// the text of each record.
+//
+// It fails for a unit whose name cannot be a file name and for two units
+// whose names are equal ignoring case, which would be one spec file on a
+// case-insensitive file system.
 func New(g *arch.Graph, snap store.Snapshot) (*Set, error) {
 	s := &Set{
-		byID: map[string]*Unit{}, nodes: map[string]*arch.Node{}, rows: map[string]store.NodeRow{},
+		g: g, byID: map[string]*Unit{}, rows: map[string]store.NodeRow{},
 		edges: map[string][]store.EdgeRow{}, about: map[string][]string{},
 		exposes: map[string][]store.ExposeRow{}, evals: map[string][]store.EvalRow{},
 	}
-	for _, n := range g.Nodes {
-		if n.ID != "" {
-			s.nodes[n.ID] = n
-		}
-	}
+	return s.read(snap)
+}
+
+// read fills the set from the rows of a snapshot. A node whose status is
+// parked is no unit and lands no change: it is left out of the units, the
+// waits and the features, and stays among the rows so a spec can still name
+// it.
+func (s *Set) read(snap store.Snapshot) (*Set, error) {
 	for _, r := range snap.Nodes {
 		s.rows[r.ID] = r
 	}
@@ -106,7 +117,7 @@ func New(g *arch.Graph, snap store.Snapshot) (*Set, error) {
 	}
 	folded := map[string]string{}
 	for _, r := range snap.Nodes {
-		if !IsUnitKind(r.Kind) {
+		if !IsUnitKind(r.Kind) || r.Status == arch.StatusParked {
 			continue
 		}
 		if strings.ContainsAny(r.Name, `/\`) {
@@ -121,7 +132,7 @@ func New(g *arch.Graph, snap store.Snapshot) (*Set, error) {
 			return nil, &CaseError{A: a, B: b}
 		}
 		folded[key] = r.Name
-		u := &Unit{Name: r.Name, Node: s.nodes[r.ID], Row: r}
+		u := &Unit{Name: r.Name, Node: s.g.ByID(r.ID), Row: r}
 		s.Units = append(s.Units, u)
 		s.byID[r.ID] = u
 	}
@@ -137,12 +148,12 @@ func New(g *arch.Graph, snap store.Snapshot) (*Set, error) {
 		sort.Slice(u.Waits, func(i, j int) bool { return u.Waits[i].Name < u.Waits[j].Name })
 	}
 	for _, r := range snap.Nodes {
-		if r.Kind != "feature" {
+		if r.Kind != "feature" || r.Status == arch.StatusParked {
 			continue
 		}
 		for _, e := range s.edges[r.ID] {
 			if u := s.byID[e.Dst]; e.Rel == "requires" && u != nil {
-				u.Features = append(u.Features, Feature{Name: r.Name, Node: s.nodes[r.ID], Row: r, Uses: e.Uses})
+				u.Features = append(u.Features, Feature{Name: r.Name, Node: s.g.ByID(r.ID), Row: r, Uses: e.Uses})
 			}
 		}
 	}

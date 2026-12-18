@@ -1,0 +1,56 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a27f54-e1b5-7703-8000-000000000003",
+  "kind": "service",
+  "name": "store",
+  "parent": "SYS-01a27f54-e1b5-7702-8000-000000000002",
+  "intent": "Keeps the books.",
+  "class": "budget",
+  "flagged": true,
+  "requires": [
+    {
+      "node": "LIB-01a27f54-e1b5-7704-8000-000000000004",
+      "uses": [
+        {
+          "name": "parse-isbn",
+          "access": "call"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "find-book",
+        "lookup-book"
+      ],
+      "promise": "A search returns books or an empty list.",
+      "budget": {
+        "measure": "Search 10,000 books",
+        "under": "200ms"
+      },
+      "takes": [
+        "text"
+      ],
+      "gives": "list-of Book",
+      "fails": [
+        "text"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "notes/shape.md",
+      "type": "prose"
+    },
+    {
+      "path": "example.go",
+      "type": "example"
+    }
+  ],
+  "pattern": {
+    "name": "service-split",
+    "version": "1"
+  }
+}

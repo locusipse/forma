@@ -1,0 +1,82 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+  "kind": "library",
+  "name": "game",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "intent": "Holds the moves played so far and applies one more.",
+  "pattern": {
+    "name": "pure-library",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+      "uses": [
+        {
+          "name": "Square"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
+      "uses": [
+        {
+          "name": "next-player"
+        },
+        {
+          "name": "outcome"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "new-game"
+      ],
+      "promise": "A new game has nine empty squares.",
+      "gives": "list-of Square"
+    },
+    {
+      "names": [
+        "play-move"
+      ],
+      "promise": "A move on an empty square, while the game is going, marks it for the player whose turn it is; any other move changes nothing.",
+      "takes": [
+        "list-of Square",
+        "whole"
+      ],
+      "gives": "list-of Square",
+      "fails": [
+        "SquareTaken",
+        "GameOver"
+      ]
+    },
+    {
+      "names": [
+        "undo-move"
+      ],
+      "promise": "The last mark placed is removed and its player is to move again; a board with no marks is refused.",
+      "takes": [
+        "list-of Square"
+      ],
+      "gives": "list-of Square",
+      "fails": [
+        "NothingToUndo"
+      ]
+    },
+    {
+      "names": [
+        "SquareTaken",
+        "GameOver",
+        "NothingToUndo"
+      ]
+    }
+  ],
+  "invariants": [
+    "A square once marked is never changed."
+  ],
+  "files": []
+}

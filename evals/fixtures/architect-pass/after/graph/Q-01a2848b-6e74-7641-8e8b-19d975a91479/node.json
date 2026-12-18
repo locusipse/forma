@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2848b-6e74-7641-8e8b-19d975a91479",
+  "kind": "question",
+  "name": "game-flag",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "status": "open",
+  "about": [
+    "LIB-01a281ed-8e65-766e-b832-7a397c4ca002"
+  ],
+  "options": [
+    "Keep game flagged and add an eval that no square is ever changed once marked.",
+    "Drop the flag: the invariant on game already protects the board."
+  ],
+  "recommend": "Keep game flagged and add an eval that no square is ever changed once marked.",
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

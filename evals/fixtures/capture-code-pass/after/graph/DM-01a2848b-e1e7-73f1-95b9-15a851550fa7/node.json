@@ -1,0 +1,40 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a2848b-e1e7-73f1-95b9-15a851550fa7",
+  "kind": "data-model",
+  "name": "move-history",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "intent": "A mark placed on the board: which square and whose mark.",
+  "from": "game.Move @ 4c1e9b2",
+  "pattern": {
+    "name": "relational-model",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "Move"
+      ]
+    }
+  ],
+  "invariants": [
+    "A move names a square from one to nine and the mark X or O."
+  ],
+  "entities": [
+    {
+      "name": "Move",
+      "fields": [
+        {
+          "name": "square",
+          "type": "whole"
+        },
+        {
+          "name": "mark",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "files": []
+}

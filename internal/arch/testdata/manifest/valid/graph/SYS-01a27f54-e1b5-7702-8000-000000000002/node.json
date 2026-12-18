@@ -1,0 +1,20 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a27f54-e1b5-7702-8000-000000000002",
+  "kind": "system",
+  "name": "catalog",
+  "parent": "PROD-01a27f54-e1b5-7701-8000-000000000001",
+  "pattern": {
+    "name": "service-split",
+    "version": "1"
+  },
+  "intent": "Which books the library holds.",
+  "owns": [
+    "the list of books"
+  ],
+  "invariants": [
+    "A book has one ISBN."
+  ],
+  "files": []
+}

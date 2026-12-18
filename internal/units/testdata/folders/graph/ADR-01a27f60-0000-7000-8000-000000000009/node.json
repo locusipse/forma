@@ -1,0 +1,19 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a27f60-0000-7000-8000-000000000009",
+  "kind": "decision",
+  "name": "plain-files",
+  "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+  "status": "superseded",
+  "about": [
+    "SVC-01a27f60-0000-7000-8000-000000000003"
+  ],
+  "supersededBy": "ADR-01a27f60-0000-7000-8000-000000000008",
+  "files": [
+    {
+      "path": "reason.md",
+      "type": "prose"
+    }
+  ]
+}

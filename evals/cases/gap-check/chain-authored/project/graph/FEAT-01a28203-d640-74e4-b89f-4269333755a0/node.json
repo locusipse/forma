@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a28203-d640-74e4-b89f-4269333755a0",
+  "kind": "feature",
+  "name": "play-again",
+  "parent": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "intent": "When a game is over the players start a fresh one without quitting the program.",
+  "requires": [
+    {
+      "node": "CLI-01a28203-d640-74df-bf2d-1271ff0ebf8e",
+      "uses": [
+        {
+          "name": "play"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "A new game after a result",
+      "given": [
+        "A game has ended in a win or a draw"
+      ],
+      "when": [
+        "The players choose to play again"
+      ],
+      "then": [
+        "An empty board is shown and X moves first"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

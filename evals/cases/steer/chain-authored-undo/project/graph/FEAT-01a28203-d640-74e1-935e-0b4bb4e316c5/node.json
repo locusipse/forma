@@ -1,0 +1,47 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a28203-d640-74e1-935e-0b4bb4e316c5",
+  "kind": "feature",
+  "name": "win-a-game",
+  "parent": "SYS-01a28203-d639-7081-b083-3d6d54f94bc9",
+  "intent": "Three in a row ends the game and names the winner.",
+  "requires": [
+    {
+      "node": "CLI-01a28203-d640-74df-bf2d-1271ff0ebf8e",
+      "uses": [
+        {
+          "name": "play"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "A row wins",
+      "given": [
+        "X holds squares 1 and 2 and it is X's turn"
+      ],
+      "when": [
+        "X types 3"
+      ],
+      "then": [
+        "The board is printed, the game says X won and no further move is taken"
+      ]
+    },
+    {
+      "name": "A diagonal wins",
+      "given": [
+        "O holds squares 3 and 5 and it is O's turn"
+      ],
+      "when": [
+        "O types 7"
+      ],
+      "then": [
+        "The game says O won and stops taking moves"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

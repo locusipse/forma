@@ -1,0 +1,42 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fd1-642f-7041-98f9-f647c1bcefa6",
+  "kind": "library",
+  "name": "store",
+  "parent": "SYS-01a27fd1-6438-76ec-a465-f71c78ba3440",
+  "intent": "Keeps the values.",
+  "pattern": {
+    "name": "keyed-store",
+    "version": "2"
+  },
+  "exposes": [
+    {
+      "names": [
+        "get"
+      ],
+      "promise": "Get returns what put stored.",
+      "budget": {
+        "measure": "Get one key",
+        "under": "5ms"
+      }
+    },
+    {
+      "names": [
+        "put"
+      ],
+      "promise": "Put stores a value.",
+      "budget": {
+        "measure": "Put one key",
+        "under": "9ms"
+      }
+    },
+    {
+      "names": [
+        "purge"
+      ],
+      "promise": "Purge empties the store."
+    }
+  ],
+  "files": []
+}

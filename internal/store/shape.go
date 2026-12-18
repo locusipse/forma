@@ -48,6 +48,8 @@ func shapeRows(s Snapshot) []ShapeRow {
 	for _, n := range s.Nodes {
 		byID[n.ID] = n
 	}
+	// A parked node is left out, and so is every edge that has one at an end.
+	parked := func(id string) bool { return byID[id].Status == arch.StatusParked }
 	required := map[string]map[string]bool{} // target -> the nodes that require it
 	lands := map[string]int{}                // feature -> nodes it requires
 	var rows []ShapeRow
@@ -55,7 +57,7 @@ func shapeRows(s Snapshot) []ShapeRow {
 		rows = append(rows, ShapeRow{File: n.File, Line: n.Line, Col: n.Col, Code: code, Msg: fmt.Sprintf(format, args...), Ord: len(rows)})
 	}
 	for _, e := range s.Edges {
-		if e.Rel != "requires" {
+		if e.Rel != "requires" || parked(e.Src) || parked(e.Dst) {
 			continue
 		}
 		if required[e.Dst] == nil {
@@ -73,6 +75,9 @@ func shapeRows(s Snapshot) []ShapeRow {
 		}
 	}
 	for _, n := range s.Nodes {
+		if parked(n.ID) {
+			continue
+		}
 		if n.Kind == "feature" && lands[n.ID] == 0 {
 			add(n, ShapeUnlanded, "feature %q lands on nothing: it requires no node", n.Name)
 		}
