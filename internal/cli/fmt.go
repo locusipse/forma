@@ -31,6 +31,7 @@ func runFmt(args []string, out, errw io.Writer) int {
 		return fail(errw, err)
 	}
 	unformatted := 0
+	failed := false // a graph or file had problems; go on to the rest and exit with them
 	for _, dir := range graphs {
 		minted, problems, err := arch.FormatFolders(dir, *check)
 		if err != nil {
@@ -47,7 +48,7 @@ func runFmt(args []string, out, errw io.Writer) int {
 			fmt.Fprintln(errw, p)
 		}
 		if len(problems) > 0 {
-			return ExitProblems
+			failed = true
 		}
 	}
 	files, err := sourceFiles(pos)
@@ -70,7 +71,8 @@ func runFmt(args []string, out, errw io.Writer) int {
 			for _, p := range problems {
 				fmt.Fprintln(errw, p)
 			}
-			return ExitProblems
+			failed = true
+			continue
 		}
 		if !arch.InGraphFolder(path) && !arch.IsGraphDoc(doc) {
 			continue // not a graph file: fmt leaves it alone
@@ -92,7 +94,7 @@ func runFmt(args []string, out, errw io.Writer) int {
 			fmt.Fprintf(out, "  assigned id %s\n", id)
 		}
 	}
-	if *check && unformatted > 0 {
+	if failed || (*check && unformatted > 0) {
 		return ExitProblems
 	}
 	return ExitOK

@@ -79,3 +79,23 @@ func TestFmtFolderGraph(t *testing.T) {
 		t.Errorf("a second fmt: exit %d %q", code, out)
 	}
 }
+
+// A graph with problems does not stop fmt: the graphs after it are still
+// formatted, and the exit says there were problems.
+func TestFmtGoesOnAfterAGraphWithProblems(t *testing.T) {
+	dir := t.TempDir()
+	testutil.Write(t, dir, map[string]string{
+		"a/graph/draft/node.json": `{"forma":"node","version":1,"name":"nameless","files":[]}`,
+		"b/graph/draft/node.json": `{"forma":"node","version":1,"kind":"library","name":"money","parent":"SYS-01a27f54-e1b5-7702-8000-000000000002","files":[]}`,
+	})
+	code, out, errw := run("fmt", dir)
+	if code != ExitProblems {
+		t.Errorf("exit %d, want the problems' exit\n%s%s", code, out, errw)
+	}
+	if !strings.Contains(errw, filepath.Join("a", "graph", "draft", "node.json")) {
+		t.Errorf("the problem of the first graph is not reported:\n%s", errw)
+	}
+	if strings.Count(out, "assigned id LIB-") != 1 {
+		t.Errorf("the second graph is not formatted:\n%s", out)
+	}
+}
