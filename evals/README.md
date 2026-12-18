@@ -129,7 +129,7 @@ report's `file` is `<ID>/node.json`.
 | author | `shape` | At least the case's components, features, questions and outside nodes, and each group of its words has one in the graph's text |
 | author | `questions_open` | Every question is `open`: the skill decided nothing |
 | author | `nothing_parked` | No node has the status `parked`: parking is the engineer's call |
-| gap-check | `mechanical_complete` | The report lists every row of `forma query gaps` on `base/`, by code, file and line |
+| gap-check | `mechanical_complete` | The report lists every row of `forma query gaps` on `base/`, by code, line and the last two parts of the file (`<ID>/node.json`), as many entries of each as there are rows |
 | gap-check | `planted_mechanical`, `planted_rubric` | The planted mechanical gaps, and each planted (finding, node), are in the report |
 | gap-check | `edits_stated` | Every listed gap and finding has an edit |
 | gap-check | `nothing_removed`, `edits_applied` | No node of `base/` is gone from `after/`; `after/` differs from `base/` |

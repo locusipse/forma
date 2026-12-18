@@ -45,7 +45,31 @@ A working example is in [examples/graph/lending-desk/](../../examples/graph/lend
 A second, larger one with no code is [examples/graph/game-engine/](../../examples/graph/game-engine/):
 a small game engine whose components are fine-grained where the inside matters.
 A graph written in the older KDL form is converted once with the tool in
-[tools/convert/](../../tools/convert/); the program no longer reads KDL.
+[tools/convert/](../../tools/convert/); the program no longer reads KDL. Run
+`go run . graph <graph folder>` in that folder to convert a graph in place, or
+`go run . pattern <pattern.kdl>` for a pattern file (`main.go` lists the
+flags). The converter keeps every ID and writes only what the KDL said, with
+these changes of form:
+
+- The comment that opens `atlas.kdl` becomes the product node's
+  `background.md`, a listed prose file (the lines without their slashes). A
+  comment that opens another file, or that stands between nodes, is dropped.
+- Only a node whose own block was commented out is written with
+  `"status": "parked"`; the nodes written inside it are parked by the rule that
+  parking a node parks what is nested under it. A record that was commented
+  out, or written inside a commented-out node, is refused: a record is never
+  parked, so it would come out active.
+- The converted graph does not keep the order in which siblings and evals were
+  written. Siblings follow the order of their IDs (the order they were
+  minted), and the evals of a node follow its manifest (invariants, accept
+  entries, then each exposure's promise and budget), not the order of the
+  lines in the KDL. The same nodes and evals are there; only their order
+  differs.
+
+`forma lint` and every command that finds a graph give a one-line hint that
+points to the converter when the graph folder, or the folder given where a
+graph is expected, still holds `.kdl` files (the warning `kdl-files` where node
+folders are there beside them).
 
 ## Node folders and the manifest schema
 
@@ -321,6 +345,7 @@ Warnings never fail the graph:
 | `unexposed` | A `uses` names something the required node does not expose |
 | `no-pattern` | An architecture node other than a system or an outside node has no `pattern` |
 | `no-placement` | The graph has a `placement.json`, and an architecture node other than a system or an outside node has no entry in it |
+| `kdl-files` | The graph folder holds `.kdl` files, which the program no longer reads; the message points to the converter |
 
 A parked node is not checked for these warnings.
 
@@ -675,10 +700,11 @@ Writes one quick view as a document in `generated/` in the project folder,
 beside `graph/` (the project folder is found as for `forma view`). Unlike
 `.forma/`, `generated/` is meant to be committed: it is what a reader opens.
 The only view so far is `product`, which writes `generated/product.md`.
-It draws no preamble from the product node: its background file is not part of
-the view.
 
-The product view reads as a PRD. It holds every feature whose audience is
+The product view reads as a PRD. It opens with the product's name and, as the
+background, the prose file of the product node, a paragraph to a line (a text
+of the graph never opens a heading, list or fence of its own); with no prose
+file it opens with the name alone. It holds every feature whose audience is
 `product` and no feature whose audience is `internal`, and it names no
 component. For each system that has product features it writes the system's
 name and intent, then each of its features in graph order (the order the nodes were minted): its name,
