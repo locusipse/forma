@@ -136,7 +136,7 @@ string), `undo`, `supersedes` and `supersededBy` (IDs), `cites` and `about`.
 
 | Kind | Needs |
 |---|---|
-| `question` | `status` `open` or `answered`, `options` (two or more), `undo` of `cheap`, `costly` or `one-way`, at most one `recommend`, and `about` |
+| `question` | `status` `open` or `answered`, `options` (lint needs at least one; write two or more, the choices the engineer weighs), `undo` of `cheap`, `costly` or `one-way`, at most one `recommend`, and `about` |
 | `decision` | `status` `accepted` or `superseded` and at least one `about`; a superseded one has `supersededBy` (an ID) |
 | `proposal` | `status` `open`, `accepted` or `rejected`, and `about` |
 
