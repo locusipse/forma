@@ -141,9 +141,19 @@ func TestCheck8ProductView(t *testing.T) {
 			t.Errorf("the product view lacks %q:\n%s", want, doc)
 		}
 	}
-	// No component of the system shows either.
+	// The view opens with the product's name and the background of the
+	// product node.
+	if !strings.HasPrefix(doc, "# lending-desk\n") {
+		t.Errorf("the product view does not open with the product's name:\n%s", doc)
+	}
+	if !strings.Contains(doc, "Level one of a small lending library") {
+		t.Errorf("the product view lacks the background of the product:\n%s", doc)
+	}
+	// No component of the system shows either. The name of the product, which
+	// opens the document, is not one.
+	_, body, _ := strings.Cut(doc, "\n")
 	for _, bad := range []string{"loans", "desk", "return-copy", "01a27f54", "SVC-", "SYS-", "audit"} {
-		if strings.Contains(doc, bad) {
+		if strings.Contains(body, bad) {
 			t.Errorf("the product view holds %q:\n%s", bad, doc)
 		}
 	}
