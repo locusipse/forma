@@ -38,6 +38,15 @@ needs, and read files with the host's read tool instead of `cat`.
    Write new nodes without `id`, in a folder of any name, a layer at a time:
    a node's `parent` and every reference is an ID, so mint a parent before
    writing what names it.
+   **Remove a node** by deleting its folder: `rm -r graph/<ID>`, one folder
+   per call. The folders are flat, so a node's children are not inside its
+   folder: find every node nested under it (its own folder, found by
+   `parent`, and theirs in turn) and remove those too, the deepest first. Before
+   the first `rm`, remove or change every reference to a removed ID
+   (`parent`, `requires`, `about`, `supersedes`, `supersededBy`, `cites`, a
+   placement) in the nodes that stay, so `forma lint` stays clean. A record
+   about a removed node, or nested under it, is kept (give it a `parent` and
+   an `about` that remain) or moved with `forma record`, as the skill says.
 4. **Mint IDs.** `forma fmt graph` gives every node without an ID one, names
    its folder by it, prints it and changes nothing else. Do not write an ID
    yourself.
@@ -82,5 +91,7 @@ listed in the skill; every report also has:
 }
 ```
 
-Where the skill ran `forma impact`, the block's `impact` key holds the output
-of `forma impact --json` unchanged, not a summary of it.
+Where the skill ran `forma impact`, the value of the block's `impact` key is
+the whole JSON object that `forma impact --json` printed, pasted as is and unchanged, however
+long. A summary, a separate block above it or a pointer to one ("see the JSON
+above") does not count.

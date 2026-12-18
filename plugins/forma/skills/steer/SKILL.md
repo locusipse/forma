@@ -28,6 +28,13 @@ Make the base first: the graph as it was before the change.
      `accept`, `intent`, `exposes` or `invariants`. Keep the node's ID.
    - **A removed behaviour** is a removed feature, and the `exposes`, `uses`
      and `accept` entries only it needed. Keep a term another node still uses.
+     Remove a node by deleting its folder, `rm -r graph/<ID>`, one folder per
+     call. The folders are flat, so remove every node nested under it too (its
+     own folder, found by `parent`), the deepest first, and remove or change
+     every reference to a removed ID first so lint stays clean. A record about
+     a removed node is kept, with its `about` pointed at a node that remains,
+     or settled with `forma record` as above; never delete a record the
+     engineer did not ask to lose.
    - **A choice the request makes** that the graph had open is a `decision`
      record (`"status": "accepted"`) that says what was chosen and why, in its
      prose file, with an `about` list of the nodes it concerns. If an open `question` is now answered, move it with
@@ -66,5 +73,7 @@ Add these keys to the closing `json` block:
 ```
 
 `touched` lists the dotted names of the nodes the skill added or edited, and
-`impact` is the output of `forma impact --json`, unchanged. List the open
-choices the engineer must make before the change is done, if any.
+the value of `impact` is the whole JSON object that `forma impact --json`
+printed, pasted as is and unchanged, however long; a separate block or a
+pointer to it does not count. List the open choices the engineer must make
+before the change is done, if any.

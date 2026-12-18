@@ -10,7 +10,10 @@ edit: it is the authority.
 - `graph/<ID>/node.json` is one node. The folder is named by the node's ID and
   the folders are flat: a node's place in the graph is its `parent` field, not
   the folder it is in. Move a node by changing `parent`; rename it by changing
-  `name`.
+  `name`. Remove a node by deleting its folder (`rm -r graph/<ID>`, one folder
+  per call); its children are in folders of their own, found by `parent`, so
+  remove them too, deepest first, and remove or change every reference to a
+  removed ID first so `forma lint` stays clean.
 - Every other file in a node's folder is listed in its manifest's `files`, as
   `{"path": "text.md", "type": "prose"}`. The types are `prose`, `example`,
   `exact-text`, `verdict`, `diagram` and `migration`. An unlisted file, a

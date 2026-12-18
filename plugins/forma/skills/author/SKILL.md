@@ -84,5 +84,6 @@ Add these keys to the report's closing `json` block:
 ```
 
 `base` is a path when a graph already existed, and then the block also has
-`impact`. In the text, say what the draft assumes and which questions the
+`impact`: the whole JSON object that `forma impact --json` printed, pasted as
+is, however long; a separate block or a pointer to it does not count. In the text, say what the draft assumes and which questions the
 engineer should answer first.

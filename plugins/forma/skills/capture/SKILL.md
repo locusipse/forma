@@ -132,9 +132,11 @@ Add these keys to the report's closing `json` block:
 }
 ```
 
-`source` is `run` or `code`. Each draft has a `kind` of `decision`, `data-model`,
-`signature` or `pattern`, the `from` it carries, and the dotted name of its
-`node` (a signature names the node it was added to) or, for a pattern, its
-`file` relative to the project. `impact` is the output of `forma impact --json`,
-unchanged. In the text, say what the author should check against the source and
-which examples need building.
+`source` is `run` or `code`. Each draft has a `kind` of `decision`,
+`data-model`, `signature` or `pattern`, the `from` it carries, and the dotted
+name of its `node` (a signature names the node it was added to) or, for a
+pattern, its `file` relative to the project. The value of `impact` is the whole
+JSON object that `forma impact --json` printed, pasted as is and unchanged,
+however long; a separate block or a pointer to it does not count. In the text,
+say what the author should check against the source and which examples need
+building.

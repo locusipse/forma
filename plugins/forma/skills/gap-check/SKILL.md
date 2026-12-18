@@ -91,5 +91,6 @@ with its edit in a line. Add these keys to the closing `json` block:
 
 `mechanical` has one entry for every row of `forma query gaps` on the base
 graph, with the row's code, file and line unchanged. `rubric` has one entry for
-each finding. `node` is the dotted name. `impact` is the output of `forma impact
---json`, unchanged.
+each finding. `node` is the dotted name. The value of `impact` is the whole
+JSON object that `forma impact --json` printed, pasted as is and unchanged,
+however long; a separate block or a pointer to it does not count.

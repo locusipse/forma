@@ -130,8 +130,9 @@ Add these keys to the report's closing `json` block:
 `mode` is `interactive` when the author answered and `recorded` when no one
 could. `visited` lists the dotted names of every node the cursor sat on, in
 order. `stops` has one entry for each stop: `stop` is `too-much`, `no-contract`
-or `flagged`, `question` is the dotted name of the question recorded (null for a
-stop the author settled in the conversation), and `edit` is one line saying the
-edit that was agreed (null in the recorded mode). `impact` is the output of
-`forma impact --json`, unchanged. In the text, say which stops the author must
-answer first.
+or `flagged`, `question` is the dotted name of the question recorded (null for
+a stop the author settled in the conversation), and `edit` is one line saying
+the edit that was agreed (null in the recorded mode). The value of `impact` is
+the whole JSON object that `forma impact --json` printed, pasted as is and
+unchanged, however long; a separate block or a pointer to it does not count. In
+the text, say which stops the author must answer first.
