@@ -172,6 +172,19 @@ class Mutations(MutationHelpers):
         self.edit(os.path.join(t, "report.md"), "```json", "```text")
         self.assertFails(t, "report_block")
 
+    def test_the_text_of_a_graph_is_its_values_and_listed_files_not_its_keys(self):
+        after = os.path.join(FIXTURES, "author-pass", "after")
+        text = grade.graph_text(after)
+        self.assertIn("a player picks a free square", text)
+        for key in ("audience", "requires", "given"):
+            self.assertNotIn(key, text)
+        question = os.path.join(after, "graph", self.question_folder(after))
+        with open(os.path.join(question, "text.md"), encoding="utf-8") as f:
+            self.assertIn(f.read().strip().lower(), text)
+
+    def question_folder(self, after):
+        return [d for d, m in tools.manifests(after).items() if m["kind"] == "question"][0]
+
     def test_a_missing_report(self):
         t = self.copy("author-pass")
         os.remove(os.path.join(t, "report.md"))
