@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -509,5 +510,50 @@ func TestStatusQueryUsage(t *testing.T) {
 	// the status is a query, not a command of its own
 	if code, _, _ := run("status", t.TempDir()); code == ExitOK {
 		t.Error("forma status is not a command")
+	}
+}
+
+// A parked node and everything under it are left out of the eval data file,
+// and the view still answers for them. The count forma evals prints is the
+// file's.
+func TestEvalsFileLeavesParkedNodesOut(t *testing.T) {
+	dir := testutil.Copy(t, graphExample)
+	const lending = "graph/SYS-01a27f54-e1b5-77bb-8785-15673a631e39/node.json"
+	raw, err := os.ReadFile(filepath.Join(dir, lending))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	m["status"] = "parked"
+	parked, _ := json.MarshalIndent(m, "", "  ")
+	testutil.Write(t, dir, map[string]string{lending: string(parked) + "\n"})
+	if code, _, errw := run("lint", dir); code != ExitOK {
+		t.Fatalf("lint: exit %d\n%s", code, errw)
+	}
+
+	code, out, errw := run("evals", dir)
+	if code != ExitOK || errw != "" {
+		t.Fatalf("evals: exit %d\n%s%s", code, out, errw)
+	}
+	doc, _ := readEvals(t, dir)
+	if want := fmt.Sprintf("%d evals", len(doc.Evals)); !strings.Contains(out, want) {
+		t.Errorf("the count says %q, the file holds %d", strings.TrimSpace(out), len(doc.Evals))
+	}
+	if len(doc.Evals) == 0 || len(doc.Evals) >= 20 {
+		t.Errorf("the file holds %d evals, want some of the 20 and not all", len(doc.Evals))
+	}
+	for _, e := range doc.Evals {
+		if e.Name == "lending" || strings.HasPrefix(e.Name, "lending.") {
+			t.Errorf("the file holds an eval of the parked %s", e.Name)
+		}
+	}
+
+	// the view still answers for the parked node
+	got := queryJSON(t, dir, "evals", "lending")["evals"].([]any)
+	if len(got) == 0 {
+		t.Error("the evals query is empty for the parked node")
 	}
 }

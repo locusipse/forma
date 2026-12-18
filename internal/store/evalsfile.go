@@ -3,6 +3,8 @@ package store
 import (
 	"encoding/json"
 	"strings"
+
+	"github.com/locusipse/forma/internal/arch"
 )
 
 // An EvalsDoc is the eval data file: every eval of the graph, for a workflow
@@ -40,10 +42,23 @@ type EvalEntry struct {
 // order, then each node's evals in the order it states them, its contracts
 // last. The same snapshot gives the same bytes.
 func EvalsFile(s Snapshot) ([]byte, error) {
+	doc, err := NewEvalsDoc(s)
+	if err != nil {
+		return nil, err
+	}
+	return EncodeJSON(doc)
+}
+
+// NewEvalsDoc is the content of the eval data file of a snapshot. The evals
+// of a parked node, by its own status or by a node it is under, are left out:
+// the view still answers for them, but a runner is not asked to run them.
+func NewEvalsDoc(s Snapshot) (EvalsDoc, error) {
 	names := map[string]string{}
 	kinds := map[string]string{}
+	parked := map[string]bool{}
 	for _, n := range s.Nodes {
 		names[n.ID], kinds[n.ID] = n.Name, n.Kind
+		parked[n.ID] = n.Status == arch.StatusParked
 	}
 	lands := map[string][]string{}
 	for _, e := range s.Edges {
@@ -53,12 +68,15 @@ func EvalsFile(s Snapshot) ([]byte, error) {
 	}
 	doc := EvalsDoc{Forma: EvalsKind, Version: FormatVersion, Graph: s.Hash, Evals: []EvalEntry{}}
 	for _, r := range s.Evals {
+		if parked[r.Node] {
+			continue
+		}
 		e := EvalEntry{ID: r.ID, Node: r.Node, Name: names[r.Node], Kind: r.Kind, Text: r.Text, Under: r.Under}
 		switch r.Kind {
 		case "accept":
 			var steps struct{ Given, When, Then []string }
 			if err := json.Unmarshal([]byte(r.Detail), &steps); err != nil {
-				return nil, err
+				return EvalsDoc{}, err
 			}
 			e.Given, e.When, e.Then = steps.Given, steps.When, steps.Then
 			if kinds[r.Node] == "feature" {
@@ -69,11 +87,11 @@ func EvalsFile(s Snapshot) ([]byte, error) {
 		case "contract":
 			var c ContractDetail
 			if err := json.Unmarshal([]byte(r.Detail), &c); err != nil {
-				return nil, err
+				return EvalsDoc{}, err
 			}
 			e.Provider, e.ProviderName, e.Uses, e.Exposes = c.Provider, c.ProviderName, c.Uses, c.Exposes
 		}
 		doc.Evals = append(doc.Evals, e)
 	}
-	return EncodeJSON(doc)
+	return doc, nil
 }

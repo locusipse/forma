@@ -33,14 +33,18 @@ func runEvals(args []string, out, errw io.Writer) int {
 	if !ok {
 		return code
 	}
-	b, err := store.EvalsFile(snap)
+	doc, err := store.NewEvalsDoc(snap)
+	if err != nil {
+		return fail(errw, err)
+	}
+	b, err := store.EncodeJSON(doc)
 	if err != nil {
 		return fail(errw, err)
 	}
 	if err := atomicfile.Write(p.evalsPath(), b); err != nil {
 		return fail(errw, err)
 	}
-	fmt.Fprintf(out, "wrote %s: %d evals\n", p.evalsPath(), len(snap.Evals))
+	fmt.Fprintf(out, "wrote %s: %d evals\n", p.evalsPath(), len(doc.Evals))
 	return ExitOK
 }
 
