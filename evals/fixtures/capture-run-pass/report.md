@@ -37,8 +37,22 @@ Check the message text against what you want the game to say.
       "removed": [],
       "changed": []
     },
-    "units": [],
-    "evals": []
+    "units": [
+      {
+        "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127",
+        "name": "tic-tac-toe.play"
+      }
+    ],
+    "evals": [
+      {
+        "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127:contract:LIB-01a281ed-8e65-766e-b832-7a397c4ca002",
+        "why": "unit"
+      },
+      {
+        "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127:invariant:1",
+        "why": "unit"
+      }
+    ]
   }
 }
 ```

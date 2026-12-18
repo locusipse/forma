@@ -63,7 +63,14 @@ def has_graph(project):
 def lint(project):
     """(errors, warnings, text) of `forma lint`. A folder with no graph has
     one error."""
-    code, out, err = run(["lint", project])
+    if os.path.isdir(os.path.join(project, "graph")):
+        tmp = _copy(project)
+        try:
+            code, out, err = run(["lint", tmp])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    else:
+        code, out, err = run(["lint", project])
     text = (out + err).strip()
     last = text.splitlines()[-1] if text else ""
     parts = last.replace(",", "").split()
