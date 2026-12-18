@@ -199,10 +199,12 @@ func ReadNodeFolders(graphDir string) ([]*Manifest, []diag.Problem, error) {
 			continue
 		}
 		file := filepath.Join(dir, NodeManifestFile)
+		misnamed := false
 		if id, ok := doc.fields["id"].(string); ok && id != e.Name() {
+			misnamed = true
 			problems = append(problems, folderErr(file, "id", "the folder is named %q and the ID is %q: a node's folder is named by its ID", e.Name(), id))
 		}
-		if len(ps) > 0 || len(doc.schemaErrs) > 0 {
+		if misnamed || len(ps) > 0 || len(doc.schemaErrs) > 0 {
 			continue
 		}
 		var m Manifest
@@ -328,11 +330,17 @@ func fieldMsg(field, msg string) string {
 // syntaxProblem places a JSON syntax error at its line and column.
 func syntaxProblem(file string, raw []byte, err error) diag.Problem {
 	line, col := 1, 1
+	code := "syntax"
 	var se *json.SyntaxError
-	if errors.As(err, &se) {
+	var de *duplicateKeyError
+	switch {
+	case errors.As(err, &se):
 		line, col = lineCol(raw, se.Offset)
+	case errors.As(err, &de):
+		line, col = lineCol(raw, de.Offset-int64(len(de.Key))-1)
+		code = "duplicate-key"
 	}
-	return diag.Problem{Loc: diag.Loc{File: file, Line: line, Col: col}, Severity: diag.Error, Code: "syntax", Msg: err.Error()}
+	return diag.Problem{Loc: diag.Loc{File: file, Line: line, Col: col}, Severity: diag.Error, Code: code, Msg: err.Error()}
 }
 
 // lineCol turns a byte offset (the count of bytes read when the error was
@@ -381,8 +389,10 @@ func lintFiles(dir, manifest string, fields map[string]any) []diag.Problem {
 			continue
 		}
 		listed[clean] = true
-		info, err := os.Stat(filepath.Join(dir, filepath.FromSlash(clean)))
+		info, link, err := statInside(dir, clean)
 		switch {
+		case link:
+			problems = append(problems, fileErr(file, field, "file-outside", "%q goes through a symbolic link: list a file of the folder, not a link", p))
 		case err != nil:
 			problems = append(problems, fileErr(file, field, "missing-file", "the listed file %q does not exist in the folder", p))
 		case !info.Mode().IsRegular():
@@ -406,4 +416,22 @@ func lintFiles(dir, manifest string, fields map[string]any) []diag.Problem {
 		}
 	}
 	return problems
+}
+
+// statInside describes the file at a clean slash path under dir without
+// following symbolic links. It reports link when the file or a folder on its
+// way is one, because a link may lead out of the node's folder.
+func statInside(dir, clean string) (info fs.FileInfo, link bool, err error) {
+	cur := dir
+	for _, part := range strings.Split(clean, "/") {
+		cur = filepath.Join(cur, part)
+		info, err = os.Lstat(cur)
+		if err != nil {
+			return nil, false, err
+		}
+		if info.Mode()&fs.ModeSymlink != 0 {
+			return info, true, nil
+		}
+	}
+	return info, false, nil
 }

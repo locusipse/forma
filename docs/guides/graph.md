@@ -52,7 +52,8 @@ The JSON Schemas are in [schema/](../../schema/): `node.schema.json` for a
 node or a record, and `pattern.schema.json` for a pattern's `pattern.json`.
 Both are version 1, list every key and are embedded in the program, which
 checks a manifest against them with the Go standard library only. A manifest
-opens with `"forma": "node"` and `"version": 1`; keys are camelCase.
+opens with `"forma": "node"` and `"version": 1`; keys are camelCase. A
+decision, a proposal and a question each name at least one node in `about`.
 
 A manifest lists its other files as `{"path", "type"}`, with a type of
 `prose`, `example`, `exact-text`, `verdict`, `diagram` or `migration`. The
@@ -62,11 +63,12 @@ field, such as `requires[0].node`, and fails a folder where:
 | Code | Means |
 |---|---|
 | `syntax` | `node.json` is not JSON; the line and column are the error's |
+| `duplicate-key` | An object repeats a key, so the file would not mean what it shows |
 | `schema` | A field is missing, unknown, of the wrong type or not allowed for the kind |
 | `unknown-file-type` | A listed file's type is outside the closed list |
 | `unlisted-file` | The folder holds a file the manifest does not list |
 | `missing-file` | A listed file is not in the folder |
-| `file-outside` | A listed path leaves the folder, or names the manifest |
+| `file-outside` | A listed path leaves the folder, goes through a symbolic link, or names the manifest |
 | `duplicate-file` | A path is listed twice |
 | `folder` | The folder has no manifest, or is not named by the node's ID |
 

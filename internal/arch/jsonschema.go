@@ -344,9 +344,71 @@ func inList(list []any, v any) bool {
 
 func equalJSON(a, b any) bool { return reflect.DeepEqual(a, b) }
 
+// A duplicateKeyError is a key repeated in one object. The standard library
+// keeps the last value silently, so a reader of the file and the program
+// would not see the same manifest.
+type duplicateKeyError struct {
+	Key    string
+	Offset int64
+}
+
+func (e *duplicateKeyError) Error() string {
+	return fmt.Sprintf("the key %q is repeated in one object", e.Key)
+}
+
+// checkDuplicateKeys walks the tokens of a JSON text and reports the first
+// key an object repeats. A text that is not valid JSON passes: decoding it
+// reports the syntax error.
+func checkDuplicateKeys(src []byte) error {
+	type frame struct {
+		keys map[string]bool // nil for an array
+		n    int             // values and keys read so far; a key is at an even n
+	}
+	dec := json.NewDecoder(bytes.NewReader(src))
+	var stack []frame
+	done := func() { // a value is complete: count it in its parent
+		if len(stack) > 0 {
+			stack[len(stack)-1].n++
+		}
+	}
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return nil
+		}
+		switch t := tok.(type) {
+		case json.Delim:
+			switch t {
+			case '{':
+				stack = append(stack, frame{keys: map[string]bool{}})
+			case '[':
+				stack = append(stack, frame{})
+			default:
+				stack = stack[:len(stack)-1]
+				done()
+			}
+		case string:
+			if top := len(stack) - 1; top >= 0 && stack[top].keys != nil && stack[top].n%2 == 0 {
+				if stack[top].keys[t] {
+					return &duplicateKeyError{Key: t, Offset: dec.InputOffset()}
+				}
+				stack[top].keys[t] = true
+				stack[top].n++
+				continue
+			}
+			done()
+		default:
+			done()
+		}
+	}
+}
+
 // decodeJSON reads one JSON value with numbers kept as json.Number, so an
 // integer is told from a number, and rejects text after the value.
 func decodeJSON(src []byte, into any) error {
+	if err := checkDuplicateKeys(src); err != nil {
+		return err
+	}
 	dec := json.NewDecoder(bytes.NewReader(src))
 	dec.UseNumber()
 	if err := dec.Decode(into); err != nil {

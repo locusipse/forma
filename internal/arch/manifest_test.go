@@ -176,6 +176,14 @@ func TestManifestSchemaRules(t *testing.T) {
 		{"decision without status", "ADR-01a27f54-e1b5-7708", drop("status"), "status: is required"},
 		{"decision status", "ADR-01a27f54-e1b5-7708", set("status", "open"), "status: must be one of \"accepted\", \"superseded\""},
 		{"decision with options", "ADR-01a27f54-e1b5-7708", set("options", []any{"a"}), "options: is not allowed here"},
+		{"proposal without about", "PROP", drop("about"), "about: is required (kind is proposal)"},
+		{"proposal with empty about", "PROP", set("about", []any{}), "about: needs at least 1 item"},
+		{"question without about", "Q", drop("about"), "about: is required (kind is question)"},
+		{"question with empty about", "Q", set("about", []any{}), "about: needs at least 1 item"},
+		{"name with a trailing space", "SVC", set("name", "store "), "name: "},
+		{"name with a leading space", "SVC", set("name", " store"), "name: "},
+		{"name with a newline", "SVC", set("name", "a\nb"), "name: "},
+		{"name with a tab", "SVC", set("name", "a\tb"), "name: "},
 		{"proposal status", "PROP", set("status", "answered"), "status: must be one of \"open\", \"accepted\", \"rejected\""},
 		{"proposal supersedes", "PROP", set("supersedes", "ADR-01a27f54-e1b5-7708-8000-000000000008"), "supersedes: is not allowed here"},
 		{"cite without ref", "PROP", set("cites", []any{map[string]any{"superseded": true}}), "cites[0].ref: is required"},
@@ -241,9 +249,75 @@ func TestManifestFolderNamedByID(t *testing.T) {
 	b, _ := json.Marshal(m)
 	dir := t.TempDir()
 	testutil.Write(t, dir, map[string]string{"store/node.json": string(b)})
-	_, problems, _ := ReadNodeFolders(dir)
+	ms, problems, _ := ReadNodeFolders(dir)
 	if len(problems) != 1 || !strings.HasPrefix(problems[0].Msg, "id: the folder is named \"store\"") {
 		t.Errorf("problems:\n%s", messages(problems))
+	}
+	if len(ms) != 0 {
+		t.Errorf("a manifest in a folder that is not its ID was returned: %d manifests", len(ms))
+	}
+}
+
+func TestManifestNameWithInnerSpaceIsAllowed(t *testing.T) {
+	m := valid(t, "SVC")
+	m["name"] = "object store"
+	if got := readOne(t, m); len(got) > 0 {
+		t.Errorf("problems:\n%s", messages(got))
+	}
+}
+
+func TestManifestRepeatedKeyIsRefused(t *testing.T) {
+	id := "SVC-01a27f54-e1b5-7703-8000-000000000003"
+	body := "{\n  \"forma\": \"node\",\n  \"version\": 1,\n  \"id\": \"" + id + "\",\n  \"kind\": \"service\",\n  \"name\": \"a\",\n  \"files\": [],\n  \"name\": \"b\"\n}\n"
+	dir := t.TempDir()
+	testutil.Write(t, dir, map[string]string{id + "/node.json": body})
+	ms, problems, err := ReadNodeFolders(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ms) != 0 || len(problems) != 1 || problems[0].Code != "duplicate-key" || problems[0].Loc.Line != 8 || !strings.Contains(problems[0].Msg, `"name"`) {
+		t.Errorf("want one duplicate-key problem on line 8, got:\n%s", messages(problems))
+	}
+	// The same key in two different objects is not a repeat.
+	same := `{"a":{"x":1},"b":{"x":2},"c":[{"x":1},{"x":2}]}`
+	if err := checkDuplicateKeys([]byte(same)); err != nil {
+		t.Errorf("keys of separate objects: %v", err)
+	}
+	if err := checkDuplicateKeys([]byte(`{"a":{"x":1,"x":2}}`)); err == nil {
+		t.Error("a repeated key in a nested object passed")
+	}
+}
+
+func TestManifestLintSymbolicLink(t *testing.T) {
+	id := "SVC-01a27f54-e1b5-7703-8000-000000000003"
+	dir := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "elsewhere")
+	if err := os.MkdirAll(outside, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Write(t, outside, map[string]string{"secret.md": "x\n"})
+	m := valid(t, "SVC")
+	m["files"] = []any{map[string]any{"path": "link.md", "type": "prose"}, map[string]any{"path": "dir/secret.md", "type": "prose"}}
+	b, _ := json.Marshal(m)
+	testutil.Write(t, dir, map[string]string{id + "/node.json": string(b)})
+	if err := os.Symlink(filepath.Join(outside, "secret.md"), filepath.Join(dir, id, "link.md")); err != nil {
+		t.Skip("symbolic links are not available:", err)
+	}
+	if err := os.Symlink(outside, filepath.Join(dir, id, "dir")); err != nil {
+		t.Skip("symbolic links are not available:", err)
+	}
+	_, problems, err := ReadNodeFolders(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, p := range problems {
+		if p.Code == "file-outside" {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Errorf("want 2 file-outside problems (a linked file and a linked folder), got:\n%s", messages(problems))
 	}
 }
 

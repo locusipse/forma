@@ -40,8 +40,8 @@
     },
     "name": {
       "type": "string",
-      "pattern": "^[^.\\s][^.]*$",
-      "description": "a plain label with no dot; the full dotted name is worked out from the parents"
+      "pattern": "^[^.\\s](?:[^.\\x00-\\x1f]*[^.\\s])?$",
+      "description": "a plain label with no dot, no control character and no space at either end; the full dotted name is worked out from the parents"
     },
     "parent": {
       "$ref": "#/$defs/id"
@@ -367,8 +367,15 @@
           "id": {
             "pattern": "^PROP-",
             "description": "the ID of a proposal starts with PROP-"
+          },
+          "about": {
+            "minItems": 1
           }
-        }
+        },
+        "required": [
+          "status",
+          "about"
+        ]
       }
     },
     {
@@ -388,8 +395,17 @@
           "id": {
             "pattern": "^Q-",
             "description": "the ID of a question starts with Q-"
+          },
+          "about": {
+            "minItems": 1
           }
-        }
+        },
+        "required": [
+          "status",
+          "about",
+          "options",
+          "undo"
+        ]
       }
     },
     {
@@ -628,7 +644,8 @@
       },
       "then": {
         "required": [
-          "status"
+          "status",
+          "about"
         ],
         "properties": {
           "status": {
@@ -642,7 +659,10 @@
           "supersededBy": false,
           "options": false,
           "recommend": false,
-          "undo": false
+          "undo": false,
+          "about": {
+            "minItems": 1
+          }
         }
       }
     },
@@ -661,6 +681,7 @@
       "then": {
         "required": [
           "status",
+          "about",
           "options",
           "undo"
         ],
@@ -675,7 +696,10 @@
             "minItems": 1
           },
           "supersedes": false,
-          "supersededBy": false
+          "supersededBy": false,
+          "about": {
+            "minItems": 1
+          }
         }
       }
     },
