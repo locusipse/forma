@@ -52,9 +52,17 @@ type golden struct {
 	Args []string        `json:"args"`
 	Out  json.RawMessage `json:"out"`
 	Exit int             `json:"exit"`
+	Err  string          `json:"err,omitempty"` // what the program said when it failed
 }
 
 func run(t *testing.T, bin string, args ...string) ([]byte, int) {
+	out, _, code := runErr(t, bin, args...)
+	return out, code
+}
+
+// runErr is run that also returns what the program wrote to its standard
+// error.
+func runErr(t *testing.T, bin string, args ...string) ([]byte, string, int) {
 	t.Helper()
 	cmd := exec.Command(bin, args...)
 	var stdout, stderr bytes.Buffer
@@ -71,7 +79,7 @@ func run(t *testing.T, bin string, args ...string) ([]byte, int) {
 	if code != 0 && stdout.Len() == 0 {
 		t.Logf("%v: %s", args, stderr.String())
 	}
-	return stdout.Bytes(), code
+	return stdout.Bytes(), strings.TrimSpace(stderr.String()), code
 }
 
 // differences counts what normalize took out of an answer, to show that each
@@ -223,14 +231,18 @@ func TestConvertedGraphAnswersTheSameQueries(t *testing.T) {
 				t.Fatal(err)
 			}
 			var d differences
-			ok := 0
+			ok, failed := 0, 0
 			for _, w := range want {
-				got, code := run(t, bin, append([]string{"query", project}, w.Args...)...)
+				got, msg, code := runErr(t, bin, append([]string{"query", project}, w.Args...)...)
 				if code != w.Exit {
 					t.Errorf("query %v: exit %d, was %d", w.Args, code, w.Exit)
 					continue
 				}
 				if w.Exit != 0 {
+					if msg != w.Err {
+						t.Errorf("query %v: said %q, said %q", w.Args, msg, w.Err)
+					}
+					failed++
 					continue
 				}
 				var a, g any
@@ -269,7 +281,7 @@ func TestConvertedGraphAnswersTheSameQueries(t *testing.T) {
 			if d.productRows == 0 || d.productParents == 0 || d.positions == 0 || d.listOrder == 0 {
 				t.Errorf("an expected difference never occurred: %+v", d)
 			}
-			t.Logf("%d queries answer the same; left out: %+v", ok, d)
+			t.Logf("%d queries answer the same and %d fail with the same message; left out: %+v", ok, failed, d)
 		})
 	}
 }

@@ -122,7 +122,8 @@
    "thread",
    "tic-tac-toe"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"tic-tac-toe\" is a system; a thread is of a feature"
  },
  {
   "args": [
@@ -247,14 +248,16 @@
    "thread",
    "keep-score"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"keep-score\" is a question; a thread is of a feature"
  },
  {
   "args": [
    "dependents",
    "keep-score"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"keep-score\" is a question; dependents are of a component"
  },
  {
   "args": [
@@ -407,7 +410,8 @@
    "thread",
    "tic-tac-toe.board"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"tic-tac-toe.board\" is a data-model; a thread is of a feature"
  },
  {
   "args": [
@@ -617,7 +621,8 @@
    "thread",
    "tic-tac-toe.rules"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"tic-tac-toe.rules\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -895,7 +900,8 @@
    "thread",
    "tic-tac-toe.game"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"tic-tac-toe.game\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -1193,7 +1199,8 @@
    "thread",
    "tic-tac-toe.play"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"tic-tac-toe.play\" is a command-line; a thread is of a feature"
  },
  {
   "args": [
@@ -1456,7 +1463,8 @@
    "dependents",
    "tic-tac-toe.place-a-mark"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"tic-tac-toe.place-a-mark\" is a feature; dependents are of a component"
  },
  {
   "args": [
@@ -1704,7 +1712,8 @@
    "dependents",
    "tic-tac-toe.see-the-result"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"tic-tac-toe.see-the-result\" is a feature; dependents are of a component"
  },
  {
   "args": [
@@ -1949,7 +1958,8 @@
    "dependents",
    "tic-tac-toe.start-a-new-game"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"tic-tac-toe.start-a-new-game\" is a feature; dependents are of a component"
  },
  {
   "args": [
@@ -2091,7 +2101,8 @@
    "thread",
    "tic-tac-toe.scoreboard"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"tic-tac-toe.scoreboard\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -2245,7 +2256,8 @@
    "thread",
    "tic-tac-toe.app"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"tic-tac-toe.app\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -2468,7 +2480,8 @@
    "thread",
    "tic-tac-toe.computer-player"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"tic-tac-toe.computer-player\" is a library; a thread is of a feature"
  },
  {
   "args": [

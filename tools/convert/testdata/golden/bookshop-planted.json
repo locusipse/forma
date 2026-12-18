@@ -202,7 +202,8 @@
    "thread",
    "storefront"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront\" is a system; a thread is of a feature"
  },
  {
   "args": [
@@ -419,7 +420,8 @@
    "thread",
    "warehouse"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"warehouse\" is a system; a thread is of a feature"
  },
  {
   "args": [
@@ -598,7 +600,8 @@
    "thread",
    "reports"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"reports\" is a system; a thread is of a feature"
  },
  {
   "args": [
@@ -787,7 +790,8 @@
    "thread",
    "payments"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"payments\" is a outside; a thread is of a feature"
  },
  {
   "args": [
@@ -974,7 +978,8 @@
    "thread",
    "reports.weekly-summary"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"reports.weekly-summary\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -1228,7 +1233,8 @@
    "thread",
    "storefront.catalog"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.catalog\" is a data-model; a thread is of a feature"
  },
  {
   "args": [
@@ -1411,7 +1417,8 @@
    "thread",
    "storefront.cart"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.cart\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -1624,7 +1631,8 @@
    "thread",
    "storefront.pricing"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.pricing\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -1829,7 +1837,8 @@
    "thread",
    "storefront.price-calculator"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.price-calculator\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -2042,7 +2051,8 @@
    "thread",
    "storefront.recommend"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.recommend\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -2337,7 +2347,8 @@
    "thread",
    "storefront.search"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.search\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -2577,7 +2588,8 @@
    "thread",
    "storefront.shelf-counter"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.shelf-counter\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -2809,7 +2821,8 @@
    "thread",
    "storefront.orders"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.orders\" is a service; a thread is of a feature"
  },
  {
   "args": [
@@ -3154,7 +3167,8 @@
    "thread",
    "storefront.checkout"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.checkout\" is a service; a thread is of a feature"
  },
  {
   "args": [
@@ -3631,7 +3645,8 @@
    "thread",
    "storefront.shop-cli"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.shop-cli\" is a command-line; a thread is of a feature"
  },
  {
   "args": [
@@ -4097,7 +4112,8 @@
    "dependents",
    "storefront.find-a-book"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.find-a-book\" is a feature; dependents are of a component"
  },
  {
   "args": [
@@ -4399,7 +4415,8 @@
    "dependents",
    "storefront.buy-a-book"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.buy-a-book\" is a feature; dependents are of a component"
  },
  {
   "args": [
@@ -4577,7 +4594,8 @@
    "dependents",
    "storefront.gift-wrap"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"storefront.gift-wrap\" is a feature; dependents are of a component"
  },
  {
   "args": [
@@ -4718,7 +4736,8 @@
    "thread",
    "warehouse.shelves"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"warehouse.shelves\" is a library; a thread is of a feature"
  },
  {
   "args": [

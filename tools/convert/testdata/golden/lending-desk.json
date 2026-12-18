@@ -86,7 +86,8 @@
    "thread",
    "catalog"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"catalog\" is a system; a thread is of a feature"
  },
  {
   "args": [
@@ -286,7 +287,8 @@
    "thread",
    "lending"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"lending\" is a system; a thread is of a feature"
  },
  {
   "args": [
@@ -489,7 +491,8 @@
    "thread",
    "mailer"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"mailer\" is a outside; a thread is of a feature"
  },
  {
   "args": [
@@ -614,14 +617,16 @@
    "thread",
    "use-sqlite"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"use-sqlite\" is a decision; a thread is of a feature"
  },
  {
   "args": [
    "dependents",
    "use-sqlite"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"use-sqlite\" is a decision; dependents are of a component"
  },
  {
   "args": [
@@ -720,14 +725,16 @@
    "thread",
    "plain-files"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"plain-files\" is a decision; a thread is of a feature"
  },
  {
   "args": [
    "dependents",
    "plain-files"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"plain-files\" is a decision; dependents are of a component"
  },
  {
   "args": [
@@ -826,14 +833,16 @@
    "thread",
    "add-reservations"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"add-reservations\" is a proposal; a thread is of a feature"
  },
  {
   "args": [
    "dependents",
    "add-reservations"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"add-reservations\" is a proposal; dependents are of a component"
  },
  {
   "args": [
@@ -933,14 +942,16 @@
    "thread",
    "reminder-timing"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"reminder-timing\" is a question; a thread is of a feature"
  },
  {
   "args": [
    "dependents",
    "reminder-timing"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"reminder-timing\" is a question; dependents are of a component"
  },
  {
   "args": [
@@ -1060,7 +1071,8 @@
    "thread",
    "catalog.model"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"catalog.model\" is a data-model; a thread is of a feature"
  },
  {
   "args": [
@@ -1250,7 +1262,8 @@
    "thread",
    "catalog.search"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"catalog.search\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -1441,7 +1454,8 @@
    "thread",
    "catalog.search.ranking"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"catalog.search.ranking\" is a library; a thread is of a feature"
  },
  {
   "args": [
@@ -1641,7 +1655,8 @@
    "thread",
    "lending.loans"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"lending.loans\" is a service; a thread is of a feature"
  },
  {
   "args": [
@@ -1881,7 +1896,8 @@
    "thread",
    "lending.desk"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"lending.desk\" is a command-line; a thread is of a feature"
  },
  {
   "args": [
@@ -2134,7 +2150,8 @@
    "dependents",
    "lending.borrow-a-book"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"lending.borrow-a-book\" is a feature; dependents are of a component"
  },
  {
   "args": [
@@ -2370,7 +2387,8 @@
    "dependents",
    "lending.loan-audit-trail"
   ],
-  "exit": 1
+  "exit": 1,
+  "err": "forma: \"lending.loan-audit-trail\" is a feature; dependents are of a component"
  },
  {
   "args": [
