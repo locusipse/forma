@@ -55,9 +55,17 @@ checks a manifest against them with the Go standard library only. A manifest
 opens with `"forma": "node"` and `"version": 1`; keys are camelCase. A
 decision, a proposal and a question each name at least one node in `about`.
 
-An exposed term in `exposes` has a name and at most one `promise` and one
-`budget`; a budget is `{"measure", "under"}`, and `takes`, `gives` and
-`fails` are lists, also for one item.
+An entry of `exposes` lists its terms in `names` (one or more). Terms that
+share one promise or budget are one entry. It has at most one `promise` and
+one `budget`; a budget is `{"measure", "under"}`. `takes` and `fails` are
+lists; `gives` is one string, the operation's one result.
+
+The program ignores every name that starts with a dot, in the graph folder
+and in a node's folder: such a file or folder is not linted and a file that
+a tool leaves behind, such as `.DS_Store`, does not fail a folder. A listed
+file is still checked, whatever its name. The product node, the one node of
+kind `product`, may not have `"status": "parked"`; `parked` is the status of
+other nodes.
 
 A manifest lists its other files as `{"path", "type"}`, with a type of
 `prose`, `example`, `exact-text`, `verdict`, `diagram` or `migration`. The
@@ -74,7 +82,7 @@ field, such as `requires[0].node`, and fails a folder where:
 | `missing-file` | A listed file is not in the folder |
 | `file-outside` | A listed path leaves the folder, goes through a symbolic link, or names the manifest |
 | `duplicate-file` | A path is listed twice |
-| `folder` | The folder has no manifest, or is not named by the node's ID |
+| `folder` | The folder has no manifest, is not named by the node's ID, or holds the product node with a parked status |
 
 ## A node
 

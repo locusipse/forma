@@ -21,7 +21,10 @@
   ],
   "exposes": [
     {
-      "name": "find-book",
+      "names": [
+        "find-book",
+        "lookup-book"
+      ],
       "promise": "A search returns books or an empty list.",
       "budget": {
         "measure": "Search 10,000 books",
@@ -30,9 +33,7 @@
       "takes": [
         "title"
       ],
-      "gives": [
-        "books"
-      ],
+      "gives": "books",
       "fails": [
         "unavailable"
       ]

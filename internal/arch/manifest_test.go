@@ -55,7 +55,7 @@ func TestManifestValidGraph(t *testing.T) {
 	if svc.Kind != "service" || svc.Class != "budget" || !svc.Flagged || len(svc.Requires) != 1 || svc.Requires[0].Uses[0].Access != "call" {
 		t.Errorf("service read wrong: %+v", svc)
 	}
-	if b := svc.Exposes[0].Budget; b == nil || b.Measure != "Search 10,000 books" || b.Under != "200ms" || svc.Exposes[0].Fails[0] != "unavailable" {
+	if b := svc.Exposes[0].Budget; b == nil || b.Measure != "Search 10,000 books" || b.Under != "200ms" || svc.Exposes[0].Fails[0] != "unavailable" || svc.Exposes[0].Gives != "books" || len(svc.Exposes[0].Names) != 2 {
 		t.Errorf("exposure read wrong: %+v", svc.Exposes[0])
 	}
 	if dm := find(t, ms, "model"); dm.Entities[0].Fields[0].Unique != true || dm.Entities[0].BelongsTo[0] != "Shelf" {
@@ -154,10 +154,16 @@ func TestManifestSchemaRules(t *testing.T) {
 		{"requires without a node", "SVC", set("requires", []any{map[string]any{"uses": []any{}}}), "requires[0].node: is required"},
 		{"requires node not an ID", "SVC", set("requires", []any{map[string]any{"node": "isbn"}}), "requires[0].node: "},
 		{"use without a name", "SVC", set("requires", []any{map[string]any{"node": "LIB-01a27f54-e1b5-7704-8000-000000000004", "uses": []any{map[string]any{"access": "call"}}}}), "requires[0].uses[0].name: is required"},
-		{"budget without under", "SVC", set("exposes", []any{map[string]any{"name": "x", "budget": map[string]any{"measure": "m"}}}), "exposes[0].budget.under: is required"},
-		{"budget without measure", "SVC", set("exposes", []any{map[string]any{"name": "x", "budget": map[string]any{"under": "1ms"}}}), "exposes[0].budget.measure: is required"},
-		{"gives as text", "SVC", set("exposes", []any{map[string]any{"name": "x", "gives": "books"}}), "exposes[0].gives: must be an array, not a string"},
-		{"empty takes", "SVC", set("exposes", []any{map[string]any{"name": "x", "takes": []any{}}}), "exposes[0].takes: needs at least 1 item"},
+		{"budget without under", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "budget": map[string]any{"measure": "m"}}}), "exposes[0].budget.under: is required"},
+		{"budget without measure", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "budget": map[string]any{"under": "1ms"}}}), "exposes[0].budget.measure: is required"},
+		{"gives as a list", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "gives": []any{"books"}}}), "exposes[0].gives: must be a string, not an array"},
+		{"empty gives", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "gives": ""}}), "exposes[0].gives: "},
+		{"takes as text", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "takes": "title"}}), "exposes[0].takes: must be an array, not a string"},
+		{"empty takes", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "takes": []any{}}}), "exposes[0].takes: needs at least 1 item"},
+		{"exposure without names", "SVC", set("exposes", []any{map[string]any{"promise": "p"}}), "exposes[0].names: is required"},
+		{"exposure with empty names", "SVC", set("exposes", []any{map[string]any{"names": []any{}}}), "exposes[0].names: needs at least 1 item"},
+		{"exposure with the old name key", "SVC", set("exposes", []any{map[string]any{"names": []any{"x"}, "name": "x"}}), "exposes[0].name: "},
+		{"exposure names as text", "SVC", set("exposes", []any{map[string]any{"names": "x"}}), "exposes[0].names: must be an array, not a string"},
 		{"pattern without version", "SYS", set("pattern", map[string]any{"name": "x"}), "pattern.version: is required"},
 		{"invariants not a list", "SYS", set("invariants", "a"), "invariants: must be an array, not a string"},
 		{"accept without then", "FEAT", set("accept", []any{map[string]any{"name": "x", "given": []any{"a"}, "when": []any{"b"}}}), "accept[0].then: is required"},
@@ -320,6 +326,49 @@ func TestManifestLintSymbolicLink(t *testing.T) {
 	}
 	if n != 2 {
 		t.Errorf("want 2 file-outside problems (a linked file and a linked folder), got:\n%s", messages(problems))
+	}
+}
+
+func TestManifestDotNamesAreIgnored(t *testing.T) {
+	id := "SVC-01a27f54-e1b5-7703-8000-000000000003"
+	m := valid(t, "SVC")
+	b, _ := json.Marshal(m)
+	dir := t.TempDir()
+	testutil.Write(t, dir, map[string]string{
+		id + "/node.json":         string(b),
+		id + "/.DS_Store":         "junk\n",
+		id + "/.cache/x.bin":      "junk\n",
+		".DS_Store":               "junk\n",
+		".trash/node.json":        "not json\n",
+		".trash/" + id + "/a.txt": "junk\n",
+	})
+	ms, problems, err := ReadNodeFolders(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(problems) > 0 || len(ms) != 1 {
+		t.Errorf("want one node and no problems, got %d nodes:\n%s", len(ms), messages(problems))
+	}
+}
+
+func TestManifestDotNameStillCountsWhenListed(t *testing.T) {
+	m := valid(t, "SVC")
+	m["files"] = []any{map[string]any{"path": ".notes.md", "type": "prose"}}
+	if ps := readOne(t, m); !has(ps, "missing-file") {
+		t.Errorf("a listed file that is missing is reported, whatever its name:\n%s", messages(ps))
+	}
+}
+
+func TestManifestProductMayNotBeParked(t *testing.T) {
+	m := valid(t, "PROD")
+	m["status"] = "parked"
+	ps := readOne(t, m)
+	if len(ps) != 1 || ps[0].Code != "folder" || !strings.HasPrefix(ps[0].Msg, "status: ") || !strings.Contains(ps[0].Msg, "parked") {
+		t.Errorf("want one problem on status, got:\n%s", messages(ps))
+	}
+	m["status"] = "active"
+	if ps := readOne(t, m); len(ps) > 0 {
+		t.Errorf("an active product is fine:\n%s", messages(ps))
 	}
 }
 

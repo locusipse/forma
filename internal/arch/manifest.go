@@ -89,13 +89,14 @@ type Use struct {
 	Access string `json:"access"`
 }
 
-// An Exposure is a term a node shows to others, with its contract.
+// An Exposure is what a node shows to others under one or more terms, with
+// the contract the terms share: at most one promise and one budget.
 type Exposure struct {
-	Name    string   `json:"name"`
+	Names   []string `json:"names"`
 	Promise string   `json:"promise"`
 	Budget  *Budget  `json:"budget"`
 	Takes   []string `json:"takes"`
-	Gives   []string `json:"gives"`
+	Gives   string   `json:"gives"`
 	Fails   []string `json:"fails"`
 }
 
@@ -168,7 +169,9 @@ var (
 
 // ReadNodeFolders reads every folder of a graph folder: each holds a
 // node.json that must follow the node schema, and files the manifest lists.
-// Files in the graph folder itself are not nodes and are left alone. The
+// Files in the graph folder itself are not nodes and are left alone, and so
+// is every name that starts with a dot, in the graph folder and in a node's
+// folder: a program that tidies a folder leaves such files there. The
 // manifests that follow the schema are returned, sorted by folder name; the
 // problems are sorted by file, line and column. A problem in a field is
 // reported at the start of its manifest with the field's path in the
@@ -188,7 +191,7 @@ func ReadNodeFolders(graphDir string) ([]*Manifest, []diag.Problem, error) {
 		problems []diag.Problem
 	)
 	for _, e := range entries {
-		if !e.IsDir() {
+		if !e.IsDir() || isHidden(e.Name()) {
 			continue
 		}
 		dir := filepath.Join(graphDir, e.Name())
@@ -205,6 +208,9 @@ func ReadNodeFolders(graphDir string) ([]*Manifest, []diag.Problem, error) {
 		if id, ok := doc.fields["id"].(string); ok && id != e.Name() {
 			misnamed = true
 			problems = append(problems, folderErr(file, "id", "the folder is named %q and the ID is %q: a node's folder is named by its ID", e.Name(), id))
+		}
+		if doc.fields["kind"] == "product" && doc.fields["status"] == "parked" {
+			problems = append(problems, folderErr(file, "status", "the product node may not be parked: it is the root of the graph"))
 		}
 		if misnamed || len(ps) > 0 || len(doc.schemaErrs) > 0 {
 			continue
@@ -403,7 +409,16 @@ func lintFiles(dir, manifest string, fields map[string]any) []diag.Problem {
 	}
 	var present []string
 	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+		if err != nil {
+			return nil
+		}
+		if p != dir && isHidden(d.Name()) {
+			if d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if d.IsDir() {
 			return nil
 		}
 		rel, _ := filepath.Rel(dir, p)
@@ -419,6 +434,10 @@ func lintFiles(dir, manifest string, fields map[string]any) []diag.Problem {
 	}
 	return problems
 }
+
+// isHidden reports whether a file or folder name starts with a dot. The
+// program ignores such names: it neither lints nor hashes them.
+func isHidden(name string) bool { return strings.HasPrefix(name, ".") }
 
 // statInside describes the file at a clean slash path under dir without
 // following symbolic links. It reports link when the file or a folder on its

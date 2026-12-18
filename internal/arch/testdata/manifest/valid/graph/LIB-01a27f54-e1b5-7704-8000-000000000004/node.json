@@ -8,7 +8,9 @@
   "state": "kept",
   "exposes": [
     {
-      "name": "parse-isbn"
+      "names": [
+        "parse-isbn"
+      ]
     }
   ],
   "files": []

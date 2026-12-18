@@ -867,21 +867,26 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "name"
+        "names"
       ],
       "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "the terms the exposure shows; terms that share one promise or budget are one exposure"
         },
         "promise": {
           "type": "string",
           "minLength": 1,
-          "description": "the one promise of the term; a term has at most one"
+          "description": "the one promise of the exposure, shared by its terms; an exposure has at most one"
         },
         "budget": {
           "type": "object",
-          "description": "the one budget of the term; a term has at most one",
+          "description": "the one budget of the exposure, shared by its terms; an exposure has at most one",
           "additionalProperties": false,
           "required": [
             "measure",
@@ -909,13 +914,9 @@
           "minItems": 1
         },
         "gives": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "minItems": 1,
-          "description": "what the term gives, as a list, also when it gives one thing"
+          "type": "string",
+          "minLength": 1,
+          "description": "the one result of the operation"
         },
         "fails": {
           "type": "array",

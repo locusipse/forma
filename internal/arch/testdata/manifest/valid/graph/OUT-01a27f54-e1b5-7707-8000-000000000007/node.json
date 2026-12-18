@@ -8,7 +8,9 @@
   "intent": "The mail service.",
   "exposes": [
     {
-      "name": "send-mail",
+      "names": [
+        "send-mail"
+      ],
       "promise": "A message is delivered or reported as failed."
     }
   ],
