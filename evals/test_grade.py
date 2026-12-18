@@ -182,6 +182,32 @@ class Mutations(MutationHelpers):
         with open(os.path.join(question, "text.md"), encoding="utf-8") as f:
             self.assertIn(f.read().strip().lower(), text)
 
+    def test_a_type_or_a_path_outside_a_files_entry_is_text(self):
+        manifest = {
+            "forma": "node", "version": 1, "id": "DM-1", "kind": "data-model", "name": "board",
+            "entities": [{"name": "cell", "fields": [{"name": "mark", "type": "optional-mark"}]}],
+            "exposes": [{"names": ["path"], "takes": ["type"]}],
+            "files": [{"path": "text.md", "type": "prose"}, {"path": "notes/diagram.mmd", "type": "diagram"}],
+        }
+        text = grade.manifest_strings(manifest)
+        self.assertIn("optional-mark", text)
+        self.assertIn("path", text)
+        self.assertIn("type", text)
+        for pointer in ("text.md", "prose", "notes/diagram.mmd", "diagram", "DM-1", "node"):
+            self.assertNotIn(pointer, text)
+
+    def test_the_text_of_a_graph_holds_a_field_type(self):
+        t = self.copy("author-pass")
+        self.edit_node(t, "after", "place-a-mark", lambda m: m.update(
+            entities=[{"name": "cell", "fields": [{"name": "zzzmark", "type": "yyytype"}]}]))
+        text = grade.graph_text(os.path.join(t, "after"))
+        self.assertIn("yyytype", text)
+
+    def test_an_author_run_that_parks_a_node(self):
+        t = self.copy("author-pass")
+        self.edit_node(t, "after", "place-a-mark", lambda m: m.update(status="parked"))
+        self.assertFails(t, "nothing_parked")
+
     def question_folder(self, after):
         return [d for d, m in tools.manifests(after).items() if m["kind"] == "question"][0]
 

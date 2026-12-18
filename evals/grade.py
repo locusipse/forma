@@ -13,6 +13,7 @@ author
                       outside nodes (expect.min_*), and each group of
                       expect.terms has a word somewhere in the graph's text
     questions_open    every question is still open: a skill decides nothing
+    nothing_parked    no node has the status parked: that is the engineer's call
     records_moved     no record has a status the program would not have given
 
 the six shapes (baseline, checks-first, interview, lightweight, regenerative,
@@ -22,7 +23,8 @@ spec-kit)
 gap-check
     report_block, lints, records_moved   as above
     mechanical_complete   the report lists every row of `forma query gaps` on
-                          base/, by code, file and line
+                          base/, by code, the last two parts of its file and
+                          line, as many entries of each as the program has rows
     planted_mechanical    the planted ones among them (expect.planted_mechanical)
     planted_rubric        each planted (finding, node) is in the report's rubric
     edits_stated          every listed gap and finding has an edit
@@ -144,20 +146,22 @@ def counts(after):
     return by_kind
 
 
-TEXT_SKIPPED_KEYS = ("forma", "version", "id", "parent", "about", "path", "type")
+TEXT_SKIPPED_KEYS = ("forma", "version", "id", "parent", "about")
+FILE_SKIPPED_KEYS = ("path", "type")
 
 
-def manifest_strings(value, key=None):
+def manifest_strings(value, key=None, in_files=False):
     """The strings a manifest holds, leaving out the keys and the fields that
-    only point (IDs, file paths and types, the format's own name)."""
-    if key in TEXT_SKIPPED_KEYS:
+    only point: IDs, the format's own name, and the path and type of a listed
+    file. A `type` anywhere else (a field's type, say) is text."""
+    if key in TEXT_SKIPPED_KEYS or (in_files and key in FILE_SKIPPED_KEYS):
         return []
     if isinstance(value, str):
         return [value]
     if isinstance(value, list):
-        return [t for item in value for t in manifest_strings(item)]
+        return [t for item in value for t in manifest_strings(item, None, in_files or key == "files")]
     if isinstance(value, dict):
-        return [t for k, item in value.items() for t in manifest_strings(item, k)]
+        return [t for k, item in value.items() for t in manifest_strings(item, k, in_files)]
     return []
 
 
@@ -198,6 +202,8 @@ def grade_author(trial, case, data, checks):
     not_open = [q["name"] for q in by_kind.get("question", [])
                 if tools.node(after, q["id"]).get("status") != "open"]
     checks.append(check("questions_open", not not_open, "answered by the skill: " + ", ".join(not_open) if not_open else ""))
+    parked = [m["name"] for m in tools.manifests(after).values() if m.get("status") == "parked"]
+    checks.append(check("nothing_parked", not parked, "parked by the skill: " + ", ".join(parked) if parked else ""))
 
 
 def entries(data, key):
