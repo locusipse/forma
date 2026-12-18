@@ -1222,10 +1222,15 @@ row leaves out when it has no such status.
 ]}
 ```
 
-It fails, naming the cause, outside a git repository, for a commit git does not
-know, when `git` is not installed, and when either graph has lint errors: a
-graph that does not lint cannot be compared record by record. Exit 1 is a
-graph with lint errors; exit 2 is any other failure.
+The lint state of either graph does not matter: a graph with lint errors, a
+dangling `requires` for one, is compared like any other. It fails, naming the
+cause, outside a git repository, for a commit git does not know, when `git` is
+not installed, when there is no graph in the project, and when the node files
+of a graph cannot be read (a manifest that does not parse or break its schema,
+a folder not named by its ID: records would be left out without a word). That
+failure names which graph it is, the one in the working tree or the one at the
+commit, and prints the problems as `forma lint` does. Exit 1 is a graph whose
+node files cannot be read; exit 2 is any other failure.
 
 ## Skills that change a graph
 

@@ -97,24 +97,31 @@ func listRecordsSince(root, since string, asJSON bool, out, errw io.Writer) int 
 	return ExitOK
 }
 
-// loadGraphForRecords reads a graph and refuses one with lint errors, naming
-// which graph it is.
+// loadGraphForRecords reads a graph for its records, whatever its lint state:
+// a dangling reference or a missing field does not stop the comparison. It
+// stops at a graph whose node files cannot be read, which would leave records
+// out without saying so (a manifest that does not parse or break the schema,
+// a folder not named by its ID), and says which graph it is.
 func loadGraphForRecords(dir, which string, errw io.Writer) (*arch.Graph, int, bool) {
-	g, problems, err := arch.Load(dir)
+	_, unread, err := arch.ReadNodeFolders(dir)
 	if err != nil {
-		return nil, fail(errw, err), false
+		return nil, fail(errw, fmt.Errorf("%s: %w", which, err)), false
 	}
-	if hasErrors(problems) {
-		refused := &lintErrors{problems: problems}
-		for _, p := range problems {
+	if hasErrors(unread) {
+		refused := &lintErrors{problems: unread}
+		for _, p := range unread {
 			if p.Severity == diag.Error {
 				refused.errors++
 			} else {
 				refused.warnings++
 			}
 		}
-		refused.report(errw, "the records are not compared ("+which+")")
+		refused.report(errw, "the records are not compared ("+which+" cannot be read)")
 		return nil, ExitProblems, false
+	}
+	g, _, err := arch.Load(dir)
+	if err != nil {
+		return nil, fail(errw, fmt.Errorf("%s: %w", which, err)), false
 	}
 	return g, ExitOK, true
 }

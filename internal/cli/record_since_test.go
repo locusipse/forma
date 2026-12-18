@@ -271,3 +271,61 @@ func TestRecordSinceBeforeTheGraph(t *testing.T) {
 		t.Errorf("exit %d\n%s%s", code, out, errw)
 	}
 }
+
+// A graph with lint errors is compared like any other: a dangling reference
+// at the commit or in the working tree stops nothing.
+func TestRecordSinceWithLintErrors(t *testing.T) {
+	project, _, first := sinceRepo(t)
+	// the commit's graph gets a library that requires a node that does not exist
+	testutil.Write(t, project, map[string]string{"graph/LIB-01a27f60-0000-7000-8000-0000000000b1/node.json": `{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27f60-0000-7000-8000-0000000000b1",
+  "kind": "library",
+  "name": "dangling",
+  "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+  "requires": [{"node": "LIB-01a27f60-0000-7000-8000-0000000000ff", "uses": [{"name": "api"}]}],
+  "files": []
+}
+`})
+	if code, _, _ := run("lint", project); code != ExitProblems {
+		t.Fatalf("the graph should have lint errors, lint exits %d", code)
+	}
+	sinceGit(t, project, "add", "-A")
+	sinceGit(t, project, "commit", "-q", "-m", "dangling")
+	linted := sinceGit(t, project, "rev-parse", "HEAD")
+	setStatus(t, project, sinceTiming, "open", "answered")
+	want := sinceTiming + "  core.timing  open -> answered\n"
+	for _, since := range []string{first, linted} {
+		code, out, errw := run("record", "--since", since, project)
+		if code != ExitOK || out != want || errw != "" {
+			t.Errorf("since %s: exit %d, want\n%sgot\n%s%s", since, code, want, out, errw)
+		}
+	}
+}
+
+// A graph whose node files cannot be read is not compared, and the message
+// says which graph it is.
+func TestRecordSinceUnreadableGraph(t *testing.T) {
+	project, _, first := sinceRepo(t)
+	file := filepath.Join(project, "graph", sinceTiming, "node.json")
+	good, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte("{ not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errw := run("record", "--since", first, project)
+	if code != ExitProblems || out != "" || !strings.Contains(errw, "the graph in ") || !strings.Contains(errw, "cannot be read") {
+		t.Errorf("working tree: exit %d\n%s%s", code, out, errw)
+	}
+	sinceGit(t, project, "commit", "-aq", "-m", "broken")
+	if err := os.WriteFile(file, good, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errw = run("record", "--since", "HEAD", project)
+	if code != ExitProblems || out != "" || !strings.Contains(errw, "the graph at HEAD cannot be read") {
+		t.Errorf("at the commit: exit %d\n%s%s", code, out, errw)
+	}
+}
