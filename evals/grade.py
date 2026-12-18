@@ -202,7 +202,7 @@ def grade_author(trial, case, data, checks):
     not_open = [q["name"] for q in by_kind.get("question", [])
                 if tools.node(after, q["id"]).get("status") != "open"]
     checks.append(check("questions_open", not not_open, "answered by the skill: " + ", ".join(not_open) if not_open else ""))
-    parked = [m["name"] for m in tools.manifests(after).values() if m.get("status") == "parked"]
+    parked = [m.get("name", folder) for folder, m in tools.manifests(after).items() if m.get("status") == "parked"]
     checks.append(check("nothing_parked", not parked, "parked by the skill: " + ", ".join(parked) if parked else ""))
 
 

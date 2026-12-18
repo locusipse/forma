@@ -7,6 +7,7 @@ import re
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 from . import grade, test_shapes, tools, trial
 
@@ -207,6 +208,29 @@ class Mutations(MutationHelpers):
         t = self.copy("author-pass")
         self.edit_node(t, "after", "place-a-mark", lambda m: m.update(status="parked"))
         self.assertFails(t, "nothing_parked")
+
+    def test_a_parked_manifest_with_no_name_fails_the_check(self):
+        """A graph that lints has a name on every node; the check still reads
+        the manifests without assuming it, so one with none fails the check
+        and does not crash the grader."""
+        t = self.copy("author-pass")
+        self.edit_node(t, "after", "place-a-mark", lambda m: m.update(status="parked"))
+        real = tools.manifests
+
+        def nameless(project):
+            out = real(project)
+            for m in out.values():
+                if m.get("status") == "parked":
+                    m.pop("name", None)
+            return out
+
+        case, _ = trial.read(t)
+        checks = []
+        with mock.patch.object(tools, "manifests", nameless):
+            grade.grade_author(t, case, {}, checks)
+        parked = [c for c in checks if c["name"] == "nothing_parked"]
+        self.assertEqual(1, len(parked), checks)
+        self.assertFalse(parked[0]["ok"], parked)
 
     def question_folder(self, after):
         return [d for d, m in tools.manifests(after).items() if m["kind"] == "question"][0]
