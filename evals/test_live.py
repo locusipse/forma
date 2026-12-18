@@ -270,13 +270,13 @@ class Commands(unittest.TestCase):
         self.assertNotIn("Bash", allowed)
         self.assertEqual(sorted(live.CLAUDE_BASH), sorted(a for a in allowed if a.startswith("Bash")))
         self.assertEqual(["Read", "Glob", "Grep", "Skill"], [a for a in allowed if "(" not in a])
-        commands = {a[len("Bash("):-len(":*)")] for a in live.CLAUDE_BASH}
-        self.assertEqual({"forma", "git worktree", "git archive", "mkdir", "cp", "rsync", "ls", "cat", "diff", "rm -r graph/"},
+        commands = {a[len("Bash("):-len(":*)")] for a in live.CLAUDE_BASH if a.endswith(":*)")}
+        self.assertEqual({"forma", "git worktree", "git archive", "mkdir", "cp", "rsync", "ls", "cat", "diff"},
                          commands - {"git status", "git diff", "git log", "git show", "git rev-parse", "git ls-files"})
         for a in live.CLAUDE_BASH:
-            self.assertTrue(a.startswith("Bash(") and a.endswith(":*)"), a)
-        # rm is allowed only as the prefix that deletes a node folder under graph/.
-        self.assertEqual(["Bash(rm -r graph/:*)"], [a for a in allowed if a.startswith("Bash(rm")])
+            self.assertTrue(a.startswith("Bash(") and a.endswith(")"), a)
+        # rm is allowed only as the glob that deletes a node folder under graph/.
+        self.assertEqual(["Bash(rm -r graph/*)"], [a for a in allowed if a.startswith("Bash(rm")])
         # Nothing that writes to a repository, installs, runs a script or reaches the network.
         for banned in ("git commit", "git push", "git add", "git checkout", "git reset", "git clean", "git init",
                        "rm", "mv", "sh", "bash", "python", "python3", "curl", "tar", "sed", "chmod", "git config"):

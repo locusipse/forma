@@ -27,7 +27,7 @@ Hosts:
              Reads, Glob, Grep and the Skill tool; Edit and Write only in the
              project copy and the base folder; Bash only for the commands the
              skills need (CLAUDE_BASH: forma, read-only git, git worktree and
-             git archive, mkdir, cp, rsync, ls, cat, diff, and rm -r graph/ only). Anything
+             git archive, mkdir, cp, rsync, ls, cat, diff, and rm -r graph/* only). Anything
              else is denied.
     codex    `codex exec` in the workspace-write sandbox: it writes only in the
              project copy and the base folder, not in /tmp or $TMPDIR, and has
@@ -67,15 +67,16 @@ CLAUDE_TOOLS = ["Read", "Glob", "Grep", "Skill"]
 # read-only except worktree and archive, which make a base from a commit.
 # rsync is there because Claude Code in dontAsk mode refuses every recursive cp
 # (-R, -r, -a), even with Bash(cp:*) allowed; rsync -a copies a folder into the
-# base folder and is allowed when it is on the list. rm is only the prefix
-# `rm -r graph/`: a node is removed by deleting its folder, and nothing outside
-# graph/ can be removed by rule.
+# base folder and is allowed when it is on the list. rm is only
+# `rm -r graph/*`: a node is removed by deleting its folder, and nothing outside
+# graph/ can be removed by rule. The `:*` prefix form does not match
+# `rm -r graph/<ID>` in Claude Code, so this rule uses a glob.
 CLAUDE_BASH = ["Bash(forma:*)",
                "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)",
                "Bash(git rev-parse:*)", "Bash(git ls-files:*)", "Bash(git worktree:*)",
                "Bash(git archive:*)",
                "Bash(mkdir:*)", "Bash(cp:*)", "Bash(rsync:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(diff:*)",
-               "Bash(rm -r graph/:*)"]
+               "Bash(rm -r graph/*)"]
 GIT_VARIABLES = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")
 IGNORED_DIRS = (".git", "__pycache__")
 
