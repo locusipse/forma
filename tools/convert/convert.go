@@ -655,8 +655,20 @@ func ConvertPattern(src []byte) (*PatternResult, error) {
 	m := patternManifest{Forma: "pattern", Version: 1, Name: firstArg(pat), PatternVersion: prop(pat, "version"),
 		Kind: one("kind"), Skeleton: one("skeleton"), Class: one("class"), From: one("from"),
 		Purpose: "purpose.md", Good: one("good"), Bad: one("bad"), Rules: []string{}}
+	if m.Name == "" {
+		return nil, errors.New("the pattern line has no name")
+	}
+	for _, name := range []string{"purpose", "kind", "skeleton", "good", "bad"} {
+		if n := len(lines(pat, name)); n != 1 {
+			return nil, fmt.Errorf("pattern %q has %d %s lines, want one", m.Name, n, name)
+		}
+	}
 	for _, l := range lines(pat, "flagged") {
-		m.Flagged = l.Args()[0].Bool()
+		a := l.Args()
+		if len(a) != 1 || a[0].Kind != kdl.Bool {
+			return nil, fmt.Errorf("pattern %q: flagged is #true or #false", m.Name)
+		}
+		m.Flagged = a[0].Bool()
 	}
 	for _, l := range lines(pat, "rule") {
 		m.Rules = append(m.Rules, firstArg(l))
