@@ -46,7 +46,7 @@ func loadFolders(t *testing.T, change func(graph string)) (*Set, *arch.FolderGra
 	if err != nil {
 		t.Fatal(err)
 	}
-	snap, err := store.DeriveFolders(g, hash)
+	snap, err := store.DeriveFolders(g, problems, hash)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,18 +198,15 @@ func TestFolderParkedIsOutOfThePlan(t *testing.T) {
 	}
 }
 
-// Parking a unit that others require takes it out of what they wait on, and
-// parking a feature takes its change out of the plan.
+// A parked unit is out of the plan, and a parked feature's change with it.
+// Nothing active waits on a parked unit: lint refuses a requirement of one.
 func TestFolderParkedLeavesWaitsAndChanges(t *testing.T) {
 	s, g := loadFolders(t, func(graph string) {
-		editManifest(t, graph, shopOrd, func(m map[string]any) { m["status"] = "parked" })
+		editManifest(t, graph, shopBill, func(m map[string]any) { m["status"] = "parked" })
 		editManifest(t, graph, shopFeat, func(m map[string]any) { m["status"] = "parked" })
 	})
-	if got := strings.Join(names(s), " "); got != "store.billing store.catalog" {
+	if got := strings.Join(names(s), " "); got != "store.catalog store.orders" {
 		t.Errorf("units: %s", got)
-	}
-	if w := s.Unit("store.billing").Waits; len(w) != 0 {
-		t.Errorf("billing waits on a parked unit: %v", w)
 	}
 	for _, u := range s.Units {
 		if len(u.Features) != 0 {
@@ -218,7 +215,32 @@ func TestFolderParkedLeavesWaitsAndChanges(t *testing.T) {
 	}
 	hash, _ := g.Hash()
 	p, err := s.Plan(hash)
-	if err != nil || len(p.Waves) != 1 || len(p.Waves[0]) != 2 {
+	if err != nil || len(p.Waves) != 2 || len(p.Waves[0]) != 1 || len(p.Waves[1]) != 1 {
+		t.Errorf("plan: %v %+v", err, p)
+	}
+}
+
+// Parking a node parks what is nested under it: a unit nested in a parked
+// node is no unit and is not in the plan, and a feature nested in it lands
+// nothing.
+func TestFolderParkedParentLeavesItsNestedUnitsOut(t *testing.T) {
+	s, g := loadFolders(t, func(graph string) {
+		editManifest(t, graph, shopBill, func(m map[string]any) { m["parent"] = shopRep })
+		editManifest(t, graph, shopFeat, func(m map[string]any) { m["parent"] = shopRep })
+	})
+	if got := strings.Join(names(s), " "); got != "store.catalog store.orders" {
+		t.Errorf("units: %s", got)
+	}
+	for _, u := range s.Units {
+		if len(u.Features) != 0 {
+			t.Errorf("%s has the changes %v of a feature under a parked node", u.Name, u.Features)
+		}
+	}
+	if n := g.ByID(shopBill); n == nil || !n.Parked() || n.OwnParked() {
+		t.Errorf("billing is parked by the node it is under: %+v", n)
+	}
+	hash, _ := g.Hash()
+	if p, err := s.Plan(hash); err != nil || len(p.Waves) != 2 {
 		t.Errorf("plan: %v %+v", err, p)
 	}
 }
@@ -245,7 +267,7 @@ func TestFolderNamesEqualIgnoringCase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	snap, err := store.DeriveFolders(g, "")
+	snap, err := store.DeriveFolders(g, nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}

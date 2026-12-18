@@ -30,10 +30,25 @@ var RecordMoves = map[string]map[string][]string{
 	"decision": {StatusAccepted: {StatusSuperseded}},
 }
 
-// Parked reports whether the node is parked: it is left out of the build
-// plan and the projections, and a query still answers for it. A record is
-// never parked, because its status is its own.
-func (n *FolderNode) Parked() bool { return n.Manifest.Status == StatusParked }
+// OwnParked reports whether the node's own status is parked. A record is
+// never parked by its own status, which is its own to hold.
+func (n *FolderNode) OwnParked() bool { return n.Manifest.Status == StatusParked }
+
+// Parked reports whether the node is parked, by its own status or because a
+// node it is nested under is: parking a node parks everything nested under
+// it, records included, as a parked block took what was nested in it. A
+// parked node is left out of the build plan and the projections, and a query
+// still answers for it.
+func (n *FolderNode) Parked() bool {
+	seen := map[*FolderNode]bool{}
+	for c := n; c != nil && !seen[c]; c = c.Parent {
+		if c.OwnParked() {
+			return true
+		}
+		seen[c] = true
+	}
+	return false
+}
 
 // IsRecord reports whether the node is a decision, a proposal or a question.
 func (n *FolderNode) IsRecord() bool { return isRecord(n.Kind) }
@@ -117,14 +132,15 @@ func (n *FolderNode) ScopeOf() []*FolderNode {
 // itself or about a node it is under, up to the product. The decisions that
 // bind it are the accepted ones; a superseded decision binds nothing. The
 // open ones are the questions and proposals not yet answered, accepted or
-// rejected. Each list is in the order the records were minted.
+// rejected. A record nested under a parked node is parked with it and
+// binds nothing. Each list is in the order the records were minted.
 func (g *FolderGraph) RecordsAbout(n *FolderNode) (bound, open []*FolderNode) {
 	scope := map[string]bool{}
 	for _, s := range n.ScopeOf() {
 		scope[s.ID] = true
 	}
 	for _, r := range g.Nodes {
-		if !r.IsRecord() {
+		if !r.IsRecord() || r.Parked() {
 			continue
 		}
 		about := false

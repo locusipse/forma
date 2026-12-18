@@ -7,20 +7,22 @@ import (
 	"strings"
 
 	"github.com/locusipse/forma/internal/arch"
+	"github.com/locusipse/forma/internal/diag"
 )
 
 // DeriveFolders reads the rows of the view from a graph of node folders that
 // has no lint errors, as Derive does from KDL. hash is recorded as the hash
 // of the files the graph was read from. A record's prose file is the text of
-// its row, and a node's status, parked included, is the row's status: a
-// parked node is a row like any other, so every query answers for it. The
-// gap and shape rows are not derived yet.
+// its row. A node that is parked, by its own status or by a node it is under,
+// has the status parked in its row and is a row like any other, so every
+// query answers for it; the projections leave it out. The warnings in
+// problems become the gap rows, and the shape rows are made from the rows.
 //
 // The evals of a node are, in this order, its invariants, its accept lines,
 // and for each exposure its promise and its budget, then one contract for
 // each node it requires and uses part of. An eval's ID is the node's ID, the
 // kind and the count of that kind in the node.
-func DeriveFolders(g *arch.FolderGraph, hash string) (Snapshot, error) {
+func DeriveFolders(g *arch.FolderGraph, problems []diag.Problem, hash string) (Snapshot, error) {
 	snap := Snapshot{Hash: hash}
 	for ord, n := range g.Nodes {
 		row, err := folderNodeRow(g, n, ord)
@@ -32,6 +34,15 @@ func DeriveFolders(g *arch.FolderGraph, hash string) (Snapshot, error) {
 		snap.Exposes = append(snap.Exposes, folderExposeRows(n)...)
 		snap.Evals = append(snap.Evals, folderEvals(g, n)...)
 	}
+	gap := 0
+	for _, p := range problems {
+		if p.Severity != diag.Warning {
+			continue
+		}
+		snap.Gaps = append(snap.Gaps, GapRow{File: relTo(g.Dir, p.Loc.File), Line: p.Loc.Line, Col: p.Loc.Col, Code: p.Code, Msg: p.Msg, Ord: gap})
+		gap++
+	}
+	snap.Shape = shapeRows(snap)
 	return snap, nil
 }
 
@@ -45,6 +56,9 @@ func folderNodeRow(g *arch.FolderGraph, n *arch.FolderNode, ord int) (NodeRow, e
 	}
 	if n.Parent != nil {
 		row.Parent = n.Parent.ID
+	}
+	if !n.IsRecord() && n.Parked() {
+		row.Status = arch.StatusParked
 	}
 	for c := n; c != nil; c = c.Parent {
 		if c.Kind == "system" {

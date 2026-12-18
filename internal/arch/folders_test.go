@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/locusipse/forma/internal/diag"
 	"github.com/locusipse/forma/internal/testutil"
 )
 
@@ -344,6 +345,22 @@ func TestFoldersLintRules(t *testing.T) {
 		{"a decision supersedes an ID that does not exist", func(t *testing.T, graph string) {
 			edit(t, graph, adrID, func(m map[string]any) { m["supersedes"] = "ADR-01a27f54-e1b5-7708-8000-0000000000ee" })
 		}, "unknown-reference", "supersedes"},
+		{"a feature is required", func(t *testing.T, graph string) {
+			edit(t, graph, svcID, func(m map[string]any) {
+				m["requires"] = []any{map[string]any{"node": featID, "uses": []any{map[string]any{"name": "x"}}}}
+			})
+		}, "wrong-kind", "requires[0].node"},
+		{"a part of another node is required from outside it", func(t *testing.T, graph string) {
+			edit(t, graph, featID, func(m map[string]any) { m["requires"] = []any{map[string]any{"node": dmID}} })
+		}, "nested-reach", "requires[0].node"},
+		{"an active node requires a parked one", func(t *testing.T, graph string) {
+			edit(t, graph, libID, func(m map[string]any) { m["status"] = "parked" })
+		}, "parked-reference", "requires[0].node"},
+		{"a type that no node exposes", func(t *testing.T, graph string) {
+			edit(t, graph, svcID, func(m map[string]any) {
+				m["exposes"] = []any{map[string]any{"names": []any{"find-book"}, "gives": "Shelf"}}
+			})
+		}, "unknown-type", "exposes[0].gives"},
 		{"a name is a dotted path", func(t *testing.T, graph string) {
 			edit(t, graph, svcID, func(m map[string]any) { m["name"] = "catalog.store" })
 		}, "schema", "name"},
@@ -394,6 +411,51 @@ func TestFoldersCycleTerminates(t *testing.T) {
 	}
 	if n := g.ByID(svcID); n == nil || n.Path == "" {
 		t.Errorf("a node on a cycle has no name: %+v", n)
+	}
+}
+
+// Parking a node parks what is nested under it, and a requirement from an
+// active node to a parked one is an error, whether the node is parked by its
+// own status or by a parent's.
+func TestFoldersParkingCascades(t *testing.T) {
+	graph := copyGraph(t)
+	edit(t, graph, sysID, func(m map[string]any) { m["status"] = "parked" })
+	g, ps, err := LoadFolders(graph)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{sysID, svcID, libID, dmID, featID, adrID} {
+		if !g.ByID(id).Parked() {
+			t.Errorf("%s is under the parked system and is not parked", id)
+		}
+	}
+	for _, id := range []string{prodID, outID, qID} {
+		if g.ByID(id).Parked() {
+			t.Errorf("%s is not under the system and is parked", id)
+		}
+	}
+	if g.ByID(svcID).OwnParked() {
+		t.Error("the store's own status is not parked")
+	}
+	for _, p := range ps {
+		if p.Severity == diag.Error {
+			t.Errorf("everything that requires a parked node is parked with it, and still: %v", p)
+		}
+		if p.Severity == diag.Warning {
+			t.Errorf("a parked node has no gaps: %v", p)
+		}
+	}
+
+	// a node outside the parked one that requires into it fails
+	edit(t, graph, sysID, func(m map[string]any) { m["status"] = "active" })
+	edit(t, graph, svcID, func(m map[string]any) { m["status"] = "parked" })
+	_, ps, _ = LoadFolders(graph)
+	found := false
+	for _, p := range ps {
+		found = found || (p.Code == "parked-reference" && strings.Contains(p.Loc.File, featID))
+	}
+	if !found {
+		t.Errorf("the feature requires the parked store and is active:\n%s", messages(ps))
 	}
 }
 
@@ -457,9 +519,15 @@ func TestFormatMintsAnIDAndNamesTheFolderByIt(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(graph, id, "extra.md")); err != nil {
 		t.Errorf("the folder's files went with it: %v", err)
 	}
-	g, lint := load(t, graph)
-	if lint != "" {
-		t.Errorf("the formatted graph does not lint:\n%s", lint)
+	g, ps, err := LoadFolders(graph)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range ps {
+		if p.Severity == diag.Error {
+			t.Errorf("the formatted graph does not lint:\n%s", messages(ps))
+			break
+		}
 	}
 	if n := mustResolve(t, g, "catalog.ledger"); n.ID != id {
 		t.Errorf("the new node is %s", n.ID)
@@ -541,5 +609,45 @@ func TestFormatReportsWhatItCannotMint(t *testing.T) {
 	minted, problems, err := FormatFolders(graph, false)
 	if err != nil || len(minted) != 0 || len(problems) != 3 {
 		t.Fatalf("%v %v\n%s", err, minted, messages(problems))
+	}
+}
+
+// The gaps are warnings: a node with nothing to check, a component with no
+// pattern, a requirement that uses nothing, a use the node does not expose.
+func TestFoldersGapsAreWarnings(t *testing.T) {
+	graph := copyGraph(t)
+	edit(t, graph, libID, func(m map[string]any) {
+		delete(m, "pattern")
+		delete(m, "invariants")
+	})
+	edit(t, graph, svcID, func(m map[string]any) {
+		m["requires"] = []any{
+			map[string]any{"node": libID},
+			map[string]any{"node": libID, "uses": []any{map[string]any{"name": "parse-isbn"}, map[string]any{"name": "nothing"}}},
+		}
+	})
+	_, ps, err := LoadFolders(graph)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"no-evals":    "catalog.isbn",
+		"no-pattern":  "catalog.isbn",
+		"no-contract": `requires "catalog.isbn" names nothing it uses`,
+		"unexposed":   `"catalog.isbn" does not expose "nothing"`,
+	}
+	for _, p := range ps {
+		if p.Severity != diag.Warning {
+			t.Errorf("only warnings are expected: %v", p)
+			continue
+		}
+		if w, ok := want[p.Code]; ok && strings.Contains(p.Msg, w) {
+			delete(want, p.Code)
+		} else {
+			t.Errorf("unexpected warning: %v", p)
+		}
+	}
+	for code := range want {
+		t.Errorf("no %s warning", code)
 	}
 }

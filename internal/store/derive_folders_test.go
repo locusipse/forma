@@ -1,12 +1,15 @@
 package store
 
 import (
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/diag"
+	"github.com/locusipse/forma/internal/testutil"
 )
 
 const shopGraph = "../units/testdata/folders/graph"
@@ -28,7 +31,7 @@ func shopView(t *testing.T) (View, Snapshot) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	snap, err := DeriveFolders(g, hash)
+	snap, err := DeriveFolders(g, problems, hash)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,4 +131,77 @@ func TestFolderQueue(t *testing.T) {
 	v, _ := shopView(t)
 	wantList(t, "queue", names(ask(t, v, "queue"), "queue"), []string{"store.tax-rounding", "store.add-refunds"})
 	wantList(t, "queue of store", names(ask(t, v, "queue", "store"), "queue"), []string{"store.tax-rounding", "store.add-refunds"})
+}
+
+// The warnings of lint are the gap rows, and the shape rows are made from the
+// rows. A parked node has neither: it is left out, and a node nested under a
+// parked one is parked with it.
+func TestDeriveFoldersGapsAndShapeRows(t *testing.T) {
+	_, snap := shopView(t)
+	var gaps []string
+	for _, g := range snap.Gaps {
+		if !strings.HasSuffix(g.File, "/node.json") || g.Line != 1 {
+			t.Errorf("a gap has no place: %+v", g)
+		}
+		gaps = append(gaps, g.Code+" "+g.Msg)
+	}
+	want := []string{
+		`no-contract requires "store.orders" names nothing it uses`,
+		`no-pattern "store.catalog" follows no pattern`,
+		`no-evals "store.orders" has no accept, invariant, budget or promise`,
+		`no-pattern "store.orders" follows no pattern`,
+		`no-contract requires "store.orders" names nothing it uses`,
+		`no-evals "store.billing" has no accept, invariant, budget or promise`,
+		`no-pattern "store.billing" follows no pattern`,
+		`no-evals "store" has no accept, invariant, budget or promise`,
+	}
+	if strings.Join(gaps, "\n") != strings.Join(want, "\n") {
+		t.Errorf("gaps:\n%s\nwant:\n%s", strings.Join(gaps, "\n"), strings.Join(want, "\n"))
+	}
+	if len(snap.Shape) != 1 || snap.Shape[0].Code != ShapeOrphan || !strings.Contains(snap.Shape[0].Msg, "store.billing") {
+		t.Errorf("shape: %+v", snap.Shape)
+	}
+}
+
+func TestDeriveFoldersParkedRowsAreLeftOutOfGapsAndShape(t *testing.T) {
+	dir := testutil.Copy(t, shopGraph)
+	nest := func(id string, change func(m map[string]any)) {
+		file := filepath.Join(dir, id, arch.NodeManifestFile)
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m map[string]any
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		change(m)
+		b, _ = json.MarshalIndent(m, "", "  ")
+		if err := os.WriteFile(file, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const rep, bill = "SVC-01a27f60-0000-7000-8000-000000000005", "SVC-01a27f60-0000-7000-8000-000000000006"
+	nest(bill, func(m map[string]any) { m["parent"] = rep }) // under the parked reports
+	g, problems, err := arch.LoadFolders(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap, err := DeriveFolders(g, problems, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range snap.Nodes {
+		if r.Name == "store.reports.billing" && r.Status != arch.StatusParked {
+			t.Errorf("billing is under a parked node and its row says %q", r.Status)
+		}
+	}
+	for _, g := range snap.Gaps {
+		if strings.Contains(g.Msg, "billing") || strings.Contains(g.Msg, "reports") {
+			t.Errorf("a parked node has a gap: %+v", g)
+		}
+	}
+	if len(snap.Shape) != 0 {
+		t.Errorf("a parked node has a shape row: %+v", snap.Shape)
+	}
 }

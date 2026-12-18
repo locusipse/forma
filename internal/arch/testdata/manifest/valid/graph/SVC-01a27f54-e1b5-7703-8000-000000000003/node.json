@@ -31,11 +31,11 @@
         "under": "200ms"
       },
       "takes": [
-        "title"
+        "text"
       ],
-      "gives": "books",
+      "gives": "list-of Book",
       "fails": [
-        "unavailable"
+        "text"
       ]
     }
   ],
@@ -48,5 +48,9 @@
       "path": "example.go",
       "type": "example"
     }
-  ]
+  ],
+  "pattern": {
+    "name": "service-split",
+    "version": "1"
+  }
 }

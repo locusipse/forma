@@ -140,12 +140,6 @@ func within(n, outer *Node) bool {
 	return false
 }
 
-// neutral are the types no node has to expose.
-var neutral = []string{"text", "whole", "number", "truth", "bytes"}
-
-// wrappers make a type of a type: list-of T and optional T.
-var wrappers = []string{"list-of", "optional"}
-
 // terms is every name a node of the graph exposes: the types of the graph
 // besides the neutral ones. An entity is a term only when its data model
 // exposes it.

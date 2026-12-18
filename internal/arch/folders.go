@@ -85,6 +85,7 @@ func LoadFolders(graphDir string) (*FolderGraph, []diag.Problem, error) {
 	problems = append(problems, g.references()...)
 	problems = append(problems, g.records()...)
 	problems = append(problems, g.names()...)
+	problems = append(problems, g.semantics()...)
 	SortProblems(problems)
 	return g, problems, nil
 }

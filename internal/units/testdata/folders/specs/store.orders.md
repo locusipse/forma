@@ -32,7 +32,7 @@ None.
 
 ## Decisions
 
-Accepted decisions about this unit, the nodes it is nested in and its system. They bind how it is generated.
+Accepted decisions about this unit, the nodes it is nested in, its system and the product. They bind how it is generated.
 
 ### Decision `store.orders-in-sqlite` (`ADR-00000008`)
 
@@ -50,7 +50,7 @@ Accepted decisions about this unit, the nodes it is nested in and its system. Th
 
 ## Not decided
 
-Open questions and open proposals about this unit, the nodes it is nested in and its system. None of them binds: build nothing on them.
+Open questions and open proposals about this unit, the nodes it is nested in, its system and the product. None of them binds: build nothing on them.
 
 ### Proposal `store.add-refunds` (`PROP-0000000d`)
 

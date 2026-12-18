@@ -13,5 +13,12 @@
       ]
     }
   ],
-  "files": []
+  "files": [],
+  "pattern": {
+    "name": "service-split",
+    "version": "1"
+  },
+  "invariants": [
+    "An ISBN has one check digit."
+  ]
 }

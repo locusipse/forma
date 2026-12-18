@@ -100,12 +100,16 @@ func TestFoldersSupersedingACitedDecisionIsReported(t *testing.T) {
 func TestFolderNodeParkedAndProse(t *testing.T) {
 	graph := copyGraph(t)
 	edit(t, graph, svcID, func(m map[string]any) { m["status"] = "parked" })
+	edit(t, graph, featID, func(m map[string]any) { m["status"] = "parked" })
 	g, problems := load(t, graph)
 	if problems != "" {
 		t.Fatal(problems)
 	}
 	if !g.ByID(svcID).Parked() || g.ByID(libID).Parked() {
-		t.Error("only the store is parked")
+		t.Error("the store is parked, and the isbn library is not")
+	}
+	if !g.ByID(dmID).Parked() || g.ByID(dmID).OwnParked() {
+		t.Error("the model is under the store: parked, though not by its own status")
 	}
 	text, err := g.ByID(adrID).Prose()
 	if err != nil || text != "One SQLite file answers a search by title.\n" {

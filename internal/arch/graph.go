@@ -207,15 +207,6 @@ func at(file string, p kdl.Position) diag.Loc {
 	return diag.Loc{File: file, Line: p.Line, Col: p.Column}
 }
 
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
-}
-
 func argCount(n *kdl.Node) int {
 	c := 0
 	for _, e := range n.Entries {

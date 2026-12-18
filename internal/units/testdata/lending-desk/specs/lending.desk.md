@@ -33,11 +33,11 @@ None.
 
 ## Decisions
 
-None. No accepted decision is about this unit, the nodes it is nested in or its system.
+None. No accepted decision is about this unit, the nodes it is nested in, its system or the product.
 
 ## Not decided
 
-Open questions and open proposals about this unit, the nodes it is nested in and its system. None of them binds: build nothing on them.
+Open questions and open proposals about this unit, the nodes it is nested in, its system and the product. None of them binds: build nothing on them.
 
 ### Proposal `add-reservations` (`PROP-fe751a79`)
 

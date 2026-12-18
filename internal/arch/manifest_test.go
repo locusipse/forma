@@ -55,7 +55,7 @@ func TestManifestValidGraph(t *testing.T) {
 	if svc.Kind != "service" || svc.Class != "budget" || !svc.Flagged || len(svc.Requires) != 1 || svc.Requires[0].Uses[0].Access != "call" {
 		t.Errorf("service read wrong: %+v", svc)
 	}
-	if b := svc.Exposes[0].Budget; b == nil || b.Measure != "Search 10,000 books" || b.Under != "200ms" || svc.Exposes[0].Fails[0] != "unavailable" || svc.Exposes[0].Gives != "books" || len(svc.Exposes[0].Names) != 2 {
+	if b := svc.Exposes[0].Budget; b == nil || b.Measure != "Search 10,000 books" || b.Under != "200ms" || svc.Exposes[0].Fails[0] != "text" || svc.Exposes[0].Gives != "list-of Book" || len(svc.Exposes[0].Names) != 2 {
 		t.Errorf("exposure read wrong: %+v", svc.Exposes[0])
 	}
 	if dm := find(t, ms, "model"); dm.Entities[0].Fields[0].Unique != true || dm.Entities[0].BelongsTo[0] != "Shelf" {

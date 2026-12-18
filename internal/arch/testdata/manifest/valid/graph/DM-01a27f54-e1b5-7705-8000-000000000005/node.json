@@ -11,12 +11,12 @@
       "fields": [
         {
           "name": "isbn",
-          "type": "Isbn",
+          "type": "text",
           "unique": true
         },
         {
           "name": "title",
-          "type": "Text"
+          "type": "text"
         }
       ],
       "belongsTo": [
@@ -36,5 +36,12 @@
       "path": "schema.sql",
       "type": "migration"
     }
+  ],
+  "pattern": {
+    "name": "service-split",
+    "version": "1"
+  },
+  "invariants": [
+    "Nothing is kept twice."
   ]
 }

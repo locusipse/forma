@@ -433,9 +433,9 @@ func (s *Set) recordSections(w *writer, u *Unit) {
 	bound, open := s.recordsOf(u)
 	w.f("## Decisions\n\n")
 	if len(bound) == 0 {
-		w.f("None. No accepted decision is about this unit, the nodes it is nested in or its system.\n\n")
+		w.f("None. No accepted decision is about this unit, the nodes it is nested in, its system or the product.\n\n")
 	} else {
-		w.f("Accepted decisions about this unit, the nodes it is nested in and its system. They bind how it is generated.\n\n")
+		w.f("Accepted decisions about this unit, the nodes it is nested in, its system and the product. They bind how it is generated.\n\n")
 		for _, d := range bound {
 			writeRecord(w, d)
 		}
@@ -443,9 +443,9 @@ func (s *Set) recordSections(w *writer, u *Unit) {
 
 	w.f("## Not decided\n\n")
 	if len(open) == 0 {
-		w.f("None. No open question or open proposal is about this unit, the nodes it is nested in or its system.\n\n")
+		w.f("None. No open question or open proposal is about this unit, the nodes it is nested in, its system or the product.\n\n")
 	} else {
-		w.f("Open questions and open proposals about this unit, the nodes it is nested in and its system. None of them binds: build nothing on them.\n\n")
+		w.f("Open questions and open proposals about this unit, the nodes it is nested in, its system and the product. None of them binds: build nothing on them.\n\n")
 		for _, d := range open {
 			writeRecord(w, d)
 		}
@@ -454,7 +454,7 @@ func (s *Set) recordSections(w *writer, u *Unit) {
 
 // recordsOf finds the decisions that bind a unit and the open questions and
 // proposals that wait on it: those about the unit, the nodes it is nested
-// in and its system. A decision binds while it is accepted; a question is
+// in, its system and the product. A decision binds while it is accepted; a question is
 // open until it is answered and a proposal until it is accepted or rejected.
 func (s *Set) recordsOf(u *Unit) (bound, open []recordText) {
 	if s.folder != nil {
