@@ -163,6 +163,9 @@ func (g *Graph) RecordsAbout(n *Node) (bound, open []*Node) {
 	return bound, open
 }
 
+// SortMinted orders nodes as a graph does: by when each was minted, then by ID.
+func SortMinted(nodes []*Node) { byMinted(nodes) }
+
 // byMinted orders nodes by the UUID of their IDs, which sorts by the time
 // each was minted, then by ID.
 func byMinted(nodes []*Node) {

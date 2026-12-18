@@ -18,13 +18,33 @@ var recordMoves = arch.RecordMoves
 
 // runRecord moves a record to another status by rewriting the status in its
 // manifest and nothing else the file holds, and for a decision the one key
-// that names its successor. It does not commit.
+// that names its successor. It does not commit. With --since it moves
+// nothing: it lists the records whose status changed since a commit.
 func runRecord(args []string, out, errw io.Writer) int {
-	fs := newFlags("record", "[dir] <ref> <status>", errw)
+	fs := newFlags("record", "[dir] <ref> <status>\n   or: forma record --since <commit> [--json] [dir]", errw)
 	by := fs.String("by", "", "for a decision moved to superseded: the decision that replaces it, which the manifest then names")
+	since := fs.String("since", "", "list the records that changed status since this commit, as git holds the graph there; moves nothing, takes no <ref> <status>")
+	asJSON := fs.Bool("json", false, "with --since: write the rows as JSON")
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
+	}
+	if *since != "" {
+		if *by != "" || len(pos) > 1 {
+			fmt.Fprintln(errw, "forma: --since lists records and moves none: it takes no <ref> <status> and no --by")
+			fs.Usage()
+			return ExitUsage
+		}
+		root := "."
+		if len(pos) == 1 {
+			root = pos[0]
+		}
+		return listRecordsSince(root, *since, *asJSON, out, errw)
+	}
+	if *asJSON {
+		fmt.Fprintln(errw, "forma: --json goes with --since")
+		fs.Usage()
+		return ExitUsage
 	}
 	root, ref, status := ".", "", ""
 	switch len(pos) {
