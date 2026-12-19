@@ -124,6 +124,7 @@ func TestServeQueryFixture(t *testing.T) {
 	const fixture = "viewer/testdata/lending-desk.queries.json"
 	paths := []string{
 		"/api/query/node?ref=lending",
+		"/api/query/node?ref=PROD-01a27f54-e1b4-7c16-8ac0-73e3b151f328",
 		"/api/query/neighbours?ref=lending",
 		"/api/query/neighbours?ref=catalog.search",
 		"/api/query/thread?ref=lending.borrow-a-book",
@@ -161,11 +162,58 @@ func TestServeQueryFixture(t *testing.T) {
 	}
 }
 
+// The game engine example, with no results, is the second graph the page's
+// tests read: viewer/testdata/game-engine.graph-view.json is what /api/graph
+// answers for it, and viewer/testdata/game-engine.queries.json the product and
+// the thread of each feature. Run go test ./internal/cli -run
+// TestServeGameEngineFixtures -update after a change to the example, a query
+// or the format.
+func TestServeGameEngineFixtures(t *testing.T) {
+	t.Chdir("../..")
+	const graphFixture, queryFixture = "viewer/testdata/game-engine.graph-view.json", "viewer/testdata/game-engine.queries.json"
+	h := serveOf(t, testutil.Copy(t, "examples/graph/game-engine"))
+	w := ask(h, http.MethodGet, "/api/graph", "")
+	wantStatus(t, w, http.StatusOK)
+	answers := map[string]json.RawMessage{}
+	for _, path := range []string{
+		"/api/query/node?ref=PROD-01a27fdb-b6d8-7d7f-8ffd-952adceb4b41",
+		"/api/query/thread?ref=engine.move-entity",
+		"/api/query/thread?ref=engine.render-frame",
+		"/api/query/thread?ref=engine.pause",
+		"/api/query/thread?ref=engine.frame-trace",
+	} {
+		a := ask(h, http.MethodGet, path, "")
+		wantStatus(t, a, http.StatusOK)
+		answers[path] = json.RawMessage(a.Body.Bytes())
+	}
+	queries, err := store.EncodeJSON(answers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for fixture, got := range map[string][]byte{graphFixture: w.Body.Bytes(), queryFixture: queries} {
+		if *update {
+			if err := os.WriteFile(fixture, got, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		want, err := os.ReadFile(fixture)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(want) != string(got) {
+			t.Errorf("%s is not what the server answers now; run this test with -update and check the page's tests", fixture)
+		}
+	}
+}
+
 type graphAnswer struct {
 	Forma   string `json:"forma"`
 	Version int    `json:"version"`
 	Hash    string `json:"hash"`
-	Nodes   []struct {
+	Product *struct {
+		ID, Short, Name string
+	} `json:"product"`
+	Nodes []struct {
 		ID, Short, Name, Kind, Parent, System string
 		Level, Depth                          *int
 		Audience, Class, State, Status        string
@@ -238,6 +286,13 @@ func TestServeGraphShape(t *testing.T) {
 			t.Errorf("level/depth of %s is %s, want %s", name, got, want)
 		}
 	}
+	// the product is the root of the graph: named beside the nodes, not among them
+	if g.Product == nil || g.Product.Name != "lending-desk" || g.Product.Short != "PROD-b151f328" || !strings.HasPrefix(g.Product.ID, "PROD-") {
+		t.Errorf("product: %+v", g.Product)
+	}
+	if g.node("lending-desk") >= 0 {
+		t.Errorf("the product is among the nodes")
+	}
 	loans := g.Nodes[g.node("lending.loans")]
 	if loans.Kind != "service" || loans.System != "lending" || loans.Class != "budget" || loans.Short != "SVC-07be85e8" ||
 		loans.Parent != g.Nodes[g.node("lending")].ID || loans.Evals.Status != "unknown" || loans.Evals.Total != 3 || loans.Evals.Counts.Unknown != 3 {
@@ -293,6 +348,26 @@ func TestGraphViewLevels(t *testing.T) {
 		if got != want[n.ID] {
 			t.Errorf("level/depth of %s is %s, want %s", n.ID, got, want[n.ID])
 		}
+	}
+}
+
+// The view names the product when the snapshot has one, and the product is
+// not among the nodes; a snapshot with none has no product.
+func TestGraphViewProduct(t *testing.T) {
+	snap := store.Snapshot{Hash: "h", Nodes: []store.NodeRow{
+		{ID: "PROD-1", Short: "PROD-0001", Kind: "product", Name: "shop"},
+		{ID: "SYS-1", Kind: "system", Name: "s", Parent: "PROD-1"},
+	}}
+	g := newGraphView(snap, nil)
+	if g.Product == nil || g.Product.ID != "PROD-1" || g.Product.Short != "PROD-0001" || g.Product.Name != "shop" {
+		t.Errorf("product: %+v", g.Product)
+	}
+	if len(g.Nodes) != 1 || g.Nodes[0].ID != "SYS-1" {
+		t.Errorf("nodes: %+v", g.Nodes)
+	}
+	snap.Nodes = snap.Nodes[1:]
+	if g := newGraphView(snap, nil); g.Product != nil {
+		t.Errorf("product of a snapshot with none: %+v", g.Product)
 	}
 }
 

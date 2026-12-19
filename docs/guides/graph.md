@@ -613,7 +613,7 @@ gives the same bytes.
 
 | Query | Answers |
 |---|---|
-| `node <ending>` | One node with its fields, its parent, its children (the nodes whose parent it is), how many nodes it requires and how many require it, and its evals counted by status |
+| `node <ending>` | One node with its fields, its parent, its children (the nodes whose parent it is), how many nodes it requires and how many require it, and its evals counted by status. A record's text is its prose file; so is the product's, which is its background |
 | `neighbours <ending>` | `requires`: what it requires, and `required_by`: what requires it, each with the names it uses; by name |
 | `closure <ending>` | Everything it requires, directly or not, nearest first, with the number of `requires` edges that reach it; a cycle is followed once |
 | `thread <feature>` | The same for a feature: every component it lands on, with `depth` 1 for those it names itself |
@@ -756,7 +756,18 @@ The page in `viewer/` is the one to give it: `make serve DIR=<project folder>`
 builds it into `viewer/dist` (Node is needed) and runs the command above. The
 page asks for `api/graph` beside itself and draws the architecture graph from
 that answer and from the queries and notes routes below; where there is no such
-route it shows a short message that says there is no program to ask. A node that has a failing or stale
+route it shows a short message that says there is no program to ask. The top
+level is the product's: the breadcrumb starts at the product's name, with
+nothing selected the side panel shows the product (its name, its intent and its
+background, from the `node` query), and the node count includes the product.
+The panel describes only a node the screen shows: a selection that a quick view
+or a level change leaves out is cleared, and a node opened from the panel or
+the queue is brought into view first. Its "where" is the node's folder in the
+graph. Two nodes joined by several edges have one label that lists every term,
+and no label is drawn over another or over a node. The drawing opens fitted to
+the canvas, and the legend sits below it, covering no node. The thread opens
+with every node on screen at a size where its name can be read: a lane wider
+than the canvas goes on in rows below. A node that has a failing or stale
 node under it wears a ring or a badge for it, besides its own colour. A
 stale result that was a fail is not hidden: the node stays amber and wears a
 red "failed before" mark, and a node with such a node inside it reads "stale
@@ -817,6 +828,7 @@ view the evals' roll-up comes from was built from that reading.
 | Field | Holds |
 |---|---|
 | `hash` | The hash of the graph files the answer is of, as the view records it |
+| `product` | The product node, which is not among the `nodes`: `id`, `short` and `name`. The page asks the `node` query, by this ID, for its intent and background. Left out of an answer for a graph with no product node |
 | `nodes` | Every node but the product, in graph order: `id`, `short`, `name` (the dotted name), `kind`, `parent` (an ID, or `""` for a node directly under the product, which the answer leaves out), `system` (a name, or `""`), `level`, `depth`, `audience` (of a feature), `class`, `state`, `status` (of a record), `flagged`, `evals` and, on a node with nodes under it, `inside` |
 | `nodes[].level` | The level the node sits on: the atlas is level 1, a system level 2, the components in a system level 3. So 1 for an outside node and a record under the product, 2 for a system, 3 for a component of a system however deeply it is nested. A record under a system or a component sits on the level of its parent. Level 4, the spec of a component, is written by the program and is not a node. A feature is not on a level, so its `level` is `null` |
 | `nodes[].depth` | The number of nodes from the top of the graph to it, itself included: 1 for a system, an outside node and a record under the product, 2 for a component directly in a system, 3 for one under that, and so on. `null` for a feature |
@@ -831,7 +843,10 @@ is this answer for the lending desk example with a runner's results loaded;
 `go test ./internal/cli -run TestServeGraphFixture -update` rewrites it, and the
 test fails when it is not what the server answers. The answers of the queries
 the page asks are kept the same way in `viewer/testdata/lending-desk.queries.json`
-(`TestServeQueryFixture`).
+(`TestServeQueryFixture`). The game engine example, with no results, is kept in
+`viewer/testdata/game-engine.graph-view.json` and
+`viewer/testdata/game-engine.queries.json` (the product and the thread of each
+feature) by `TestServeGameEngineFixtures`.
 
 #### `POST /api/notes`
 

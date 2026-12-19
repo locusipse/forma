@@ -164,6 +164,66 @@
     ],
     "required_by": []
   },
+  "/api/query/node?ref=PROD-01a27f54-e1b4-7c16-8ac0-73e3b151f328": {
+    "id": "PROD-01a27f54-e1b4-7c16-8ac0-73e3b151f328",
+    "short": "PROD-b151f328",
+    "kind": "product",
+    "name": "lending-desk",
+    "parent": null,
+    "file": "PROD-01a27f54-e1b4-7c16-8ac0-73e3b151f328/node.json",
+    "line": 1,
+    "col": 1,
+    "text": "Level one of a small lending library: two systems, one outside service,\nand the records about the whole product.",
+    "flagged": false,
+    "minted_at": "2026-12-16T14:49:58.964Z",
+    "children": [
+      {
+        "id": "SYS-01a27f54-e1b5-77ba-bed0-2f25b849ceaf",
+        "short": "SYS-b849ceaf",
+        "kind": "system",
+        "name": "catalog"
+      },
+      {
+        "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
+        "short": "SYS-3a631e39",
+        "kind": "system",
+        "name": "lending"
+      },
+      {
+        "id": "OUT-01a27f54-e1b5-77bc-a6c6-52b0484a423f",
+        "short": "OUT-484a423f",
+        "kind": "outside",
+        "name": "mailer"
+      },
+      {
+        "id": "ADR-01a27f54-e1b5-77bd-80bc-344b08653dd5",
+        "short": "ADR-08653dd5",
+        "kind": "decision",
+        "name": "use-sqlite"
+      },
+      {
+        "id": "ADR-01a27f54-e1b5-77be-a330-893c70a8879a",
+        "short": "ADR-70a8879a",
+        "kind": "decision",
+        "name": "plain-files"
+      },
+      {
+        "id": "PROP-01a27f54-e1b5-77bf-9d47-94a5fe751a79",
+        "short": "PROP-fe751a79",
+        "kind": "proposal",
+        "name": "add-reservations"
+      },
+      {
+        "id": "Q-01a27f54-e1b5-77c0-a65b-ff4ca936d25b",
+        "short": "Q-a936d25b",
+        "kind": "question",
+        "name": "reminder-timing"
+      }
+    ],
+    "requires": 0,
+    "required_by": 0,
+    "evals": {}
+  },
   "/api/query/node?ref=lending": {
     "id": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
     "short": "SYS-3a631e39",

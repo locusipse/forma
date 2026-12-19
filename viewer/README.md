@@ -19,10 +19,17 @@ changes: the node keeps its amber fill and wears a small red corner badge,
 (`inside.stale_failing`) shows "stale fail inside", red on amber, instead of
 "stale inside" but never instead of "N failing inside"; in the panel an eval
 that is stale and was fail shows `stale` with a red `was fail` tag, and the
-Inside lines list the names. A legend says what the colours and marks are.
+Inside lines list the names. A legend below the drawing says what the colours and marks are, so it covers no
+node. The top level is the product's: the breadcrumb starts at its name, and
+with nothing selected the panel shows the product's name, intent and background
+(the prose file its manifest lists, from the `node` query), and the count of
+nodes includes it.
 Selecting a node opens a panel with what the program answers about it: its
-fields, evals, the records about it, the features that depend on it and its
-notes, with a box to add one. Selecting a feature lights every component its
+fields (with "where" naming its folder in the graph), evals, the records about it, the features that depend on it and its
+notes, with a box to add one. The panel never describes a node the screen does
+not show: a quick view or a level change that leaves the selection out clears
+it, and a node opened from the panel or the queue is first brought into view,
+on the level that draws it. Selecting a feature lights every component its
 thread runs through, and selecting a component lights the features that
 depend on it. Four quick views filter the level: `all`, the default, shows
 every node of it; `product` shows the product features and the systems they
@@ -33,7 +40,11 @@ shows its problem list instead, with a button to ask again, and so does a
 409 from any other call; a failure of the server on `api/graph` shows its
 message. The thread's lanes are the levels the program gives each node: the
 feature, the nodes outside the system (level 1), the systems (2) and the
-components (3).
+components (3). A lane wider than the canvas goes on in rows below it, so that
+the thread opens with every node on screen at a zoom where names are readable.
+Where two nodes are joined by several edges, one label lists every term; labels
+are placed so that none covers another or a node. Every screen opens fitted to
+the canvas.
 
 Anywhere else, with no program to ask, it shows a short message that says so.
 
@@ -72,8 +83,10 @@ folder is how it is built and run from a checkout.
 `GET /api/graph` for the lending desk example, kept current by
 `TestServeGraphFixture`, and `testdata/lending-desk.queries.json` holds the
 answers of the queries the page asks, by request path, kept current by
-`TestServeQueryFixture`. The architecture screens' tests (`src/arch.test.ts`)
-read both: the pure functions in `src/arch.ts` turn them into the nodes and
+`TestServeQueryFixture`. `testdata/game-engine.graph-view.json` and
+`testdata/game-engine.queries.json` are the same for the game engine example
+(the product and each feature's thread, `TestServeGameEngineFixtures`). The architecture screens' tests (`src/arch.test.ts`,
+and `src/ArchApp.test.tsx` for the page as it opens) read them: the pure functions in `src/arch.ts` turn them into the nodes and
 edges each screen draws, and `src/api.ts` is the page's only way to the
 server. The routes are in the
 [graph guide](../docs/guides/graph.md#serving-the-viewer).

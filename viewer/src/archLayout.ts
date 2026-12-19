@@ -1,11 +1,9 @@
 // Layout of the architecture screens with ELK: layered for the drill-in,
 // stress for the network. The thread's lanes need no engine (see laneLayout).
 import ELK, { type ElkNode } from "elkjs/lib/elk.bundled.js";
-import type { VGraph } from "./arch";
+import type { Positions, VGraph } from "./arch";
 
 const elk = new ELK();
-
-export type Positions = Map<string, { x: number; y: number }>;
 
 async function run(g: VGraph, options: Record<string, string>): Promise<Positions> {
   const root: ElkNode = {

@@ -277,11 +277,21 @@ func (s *server) answer(name string, args ...string) (store.Snapshot, []byte, er
 // A graphView is what /api/graph answers: everything a page needs to draw
 // one level of the graph without more requests.
 type graphView struct {
-	Forma   string     `json:"forma"`
-	Version int        `json:"version"`
-	Hash    string     `json:"hash"`
-	Nodes   []viewNode `json:"nodes"`
-	Edges   []viewEdge `json:"edges"`
+	Forma   string `json:"forma"`
+	Version int    `json:"version"`
+	Hash    string `json:"hash"`
+	// Product names the root of the graph, which is not among the nodes.
+	Product *viewProduct `json:"product,omitempty"`
+	Nodes   []viewNode   `json:"nodes"`
+	Edges   []viewEdge   `json:"edges"`
+}
+
+// A viewProduct is the product node: the root the nodes hang from. A page
+// asks the node query for its intent and background.
+type viewProduct struct {
+	ID    string `json:"id"`
+	Short string `json:"short"`
+	Name  string `json:"name"`
 }
 
 // A viewNode is one node. Level is the level of the graph it sits on (1 the
@@ -419,6 +429,13 @@ func withoutProduct(snap store.Snapshot) store.Snapshot {
 
 // newGraphView lays the rows of a graph out for a page.
 func newGraphView(snap store.Snapshot, evals map[string]viewEvals) graphView {
+	var product *viewProduct
+	for _, n := range snap.Nodes {
+		if n.Kind == arch.ProductKind {
+			product = &viewProduct{ID: n.ID, Short: n.Short, Name: n.Name}
+			break
+		}
+	}
 	snap = withoutProduct(snap)
 	parent := map[string]string{}
 	for _, n := range snap.Nodes {
@@ -456,7 +473,7 @@ func newGraphView(snap store.Snapshot, evals map[string]viewEvals) graphView {
 		}
 		return levelAtlas
 	}
-	g := graphView{Forma: graphViewFormat, Version: graphViewVersion, Hash: snap.Hash, Nodes: []viewNode{}, Edges: []viewEdge{}}
+	g := graphView{Forma: graphViewFormat, Version: graphViewVersion, Hash: snap.Hash, Product: product, Nodes: []viewNode{}, Edges: []viewEdge{}}
 	for _, n := range snap.Nodes {
 		v := viewNode{
 			ID: n.ID, Short: n.Short, Name: n.Name, Kind: n.Kind, Parent: n.Parent, System: n.System,

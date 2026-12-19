@@ -98,7 +98,7 @@ type GapRow struct {
 
 // Derive reads the rows of the view from a graph of node folders that
 // has no lint errors. hash is recorded as the hash
-// of the files the graph was read from. A record's prose file is the text of
+// of the files the graph was read from. A record's prose file, and the product's (its background), is the text of
 // its row, without the newlines that end the file. A node that is parked, by its own status or by a node it is under,
 // has the status parked in its row and is a row like any other, so every
 // query answers for it; the projections leave it out. The warnings in
@@ -155,7 +155,7 @@ func nodeRow(g *arch.Graph, n *arch.Node, ord int) (NodeRow, error) {
 	if m.Pattern != nil {
 		row.Pattern, row.Version = m.Pattern.Name, m.Pattern.Version
 	}
-	if n.IsRecord() {
+	if n.IsRecord() || n.Kind == arch.ProductKind {
 		text, err := n.Prose()
 		if err != nil {
 			return NodeRow{}, err
