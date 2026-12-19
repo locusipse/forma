@@ -678,9 +678,9 @@ const noPageHTML = `<!doctype html>
 <h1>forma serve</h1>
 <p>The server is running, but no page was given to show.</p>
 <p>Build a page into a folder and start the server again with
-<code>forma serve --page &lt;folder&gt;</code>. The page in <code>viewer/</code> of the
-forma repository is built with <code>npm ci &amp;&amp; npm run build</code>, which writes
-<code>viewer/dist</code>.</p>
+<code>forma serve --page &lt;folder&gt;</code>. In the Forma Explorer checkout,
+run <code>npm ci &amp;&amp; npm run build</code>. Pass its <code>dist</code>
+folder to <code>--page</code>.</p>
 <p>The JSON the page reads is already here:
 <a href="/api/graph">/api/graph</a>,
 <code>/api/query/&lt;name&gt;?ref=&lt;ending&gt;</code> and

@@ -22,15 +22,18 @@ host-test:
 	@test -n "$(HOST_IMAGE)" || { echo 'Set HOST_IMAGE to a local image containing both hosts'; exit 2; }
 	@docker run --rm --pull=never --network none --mount "type=bind,src=$(CURDIR),dst=/src,readonly" --entrypoint sh "$(HOST_IMAGE)" /src/tests/hosts.sh
 
-# make viewer-test: the viewer's type check, tests and build. It needs Node
-# and fetches the pinned packages in viewer/package-lock.json, so it is not
-# part of make test.
-viewer-test:
-	cd viewer && npm ci --no-fund --no-audit && npm run typecheck && npm test && npm run build
+# Override this path when testing a separate frontend worktree.
+EXPLORER_DIR ?= ../forma-explorer
 
-# make serve DIR=<project folder>: build the page and serve it with the
-# project's architecture graph, on 127.0.0.1:7457. It needs Node.
-serve:
+.PHONY: check-explorer
+check-explorer:
+	@test -f "$(EXPLORER_DIR)/package.json" || { echo 'Set EXPLORER_DIR to the forma-explorer checkout'; exit 2; }
+
+viewer-test: check-explorer
+	@for file in internal/cli/testdata/serve/*.json; do cmp "$$file" "$(EXPLORER_DIR)/testdata/$${file##*/}" || exit 1; done
+	cd "$(EXPLORER_DIR)" && npm ci --no-fund --no-audit && npm run typecheck && npm test && npm run build
+
+serve: check-explorer
 	@test -n "$(DIR)" || { echo 'Set DIR to a project folder'; exit 2; }
-	cd viewer && npm ci --no-fund --no-audit && npm run build
-	go run ./cmd/forma serve "$(DIR)" --page viewer/dist
+	cd "$(EXPLORER_DIR)" && npm ci --no-fund --no-audit && npm run build
+	go run ./cmd/forma serve "$(DIR)" --page "$(EXPLORER_DIR)/dist"
