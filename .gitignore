@@ -22,7 +22,6 @@ htmlcov/
 
 # The forma binary (make build)
 bin/
-viewer/public/graph.json
 
 # The databases forma writes beside a graph (forma view, forma note)
 .forma/

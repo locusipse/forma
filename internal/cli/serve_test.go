@@ -88,12 +88,12 @@ func wantError(t *testing.T, w *httptest.ResponseRecorder, status int, text stri
 }
 
 // What /api/graph answers for the lending desk, with the results of a runner
-// loaded, is viewer/testdata/lending-desk.graph-view.json, so that a page's
+// loaded, is internal/cli/testdata/serve/lending-desk.graph-view.json, so that a page's
 // tests can read it. Run go test ./internal/cli -run TestServeGraphFixture
 // -update after a change to the graph or to the format.
 func TestServeGraphFixture(t *testing.T) {
 	t.Chdir("../..")
-	const fixture = "viewer/testdata/lending-desk.graph-view.json"
+	const fixture = "internal/cli/testdata/serve/lending-desk.graph-view.json"
 	dir := testutil.Copy(t, "examples/graph/lending-desk")
 	if code, _, errw := run("results", dir, writeEvalsAndResults(t, dir, "")); code != ExitOK {
 		t.Fatalf("results: exit %d %s", code, errw)
@@ -115,13 +115,13 @@ func TestServeGraphFixture(t *testing.T) {
 }
 
 // The answers of the queries the page asks, for the lending desk with the
-// same results loaded, are viewer/testdata/lending-desk.queries.json: one
+// same results loaded, are internal/cli/testdata/serve/lending-desk.queries.json: one
 // object whose keys are the request paths. The page's tests read it the way
 // they read the graph document. Run go test ./internal/cli -run
 // TestServeQueryFixture -update after a change to a query or to the example.
 func TestServeQueryFixture(t *testing.T) {
 	t.Chdir("../..")
-	const fixture = "viewer/testdata/lending-desk.queries.json"
+	const fixture = "internal/cli/testdata/serve/lending-desk.queries.json"
 	paths := []string{
 		"/api/query/node?ref=lending",
 		"/api/query/node?ref=PROD-01a27f54-e1b4-7c16-8ac0-73e3b151f328",
@@ -163,14 +163,14 @@ func TestServeQueryFixture(t *testing.T) {
 }
 
 // The game engine example, with no results, is the second graph the page's
-// tests read: viewer/testdata/game-engine.graph-view.json is what /api/graph
-// answers for it, and viewer/testdata/game-engine.queries.json the product and
+// tests read: internal/cli/testdata/serve/game-engine.graph-view.json is what /api/graph
+// answers for it, and internal/cli/testdata/serve/game-engine.queries.json the product and
 // the thread of each feature. Run go test ./internal/cli -run
 // TestServeGameEngineFixtures -update after a change to the example, a query
 // or the format.
 func TestServeGameEngineFixtures(t *testing.T) {
 	t.Chdir("../..")
-	const graphFixture, queryFixture = "viewer/testdata/game-engine.graph-view.json", "viewer/testdata/game-engine.queries.json"
+	const graphFixture, queryFixture = "internal/cli/testdata/serve/game-engine.graph-view.json", "internal/cli/testdata/serve/game-engine.queries.json"
 	h := serveOf(t, testutil.Copy(t, "examples/graph/game-engine"))
 	w := ask(h, http.MethodGet, "/api/graph", "")
 	wantStatus(t, w, http.StatusOK)
