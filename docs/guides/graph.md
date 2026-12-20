@@ -797,7 +797,7 @@ it draws; a test keeps it equal to what the command writes.
 
 `GET /api/graph?diagrams=1` includes an optional `diagrams` object keyed by node ID. Each entry holds the node's authored diagrams and any entity declarations. The response hash covers these declarations. Plain `GET /api/graph` omits the object, so a viewer can poll for hash changes cheaply.
 
-### `forma serve [dir] [--port N] [--page <folder>]`
+### `forma serve [dir] [--port N] [--page <folder>] [--idle-exit duration]`
 
 Serves one project's graph to a page in a browser on the same machine. The
 program does the work: the page asks it, over HTTP, the questions `forma query`
@@ -815,6 +815,12 @@ Run `make build-explorer` to package Explorer in `bin/forma`. Set
 printed address. The packaged binary needs no Node installation at runtime.
 The ordinary `make build` remains independent of Node and the viewer checkout.
 
+Forma Explorer pauses automatic reads when the tab is hidden or after five
+seconds without input. Returning to the tab or interacting with it resumes
+updates. By default, `forma serve` exits after five minutes without a request,
+starting at launch or when the last response finishes. Run the same command
+again to reopen a saved link. Use `--idle-exit 0` for continuous serving.
+
 The overview links to architecture diagrams, feature threads, evaluation
 alerts and the author queue. Select a node to see its contracts, notes and
 checks. Use `--page` for a separate build with an optional filtered Centurion
@@ -823,6 +829,7 @@ includes no project data. See the [viewer guide](https://github.com/locusipse/fo
 
 | Flag | Meaning |
 |---|---|
+| `--idle-exit duration` | Stop after this much inactivity. Defaults to `5m`. Use `0` to keep serving until stopped. |
 | `--port N` | The port. Default 7457. `0` lets the system pick one; the address printed is the one to open |
 | `--page <folder>` | A folder of a built page to serve at `/`. Overrides the packaged viewer. A CLI built without a viewer shows setup instructions when omitted. The folder must exist |
 | `--host <address>` | Only `127.0.0.1`, the default, is accepted; the server listens nowhere else, and any other value exits 2 |

@@ -1182,7 +1182,7 @@ func TestServeOnStartsAndStops(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
 	var out, errw bytes.Buffer
 	done := make(chan int)
-	go func() { done <- serveOn(ctx, ln, s, &out, &errw) }()
+	go func() { done <- serveOn(ctx, ln, s, &out, &errw, 0) }()
 	client := &http.Client{Transport: &http.Transport{DialContext: ln.dial}, Timeout: 10 * time.Second}
 	res, err := client.Get("http://127.0.0.1:7457/api/query/gaps")
 	if err != nil {
@@ -1213,7 +1213,7 @@ func TestServeOnReportsAFailedListener(t *testing.T) {
 	ln := newMemListener()
 	ln.Close()
 	var out, errw bytes.Buffer
-	if code := serveOn(context.Background(), ln, http.NotFoundHandler(), &out, &errw); code != ExitUsage || !strings.Contains(errw.String(), "forma:") {
+	if code := serveOn(context.Background(), ln, http.NotFoundHandler(), &out, &errw, 0); code != ExitUsage || !strings.Contains(errw.String(), "forma:") {
 		t.Errorf("exit %d %s", code, errw.String())
 	}
 }
@@ -1251,5 +1251,77 @@ func TestServeRequestsTogether(t *testing.T) {
 	decode(t, ask(s, http.MethodGet, "/api/notes", ""), &notes)
 	if len(notes) != 8 {
 		t.Errorf("%d notes, want 8", len(notes))
+	}
+}
+
+func TestServeIdleExit(t *testing.T) {
+	if code, _, msg := run("serve", "--idle-exit=-1s"); code != ExitUsage || !strings.Contains(msg, "idle-exit") {
+		t.Fatalf("negative duration: %d %s", code, msg)
+	}
+	ln := newMemListener()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	var out, errw bytes.Buffer
+	done := make(chan int, 1)
+	started := make(chan struct{})
+	release := make(chan struct{})
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/slow" {
+			close(started)
+			select {
+			case <-release:
+			case <-ctx.Done():
+			}
+		}
+		fmt.Fprint(w, "ok")
+	})
+	const idle = 500 * time.Millisecond
+	go func() { done <- serveOn(ctx, ln, handler, &out, &errw, idle) }()
+	client := &http.Client{Transport: &http.Transport{DialContext: ln.dial}, Timeout: 5 * time.Second}
+	defer client.CloseIdleConnections()
+	read := func(path string) error {
+		res, err := client.Get("http://127.0.0.1:7457" + path)
+		if err != nil {
+			return err
+		}
+		defer res.Body.Close()
+		_, err = io.Copy(io.Discard, res.Body)
+		return err
+	}
+	slow := make(chan error, 1)
+	go func() { slow <- read("/slow") }()
+	select {
+	case <-started:
+	case <-ctx.Done():
+		t.Fatal("no request")
+	}
+	if err := read("/fast"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-ln.closed:
+		t.Fatal("stopped during active request")
+	case <-time.After(idle + 100*time.Millisecond):
+	}
+	close(release)
+	if err := <-slow; err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(idle / 2)
+	if err := read("/again"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-ln.closed:
+		t.Fatal("new request did not restart cooldown")
+	case <-time.After(3 * idle / 4):
+	}
+	select {
+	case code := <-done:
+		if code != ExitOK || !strings.Contains(out.String(), "stopping after inactivity") {
+			t.Fatalf("exit %d %s %s", code, out.String(), errw.String())
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("idle keep-alive connections prevented shutdown")
 	}
 }
