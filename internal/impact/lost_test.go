@@ -200,6 +200,22 @@ func TestLostRulesAcceptBodyIsPartOfTheRule(t *testing.T) {
 	}
 }
 
+// An accept name that ends in a full stop is followed by its given without a
+// second punctuation mark.
+func TestLostRulesAcceptNameEndingInAStop(t *testing.T) {
+	rep := compareFrom(t, func(dir string) {
+		editJSON(t, dir, catID, func(m map[string]any) {
+			m["accept"] = []any{map[string]any{"name": "A thing is found.", "given": []any{"a catalog"}, "when": []any{"it is looked up"}, "then": []any{"it is found"}}}
+		})
+	}, func(dir string) {
+		editJSON(t, dir, catID, func(m map[string]any) { delete(m, "accept") })
+	})
+	want := []string{"accept: A thing is found. given a catalog; when it is looked up; then it is found (store.catalog)"}
+	if got := ruleList(rep); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+}
+
 func contains(list []string, s string) bool {
 	for _, x := range list {
 		if x == s {

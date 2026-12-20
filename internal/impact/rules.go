@@ -46,7 +46,11 @@ func acceptText(name, detail string) string {
 	if json.Unmarshal([]byte(detail), &d) != nil {
 		return name
 	}
-	text := name + ":"
+	// A name that ends a sentence needs no colon after it.
+	text := name
+	if !strings.HasSuffix(strings.TrimSpace(name), ".") {
+		text += ":"
+	}
 	sep := " "
 	for _, part := range []struct {
 		word  string
