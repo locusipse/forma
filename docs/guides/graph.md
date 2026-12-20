@@ -243,7 +243,9 @@ Each message has an `id`, `kind`, `from` and `to`. Use full node IDs and distinc
 | `signal` | `operation` | Send a one-way message under the same contract rules. |
 | `reply` | `replyTo` | Name the innermost pending call and reverse its endpoints. Omit the operation. |
 
-Use separate scenarios for alternative outcomes. By default scenarios are linear and may nest calls. Set `parallel: true` for a single fork and join. Supply at least two adjacent call/reply pairs, each initiated by the feature. Pair order controls presentation only. All branches must return. Nested parallel fragments, loops and branch guards are unsupported.
+Use separate scenarios for alternative outcomes. By default scenarios are linear and may nest calls. Set `parallel: true` for a fork and join. Supply at least two adjacent call/reply pairs, each initiated by the feature. Pair order controls presentation only. All branches must return. A parallel call can contain a `fanOut` object with its own `messages` array. The receiver of that call initiates each inner call and must receive all its replies before replying to its own caller. Each group needs at least two adjacent call/reply pairs. All operations must be declared by the participants through requires and exposes. Message IDs are unique across the scenario. Groups can nest up to 32 levels below the root. Signals, replies and calls in linear scenarios cannot own groups.
+
+For example, in an order check the feature calls catalog and pricing in parallel. On the pricing call, set `fanOut.messages` to the tax call and its reply followed by the discount call and its reply. Both calls originate at pricing. Keep the pricing reply alongside its call in the outer array. This records the join without requiring any execution history.
 
 A feature can also declare an `activity`. An architecture node can declare a `stateMachine`. Each names an `initial` step and lists `steps` with unique local IDs and titles. Each optional `next` entry has a destination step ID in `to`, an `event` and an optional `guard`. Guard text is descriptive. Forma never evaluates it.
 

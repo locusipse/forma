@@ -859,6 +859,18 @@
           "type": "string",
           "pattern": "\\S"
         },
+        "fanOut": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["messages"],
+          "properties": {
+            "messages": {
+              "type": "array",
+              "minItems": 4,
+              "items": { "$ref": "#/$defs/message" }
+            }
+          }
+        },
         "replyTo": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$"

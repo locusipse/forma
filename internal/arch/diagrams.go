@@ -21,14 +21,20 @@ type Scenario struct {
 	Title    string    `json:"title"`
 	Messages []Message `json:"messages"`
 }
+
+// FanOut contains concurrent call/reply pairs owned by the enclosing callee.
+type FanOut struct {
+	Messages []Message `json:"messages"`
+}
 type Message struct {
-	ID        string `json:"id"`
-	Kind      string `json:"kind"`
-	From      string `json:"from"`
-	To        string `json:"to"`
-	Operation string `json:"operation,omitempty"`
-	ReplyTo   string `json:"replyTo,omitempty"`
-	Label     string `json:"label,omitempty"`
+	FanOut    *FanOut `json:"fanOut,omitempty"`
+	ID        string  `json:"id"`
+	Kind      string  `json:"kind"`
+	From      string  `json:"from"`
+	To        string  `json:"to"`
+	Operation string  `json:"operation,omitempty"`
+	ReplyTo   string  `json:"replyTo,omitempty"`
+	Label     string  `json:"label,omitempty"`
 }
 type Behavior struct {
 	Initial string `json:"initial"`
@@ -75,61 +81,75 @@ func (g *Graph) checkDiagrams(n *Node) []diag.Problem {
 		}
 		ids[s.ID] = true
 		seen := map[string]bool{}
-		reached := map[string]bool{n.ID: true}
-		if s.Parallel && (len(s.Messages) < 4 || len(s.Messages)%2 != 0) {
-			fail(prefix+".messages", "parallel scenarios need at least two call/reply pairs")
-		}
-		var stack []Message
-		for j, m := range s.Messages {
-			field := fmt.Sprintf("%s.messages[%d]", prefix, j)
-			if s.Parallel && ((j%2 == 0 && (m.Kind != "call" || m.From != n.ID)) || (j%2 == 1 && m.Kind != "reply")) {
-				fail(field, "each parallel branch must be a feature call followed by its reply")
+		var validate func(string, string, []Message, bool, int)
+		validate = func(prefix, owner string, messages []Message, parallel bool, depth int) {
+			if depth > 32 {
+				fail(prefix, "parallel groups exceed depth 32")
+				return
 			}
-			if seen[m.ID] {
-				fail(field+".id", "duplicate message ID")
+			reached := map[string]bool{owner: true}
+			if parallel && (len(messages) < 4 || len(messages)%2 != 0) {
+				fail(prefix+".messages", "parallel scenarios need at least two call/reply pairs")
 			}
-			seen[m.ID] = true
-			if m.Kind == "reply" {
-				if m.Operation != "" {
-					fail(field+".operation", "a reply refers to a call by replyTo")
+			var stack []Message
+			for j, m := range messages {
+				field := fmt.Sprintf("%s.messages[%d]", prefix, j)
+				if parallel && ((j%2 == 0 && (m.Kind != "call" || m.From != owner)) || (j%2 == 1 && m.Kind != "reply")) {
+					fail(field, "each parallel branch must be a call from the group owner followed by its reply")
 				}
-				if len(stack) == 0 {
-					fail(field+".replyTo", "no open call")
+				if m.FanOut != nil && (!parallel || m.Kind != "call") {
+					fail(field+".fanOut", "only a parallel call can own a nested group")
+				}
+				if seen[m.ID] {
+					fail(field+".id", "duplicate message ID")
+				}
+				seen[m.ID] = true
+				if m.Kind == "reply" {
+					if m.Operation != "" {
+						fail(field+".operation", "a reply refers to a call by replyTo")
+					}
+					if len(stack) == 0 {
+						fail(field+".replyTo", "no open call")
+						continue
+					}
+					call := stack[len(stack)-1]
+					if m.ReplyTo != call.ID || m.From != call.To || m.To != call.From {
+						fail(field, "reply must reverse the innermost open call and name its ID")
+						continue
+					}
+					stack = stack[:len(stack)-1]
 					continue
 				}
-				call := stack[len(stack)-1]
-				if m.ReplyTo != call.ID || m.From != call.To || m.To != call.From {
-					fail(field, "reply must reverse the innermost open call and name its ID")
+				if m.ReplyTo != "" {
+					fail(field+".replyTo", "only replies may name a call")
+				}
+				if !reached[m.From] {
+					fail(field+".from", "sender must be the feature or a previous recipient")
+				}
+				if len(stack) > 0 && stack[len(stack)-1].To != m.From {
+					fail(field+".from", "only the current callee may send before replying")
+				}
+				from, to := g.byID[m.From], g.byID[m.To]
+				if from == nil || to == nil || from == to {
+					fail(field, "expected two distinct graph participants")
 					continue
 				}
-				stack = stack[:len(stack)-1]
-				continue
+				if !declared(from, to, m.Operation) {
+					fail(field+".operation", "expected a required operation exposed by the receiver")
+				}
+				reached[m.To] = true
+				if m.Kind == "call" {
+					if parallel && m.FanOut != nil {
+						validate(field+".fanOut", m.To, m.FanOut.Messages, true, depth+1)
+					}
+					stack = append(stack, m)
+				}
 			}
-			if m.ReplyTo != "" {
-				fail(field+".replyTo", "only replies may name a call")
-			}
-			if !reached[m.From] {
-				fail(field+".from", "sender must be the feature or a previous recipient")
-			}
-			if len(stack) > 0 && stack[len(stack)-1].To != m.From {
-				fail(field+".from", "only the current callee may send before replying")
-			}
-			from, to := g.byID[m.From], g.byID[m.To]
-			if from == nil || to == nil || from == to {
-				fail(field, "expected two distinct graph participants")
-				continue
-			}
-			if !declared(from, to, m.Operation) {
-				fail(field+".operation", "expected a required operation exposed by the receiver")
-			}
-			reached[m.To] = true
-			if m.Kind == "call" {
-				stack = append(stack, m)
+			if len(stack) > 0 {
+				fail(prefix+".messages", "missing reply to "+stack[len(stack)-1].ID)
 			}
 		}
-		if len(stack) > 0 {
-			fail(prefix+".messages", "missing reply to "+stack[len(stack)-1].ID)
-		}
+		validate(prefix, n.ID, s.Messages, s.Parallel, 0)
 	}
 	check := func(field string, b *Behavior) {
 		if b == nil {

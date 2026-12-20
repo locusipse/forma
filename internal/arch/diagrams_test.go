@@ -41,3 +41,47 @@ func TestMessageSemantics(t *testing.T) {
 		})
 	}
 }
+
+func TestNestedFanOut(t *testing.T) {
+	nodes := map[string]*Node{}
+	for _, id := range []string{"a", "b", "c", "d"} {
+		nodes[id] = &Node{ID: id, Kind: "service", Manifest: &Manifest{Exposes: []Exposure{{Names: []string{"check"}}}}}
+	}
+	nodes["a"].Kind = "feature"
+	for _, from := range []string{"a", "b", "c"} {
+		for _, to := range []string{"b", "c", "d"} {
+			nodes[from].Manifest.Requires = append(nodes[from].Manifest.Requires, Requirement{Node: to, Uses: []Use{{Name: "check"}}})
+		}
+	}
+	g := Graph{byID: nodes}
+	pair := func(id, from, to string) []Message {
+		return []Message{{ID: id, Kind: "call", From: from, To: to, Operation: "check"}, {ID: id + "-ok", Kind: "reply", ReplyTo: id, From: to, To: from}}
+	}
+	for _, tc := range []struct {
+		name   string
+		mutate func(*Scenario)
+	}{
+		{"valid", nil},
+		{"linear", func(s *Scenario) { s.Parallel = false }},
+		{"one branch", func(s *Scenario) { s.Messages[0].FanOut.Messages = s.Messages[0].FanOut.Messages[:2] }},
+		{"reply owns group", func(s *Scenario) { s.Messages[1].FanOut = s.Messages[0].FanOut }},
+		{"wrong owner", func(s *Scenario) { m := s.Messages[0].FanOut.Messages; m[0].From = "a"; m[1].To = "a" }},
+		{"cross group reply", func(s *Scenario) { s.Messages[0].FanOut.Messages[1].ReplyTo = "one" }},
+		{"duplicate ID", func(s *Scenario) { m := s.Messages[0].FanOut.Messages; m[0].ID = "one"; m[1].ReplyTo = "one" }},
+		{"undeclared", func(s *Scenario) { s.Messages[0].FanOut.Messages[0].FanOut.Messages[0].Operation = "missing" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := Scenario{ID: "verify", Title: "Verify", Parallel: true, Messages: append(pair("one", "a", "b"), pair("two", "a", "c")...)}
+			nested := append(pair("three", "b", "c"), pair("four", "b", "d")...)
+			nested[0].FanOut = &FanOut{Messages: append(pair("five", "c", "b"), pair("six", "c", "d")...)}
+			s.Messages[0].FanOut = &FanOut{Messages: nested}
+			if tc.mutate != nil {
+				tc.mutate(&s)
+			}
+			nodes["a"].Manifest.Sequences = []Scenario{s}
+			if ps := g.checkDiagrams(nodes["a"]); (len(ps) == 0) != (tc.mutate == nil) {
+				t.Fatal(ps)
+			}
+		})
+	}
+}
