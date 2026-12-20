@@ -833,9 +833,20 @@
       "additionalProperties": false,
       "required": [
         "id",
-        "kind",
-        "from",
-        "to"
+        "kind"
+      ],
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "enum": ["call", "reply", "signal"] } } },
+          "then": { "required": ["from", "to"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "parallel" } } },
+          "then": {
+            "required": ["fanOut"],
+            "properties": { "from": false, "to": false, "replyTo": false, "operation": false, "sequence": false }
+          }
+        }
       ],
       "properties": {
         "id": {
@@ -845,6 +856,7 @@
         "kind": {
           "enum": [
             "call",
+            "parallel",
             "signal",
             "reply"
           ]
@@ -858,6 +870,18 @@
         "operation": {
           "type": "string",
           "pattern": "\\S"
+        },
+        "sequence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["messages"],
+          "properties": {
+            "messages": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/message" }
+            }
+          }
         },
         "fanOut": {
           "type": "object",

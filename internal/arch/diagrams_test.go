@@ -57,6 +57,35 @@ func TestNestedFanOut(t *testing.T) {
 	pair := func(id, from, to string) []Message {
 		return []Message{{ID: id, Kind: "call", From: from, To: to, Operation: "check"}, {ID: id + "-ok", Kind: "reply", ReplyTo: id, From: to, To: from}}
 	}
+	t.Run("ordered steps around forks", func(t *testing.T) {
+		for _, tc := range []struct {
+			name          string
+			breakSequence func(*Scenario)
+		}{
+			{"valid", nil},
+			{"missing group", func(s *Scenario) { s.Messages[2].FanOut = nil }},
+			{"open call", func(s *Scenario) { s.Messages = append(s.Messages[:1], s.Messages[2:]...) }},
+			{"wrong branch sender", func(s *Scenario) { s.Messages[2].FanOut.Messages[0].Sequence.Messages[0].From = "a" }},
+			{"ambiguous branch", func(s *Scenario) { s.Messages[2].FanOut.Messages[0].FanOut = &FanOut{} }},
+			{"duplicate group ID", func(s *Scenario) { s.Messages[2].ID = "inner" }},
+			{"sequence on reply", func(s *Scenario) { s.Messages[1].Sequence = &BranchSequence{} }},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				nested := Message{ID: "inner", Kind: "parallel", FanOut: &FanOut{Messages: append(pair("tax", "b", "c"), pair("discount", "b", "d")...)}}
+				branches := append(pair("price", "a", "b"), pair("catalog", "a", "c")...)
+				branches[0].Sequence = &BranchSequence{Messages: append(append(pair("load", "b", "c"), nested), pair("publish", "b", "d")...)}
+				fork := Message{ID: "verify", Kind: "parallel", FanOut: &FanOut{Messages: branches}}
+				s := Scenario{ID: "mixed", Title: "Mixed", Messages: append(append(pair("prepare", "a", "c"), fork), pair("finish", "a", "b")...)}
+				if tc.breakSequence != nil {
+					tc.breakSequence(&s)
+				}
+				nodes["a"].Manifest.Sequences = []Scenario{s}
+				if ps := g.checkDiagrams(nodes["a"]); (len(ps) == 0) != (tc.breakSequence == nil) {
+					t.Fatal(ps)
+				}
+			})
+		}
+	})
 	for _, tc := range []struct {
 		name   string
 		mutate func(*Scenario)

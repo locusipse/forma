@@ -26,15 +26,19 @@ type Scenario struct {
 type FanOut struct {
 	Messages []Message `json:"messages"`
 }
+type BranchSequence struct {
+	Messages []Message `json:"messages"`
+}
 type Message struct {
-	FanOut    *FanOut `json:"fanOut,omitempty"`
-	ID        string  `json:"id"`
-	Kind      string  `json:"kind"`
-	From      string  `json:"from"`
-	To        string  `json:"to"`
-	Operation string  `json:"operation,omitempty"`
-	ReplyTo   string  `json:"replyTo,omitempty"`
-	Label     string  `json:"label,omitempty"`
+	Sequence  *BranchSequence `json:"sequence,omitempty"`
+	FanOut    *FanOut         `json:"fanOut,omitempty"`
+	ID        string          `json:"id"`
+	Kind      string          `json:"kind"`
+	From      string          `json:"from,omitempty"`
+	To        string          `json:"to,omitempty"`
+	Operation string          `json:"operation,omitempty"`
+	ReplyTo   string          `json:"replyTo,omitempty"`
+	Label     string          `json:"label,omitempty"`
 }
 type Behavior struct {
 	Initial string `json:"initial"`
@@ -91,11 +95,33 @@ func (g *Graph) checkDiagrams(n *Node) []diag.Problem {
 			if parallel && (len(messages) < 4 || len(messages)%2 != 0) {
 				fail(prefix+".messages", "parallel scenarios need at least two call/reply pairs")
 			}
+			mixed := !parallel && (depth > 0 || slices.ContainsFunc(messages, func(m Message) bool { return m.Kind == "parallel" }))
+			if mixed && len(messages) == 0 {
+				fail(prefix+".messages", "a branch sequence cannot be empty")
+			}
 			var stack []Message
 			for j, m := range messages {
 				field := fmt.Sprintf("%s.messages[%d]", prefix, j)
+				if mixed && m.Kind != "parallel" && ((len(stack) == 0 && (m.Kind != "call" || m.From != owner)) || (len(stack) > 0 && m.Kind != "reply")) {
+					fail(field, "ordered steps need an owner call and reply or a parallel group")
+				}
 				if parallel && ((j%2 == 0 && (m.Kind != "call" || m.From != owner)) || (j%2 == 1 && m.Kind != "reply")) {
 					fail(field, "each parallel branch must be a call from the group owner followed by its reply")
+				}
+				if m.Sequence != nil && (!parallel || m.Kind != "call" || m.FanOut != nil) {
+					fail(field+".sequence", "only a parallel branch call without fanOut can own a sequence")
+				}
+				if m.Kind == "parallel" {
+					if parallel || len(stack) > 0 || m.FanOut == nil || m.From != "" || m.To != "" || m.Operation != "" || m.ReplyTo != "" {
+						fail(field, "a parallel step needs a fanOut between complete exchanges")
+						continue
+					}
+					if seen[m.ID] {
+						fail(field+".id", "duplicate message ID")
+					}
+					seen[m.ID] = true
+					validate(field+".fanOut", owner, m.FanOut.Messages, true, depth+1)
+					continue
 				}
 				if m.FanOut != nil && (!parallel || m.Kind != "call") {
 					fail(field+".fanOut", "only a parallel call can own a nested group")
@@ -141,6 +167,9 @@ func (g *Graph) checkDiagrams(n *Node) []diag.Problem {
 				if m.Kind == "call" {
 					if parallel && m.FanOut != nil {
 						validate(field+".fanOut", m.To, m.FanOut.Messages, true, depth+1)
+					}
+					if parallel && m.Sequence != nil {
+						validate(field+".sequence", m.To, m.Sequence.Messages, false, depth+1)
 					}
 					stack = append(stack, m)
 				}
