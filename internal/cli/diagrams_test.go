@@ -73,3 +73,34 @@ func TestInvalidDiagramRejected(t *testing.T) {
 		})
 	}
 }
+
+func TestLoopWithConditionalFanOut(t *testing.T) {
+	s, dir := lendingDesk(t)
+	feature, loans := idOf(t, dir, "lending.borrow-a-book"), idOf(t, dir, "lending.loans")
+	pair := func(id string) []arch.Message {
+		return []arch.Message{{ID: id, Kind: "call", Operation: "lend", From: feature, To: loans}, {ID: id + "-ok", Kind: "reply", ReplyTo: id, From: loans, To: feature}}
+	}
+	group := &arch.FanOut{Messages: append(pair("first"), pair("second")...)}
+	choice := &arch.Choice{Cases: []arch.Alternative{
+		{ID: "single", Guard: "One book", Messages: pair("only")},
+		{ID: "both", Guard: "Two books", Messages: []arch.Message{{ID: "books", Kind: "parallel", FanOut: group}}},
+	}}
+	loop := &arch.Loop{Guard: "More requests", Min: 0, Max: 3, Messages: []arch.Message{{ID: "route", Kind: "alt", Choice: choice}}}
+	write := func() {
+		editNode(t, dir, "lending.borrow-a-book", func(m map[string]any) {
+			m["sequences"] = []arch.Scenario{{ID: "loans", Title: "Lend books", Messages: []arch.Message{{ID: "requests", Kind: "loop", Loop: loop}}}}
+		})
+	}
+	write()
+	var graph graphView
+	decode(t, ask(s, "GET", "/api/graph?diagrams=1", ""), &graph)
+	got := graph.Diagrams[feature].Sequences[0].Messages[0].Loop.Messages[0].Choice.Cases[1].Messages[0].FanOut
+	if len(got.Messages) != 4 || got.Messages[3].ReplyTo != "second" {
+		t.Fatalf("unexpected nested branches: %+v", got)
+	}
+	group.Messages[3].ReplyTo = "only"
+	write()
+	if w := ask(s, "GET", "/api/graph?diagrams=1", ""); w.Code == 200 || !strings.Contains(w.Body.String(), "innermost") {
+		t.Fatalf("accepted cross-case reply: %s", w.Body.String())
+	}
+}

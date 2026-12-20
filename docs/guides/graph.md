@@ -257,6 +257,8 @@ Use `kind: "loop"` with a `loop` object containing a readable `guard`, integer `
 
 Both constructs take a unique message ID and an optional label. Place them between complete exchanges, including inside a parallel branch's sequence. The current owner initiates each path. Message IDs stay unique throughout the scenario, including across alternatives and loop bodies. Control blocks count toward the same 32-level depth limit.
 
+For example, to review a list of orders, use a loop with a choice in its body. One case can approve a preapproved order directly. The other can start a parallel group to check catalog and pricing. Put the record call and its reply after the choice inside the loop, then put the finalization call and its reply after the loop. Both checks must return before recording a verified order. The next iteration reuses the same authored message IDs.
+
 
 
 A feature can also declare an `activity`. An architecture node can declare a `stateMachine`. Each names an `initial` step and lists `steps` with unique local IDs and titles. Each optional `next` entry has a destination step ID in `to`, an `event` and an optional `guard`. Guard text is descriptive. Forma never evaluates it.
