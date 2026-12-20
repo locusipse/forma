@@ -1,0 +1,47 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+  "kind": "library",
+  "name": "transform",
+  "parent": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+  "intent": "Where an object is: a position, a rotation and a scale.",
+  "pattern": {
+    "name": "value-type",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "Transform"
+      ],
+      "promise": "A transform is copied by value and holds no pointer."
+    },
+    {
+      "names": [
+        "compose"
+      ],
+      "promise": "Composing a transform with the identity transform gives the same transform.",
+      "takes": [
+        "Transform",
+        "Transform"
+      ],
+      "gives": "Transform"
+    },
+    {
+      "names": [
+        "to-matrix"
+      ],
+      "promise": "The matrix of a transform moves a point as the transform moves it.",
+      "takes": [
+        "Transform"
+      ],
+      "gives": "Mat4"
+    }
+  ],
+  "invariants": [
+    "The rotation of a transform always has unit length."
+  ],
+  "class": "burn",
+  "files": []
+}

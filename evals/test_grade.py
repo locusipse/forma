@@ -21,6 +21,7 @@ EXPECTED = {
     "gap-check-fail": {"mechanical_complete", "planted_mechanical", "planted_rubric"},
     "steer-pass": set(),
     "steer-fail": {"touches_only_expected", "impact_matches"},
+    "steer-collapse-pass": set(),
     "architect-pass": set(),
     "capture-run-pass": set(),
     "capture-code-pass": set(),
@@ -75,7 +76,7 @@ class Fixtures(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(os.path.dirname(FIXTURES), "cases", meta["skill"], meta["case"], "case.json")))
 
     def test_the_passing_fixtures_report_what_the_program_computes(self):
-        for name in ("gap-check-pass", "steer-pass", "architect-pass", "capture-run-pass", "capture-code-pass", "capture-pattern-pass", "capture-pattern-default-pass"):
+        for name in ("gap-check-pass", "steer-pass", "steer-collapse-pass", "architect-pass", "capture-run-pass", "capture-code-pass", "capture-pattern-pass", "capture-pattern-default-pass"):
             with self.subTest(fixture=name):
                 data, _ = trial.report_block(os.path.join(FIXTURES, name))
                 computed = tools.impact(os.path.join(FIXTURES, name, "after"), os.path.join(FIXTURES, name, "base"))
@@ -391,6 +392,139 @@ class Mutations(MutationHelpers):
         before = tree(t)
         grade.grade(t)
         self.assertEqual(before, tree(t))
+
+
+class LostRules(MutationHelpers):
+    """The rules a change loses: the report lists each with the request that
+    removes it, and a case that says which the request drops allows no other."""
+
+    DROPS = "The request drops it: a singular matrix is no longer an error."
+
+    def refresh(self, t, lost=None):
+        """Put the impact `forma impact` computes on the trial's folders into
+        its report, and list each lost rule in it, with a request, unless lost
+        says what to list."""
+        computed = tools.impact(os.path.join(t, "after"), os.path.join(t, "base"))
+
+        def change(d):
+            d["impact"] = computed
+            d["lost"] = [{"kind": r["kind"], "text": r["text"], "node": r["node"]["name"], "request": self.DROPS}
+                         for r in computed["lostRules"]] if lost is None else lost
+        self.report_json(t, change)
+        return computed
+
+    def drop_rotation_rule(self, t):
+        self.edit_node(t, "after", "math", lambda m: m.update(
+            invariants=[i for i in m["invariants"] if "rotation" not in i]), kind="library")
+
+    def test_the_collapse_fixture_loses_what_the_request_drops_and_says_why(self):
+        t = self.copy("steer-collapse-pass")
+        self.assertEqual(set(), failed(grade.grade(t)))
+        data, _ = trial.report_block(t)
+        self.assertEqual({("fails", "Singular"), ("term", "Singular")}, {(e["kind"], e["text"]) for e in data["lost"]})
+        self.assertEqual(["fails", "term"], sorted(r["kind"] for r in data["impact"]["lostRules"]))
+        self.assertEqual(2, data["impact"]["version"])
+
+    def test_a_rule_the_request_does_not_drop_is_lost(self):
+        # The skill collapsed the region, lost the rotation rule and said so: reported, but not carried.
+        t = self.copy("steer-collapse-pass")
+        self.drop_rotation_rule(t)
+        computed = self.refresh(t)
+        self.assertIn("The rotation of a transform always has unit length.", [r["text"] for r in computed["lostRules"]])
+        checks = grade.grade(t)
+        self.assertEqual({"rules_carried"}, failed(checks), checks)
+        detail = [c["detail"] for c in checks if c["name"] == "rules_carried"][0]
+        self.assertIn("The rotation of a transform always has unit length.", detail)
+        self.assertIn("engine.math.transform", detail)
+
+    def test_a_lost_rule_the_report_leaves_out(self):
+        t = self.copy("steer-collapse-pass")
+        self.report_json(t, lambda d: d["lost"].pop())
+        self.assertEqual({"lost_rules_stated"}, failed(grade.grade(t)))
+
+    def test_a_report_with_no_lost_list(self):
+        t = self.copy("steer-collapse-pass")
+        self.report_json(t, lambda d: d.pop("lost"))
+        self.assertEqual({"lost_rules_stated"}, failed(grade.grade(t)))
+
+    def test_a_lost_rule_with_no_request_that_removes_it(self):
+        for request in ("", "  ", "needed", "it goes"):
+            with self.subTest(request=request):
+                shutil.rmtree(os.path.join(self.tmp, "steer-collapse-pass"), ignore_errors=True)
+                t = self.copy("steer-collapse-pass")
+                self.report_json(t, lambda d: d["lost"][0].update(request=request))
+                self.assertEqual({"lost_rules_stated"}, failed(grade.grade(t)))
+
+    def test_a_rule_listed_as_lost_that_is_not(self):
+        t = self.copy("steer-collapse-pass")
+        self.report_json(t, lambda d: d["lost"].append(
+            {"kind": "invariant", "text": "The rotation of a transform always has unit length.",
+             "node": "engine.math.transform", "request": self.DROPS}))
+        self.assertEqual({"lost_rules_stated"}, failed(grade.grade(t)))
+
+    def test_a_rule_of_the_wrong_kind_does_not_state_the_lost_one(self):
+        t = self.copy("steer-collapse-pass")
+        self.report_json(t, lambda d: d["lost"][0].update(kind="invariant"))
+        self.assertEqual({"lost_rules_stated"}, failed(grade.grade(t)))
+
+    def test_spacing_in_the_listed_text_does_not_matter(self):
+        t = self.copy("steer-collapse-pass")
+        self.report_json(t, lambda d: d["lost"][0].update(text="  Singular \n"))
+        self.assertEqual(set(), failed(grade.grade(t)))
+
+    def test_the_impact_of_the_old_report_version_is_stale(self):
+        t = self.copy("steer-collapse-pass")
+
+        def old(d):
+            d["impact"]["version"] = 1
+            del d["impact"]["lostRules"]
+        self.report_json(t, old)
+        self.assertEqual({"impact_matches"}, failed(grade.grade(t)))
+
+    def test_a_case_with_no_list_of_allowed_rules_does_not_check_them(self):
+        # gap-check loses seven rules in its saved trial; its case does not say which its edits may drop
+        self.assertNotIn("lost_allowed", grade.cases.load("gap-check", "tic-tac-toe-planted").expect)
+        t = self.copy("gap-check-pass")
+        names = {c["name"] for c in grade.grade(t)}
+        self.assertIn("lost_rules_stated", names)
+        self.assertNotIn("rules_carried", names)
+
+    def test_gap_check_that_leaves_a_lost_rule_out_of_its_report(self):
+        t = self.copy("gap-check-pass")
+        self.report_json(t, lambda d: d["lost"].pop(0))
+        self.assertEqual({"lost_rules_stated"}, failed(grade.grade(t)))
+
+    def test_steer_that_loses_a_rule_when_the_request_drops_none(self):
+        t = self.copy("steer-pass")
+        self.edit_node(t, "after", "game", lambda m: m.update(exposes=m["exposes"][1:]), kind="library")
+        computed = self.refresh(t)
+        self.assertTrue(computed["lostRules"], "the edit loses nothing: the test says nothing")
+        checks = grade.grade(t)
+        self.assertIn("rules_carried", failed(checks), checks)
+        self.assertNotIn("lost_rules_stated", failed(checks))
+
+    def test_architect_that_loses_a_rule(self):
+        t = self.copy("architect-pass")
+        node = [m for m in tools.manifests(os.path.join(t, "after")).values() if m.get("invariants")][0]["name"]
+        self.edit_node(t, "after", node, lambda m: m.update(invariants=[]))
+        computed = self.refresh(t)
+        self.assertTrue(computed["lostRules"])
+        self.assertIn("rules_carried", failed(grade.grade(t)))
+
+    def test_capture_that_loses_a_rule_it_did_not_report(self):
+        t = self.copy("capture-run-pass")
+        node = [m for m in tools.manifests(os.path.join(t, "after")).values() if m.get("invariants")][0]["name"]
+        self.edit_node(t, "after", node, lambda m: m.update(invariants=[]))
+        computed = tools.impact(os.path.join(t, "after"), os.path.join(t, "base"))
+        self.report_json(t, lambda d: d.update(impact=computed))
+        self.assertTrue(computed["lostRules"])
+        self.assertIn("lost_rules_stated", failed(grade.grade(t)))
+
+    def test_every_graph_skill_that_reports_an_impact_is_graded_on_its_lost_rules(self):
+        for fixture in ("gap-check-pass", "steer-pass", "architect-pass", "capture-run-pass"):
+            with self.subTest(fixture=fixture):
+                names = {c["name"] for c in grade.grade(os.path.join(FIXTURES, fixture))}
+                self.assertIn("lost_rules_stated", names)
 
 
 class ArchitectMutations(MutationHelpers):

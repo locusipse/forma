@@ -1,0 +1,61 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+  "kind": "library",
+  "name": "registry",
+  "parent": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+  "intent": "Gives out entity ids and says whether one is still alive.",
+  "pattern": {
+    "name": "generational-index",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "create"
+      ],
+      "gives": "EntityId",
+      "fails": [
+        "OutOfCapacity"
+      ]
+    },
+    {
+      "names": [
+        "destroy"
+      ],
+      "promise": "A destroyed id is never alive again, even when its slot is reused.",
+      "takes": [
+        "EntityId"
+      ]
+    },
+    {
+      "names": [
+        "is-alive"
+      ],
+      "takes": [
+        "EntityId"
+      ],
+      "gives": "truth"
+    }
+  ],
+  "invariants": [
+    "An entity id is never given out twice while the first is alive."
+  ],
+  "accept": [
+    {
+      "name": "A reused slot gives a new id.",
+      "given": [
+        "an entity that was created and destroyed"
+      ],
+      "when": [
+        "another entity is created in the same slot"
+      ],
+      "then": [
+        "the new id differs from the old and the old id is not alive"
+      ]
+    }
+  ],
+  "class": "burn",
+  "files": []
+}

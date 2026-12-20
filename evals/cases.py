@@ -20,7 +20,10 @@ A case is a folder evals/cases/<skill>/<name>/ with a case.json:
     about     what is planted, in words
     answers   interview: the engineer's answers, [{"ask", "answer"}], which
               the live prompt gives the skill in place of the engineer
-    expect    what the grader requires (see grade.py and shapes.py)
+    expect    what the grader requires (see grade.py and shapes.py); for a
+              case that runs forma impact, lost_allowed lists the rules, each
+              {"kind", "text"}, that the request lets the skill lose, and no
+              other rule may be lost
 """
 import json
 import os

@@ -104,6 +104,36 @@ class SteerExpectations(unittest.TestCase):
                 for ref in e["statuses"]:
                     self.assertIn(ref, names)
 
+    def test_the_rules_a_case_allows_to_be_lost_are_rules_of_its_graph(self):
+        kinds = {"invariant", "accept", "promise", "budget", "fails", "term"}
+        for c in cases.all_cases():
+            if c.skill not in ("gap-check", "steer", "architect", "capture") or "lost_allowed" not in c.expect:
+                continue
+            rules = set()
+            for m in tools.manifests(c.project_dir()).values():
+                rules |= {("invariant", " ".join(t.split())) for t in m.get("invariants", [])}
+                rules |= {("accept", " ".join(a["name"].split())) for a in m.get("accept", [])}
+                for e in m.get("exposes", []):
+                    rules |= {("term", n) for n in e["names"]} | {("fails", f) for f in e.get("fails", [])}
+                    if e.get("promise"):
+                        rules.add(("promise", " ".join(e["promise"].split())))
+                    if e.get("budget"):
+                        rules.add(("budget", " ".join(e["budget"]["measure"].split())))
+            for a in c.expect["lost_allowed"]:
+                with self.subTest(case=c.name, rule=a):
+                    self.assertIn(a["kind"], kinds)
+                    self.assertIn((a["kind"], " ".join(a["text"].split())), rules)
+
+    def test_every_steer_case_says_which_rules_its_request_drops_or_leaves_it_open_on_purpose(self):
+        # only the case that removes a feature (its accept lines go with it) leaves the list out
+        without = {c.name for c in cases.all_cases("steer") if "lost_allowed" not in c.expect}
+        self.assertEqual({"lending-drop-audit"}, without)
+        collapse = cases.load("steer", "game-engine-collapse-math")
+        self.assertEqual([("fails", "Singular"), ("term", "Singular")],
+                         [(a["kind"], a["text"]) for a in collapse.expect["lost_allowed"]])
+        self.assertEqual(["engine.math.matrix", "engine.math.transform", "engine.math.vector"],
+                         sorted(collapse.expect["removed_required"]))
+
     def test_a_status_the_case_expects_is_a_move_forma_record_makes(self):
         for c in cases.all_cases("steer"):
             for ref, status in c.expect["statuses"].items():

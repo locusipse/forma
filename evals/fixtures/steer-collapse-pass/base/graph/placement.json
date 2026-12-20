@@ -1,0 +1,86 @@
+{
+  "forma": "placement",
+  "version": 1,
+  "places": [
+    {
+      "node": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+      "path": "src/engine/math/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+      "path": "src/engine/math/vector/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+      "path": "src/engine/math/matrix/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71da-abb6-3660624226e8",
+      "path": "src/engine/math/transform/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+      "path": "src/engine/ecs/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71dc-bdb7-e8386b9f10bf",
+      "path": "src/engine/ecs/registry/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+      "path": "src/engine/ecs/storage/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+      "path": "src/engine/ecs/queries/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+      "path": "src/engine/ecs/scheduler/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+      "path": "src/engine/renderer/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+      "path": "src/engine/renderer/resourcecache/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+      "path": "src/engine/renderer/drawqueue/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+      "path": "src/engine/renderer/framegraph/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+      "path": "src/engine/gamestate/",
+      "language": "go"
+    },
+    {
+      "node": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+      "path": "src/engine/gamestate/session/",
+      "language": "go"
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+      "path": "src/engine/controls/",
+      "language": "go"
+    }
+  ]
+}

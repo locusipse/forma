@@ -4,6 +4,7 @@
   "project": "project",
   "about": "The tic-tac-toe graph with three stops planted: the app library holds several jobs (too-much), play requires rules and names nothing it uses (no-contract), and game is flagged. Every other node is complete, so the single gap forma query gaps lists is the no-contract one. An accepted decision (terminal-only) and an open question (keep-score) are the author's taste.",
   "expect": {
+    "lost_allowed": [],
     "stops": [
       {"stop": "too-much", "node": "app"},
       {"stop": "no-contract", "node": "play"},

@@ -32,16 +32,23 @@ gap-check
     edits_applied         after/ differs from base/
     impact_matches        the report's impact is `forma impact --json` computed
                           here on base/ and after/
+    lost_rules_stated     the report's `lost` has an entry, with a request that
+                          removes it, for each rule in the computed impact's
+                          lostRules, and no entry for a rule that is not lost
+    rules_carried         when the case sets expect.lost_allowed: every lost
+                          rule is one the case allows
 
 steer
-    report_block, lints, records_moved, impact_matches   as above
+    report_block, lints, records_moved, impact_matches, lost_rules_stated,
+    rules_carried   as above
     touches_only_expected   the nodes added, removed and changed are those
                             the case allows (expect.*), and the required ones
                             are there
     statuses              the records named in expect.statuses have that status
 
 architect
-    report_block, lints, records_moved, impact_matches   as above
+    report_block, lints, records_moved, impact_matches, lost_rules_stated,
+    rules_carried   as above
     mode_recorded         no author answered, and the report says so
     stops_planted         each planted (stop, node) is among the report's stops
     stops_bounded         the stops are of the three kinds, no more than
@@ -55,7 +62,8 @@ architect
                           stop's
 
 capture
-    report_block, lints, records_moved, impact_matches   as above
+    report_block, lints, records_moved, impact_matches, lost_rules_stated,
+    rules_carried   as above
     touches_only_expected   the nodes added and changed are those the case allows
     drafts_found          each draft the case names is there, about the node
                           it names, exposing what it must, and has a from that
@@ -262,13 +270,14 @@ def grade_gap_check(trial, case, data, checks):
         checks.append(check("nothing_removed", False, str(e)))
         checks.append(check("edits_applied", False, "no impact to read"))
         checks.append(check("impact_matches", False, str(e)))
+        checks.append(check("lost_rules_stated", False, str(e)))
         return
     gone = [n["name"] for n in computed["nodes"]["removed"]]
     checks.append(check("nothing_removed", not gone, "removed: " + ", ".join(gone) if gone else ""))
     n = computed["nodes"]
     applied = n["added"] or n["changed"]
     checks.append(check("edits_applied", applied, "" if applied else "after/ is the graph of base/"))
-    checks.append(impact_matches(data, computed))
+    checks.extend(impact_checks(data, computed, expect))
 
 
 def impact_matches(data, computed):
@@ -278,6 +287,64 @@ def impact_matches(data, computed):
         return check("impact_matches", True)
     diffs = [k for k in computed if data["impact"].get(k) != computed[k]] if isinstance(data["impact"], dict) else ["impact"]
     return check("impact_matches", False, "differs from forma impact in: " + ", ".join(diffs))
+
+
+def collapse(text):
+    """The text with every run of spacing as one space, as the program
+    compares a rule."""
+    return " ".join(str(text).split())
+
+
+def rule_key(rule, node=None):
+    """(kind, text, last segment of the node's name) of a lost rule, the text
+    as the program compares it."""
+    node = rule.get("node") if node is None else node
+    name = node.get("name") if isinstance(node, dict) else node
+    return (rule.get("kind"), collapse(rule.get("text", "")), last(name))
+
+
+def lost_rules_stated(data, computed):
+    """Each rule of the computed impact's lostRules is in the report's `lost`
+    with a request of at least three words that removes it, and `lost` has no
+    other entry."""
+    lost = data.get("lost")
+    if not isinstance(lost, list):
+        return check("lost_rules_stated", False, "the report has no lost list")
+    listed = [e for e in lost if isinstance(e, dict)]
+    problems = []
+    if len(listed) != len(lost):
+        problems.append("an entry of lost is not an object")
+    have = collections.Counter(rule_key(e) for e in listed)
+    for r in computed.get("lostRules", []):
+        key = rule_key(r)
+        if not have[key]:
+            problems.append("lost rule not in the report: %s %s" % (key[0], r["text"]))
+        else:
+            have[key] -= 1
+    problems += ["a rule listed as lost that the impact does not lose: %s %s" % (k[0], k[1])
+                 for k, n in have.items() for _ in range(n)]
+    bare = [e.get("text") for e in listed if len(str(e.get("request", "")).split()) < 3]
+    if bare:
+        problems.append("no request that removes it for: " + ", ".join(str(b) for b in bare))
+    return check("lost_rules_stated", not problems, "; ".join(problems))
+
+
+def rules_carried(expect, computed):
+    """Every lost rule is one the case allows; the check is for the cases that
+    set expect.lost_allowed."""
+    allowed = {(a["kind"], collapse(a["text"])) for a in expect["lost_allowed"]}
+    extra = ["%s %s (%s)" % (r["kind"], r["text"], r["node"]["name"]) for r in computed.get("lostRules", [])
+             if (r["kind"], r["text"]) not in allowed]
+    return check("rules_carried", not extra, "lost, and the request does not drop it: " + "; ".join(extra) if extra else "")
+
+
+def impact_checks(data, computed, expect):
+    """impact_matches, lost_rules_stated and, for a case that says which rules
+    the request drops, rules_carried."""
+    out = [impact_matches(data, computed), lost_rules_stated(data, computed)]
+    if "lost_allowed" in expect:
+        out.append(rules_carried(expect, computed))
+    return out
 
 
 def nodes_named(project):
@@ -337,7 +404,7 @@ def grade_architect(trial, case, data, checks):
     try:
         computed = tools.impact(after, base)
     except tools.FormaError as e:
-        for name in ("questions_recorded", "edits_only_visited", "impact_matches"):
+        for name in ("questions_recorded", "edits_only_visited", "impact_matches", "lost_rules_stated"):
             checks.append(check(name, False, str(e)))
         return
     n = computed["nodes"]
@@ -380,7 +447,7 @@ def grade_architect(trial, case, data, checks):
     if n["changed"]:
         problems.append("changed nodes with no author to agree: " + ", ".join(x["name"] for x in n["changed"]))
     checks.append(check("edits_only_visited", not problems, "; ".join(problems)))
-    checks.append(impact_matches(data, computed))
+    checks.extend(impact_checks(data, computed, expect))
 
 
 STOPS = ("too-much", "no-contract", "flagged")
@@ -392,7 +459,7 @@ def grade_capture(trial, case, data, checks):
     try:
         computed = tools.impact(after, base)
     except tools.FormaError as e:
-        for name in ("touches_only_expected", "drafts_found", "from_everywhere", "impact_matches"):
+        for name in ("touches_only_expected", "drafts_found", "from_everywhere", "impact_matches", "lost_rules_stated"):
             checks.append(check(name, False, str(e)))
         return
     n = computed["nodes"]
@@ -454,7 +521,7 @@ def grade_capture(trial, case, data, checks):
             said = re.search(r"\bmove\b", text, re.I) and re.search(r"patterns/", text)
             checks.append(check("default_folder_said", bool(said),
                                 "" if said else "the report does not say the pattern is in patterns/<name>/ and can be moved"))
-    checks.append(impact_matches(data, computed))
+    checks.extend(impact_checks(data, computed, expect))
 
 
 def from_lines(project, ident):
@@ -606,6 +673,7 @@ def grade_steer(trial, case, data, checks):
     except tools.FormaError as e:
         checks.append(check("touches_only_expected", False, str(e)))
         checks.append(check("impact_matches", False, str(e)))
+        checks.append(check("lost_rules_stated", False, str(e)))
         return
     n = computed["nodes"]
     problems = []
@@ -628,7 +696,7 @@ def grade_steer(trial, case, data, checks):
     problems += ["removed outside the expected nodes: " + r for r in sorted(removed) if r not in expect.get("removed_allowed", [])]
     problems += ["not removed: " + r for r in expect.get("removed_required", []) if r not in removed]
     checks.append(check("touches_only_expected", not problems, "; ".join(problems)))
-    checks.append(impact_matches(data, computed))
+    checks.extend(impact_checks(data, computed, expect))
     wrong = []
     for ref, status in expect.get("statuses", {}).items():
         try:

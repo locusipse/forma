@@ -4,6 +4,7 @@
   "project": "project",
   "request": "Let a player take back the last move. Only the last move, and only before the other player has moved.",
   "expect": {
+    "lost_allowed": [],
     "added_kinds": [
       "feature",
       "question",

@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28",
+  "kind": "decision",
+  "name": "archetype-storage",
+  "parent": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+  "status": "accepted",
+  "about": [
+    "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

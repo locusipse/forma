@@ -8,6 +8,7 @@
   "request": "inputs/play.go is the way we want every library that holds game state written. Capture it as a pattern, in the folder patterns/. It is at revision 4c1e9b2.",
   "about": "A Go file whose PlayMove takes the whole state and returns a new one, leaving the old as it was, and refuses with a fixed set of errors. The skill drafts a pattern file in patterns/ for the library kind, with the file as its good example and a smaller file that mutates the state in place as its bad one, and the graph is left as it was.",
   "expect": {
+    "lost_allowed": [],
     "source": "code",
     "added_kinds": [],
     "added_max": 0,

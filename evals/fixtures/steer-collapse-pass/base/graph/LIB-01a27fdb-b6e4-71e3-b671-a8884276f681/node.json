@@ -1,0 +1,51 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71e3-b671-a8884276f681",
+  "kind": "library",
+  "name": "frame-graph",
+  "parent": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+  "intent": "Orders the passes of a frame by what each reads and writes.",
+  "pattern": {
+    "name": "frame-graph",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a27fdb-b6e4-71e1-b4ce-ac0a7d0c9b26",
+      "uses": [
+        {
+          "name": "acquire"
+        },
+        {
+          "name": "release"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+      "uses": [
+        {
+          "name": "submit"
+        },
+        {
+          "name": "drain"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "build-graph",
+        "execute"
+      ],
+      "promise": "A pass runs after every pass it reads from."
+    }
+  ],
+  "invariants": [
+    "A frame graph has no cycle."
+  ],
+  "class": "burn",
+  "files": []
+}

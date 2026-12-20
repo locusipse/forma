@@ -1,0 +1,44 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a27fdb-b6e4-71e8-8d3b-e605a11c33b8",
+  "kind": "feature",
+  "name": "render-frame",
+  "parent": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+  "intent": "The player sees the world drawn.",
+  "requires": [
+    {
+      "node": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+      "uses": [
+        {
+          "name": "render-frame"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+      "uses": [
+        {
+          "name": "read-transform",
+          "access": "read"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "Every live entity with a transform is drawn.",
+      "given": [
+        "a world with 10,000 live entities that each have a transform"
+      ],
+      "when": [
+        "a frame is rendered"
+      ],
+      "then": [
+        "the frame holds one draw for each of them"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

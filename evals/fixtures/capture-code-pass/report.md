@@ -32,7 +32,7 @@ operations do not need the move history yet.
   ],
   "impact": {
     "forma": "impact",
-    "version": 1,
+    "version": 2,
     "nodes": {
       "added": [
         {
@@ -117,7 +117,9 @@ operations do not need the move history yet.
         "id": "LIB-01a281ed-8e65-766e-b832-7a397c4ca002:promise:3",
         "why": "added"
       }
-    ]
-  }
+    ],
+    "lostRules": []
+  },
+  "lost": []
 }
 ```

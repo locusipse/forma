@@ -7,6 +7,7 @@
   "request": "Capture the move record and the undo operation from inputs/undo.go. It is the code we want to keep, at revision 4c1e9b2.",
   "about": "A Go file with a Move record and a game's Undo operation that fails with a named error. The graph has the game library but no move history and no undo. The skill drafts the Move as a data model with from naming its symbol and the revision, and the undo operation as an exposes line on tic-tac-toe.game with from.",
   "expect": {
+    "lost_allowed": [],
     "source": "code",
     "added_kinds": ["data-model", "decision", "question"],
     "added_max": 3,

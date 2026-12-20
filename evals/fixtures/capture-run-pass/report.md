@@ -25,7 +25,7 @@ Check the message text against what you want the game to say.
   ],
   "impact": {
     "forma": "impact",
-    "version": 1,
+    "version": 2,
     "nodes": {
       "added": [
         {
@@ -52,7 +52,9 @@ Check the message text against what you want the game to say.
         "id": "CLI-01a281ed-8e65-766f-8e7d-33caeceb1127:invariant:1",
         "why": "unit"
       }
-    ]
-  }
+    ],
+    "lostRules": []
+  },
+  "lost": []
 }
 ```

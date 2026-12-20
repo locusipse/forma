@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a27fdb-b6d8-7d7f-8ffd-952adceb4b41",
+  "kind": "product",
+  "name": "game-engine",
+  "files": [
+    {
+      "path": "background.md",
+      "type": "prose"
+    }
+  ]
+}

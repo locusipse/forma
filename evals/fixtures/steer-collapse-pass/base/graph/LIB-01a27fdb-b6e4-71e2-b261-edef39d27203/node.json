@@ -1,0 +1,60 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71e2-b261-edef39d27203",
+  "kind": "library",
+  "name": "draw-queue",
+  "parent": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+  "intent": "Collects the draws of a frame, one for each visible entity.",
+  "pattern": {
+    "name": "command-queue",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+      "uses": [
+        {
+          "name": "read-transform",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+      "uses": [
+        {
+          "name": "Mat4"
+        },
+        {
+          "name": "multiply"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "submit",
+        "drain"
+      ],
+      "promise": "Draws drain in the order they were submitted within a pass."
+    }
+  ],
+  "accept": [
+    {
+      "name": "An entity moves in the next frame's draws.",
+      "given": [
+        "an entity whose transform changed in the last step"
+      ],
+      "when": [
+        "the draw queue is filled"
+      ],
+      "then": [
+        "its draw uses the new transform"
+      ]
+    }
+  ],
+  "class": "budget",
+  "files": []
+}

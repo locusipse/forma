@@ -1,0 +1,48 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71df-ac9b-d35e4dca717b",
+  "kind": "library",
+  "name": "scheduler",
+  "parent": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+  "intent": "Orders the systems of a step by the components each reads and writes.",
+  "pattern": {
+    "name": "dependency-scheduler",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+      "uses": [
+        {
+          "name": "query"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "SystemList"
+      ]
+    },
+    {
+      "names": [
+        "run-systems"
+      ],
+      "promise": "Two systems that write one component never run at the same time.",
+      "takes": [
+        "SystemList",
+        "Duration"
+      ],
+      "fails": [
+        "SystemConflict"
+      ]
+    }
+  ],
+  "invariants": [
+    "A system runs after every system that writes a component it reads."
+  ],
+  "class": "burn",
+  "files": []
+}

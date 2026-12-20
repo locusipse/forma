@@ -1,0 +1,40 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+  "kind": "data-model",
+  "name": "session",
+  "parent": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+  "intent": "Whether the game is paused and how long it has run.",
+  "pattern": {
+    "name": "state-record",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "Session"
+      ]
+    }
+  ],
+  "invariants": [
+    "A paused session's elapsed time does not change."
+  ],
+  "entities": [
+    {
+      "name": "Session",
+      "fields": [
+        {
+          "name": "paused",
+          "type": "truth"
+        },
+        {
+          "name": "elapsed",
+          "type": "Duration"
+        }
+      ]
+    }
+  ],
+  "class": "burn",
+  "files": []
+}

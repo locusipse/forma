@@ -53,7 +53,7 @@ flagged `game`, then walked the rest: `rules`, `app` and `board`.
   ],
   "impact": {
     "forma": "impact",
-    "version": 1,
+    "version": 2,
     "nodes": {
       "added": [
         {
@@ -76,7 +76,9 @@ flagged `game`, then walked the rest: `rules`, `app` and `board`.
       "changed": []
     },
     "units": [],
-    "evals": []
-  }
+    "evals": [],
+    "lostRules": []
+  },
+  "lost": []
 }
 ```

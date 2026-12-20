@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+  "kind": "outside",
+  "name": "input",
+  "parent": "PROD-01a27fdb-b6d8-7d7f-8ffd-952adceb4b41",
+  "intent": "The keyboard, pointer and pads the player holds.",
+  "from": "the operating system",
+  "exposes": [
+    {
+      "names": [
+        "InputEvent"
+      ]
+    },
+    {
+      "names": [
+        "poll-events"
+      ],
+      "promise": "An event is given once, in the order it happened.",
+      "gives": "InputEvent"
+    }
+  ],
+  "files": []
+}

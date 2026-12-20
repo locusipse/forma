@@ -1,0 +1,56 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+  "kind": "library",
+  "name": "controls",
+  "parent": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+  "intent": "Turns the events of the input devices into the actions of the game.",
+  "pattern": {
+    "name": "input-mapper",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "OUT-01a27fdb-b6d9-750f-8b81-7d202417fbcb",
+      "uses": [
+        {
+          "name": "poll-events"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "Action"
+      ]
+    },
+    {
+      "names": [
+        "action-for"
+      ],
+      "promise": "An event bound to an action gives that action, and any other event gives none.",
+      "takes": [
+        "InputEvent"
+      ],
+      "gives": "Action"
+    }
+  ],
+  "accept": [
+    {
+      "name": "A bound key gives its action.",
+      "given": [
+        "the right arrow is bound to the move-right action"
+      ],
+      "when": [
+        "the right arrow is pressed"
+      ],
+      "then": [
+        "the action given is move-right"
+      ]
+    }
+  ],
+  "class": "burn",
+  "files": []
+}

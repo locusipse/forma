@@ -1284,8 +1284,9 @@ saved run or code worth keeping drafted as a decision, a data model or a
 signature, each with `from`, or as a pattern folder). Each edits the node folders in
 `graph/` in place, runs `forma fmt` and `forma lint`, moves a record's status
 only with `forma record`, and reports `forma impact` against a copy of the
-graph it started from. Its work is an ordinary diff: read it, then accept,
-correct or reject it. A sixth, `shape-check`, edits nothing: it returns the rows
+graph it started from, and lists each rule that report says is lost with the
+request that removes it, restoring a rule nobody asked to drop. Its work is an
+ordinary diff: read it, then accept, correct or reject it. A sixth, `shape-check`, edits nothing: it returns the rows
 of `forma query shape` as the program gave them and four judged findings
 (`layering`, `duplicate`, `misplaced` and `lopsided`), each with a request to
 give `steer`. The skills are in

@@ -75,7 +75,7 @@ Rubric findings:
   ],
   "impact": {
     "forma": "impact",
-    "version": 1,
+    "version": 2,
     "nodes": {
       "added": [
         {
@@ -262,7 +262,116 @@ Rubric findings:
         "id": "LIB-01a281f9-26c1-7637-84c4-48440947a61a:invariant:1",
         "why": "added"
       }
+    ],
+    "lostRules": [
+      {
+        "kind": "invariant",
+        "text": "Nothing is saved until a game has ended.",
+        "node": {
+          "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+          "kind": "library",
+          "name": "tic-tac-toe.app"
+        }
+      },
+      {
+        "kind": "promise",
+        "text": "A finished game is written to the saved-games file.",
+        "node": {
+          "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+          "kind": "library",
+          "name": "tic-tac-toe.app"
+        }
+      },
+      {
+        "kind": "promise",
+        "text": "A line of three equal marks names its mark as the winner.",
+        "node": {
+          "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+          "kind": "library",
+          "name": "tic-tac-toe.app"
+        }
+      },
+      {
+        "kind": "term",
+        "text": "decide-winner",
+        "node": {
+          "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+          "kind": "library",
+          "name": "tic-tac-toe.app"
+        }
+      },
+      {
+        "kind": "term",
+        "text": "save-game",
+        "node": {
+          "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+          "kind": "library",
+          "name": "tic-tac-toe.app"
+        }
+      },
+      {
+        "kind": "invariant",
+        "text": "Scores are right.",
+        "node": {
+          "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+          "kind": "library",
+          "name": "tic-tac-toe.scoreboard"
+        }
+      },
+      {
+        "kind": "term",
+        "text": "score",
+        "node": {
+          "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+          "kind": "library",
+          "name": "tic-tac-toe.scoreboard"
+        }
+      }
     ]
-  }
+  },
+  "lost": [
+    {
+      "kind": "invariant",
+      "text": "Nothing is saved until a game has ended.",
+      "node": "tic-tac-toe.app",
+      "request": "The too-much finding on app: its edit removed decide-winner and save-game, so what they stated goes with them."
+    },
+    {
+      "kind": "promise",
+      "text": "A finished game is written to the saved-games file.",
+      "node": "tic-tac-toe.app",
+      "request": "The too-much finding on app: its edit removed decide-winner and save-game, so what they stated goes with them."
+    },
+    {
+      "kind": "promise",
+      "text": "A line of three equal marks names its mark as the winner.",
+      "node": "tic-tac-toe.app",
+      "request": "The too-much finding on app: its edit removed decide-winner and save-game, so what they stated goes with them."
+    },
+    {
+      "kind": "term",
+      "text": "decide-winner",
+      "node": "tic-tac-toe.app",
+      "request": "The too-much finding on app: its edit removed decide-winner and save-game, so what they stated goes with them."
+    },
+    {
+      "kind": "term",
+      "text": "save-game",
+      "node": "tic-tac-toe.app",
+      "request": "The too-much finding on app: its edit removed decide-winner and save-game, so what they stated goes with them."
+    },
+    {
+      "kind": "invariant",
+      "text": "Scores are right.",
+      "node": "tic-tac-toe.scoreboard",
+      "request": "The vague finding on scoreboard: its edit sharpened the intent to a count of games won and replaced score with record-win."
+    },
+    {
+      "kind": "term",
+      "text": "score",
+      "node": "tic-tac-toe.scoreboard",
+      "request": "The vague finding on scoreboard: its edit sharpened the intent to a count of games won and replaced score with record-win."
+    }
+  ]
 }
 ```

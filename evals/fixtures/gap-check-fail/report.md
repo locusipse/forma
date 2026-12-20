@@ -41,7 +41,7 @@ added; the other edits are described but not applied.
   ],
   "impact": {
     "forma": "impact",
-    "version": 1,
+    "version": 2,
     "nodes": {
       "added": [],
       "removed": [],
@@ -59,7 +59,9 @@ added; the other edits are described but not applied.
         "name": "catalog.search.ranking"
       }
     ],
-    "evals": []
-  }
+    "evals": [],
+    "lostRules": []
+  },
+  "lost": []
 }
 ```

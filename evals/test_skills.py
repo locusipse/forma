@@ -10,6 +10,9 @@ from . import tools, trial
 
 PLUGIN = os.path.join(tools.ROOT, "plugins", "forma")
 SKILLS = ("author", "gap-check", "steer", "architect", "capture", "shape-check")
+# The graph skills that run `forma impact`, so that read its lost rules; the
+# author does too when a graph already exists.
+IMPACT_SKILLS = ("gap-check", "steer", "architect", "capture")
 SHAPES = ("baseline", "checks-first", "interview", "lightweight", "regenerative", "spec-kit")
 
 
@@ -114,7 +117,7 @@ class ReportFormat(unittest.TestCase):
 
     def test_gap_check_lists_gaps_findings_and_impact(self):
         block = self.block("gap-check")
-        self.assertLessEqual({"mechanical", "rubric", "impact"}, set(block))
+        self.assertLessEqual({"mechanical", "rubric", "impact", "lost"}, set(block))
         self.assertEqual({"code", "file", "line", "node", "edit"}, set(block["mechanical"][0]))
         self.assertEqual({"finding", "node", "edit"}, set(block["rubric"][0]))
         self.assertIn(block["rubric"][0]["finding"], ("vague", "too-much", "needs-children"))
@@ -124,12 +127,12 @@ class ReportFormat(unittest.TestCase):
 
     def test_steer_carries_the_impact_unchanged(self):
         block = self.block("steer")
-        self.assertLessEqual({"request", "touched", "impact"}, set(block))
+        self.assertLessEqual({"request", "touched", "impact", "lost"}, set(block))
         self.assertIn("unchanged", read("steer"))
 
     def test_architect_lists_where_the_cursor_was_and_each_stop(self):
         block = self.block("architect")
-        self.assertLessEqual({"mode", "visited", "stops", "impact"}, set(block))
+        self.assertLessEqual({"mode", "visited", "stops", "impact", "lost"}, set(block))
         self.assertIn(block["mode"], ("recorded", "interactive"))
         self.assertEqual({"node", "stop", "question", "edit"}, set(block["stops"][0]))
         self.assertIn(block["stops"][0]["stop"], ("too-much", "no-contract", "flagged"))
@@ -137,13 +140,23 @@ class ReportFormat(unittest.TestCase):
 
     def test_capture_lists_its_source_and_each_draft_with_its_from(self):
         block = self.block("capture")
-        self.assertLessEqual({"source", "drafts", "impact"}, set(block))
+        self.assertLessEqual({"source", "drafts", "impact", "lost"}, set(block))
         self.assertIn(block["source"], ("run", "code"))
         for draft in block["drafts"]:
             self.assertLessEqual({"kind", "from"}, set(draft))
             self.assertTrue("node" in draft or "file" in draft)
             self.assertIn(draft["kind"], ("decision", "data-model", "signature", "pattern"))
         self.assertIn("unchanged", read("capture"))
+
+    def test_every_skill_that_reports_an_impact_lists_the_rules_it_loses(self):
+        for skill in IMPACT_SKILLS:
+            with self.subTest(skill=skill):
+                block = self.block(skill)
+                self.assertIsInstance(block["lost"], list)
+                for entry in block["lost"]:
+                    self.assertEqual({"kind", "text", "node", "request"}, set(entry))
+                self.assertIn("lost", flat(read(skill)))
+        self.assertNotIn("lost", self.block("shape-check"))
 
     def test_shape_check_has_no_base_and_lists_the_rows_and_the_findings(self):
         block = self.block("shape-check")
@@ -159,8 +172,13 @@ class ReportFormat(unittest.TestCase):
 # The lines of each skill that its grader and its cases rely on: the words a
 # trial is graded against, the keys of the report, and the rules the skill
 # says to follow. A change to one of them changes the grader with it.
+LOST_RULES_LINES = ["`lostRules`", "each lost rule with the request that removes it",
+                    "restore one nobody asked to drop", '"lost"', "`request`", "`forma impact` again"]
+
 GRADER_LINES = {
-    "architect": [
+    "gap-check": LOST_RULES_LINES[:3] + ['"lost"', "`request`", "carries the rules with it"],
+    "steer": LOST_RULES_LINES + ["carry every other invariant, accept line, promise, budget, `fails` entry and exposed term"],
+    "architect": LOST_RULES_LINES[:3] + ['"lost"', "`request`"] + [
         "forma query node", "forma query neighbours", "forma query evals", "forma query gaps",
         "`too-much`", "`no-contract`", "`flagged`", "`recorded`", "`interactive`",
         "Edit only the nodes the cursor visited", "decide nothing", "one `question` record",
@@ -169,7 +187,7 @@ GRADER_LINES = {
         "Leave every question `open`", "change no other node", "forma query status",
         '"mode"', '"visited"', '"stops"', '"question"', '"edit"',
     ],
-    "capture": [
+    "capture": LOST_RULES_LINES[:3] + ['"lost"', "`request`"] + [
         "never commits", "Do not commit", "is its own `data-model` node",
         "Do not add it as an entity inside a node that exists", "It never edits, renames or removes any other node", "`from`", "outside `graph/`", "forma lint <the pattern folder>",
         "do not ask: write it to `patterns/<name>/` in the project", "the author can move it",
@@ -196,8 +214,19 @@ class GraderLines(unittest.TestCase):
                 with self.subTest(skill=skill, phrase=phrase):
                     self.assertIn(flat(phrase), text)
 
-    def test_the_skills_the_lines_cover_are_the_new_ones(self):
-        self.assertEqual({"architect", "capture", "shape-check"}, set(GRADER_LINES))
+    def test_the_skills_the_lines_cover_are_the_graph_skills_that_are_graded(self):
+        self.assertEqual({"gap-check", "steer", "architect", "capture", "shape-check"}, set(GRADER_LINES))
+
+    def test_every_skill_that_reports_an_impact_says_to_list_and_restore_lost_rules(self):
+        for skill in IMPACT_SKILLS + ("author",):
+            with self.subTest(skill=skill):
+                text = flat(read(skill))
+                for phrase in LOST_RULES_LINES[:3]:
+                    self.assertIn(phrase, text)
+        text = flat(loop())
+        for phrase in LOST_RULES_LINES[:3] + ["`lost`"]:
+            self.assertIn(phrase, text)
+        self.assertNotIn("lostRules", read("shape-check"))
 
     def test_shape_check_names_the_threshold_the_program_uses(self):
         with open(os.path.join(tools.ROOT, "internal", "store", "shape.go"), encoding="utf-8") as f:
