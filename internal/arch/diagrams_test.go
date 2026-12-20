@@ -151,3 +151,27 @@ func TestChoiceAndLoop(t *testing.T) {
 		})
 	}
 }
+
+func TestRetryContract(t *testing.T) {
+	a := &Node{ID: "a", Kind: "feature", Manifest: &Manifest{Requires: []Requirement{{Node: "b", Uses: []Use{{Name: "check"}, {Name: "backup"}}}}}}
+	b := &Node{ID: "b", Kind: "service", Manifest: &Manifest{Exposes: []Exposure{{Names: []string{"check", "backup", "unrequested"}}}}}
+	g := Graph{byID: map[string]*Node{"a": a, "b": b}}
+	for _, tc := range []struct {
+		attempts       int
+		recovery       string
+		onReply, valid bool
+	}{
+		{2, "backup", false, true}, {3, "", false, true}, {1, "backup", false, false}, {2, "check", false, false}, {2, "unrequested", false, false}, {2, "missing", false, false}, {2, "backup", true, false},
+	} {
+		msgs := []Message{{ID: "call", Kind: "call", Operation: "check", From: "a", To: "b"}, {ID: "ok", Kind: "reply", ReplyTo: "call", From: "b", To: "a"}}
+		i := 0
+		if tc.onReply {
+			i = 1
+		}
+		msgs[i].Retry = &Retry{MaxAttempts: tc.attempts, Recovery: tc.recovery}
+		a.Manifest.Sequences = []Scenario{{ID: "check", Title: "Check", Messages: msgs}}
+		if ps := g.checkDiagrams(a); (len(ps) == 0) != tc.valid {
+			t.Fatalf("%+v: %v", tc, ps)
+		}
+	}
+}

@@ -885,6 +885,15 @@
           "type": "string",
           "pattern": "\\S"
         },
+        "retry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maxAttempts"],
+          "properties": {
+            "maxAttempts": { "type": "integer" },
+            "recovery": { "type": "string", "pattern": "\\S" }
+          }
+        },
         "choice": {
           "type": "object",
           "additionalProperties": false,

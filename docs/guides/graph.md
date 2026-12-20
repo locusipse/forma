@@ -257,6 +257,8 @@ Use `kind: "loop"` with a `loop` object containing a readable `guard`, integer `
 
 Both constructs take a unique message ID and an optional label. Place them between complete exchanges, including inside a parallel branch's sequence. The current owner initiates each path. Message IDs stay unique throughout the scenario, including across alternatives and loop bodies. Control blocks count toward the same 32-level depth limit.
 
+A leaf call can declare `"retry": {"maxAttempts": 2, "recovery": "approve-backup"}`. The limit includes the initial attempt and must be at least two. The optional recovery names a different operation required by the sender and exposed by the same receiver. After exhausting the primary attempts, one successful recovery can supply the original reply. Each iteration and parallel branch has its own attempt count. Put the policy on the individual call inside a group or control block. The diagram describes expected behavior. The workflow implements the retry and fallback.
+
 For example, to review a list of orders, use a loop with a choice in its body. One case can approve a preapproved order directly. The other can start a parallel group to check catalog and pricing. Put the record call and its reply after the choice inside the loop, then put the finalization call and its reply after the loop. Both checks must return before recording a verified order. The next iteration reuses the same authored message IDs.
 
 

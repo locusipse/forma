@@ -44,7 +44,14 @@ type Loop struct {
 	Max      int       `json:"max"`
 	Messages []Message `json:"messages"`
 }
+
+// Retry describes one logical call. The first attempt counts toward the limit.
+type Retry struct {
+	MaxAttempts int    `json:"maxAttempts"`
+	Recovery    string `json:"recovery,omitempty"`
+}
 type Message struct {
+	Retry     *Retry          `json:"retry,omitempty"`
 	Choice    *Choice         `json:"choice,omitempty"`
 	Loop      *Loop           `json:"loop,omitempty"`
 	Sequence  *BranchSequence `json:"sequence,omitempty"`
@@ -119,6 +126,9 @@ func (g *Graph) checkDiagrams(n *Node) []diag.Problem {
 			var stack []Message
 			for j, m := range messages {
 				field := fmt.Sprintf("%s.messages[%d]", prefix, j)
+				if m.Retry != nil && (m.Kind != "call" || m.Sequence != nil || m.FanOut != nil || m.Retry.MaxAttempts < 2) {
+					fail(field+".retry", "expected a leaf call with at least two allowed attempts")
+				}
 				if (m.Choice != nil) != (m.Kind == "alt") || (m.Loop != nil) != (m.Kind == "loop") {
 					fail(field, "alt requires choice and loop requires loop")
 					continue
@@ -212,6 +222,9 @@ func (g *Graph) checkDiagrams(n *Node) []diag.Problem {
 				if from == nil || to == nil || from == to {
 					fail(field, "expected two distinct graph participants")
 					continue
+				}
+				if r := m.Retry; r != nil && r.Recovery != "" && (r.Recovery == m.Operation || !declared(from, to, r.Recovery)) {
+					fail(field+".retry.recovery", "expected a distinct required operation exposed by the receiver")
 				}
 				if !declared(from, to, m.Operation) {
 					fail(field+".operation", "expected a required operation exposed by the receiver")
