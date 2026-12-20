@@ -269,6 +269,10 @@ For example, to review a list of orders, use a loop with a choice in its body. O
 
 A feature can also declare an `activity`. An architecture node can declare a `stateMachine`. Each names an `initial` step and lists `steps` with unique local IDs and titles. Each optional `next` entry has a destination step ID in `to`, an `event` and an optional `guard`. Guard text is descriptive. Forma never evaluates it.
 
+Each step may have a `kind`. Use `state` in a state machine or `action` in an activity. Either accepts `final` with no outgoing transition. Omitting the kind preserves existing steps. The initial step is a reference and may itself be an action or decision.
+
+An activity can model a choice with a `decision` and a `merge`, or concurrent work with a `fork` and a `join`. A decision needs at least two outgoing flows with distinct nonempty guards. A fork needs at least two distinct targets. Both merge and join require multiple incoming flows and a single outgoing flow. Use merge for alternatives and join to synchronize branches. See the generated Lending Desk activity for a guarded choice.
+
 Systems, services and command-line nodes can declare `deployments`, a list of objects with `environment`, `host` and `artifact` strings. Data models already declare their entities and fields. No duplicate class definition is needed.
 
 ### Fields of a manifest

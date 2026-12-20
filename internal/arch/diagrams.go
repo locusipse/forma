@@ -78,6 +78,7 @@ type Behavior struct {
 	Steps   []Step `json:"steps"`
 }
 type Step struct {
+	Kind  string       `json:"kind,omitempty"`
 	ID    string       `json:"id"`
 	Title string       `json:"title"`
 	Next  []Transition `json:"next,omitempty"`
@@ -268,12 +269,57 @@ func (g *Graph) checkDiagrams(n *Node) []diag.Problem {
 		if b == nil {
 			return
 		}
+		incoming := map[string]int{}
+		for _, v := range b.Steps {
+			for _, edge := range v.Next {
+				incoming[edge.To]++
+			}
+		}
 		steps := map[string]bool{}
 		for i, v := range b.Steps {
 			if steps[v.ID] {
 				fail(fmt.Sprintf("%s.steps[%d].id", field, i), "duplicate step ID")
 			}
 			steps[v.ID] = true
+			at := fmt.Sprintf("%s.steps[%d]", field, i)
+			switch v.Kind {
+			case "":
+			case "final":
+				if len(v.Next) != 0 {
+					fail(at+".next", "a final node cannot have outgoing transitions")
+				}
+			case "state":
+				if field != "stateMachine" {
+					fail(at+".kind", "states belong to a state machine")
+				}
+			case "action", "fork", "join", "decision", "merge":
+				if field != "activity" {
+					fail(at+".kind", "activity nodes belong to an activity")
+				}
+				if v.Kind == "fork" || v.Kind == "decision" {
+					if len(v.Next) < 2 {
+						fail(at+".next", "expected at least two outgoing flows")
+					}
+					targets := map[string]bool{}
+					guards := map[string]bool{}
+					for _, edge := range v.Next {
+						if v.Kind == "fork" && targets[edge.To] {
+							fail(at+".next", "expected distinct parallel targets")
+						}
+						targets[edge.To] = true
+						guard := strings.TrimSpace(edge.Guard)
+						if v.Kind == "decision" && (guard == "" || guards[guard]) {
+							fail(at+".next", "expected distinct nonempty decision guards")
+						}
+						guards[guard] = true
+					}
+				}
+				if (v.Kind == "join" || v.Kind == "merge") && (incoming[v.ID] < 2 || len(v.Next) != 1) {
+					fail(at, "expected multiple incoming flows and one outgoing flow")
+				}
+			default:
+				fail(at+".kind", "unknown behavior node kind")
+			}
 		}
 		if !steps[b.Initial] {
 			fail(field+".initial", "unknown initial step")

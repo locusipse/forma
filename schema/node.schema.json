@@ -993,6 +993,9 @@
               "title"
             ],
             "properties": {
+              "kind": {
+                "enum": ["state", "action", "decision", "merge", "fork", "join", "final"]
+              },
               "id": {
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9-]*$"

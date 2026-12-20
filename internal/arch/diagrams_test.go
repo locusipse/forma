@@ -203,3 +203,26 @@ func TestCompensationContract(t *testing.T) {
 		}
 	}
 }
+
+func TestActivityControls(t *testing.T) {
+	g := Graph{}
+	for _, tc := range []struct {
+		kind, second string
+		valid        bool
+	}{
+		{"fork", "", true}, {"decision", "no", true}, {"decision", "yes", false}, {"decision", "", false}, {"final", "", false}, {"state", "", false}, {"join", "", false},
+	} {
+		b := &Behavior{Initial: "split", Steps: []Step{
+			{ID: "split", Kind: tc.kind, Next: []Transition{{To: "a", Guard: "yes"}, {To: "b", Guard: tc.second}}},
+			{ID: "a", Kind: "action", Next: []Transition{{To: "join"}}},
+			{ID: "b", Next: []Transition{{To: "join"}}},
+			{ID: "join", Kind: "join", Next: []Transition{{To: "end"}}},
+			{ID: "end", Kind: "final"},
+		}}
+		n := &Node{ID: "n", Kind: "feature", Manifest: &Manifest{}}
+		n.Manifest.Activity = b
+		if ps := g.checkDiagrams(n); (len(ps) == 0) != tc.valid {
+			t.Fatalf("%+v: %v", tc, ps)
+		}
+	}
+}

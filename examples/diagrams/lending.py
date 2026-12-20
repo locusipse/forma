@@ -32,13 +32,14 @@ update(feature, sequences=[
     scenario("success", "Borrow an available book", "Matching books", "Loan and due date"),
     scenario("unavailable", "Book unavailable", "No matches", "Show availability notice"),
 ], activity=dict(initial="lookup", steps=[
-    dict(id="lookup", title="Look up title", next=[
+    dict(id="lookup", kind="decision", title="Look up title", next=[
         dict(to="lend", event="Search complete", guard="Copy available"),
         dict(to="notify", event="Search complete", guard="No copy available")]),
-    dict(id="lend", title="Issue loan"),
-    dict(id="notify", title="Notify member"),
+    dict(id="lend", kind="action", title="Issue loan", next=[dict(to="done", event="Issued")]),
+    dict(id="notify", kind="action", title="Notify member", next=[dict(to="done", event="Notified")]),
+    dict(id="done", kind="final", title="Finished"),
 ]))
 update(loans, stateMachine=dict(initial="available", steps=[
-    dict(id="available", title="Available", next=[dict(to="lent", event="lend")]),
-    dict(id="lent", title="On loan", next=[dict(to="available", event="return-copy")]),
+    dict(id="available", kind="state", title="Available", next=[dict(to="lent", event="lend")]),
+    dict(id="lent", kind="state", title="On loan", next=[dict(to="available", event="return-copy")]),
 ]), deployments=[dict(environment="demo", host="library.local", artifact="loans-service")])
