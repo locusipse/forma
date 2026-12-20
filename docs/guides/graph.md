@@ -249,7 +249,14 @@ For example, in an order check the feature calls catalog and pricing in parallel
 
 For a sequence that mixes ordered and parallel work, omit the scenario-wide `parallel` flag. Insert a message with `kind: "parallel"`, a unique `id` and `fanOut.messages` between complete call/reply pairs. The group has no endpoints of its own. Its branches start at the current owner and all must reply before the next step. Multiple groups may appear in one sequence.
 
-A branch call may own `sequence.messages` instead of `fanOut`. That sequence runs at the receiver and can include its own parallel steps. For instance, pricing can load a quote, run tax and discount together, then publish the quote. In mixed lists and branch sequences each step is an adjacent owner call/reply pair or a parallel group. Linear scenarios without groups retain their nested calls and signals.
+A branch call may own `sequence.messages` instead of `fanOut`. That sequence runs at the receiver and can include its own parallel steps. For instance, pricing can load a quote, run tax and discount together, then publish the quote. In mixed lists and branch sequences each step is an adjacent owner call/reply pair, a parallel group, a choice or a loop. Linear scenarios without groups retain their nested calls and signals.
+
+Use `kind: "alt"` for a choice. Its `choice.cases` array contains at least two alternatives. Give each case a unique local `id`, a distinct readable `guard` and a nonempty ordered `messages` list. Exactly one alternative runs. Guards describe the condition for readers. Forma never evaluates guard text.
+
+Use `kind: "loop"` with a `loop` object containing a readable `guard`, integer `min` and `max` iteration counts and nonempty ordered `messages`. The minimum may be zero. The maximum must be positive and at least the minimum. Author the body once. Each iteration finishes before the next begins.
+
+Both constructs take a unique message ID and an optional label. Place them between complete exchanges, including inside a parallel branch's sequence. The current owner initiates each path. Message IDs stay unique throughout the scenario, including across alternatives and loop bodies. Control blocks count toward the same 32-level depth limit.
+
 
 
 A feature can also declare an `activity`. An architecture node can declare a `stateMachine`. Each names an `initial` step and lists `steps` with unique local IDs and titles. Each optional `next` entry has a destination step ID in `to`, an `event` and an optional `guard`. Guard text is descriptive. Forma never evaluates it.

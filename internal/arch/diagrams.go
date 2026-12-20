@@ -3,6 +3,7 @@ package arch
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/locusipse/forma/internal/diag"
 )
@@ -29,7 +30,23 @@ type FanOut struct {
 type BranchSequence struct {
 	Messages []Message `json:"messages"`
 }
+type Alternative struct {
+	ID       string    `json:"id"`
+	Guard    string    `json:"guard"`
+	Messages []Message `json:"messages"`
+}
+type Choice struct {
+	Cases []Alternative `json:"cases"`
+}
+type Loop struct {
+	Guard    string    `json:"guard"`
+	Min      int       `json:"min"`
+	Max      int       `json:"max"`
+	Messages []Message `json:"messages"`
+}
 type Message struct {
+	Choice    *Choice         `json:"choice,omitempty"`
+	Loop      *Loop           `json:"loop,omitempty"`
 	Sequence  *BranchSequence `json:"sequence,omitempty"`
 	FanOut    *FanOut         `json:"fanOut,omitempty"`
 	ID        string          `json:"id"`
@@ -95,13 +112,49 @@ func (g *Graph) checkDiagrams(n *Node) []diag.Problem {
 			if parallel && (len(messages) < 4 || len(messages)%2 != 0) {
 				fail(prefix+".messages", "parallel scenarios need at least two call/reply pairs")
 			}
-			mixed := !parallel && (depth > 0 || slices.ContainsFunc(messages, func(m Message) bool { return m.Kind == "parallel" }))
+			mixed := !parallel && (depth > 0 || slices.ContainsFunc(messages, func(m Message) bool { return m.Kind == "parallel" || m.Kind == "alt" || m.Kind == "loop" }))
 			if mixed && len(messages) == 0 {
 				fail(prefix+".messages", "a branch sequence cannot be empty")
 			}
 			var stack []Message
 			for j, m := range messages {
 				field := fmt.Sprintf("%s.messages[%d]", prefix, j)
+				if (m.Choice != nil) != (m.Kind == "alt") || (m.Loop != nil) != (m.Kind == "loop") {
+					fail(field, "alt requires choice and loop requires loop")
+					continue
+				}
+				if m.Choice != nil || m.Loop != nil {
+					if parallel || len(stack) > 0 || m.From != "" || m.To != "" || m.Operation != "" || m.ReplyTo != "" || m.Sequence != nil || m.FanOut != nil {
+						fail(field, "conditional and loop steps belong between complete exchanges")
+						continue
+					}
+					if seen[m.ID] {
+						fail(field+".id", "duplicate message ID")
+					}
+					seen[m.ID] = true
+					if m.Choice != nil {
+						if len(m.Choice.Cases) < 2 {
+							fail(field+".choice", "expected at least two alternatives")
+						}
+						cases, guards := map[string]bool{}, map[string]bool{}
+						for k, c := range m.Choice.Cases {
+							path := fmt.Sprintf("%s.choice.cases[%d]", field, k)
+							guard := strings.TrimSpace(c.Guard)
+							if cases[c.ID] || guards[guard] || guard == "" || c.ID == "" {
+								fail(path, "expected unique case IDs and distinct nonempty guards")
+							}
+							cases[c.ID], guards[guard] = true, true
+							validate(path, owner, c.Messages, false, depth+1)
+						}
+					} else {
+						l := m.Loop
+						if strings.TrimSpace(l.Guard) == "" || l.Min < 0 || l.Max < 1 || l.Min > l.Max {
+							fail(field+".loop", "expected a guard and bounds with 0 <= min <= max and max >= 1")
+						}
+						validate(field+".loop", owner, l.Messages, false, depth+1)
+					}
+					continue
+				}
 				if mixed && m.Kind != "parallel" && ((len(stack) == 0 && (m.Kind != "call" || m.From != owner)) || (len(stack) > 0 && m.Kind != "reply")) {
 					fail(field, "ordered steps need an owner call and reply or a parallel group")
 				}

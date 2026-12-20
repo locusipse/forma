@@ -837,6 +837,18 @@
       ],
       "allOf": [
         {
+          "if": { "properties": { "kind": { "enum": ["alt", "loop"] } } },
+          "then": { "properties": { "from": false, "to": false, "operation": false, "replyTo": false, "sequence": false, "fanOut": false } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "alt" } } },
+          "then": { "required": ["choice"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "loop" } } },
+          "then": { "required": ["loop"] }
+        },
+        {
           "if": { "properties": { "kind": { "enum": ["call", "reply", "signal"] } } },
           "then": { "required": ["from", "to"] }
         },
@@ -856,6 +868,8 @@
         "kind": {
           "enum": [
             "call",
+            "alt",
+            "loop",
             "parallel",
             "signal",
             "reply"
@@ -870,6 +884,38 @@
         "operation": {
           "type": "string",
           "pattern": "\\S"
+        },
+        "choice": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cases"],
+          "properties": {
+            "cases": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "guard", "messages"],
+                "properties": {
+                  "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+                  "guard": { "type": "string", "pattern": "\\S" },
+                  "messages": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/message" } }
+                }
+              }
+            }
+          }
+        },
+        "loop": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["guard", "min", "max", "messages"],
+          "properties": {
+            "guard": { "type": "string", "pattern": "\\S" },
+            "min": { "type": "integer" },
+            "max": { "type": "integer" },
+            "messages": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/message" } }
+          }
         },
         "sequence": {
           "type": "object",

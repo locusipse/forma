@@ -114,3 +114,40 @@ func TestNestedFanOut(t *testing.T) {
 		})
 	}
 }
+
+func TestChoiceAndLoop(t *testing.T) {
+	a := &Node{ID: "a", Kind: "feature", Manifest: &Manifest{Requires: []Requirement{{Node: "b", Uses: []Use{{Name: "check"}}}}}}
+	b := &Node{ID: "b", Kind: "service", Manifest: &Manifest{Exposes: []Exposure{{Names: []string{"check"}}}}}
+	g := Graph{byID: map[string]*Node{"a": a, "b": b}}
+	pair := func(id string) []Message {
+		return []Message{{Kind: "call", ID: id, Operation: "check", From: "a", To: "b"}, {Kind: "reply", ID: id + "-ok", From: "b", To: "a", ReplyTo: id}}
+	}
+	for _, tc := range []struct {
+		name   string
+		change func(*Choice, *Loop)
+	}{
+		{"nested", nil},
+		{"no choice", func(c *Choice, l *Loop) { c.Cases = c.Cases[:1] }},
+		{"duplicate case", func(c *Choice, l *Loop) { c.Cases[1].ID = c.Cases[0].ID }},
+		{"same guard", func(c *Choice, l *Loop) { c.Cases[1].Guard = " yes " }},
+		{"duplicate message", func(c *Choice, l *Loop) { l.Messages = pair("accept") }},
+		{"reversed bounds", func(c *Choice, l *Loop) { l.Min = 4 }},
+		{"negative", func(c *Choice, l *Loop) { l.Min = -1 }},
+		{"no iterations", func(c *Choice, l *Loop) { l.Max = 0 }},
+		{"empty body", func(c *Choice, l *Loop) { l.Messages = nil }},
+		{"wrong endpoint", func(c *Choice, l *Loop) { l.Messages[0].To = "missing" }},
+		{"open call", func(c *Choice, l *Loop) { c.Cases[0].Messages = pair("accept")[:1] }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			loop := &Loop{Guard: "more", Max: 3, Messages: pair("item")}
+			choice := &Choice{Cases: []Alternative{{ID: "auto", Guard: "yes", Messages: pair("accept")}, {ID: "manual", Guard: "no", Messages: []Message{{ID: "lines", Kind: "loop", Loop: loop}}}}}
+			if tc.change != nil {
+				tc.change(choice, loop)
+			}
+			a.Manifest.Sequences = []Scenario{{ID: "checkout", Title: "Checkout", Messages: []Message{{Kind: "alt", ID: "route", Choice: choice}}}}
+			if ps := g.checkDiagrams(a); (len(ps) == 0) != (tc.change == nil) {
+				t.Fatal(ps)
+			}
+		})
+	}
+}
