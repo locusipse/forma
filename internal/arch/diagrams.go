@@ -51,18 +51,19 @@ type Retry struct {
 	Recovery    string `json:"recovery,omitempty"`
 }
 type Message struct {
-	Retry     *Retry          `json:"retry,omitempty"`
-	Choice    *Choice         `json:"choice,omitempty"`
-	Loop      *Loop           `json:"loop,omitempty"`
-	Sequence  *BranchSequence `json:"sequence,omitempty"`
-	FanOut    *FanOut         `json:"fanOut,omitempty"`
-	ID        string          `json:"id"`
-	Kind      string          `json:"kind"`
-	From      string          `json:"from,omitempty"`
-	To        string          `json:"to,omitempty"`
-	Operation string          `json:"operation,omitempty"`
-	ReplyTo   string          `json:"replyTo,omitempty"`
-	Label     string          `json:"label,omitempty"`
+	Compensate string          `json:"compensate,omitempty"`
+	Retry      *Retry          `json:"retry,omitempty"`
+	Choice     *Choice         `json:"choice,omitempty"`
+	Loop       *Loop           `json:"loop,omitempty"`
+	Sequence   *BranchSequence `json:"sequence,omitempty"`
+	FanOut     *FanOut         `json:"fanOut,omitempty"`
+	ID         string          `json:"id"`
+	Kind       string          `json:"kind"`
+	From       string          `json:"from,omitempty"`
+	To         string          `json:"to,omitempty"`
+	Operation  string          `json:"operation,omitempty"`
+	ReplyTo    string          `json:"replyTo,omitempty"`
+	Label      string          `json:"label,omitempty"`
 }
 type Behavior struct {
 	Initial string `json:"initial"`
@@ -126,6 +127,9 @@ func (g *Graph) checkDiagrams(n *Node) []diag.Problem {
 			var stack []Message
 			for j, m := range messages {
 				field := fmt.Sprintf("%s.messages[%d]", prefix, j)
+				if m.Compensate != "" && (m.Kind != "call" || m.Sequence != nil || m.FanOut != nil) {
+					fail(field+".compensate", "only a leaf call can declare compensation")
+				}
 				if m.Retry != nil && (m.Kind != "call" || m.Sequence != nil || m.FanOut != nil || m.Retry.MaxAttempts < 2) {
 					fail(field+".retry", "expected a leaf call with at least two allowed attempts")
 				}
@@ -222,6 +226,9 @@ func (g *Graph) checkDiagrams(n *Node) []diag.Problem {
 				if from == nil || to == nil || from == to {
 					fail(field, "expected two distinct graph participants")
 					continue
+				}
+				if op := m.Compensate; op != "" && (op == m.Operation || (m.Retry != nil && op == m.Retry.Recovery) || !declared(from, to, op)) {
+					fail(field+".compensate", "expected a distinct required undo operation exposed by the receiver")
 				}
 				if r := m.Retry; r != nil && r.Recovery != "" && (r.Recovery == m.Operation || !declared(from, to, r.Recovery)) {
 					fail(field+".retry.recovery", "expected a distinct required operation exposed by the receiver")

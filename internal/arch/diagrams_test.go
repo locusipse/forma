@@ -175,3 +175,26 @@ func TestRetryContract(t *testing.T) {
 		}
 	}
 }
+
+func TestCompensationContract(t *testing.T) {
+	a := &Node{ID: "a", Kind: "feature", Manifest: &Manifest{Requires: []Requirement{{Node: "b", Uses: []Use{{Name: "check"}, {Name: "backup"}}}}}}
+	b := &Node{ID: "b", Kind: "service", Manifest: &Manifest{Exposes: []Exposure{{Names: []string{"check", "backup", "unrequested"}}}}}
+	g := Graph{byID: map[string]*Node{"a": a, "b": b}}
+	for _, tc := range []struct {
+		undo           string
+		onReply, valid bool
+	}{
+		{"backup", false, true}, {"check", false, false}, {"unrequested", false, false}, {"missing", false, false}, {"backup", true, false},
+	} {
+		msgs := []Message{{ID: "call", Kind: "call", Operation: "check", From: "a", To: "b"}, {ID: "ok", Kind: "reply", ReplyTo: "call", From: "b", To: "a"}}
+		i := 0
+		if tc.onReply {
+			i = 1
+		}
+		msgs[i].Compensate = tc.undo
+		a.Manifest.Sequences = []Scenario{{ID: "check", Title: "Check", Messages: msgs}}
+		if ps := g.checkDiagrams(a); (len(ps) == 0) != tc.valid {
+			t.Fatalf("%+v: %v", tc, ps)
+		}
+	}
+}

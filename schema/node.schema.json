@@ -885,6 +885,7 @@
           "type": "string",
           "pattern": "\\S"
         },
+        "compensate": { "type": "string", "pattern": "\\S" },
         "retry": {
           "type": "object",
           "additionalProperties": false,
