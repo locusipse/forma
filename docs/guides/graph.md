@@ -1132,25 +1132,26 @@ The report lists, each sorted so that the same two graphs give the same text:
   spec lists them), the evals only the current graph has, those only the base
   has, and those in both whose content differs. Each carries why: `unit`,
   `added`, `removed` or `changed`.
-- **Rules lost**: each rule of the base graph that no node of the current
-  graph states. A rule is an invariant, an accept line, a promise, a budget,
-  an entry of an exposure's `fails`, an exposed term (a name under `names`) or
-  an accepted decision; the report names its kind (`invariant`, `accept`,
-  `promise`, `budget`, `fails`, `term` or `decision`), its text and the node that
-  stated it, whether that node was removed or only edited. A rule is kept when
-  the current graph has the same kind with the same text, runs of spacing
+- **Rules lost**: each rule of the base graph that no node of the current graph
+  states. A rule is an invariant, an accept line, a promise, a budget, an entry
+  of an exposure's `fails`, an exposed term (a name under `names`) or an
+  accepted decision; the report names its kind (`invariant`, `accept`,
+  `promise`, `budget`, `fails`, `term` or `decision`), its text and the node
+  that stated it, whether that node was removed or only edited. A rule is kept
+  when the current graph has the same kind with the same text, runs of spacing
   counting as one space, on any node: a rule moved to the parent in a collapse
   is kept, and so is one stated on a node that is parked, because the
   comparison reads what the files say. A rule reworded is lost under its old
   text. The text of an accept line is its name followed by its given, when and
   then (`find a thing: given a catalog; when a thing is looked up; then it is
-  found`; a name that ends in a full stop takes no colon), so changing what a line checks loses it as it was; of a budget what
-  it measures and its limit (`time of one search under 20 ms`), so loosening
-  the limit loses it; of a decision its prose file, of which the text form
-  shows only the first sentence and `--json` all of it. A decision that is not
-  accepted in the base graph is no rule. The list is sorted by the name of the node, then its ID,
-  the kind and the text. A lost rule fails nothing: the command exits 0, and a
-  skill's report says for each one which request removes it, or restores it.
+  found`; a name that ends in a full stop takes no colon), so changing what a
+  line checks loses it as it was; of a budget what it measures and its limit
+  (`time of one search under 20 ms`), so loosening the limit loses it; of a
+  decision its prose file, of which the text form shows only the first sentence
+  and `--json` all of it. A decision that is not accepted in the base graph is
+  no rule. The list is sorted by the name of the node, then its ID, the kind
+  and the text. A lost rule fails nothing: the command exits 0, and a skill's
+  report says for each one which request removes it, or restores it.
 
 ```
 nodes added (0)

@@ -4,11 +4,11 @@
 removed and `engine.math` states what they stated: their invariants (the
 identity matrix, the unit-length rotation), their accept line, their promises
 and their exposed terms, and it no longer requires them. The request drops the
-`Singular` failure of `inverse` and the `Singular` term. Three promises of
-`engine.math` itself stop being true and are reworded: the two that say each
-type and operation is a part's own, passed along unchanged (the parts are
-gone), and the one that a matrix times its inverse is the identity (the inverse
-of a singular matrix is now the identity).
+`Singular` failure of `inverse` and the `Singular` term. Three promises stop
+being true and are reworded: two of `engine.math`, the ones that say each type
+and operation is a part's own, passed along unchanged (the parts are gone), and
+one of `engine.math.matrix`, that a matrix times its inverse is the identity
+(the inverse of a singular matrix is now the identity).
 
 `forma lint`: 0 errors, 0 warnings.
 

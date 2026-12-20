@@ -64,9 +64,9 @@ behaviour), before reporting; run `forma lint` and `forma impact` again after a
 restore. A request that collapses a region into its parent drops only the rules
 it says it drops: carry every other invariant, accept line, promise, budget,
 `fails` entry and exposed term of the nodes you remove onto the node that
-absorbs them. A rule the request makes untrue is not kept: a promise that says each type is
-"the part's own" when the parts are gone, an invariant the new behaviour
-breaks. Reword it to what is now true, or remove it, and list it in `lost` with
+absorbs them. A rule the request makes untrue is not kept: a promise that says
+each type is "the part's own" when the parts are gone, an invariant the new
+behaviour breaks. Reword it to what is now true, or remove it, and list it in `lost` with
 the request that makes it untrue; a rule the request leaves true stays word for
 word.
 
