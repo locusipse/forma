@@ -25,7 +25,7 @@ host-test:
 # Override this path when testing a separate frontend worktree.
 EXPLORER_DIR ?= ../forma-explorer
 
-.PHONY: check-explorer
+.PHONY: check-explorer build-explorer
 check-explorer:
 	@test -f "$(EXPLORER_DIR)/package.json" || { echo 'Set EXPLORER_DIR to the forma-explorer checkout'; exit 2; }
 
@@ -37,3 +37,10 @@ serve: check-explorer
 	@test -n "$(DIR)" || { echo 'Set DIR to a project folder'; exit 2; }
 	cd "$(EXPLORER_DIR)" && npm ci --no-fund --no-audit && npm run build
 	go run ./cmd/forma serve "$(DIR)" --page "$(EXPLORER_DIR)/dist"
+
+# Package only the two public assets. Never embed a project or run index.
+build-explorer: check-explorer
+	cd "$(EXPLORER_DIR)" && npm ci --no-fund --no-audit && npm run build
+	mkdir -p internal/cli/explorer_dist
+	cp "$(EXPLORER_DIR)/dist/index.html" "$(EXPLORER_DIR)/dist/prototype.js" internal/cli/explorer_dist/
+	CGO_ENABLED=0 go build -trimpath -tags explorer -o bin/forma ./cmd/forma

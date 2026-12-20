@@ -809,38 +809,22 @@ forma: serving at http://127.0.0.1:7457/ (Ctrl-C stops it)
 ```
 
 Clone [Forma Explorer](https://github.com/locusipse/forma-explorer) beside Forma.
-Run `make serve DIR=<project folder>` from Forma to build the page with Node
-and start the server. Set `EXPLORER_DIR=/path/to/forma-explorer` on the make
-command line for a different checkout. With a prebuilt page, use `--page`
-directly as shown above. No Node installation is needed to serve it. The
-page asks for `api/graph` beside itself and draws the architecture graph from
-that answer and from the queries and notes routes below; where there is no such
-route it shows a short message that says there is no program to ask. The top
-level is the product's: the breadcrumb starts at the product's name, with
-nothing selected the side panel shows the product (its name, its intent and its
-background, from the `node` query), and the node count includes the product.
-The panel describes only a node the screen shows: a selection that a quick view
-or a level change leaves out is cleared, and a node opened from the panel or
-the queue is brought into view first. Its "where" is the node's folder in the
-graph. Two nodes joined by several edges have one label that lists every term,
-and no label is drawn over another or over a node. The drawing opens fitted to
-the canvas, and the legend sits below it, covering no node. The thread opens
-with every node on screen at a size where its name can be read: a lane wider
-than the canvas goes on in rows below. A node that has a failing or stale
-node under it wears a ring or a badge for it, besides its own colour. A
-stale result that was a fail is not hidden: the node stays amber and wears a
-red "failed before" mark, and a node with such a node inside it reads "stale
-fail inside". Its
-quick views are `all` (the default), `product`, `architecture` and
-`decisions`; the decisions view draws what each record is about as faded
-context. It holds no logic about graphs, with one known gap the viewer's README
-names. It does not show a proposed change as a diff, because the server has no route that
-answers one. See [the viewer's README](https://github.com/locusipse/forma-explorer).
+Run `make build-explorer` to package Explorer in `bin/forma`. Set
+`EXPLORER_DIR=/path/to/forma-explorer` for another checkout. Run
+`bin/forma serve /path/to/project` to open the product overview at the
+printed address. The packaged binary needs no Node installation at runtime.
+The ordinary `make build` remains independent of Node and the viewer checkout.
+
+The overview links to architecture diagrams, feature threads, evaluation
+alerts and the author queue. Select a node to see its contracts, notes and
+checks. Use `--page` for a separate build with an optional filtered Centurion
+observation index. Only serve a dedicated page directory. The embedded build
+includes no project data. See the [viewer guide](https://github.com/locusipse/forma-explorer).
 
 | Flag | Meaning |
 |---|---|
 | `--port N` | The port. Default 7457. `0` lets the system pick one; the address printed is the one to open |
-| `--page <folder>` | A folder of a built page to serve at `/`. With none, `/` is a short note that says how to give one. The folder must exist |
+| `--page <folder>` | A folder of a built page to serve at `/`. Overrides the packaged viewer. A CLI built without a viewer shows setup instructions when omitted. The folder must exist |
 | `--host <address>` | Only `127.0.0.1`, the default, is accepted; the server listens nowhere else, and any other value exits 2 |
 
 The server listens on `127.0.0.1` and answers requests for this machine only:

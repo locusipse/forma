@@ -105,3 +105,6 @@ external/
 Testing/
 .cache/
 doxygen-lint-output/
+
+# Local inputs for make build-explorer
+/internal/cli/explorer_dist/
