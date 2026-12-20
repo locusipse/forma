@@ -244,3 +244,36 @@ func TestImpactLostRulesDoNotFail(t *testing.T) {
 		t.Errorf("exit %d %q", code, errw)
 	}
 }
+
+// A decision is a whole prose file: the text form shows its first sentence,
+// the JSON form its full text.
+func TestImpactLostDecisionIsShortInTheTextForm(t *testing.T) {
+	base := gameEngineCopy(t)
+	cur := gameEngineCopy(t)
+	file := filepath.Join(cur, "graph", "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28", "text.md")
+	if err := os.WriteFile(file, []byte("Choice: component storage is a table for each component kind.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	_, out, _ := run("impact", cur, base)
+	i := strings.Index(out, "rules lost (1)\n")
+	if i < 0 {
+		t.Fatalf("no 'rules lost (1)' heading:\n%s", out)
+	}
+	line := strings.Split(strings.TrimRight(out[i:], "\n"), "\n")[1]
+	if !strings.HasPrefix(line, "  decision  Choice: component storage is archetype based.  (") {
+		t.Errorf("the decision line is not its first sentence: %q", line)
+	}
+	if len(line) > 160 {
+		t.Errorf("the decision line has %d characters", len(line))
+	}
+
+	_, raw, _ := run("impact", "--json", cur, base)
+	var rep impactLost
+	if err := json.Unmarshal([]byte(raw), &rep); err != nil || len(rep.LostRules) != 1 {
+		t.Fatalf("%v: %s", err, raw)
+	}
+	if got := rep.LostRules[0].Text; !strings.Contains(got, "Budget: it is meant to meet the edge budget") {
+		t.Errorf("the JSON text is cut: %q", got)
+	}
+}

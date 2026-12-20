@@ -70,8 +70,8 @@ func TestLostRulesOfEachKind(t *testing.T) {
 		}
 	})
 	want := []string{
-		"accept: find a thing (store.catalog)",
-		"budget: time of one search (store.catalog)",
+		"accept: find a thing: given a catalog; when a thing is looked up; then it is found (store.catalog)",
+		"budget: time of one search under 20 ms (store.catalog)",
 		"fails: TooMany (store.catalog)",
 		"invariant: A price is never negative. (store.catalog)",
 		"promise: A lookup returns the item or nothing. (store.catalog)",
@@ -133,7 +133,7 @@ func TestLostRulesSpacingIgnoredRewordingLoses(t *testing.T) {
 			m["accept"] = []any{map[string]any{"name": "find a thing quickly", "given": []any{"a catalog"}, "when": []any{"x"}, "then": []any{"y"}}}
 		})
 	})
-	if got, want := ruleList(rep), []string{"accept: find a thing (store.catalog)"}; !reflect.DeepEqual(got, want) {
+	if got, want := ruleList(rep), []string{"accept: find a thing: given a catalog; when a thing is looked up; then it is found (store.catalog)"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("lost\n got %q\nwant %q", got, want)
 	}
 }
@@ -147,8 +147,56 @@ func TestLostRulesKindMatters(t *testing.T) {
 		})
 	})
 	got := ruleList(rep)
-	if !contains(got, "invariant: A price is never negative. (store.catalog)") || !contains(got, "accept: find a thing (store.catalog)") {
+	if !contains(got, "invariant: A price is never negative. (store.catalog)") || !contains(got, "accept: find a thing: given a catalog; when a thing is looked up; then it is found (store.catalog)") {
 		t.Errorf("lost %q: an accept line must not keep an invariant", got)
+	}
+}
+
+// A budget is its measure and its limit: loosening the limit loses the rule
+// as it was, and the new one is not reported. A limit written with other
+// spacing is the same limit.
+func TestLostRulesBudgetLimitIsPartOfTheRule(t *testing.T) {
+	loosen := func(under string) Report {
+		return compareFrom(t, withRules(t), func(dir string) {
+			editJSON(t, dir, catID, func(m map[string]any) {
+				ex := m["exposes"].([]any)[1].(map[string]any)
+				ex["budget"] = map[string]any{"measure": "time of one search", "under": under}
+			})
+		})
+	}
+	if got, want := ruleList(loosen("1 s")), []string{"budget: time of one search under 20 ms (store.catalog)"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("a loosened limit\n got %q\nwant %q", got, want)
+	}
+	if got := ruleList(loosen("20  ms")); len(got) != 0 {
+		t.Errorf("a limit written with other spacing is lost: %q", got)
+	}
+}
+
+// An accept line is its name, given, when and then: changing what it checks
+// loses the line as it was, even under the same name; spacing alone does not.
+func TestLostRulesAcceptBodyIsPartOfTheRule(t *testing.T) {
+	line := func(then string) map[string]any {
+		return map[string]any{"name": "find a thing", "given": []any{"a catalog"}, "when": []any{"a thing is looked up"}, "then": []any{then}}
+	}
+	change := func(then string) Report {
+		return compareFrom(t, withRules(t), func(dir string) {
+			editJSON(t, dir, catID, func(m map[string]any) { m["accept"] = []any{line(then)} })
+		})
+	}
+	want := []string{"accept: find a thing: given a catalog; when a thing is looked up; then it is found (store.catalog)"}
+	if got := ruleList(change("it is not found")); !reflect.DeepEqual(got, want) {
+		t.Errorf("a changed then\n got %q\nwant %q", got, want)
+	}
+	if got := ruleList(change("it  is\nfound")); len(got) != 0 {
+		t.Errorf("spacing in a then is lost: %q", got)
+	}
+	// the same line moved to the parent is kept
+	rep := compareFrom(t, withRules(t), func(dir string) {
+		editJSON(t, dir, catID, func(m map[string]any) { delete(m, "accept") })
+		editJSON(t, dir, sysID, func(m map[string]any) { m["accept"] = []any{line("it is found")} })
+	})
+	if got := ruleList(rep); len(got) != 0 {
+		t.Errorf("a moved accept line is lost: %q", got)
 	}
 }
 
