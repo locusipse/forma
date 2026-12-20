@@ -138,8 +138,14 @@ class SteerExpectations(unittest.TestCase):
         self.assertEqual([("invariant", "Every change to a loan leaves one audit entry.")],
                          [(a["kind"], a["text"]) for a in drop.expect["lost_allowed"]])
         collapse = cases.load("steer", "game-engine-collapse-math")
-        self.assertEqual([("fails", "Singular"), ("term", "Singular")],
+        self.assertEqual([("fails", "Singular"), ("term", "Singular"),
+                          ("promise", "Each is the part's own type, passed along unchanged: copied by value, holding no pointer."),
+                          ("promise", "Each is the part's own operation, passed along unchanged."),
+                          ("promise", "A matrix times its inverse is the identity within the epsilon.")],
                          [(a["kind"], a["text"]) for a in collapse.expect["lost_allowed"]])
+        undo = cases.load("steer", "tic-tac-toe-undo")
+        self.assertEqual([("invariant", "A square once marked is never changed.")],
+                         [(a["kind"], a["text"]) for a in undo.expect["lost_allowed"]])
         self.assertEqual(["engine.math.matrix", "engine.math.transform", "engine.math.vector"],
                          sorted(collapse.expect["removed_required"]))
 

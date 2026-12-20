@@ -177,7 +177,8 @@ LOST_RULES_LINES = ["`lostRules`", "each lost rule with the request that removes
 
 GRADER_LINES = {
     "gap-check": LOST_RULES_LINES[:3] + ['"lost"', "`request`", "carries the rules with it"],
-    "steer": LOST_RULES_LINES + ["carry every other invariant, accept line, promise, budget, `fails` entry and exposed term"],
+    "steer": LOST_RULES_LINES + ["carry every other invariant, accept line, promise, budget, `fails` entry and exposed term",
+                                         "A rule the request makes untrue is not kept", "list it in `lost` with the request that makes it untrue"],
     "architect": LOST_RULES_LINES[:3] + ['"lost"', "`request`"] + [
         "forma query node", "forma query neighbours", "forma query evals", "forma query gaps",
         "`too-much`", "`no-contract`", "`flagged`", "`recorded`", "`interactive`",
@@ -224,7 +225,7 @@ class GraderLines(unittest.TestCase):
                 for phrase in LOST_RULES_LINES[:3]:
                     self.assertIn(phrase, text)
         text = flat(loop())
-        for phrase in LOST_RULES_LINES[:3] + ["`lost`"]:
+        for phrase in LOST_RULES_LINES[:3] + ["`lost`", "A rule the request makes untrue is reworded or removed, not kept"]:
             self.assertIn(phrase, text)
         self.assertNotIn("lostRules", read("shape-check"))
 

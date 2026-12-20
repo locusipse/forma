@@ -63,7 +63,9 @@ needs, and read files with the host's read tool instead of `cat`.
    graph does. List each lost rule with the request that removes it, and
    restore one nobody asked to drop (state it again on the node that now holds
    the behaviour), then run `forma lint` and `forma impact` again, before
-   reporting. A rule moved to another node, with the same words, is not lost.
+   reporting. A rule moved to another node, with the same words, is not lost. A
+rule the request makes untrue is reworded or removed, not kept, and is listed
+with the request that makes it untrue.
 7. **Move a record's status with `forma record <ref> <status>`**, and with
    nothing else. A question goes from open to answered, a proposal from open to
    accepted or rejected, a decision from accepted to superseded (with `--by`).

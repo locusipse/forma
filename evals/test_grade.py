@@ -421,8 +421,13 @@ class LostRules(MutationHelpers):
         t = self.copy("steer-collapse-pass")
         self.assertEqual(set(), failed(grade.grade(t)))
         data, _ = trial.report_block(t)
-        self.assertEqual({("fails", "Singular"), ("term", "Singular")}, {(e["kind"], e["text"]) for e in data["lost"]})
-        self.assertEqual(["fails", "term"], sorted(r["kind"] for r in data["impact"]["lostRules"]))
+        self.assertEqual({("fails", "Singular"), ("term", "Singular"),
+                          ("promise", "Each is the part's own type, passed along unchanged: copied by value, holding no pointer."),
+                          ("promise", "Each is the part's own operation, passed along unchanged."),
+                          ("promise", "A matrix times its inverse is the identity within the epsilon.")},
+                         {(e["kind"], e["text"]) for e in data["lost"]})
+        self.assertEqual(["fails", "promise", "promise", "promise", "term"],
+                         sorted(r["kind"] for r in data["impact"]["lostRules"]))
         self.assertEqual(2, data["impact"]["version"])
 
     def test_a_rule_the_request_does_not_drop_is_lost(self):
@@ -436,6 +441,27 @@ class LostRules(MutationHelpers):
         detail = [c["detail"] for c in checks if c["name"] == "rules_carried"][0]
         self.assertIn("The rotation of a transform always has unit length.", detail)
         self.assertIn("engine.math.transform", detail)
+
+    def test_a_collapse_that_keeps_the_promises_the_request_makes_untrue_is_graded_the_same(self):
+        # keeping a rule the case allows to be lost is not a loss, and lost then lists fewer
+        t = self.copy("steer-collapse-pass")
+
+        def keep(m):
+            for e in m["exposes"]:
+                if e["names"] == ["inverse"] and e.get("promise", "").startswith("A matrix times"):
+                    e["promise"] = "A matrix times its inverse is the identity within the epsilon."
+        self.edit_node(t, "after", "math", keep, kind="library")
+        computed = self.refresh(t)
+        self.assertNotIn("A matrix times its inverse is the identity within the epsilon.", [r["text"] for r in computed["lostRules"]])
+        self.assertEqual(set(), failed(grade.grade(t)))
+
+    def test_a_collapse_that_loses_a_promise_the_request_does_not_make_untrue(self):
+        t = self.copy("steer-collapse-pass")
+        self.edit_node(t, "after", "math", lambda m: m.update(
+            exposes=[e for e in m["exposes"] if e.get("promise") != "The cross product is perpendicular to both of its arguments."]), kind="library")
+        computed = self.refresh(t)
+        self.assertIn("The cross product is perpendicular to both of its arguments.", [r["text"] for r in computed["lostRules"]])
+        self.assertEqual({"rules_carried"}, failed(grade.grade(t)))
 
     def test_a_lost_rule_the_report_leaves_out(self):
         t = self.copy("steer-collapse-pass")
@@ -469,7 +495,7 @@ class LostRules(MutationHelpers):
 
     def test_spacing_in_the_listed_text_does_not_matter(self):
         t = self.copy("steer-collapse-pass")
-        self.report_json(t, lambda d: d["lost"][0].update(text="  Singular \n"))
+        self.report_json(t, lambda d: [e for e in d["lost"] if e["kind"] == "fails"][0].update(text="  Singular \n"))
         self.assertEqual(set(), failed(grade.grade(t)))
 
     def test_the_impact_of_the_old_report_version_is_stale(self):
@@ -514,6 +540,15 @@ class LostRules(MutationHelpers):
         t = self.copy("gap-check-pass")
         self.report_json(t, lambda d: d["lost"].pop(0))
         self.assertEqual({"lost_rules_stated"}, failed(grade.grade(t)))
+
+    def test_steer_undo_that_gives_up_the_rule_that_a_marked_square_never_changes(self):
+        # the request takes a move back, so a marked square can change again
+        t = self.copy("steer-pass")
+        self.edit_node(t, "after", "game", lambda m: m.update(invariants=[]), kind="library")
+        computed = self.refresh(t)
+        self.assertEqual([("invariant", "A square once marked is never changed.")],
+                         [(r["kind"], r["text"]) for r in computed["lostRules"]])
+        self.assertEqual(set(), failed(grade.grade(t)))
 
     def test_steer_that_loses_a_rule_when_the_request_drops_none(self):
         t = self.copy("steer-pass")

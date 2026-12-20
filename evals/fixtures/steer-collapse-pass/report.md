@@ -3,17 +3,21 @@
 `engine.math.vector`, `engine.math.matrix` and `engine.math.transform` are
 removed and `engine.math` states what they stated: their invariants (the
 identity matrix, the unit-length rotation), their accept line, their promises
-and their exposed terms, and it no longer requires them. The one thing dropped
-is what the request drops: the `Singular` failure of `inverse` and the
-`Singular` term.
+and their exposed terms, and it no longer requires them. The request drops the
+`Singular` failure of `inverse` and the `Singular` term. Three promises of
+`engine.math` itself stop being true and are reworded: the two that say each
+type and operation is a part's own, passed along unchanged (the parts are
+gone), and the one that a matrix times its inverse is the identity (the inverse
+of a singular matrix is now the identity).
 
 `forma lint`: 0 errors, 0 warnings.
 
 `forma impact` against the base: three nodes removed, `engine.math` changed,
-nine units stale. Two rules are lost, both the request's: `inverse` no longer
-fails with `Singular`, and the `Singular` term is gone. Before the report I
-checked the other rules of the three nodes against `lostRules` and stated the
-ones the first pass had left off `engine.math`.
+nine units stale. Five rules are lost, each with the reason in `lost`: the
+`Singular` failure and term, which the request drops, and the three promises
+above, which the request makes untrue. Before the report I checked the other
+rules of the three nodes against `lostRules` and stated the ones the first pass
+had left off `engine.math`.
 
 ```json
 {
@@ -158,11 +162,11 @@ ones the first pass had left off `engine.math`.
       },
       {
         "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766:promise:3",
-        "why": "unit"
+        "why": "changed"
       },
       {
         "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766:promise:4",
-        "why": "unit"
+        "why": "changed"
       },
       {
         "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766:promise:5",
@@ -407,8 +411,35 @@ ones the first pass had left off `engine.math`.
     ],
     "lostRules": [
       {
+        "kind": "promise",
+        "text": "Each is the part's own operation, passed along unchanged.",
+        "node": {
+          "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+          "kind": "library",
+          "name": "engine.math"
+        }
+      },
+      {
+        "kind": "promise",
+        "text": "Each is the part's own type, passed along unchanged: copied by value, holding no pointer.",
+        "node": {
+          "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+          "kind": "library",
+          "name": "engine.math"
+        }
+      },
+      {
         "kind": "fails",
         "text": "Singular",
+        "node": {
+          "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
+          "kind": "library",
+          "name": "engine.math.matrix"
+        }
+      },
+      {
+        "kind": "promise",
+        "text": "A matrix times its inverse is the identity within the epsilon.",
         "node": {
           "id": "LIB-01a27fdb-b6e4-71d9-beb0-5e919304b20e",
           "kind": "library",
@@ -428,10 +459,28 @@ ones the first pass had left off `engine.math`.
   },
   "lost": [
     {
+      "kind": "promise",
+      "text": "Each is the part's own operation, passed along unchanged.",
+      "node": "engine.math",
+      "request": "The request folds the parts into engine.math, so no part has an operation of its own to pass along; reworded as an operation of the math library."
+    },
+    {
+      "kind": "promise",
+      "text": "Each is the part's own type, passed along unchanged: copied by value, holding no pointer.",
+      "node": "engine.math",
+      "request": "The request folds the parts into engine.math, so no part has a type of its own to pass along; reworded as a type of the math library."
+    },
+    {
       "kind": "fails",
       "text": "Singular",
       "node": "engine.math.matrix",
       "request": "The request: a singular matrix is no longer an error, so the Singular failure of inverse goes."
+    },
+    {
+      "kind": "promise",
+      "text": "A matrix times its inverse is the identity within the epsilon.",
+      "node": "engine.math.matrix",
+      "request": "The request makes the inverse of a singular matrix the identity, so the promise holds only with that exception; reworded to say so."
     },
     {
       "kind": "term",

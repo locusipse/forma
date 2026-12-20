@@ -34,7 +34,7 @@
         "Mat4",
         "Transform"
       ],
-      "promise": "Each is the part's own type, passed along unchanged: copied by value, holding no pointer."
+      "promise": "Each is a type of the math library, copied by value, holding no pointer."
     },
     {
       "names": [
@@ -45,7 +45,7 @@
         "compose",
         "to-matrix"
       ],
-      "promise": "Each is the part's own operation, passed along unchanged."
+      "promise": "Each is an operation of the math library."
     },
     {
       "names": [
@@ -96,7 +96,7 @@
       "names": [
         "inverse"
       ],
-      "promise": "A matrix times its inverse is the identity within the epsilon.",
+      "promise": "A matrix times its inverse is the identity within the epsilon, and the inverse of a singular matrix is the identity.",
       "takes": [
         "Mat4"
       ],
