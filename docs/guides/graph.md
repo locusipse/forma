@@ -243,7 +243,7 @@ Each message has an `id`, `kind`, `from` and `to`. Use full node IDs and distinc
 | `signal` | `operation` | Send a one-way message under the same contract rules. |
 | `reply` | `replyTo` | Name the innermost pending call and reverse its endpoints. Omit the operation. |
 
-Use separate scenarios for alternative outcomes. This version models linear scenarios with nested calls. It does not encode parallel fragments, loops or branch guards inside a sequence.
+Use separate scenarios for alternative outcomes. By default scenarios are linear and may nest calls. Set `parallel: true` for a single fork and join. Supply at least two adjacent call/reply pairs, each initiated by the feature. Pair order controls presentation only. All branches must return. Nested parallel fragments, loops and branch guards are unsupported.
 
 A feature can also declare an `activity`. An architecture node can declare a `stateMachine`. Each names an `initial` step and lists `steps` with unique local IDs and titles. Each optional `next` entry has a destination step ID in `to`, an `event` and an optional `guard`. Guard text is descriptive. Forma never evaluates it.
 

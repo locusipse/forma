@@ -818,6 +818,7 @@
           "type": "string",
           "pattern": "\\S"
         },
+        "parallel": { "type": "boolean" },
         "messages": {
           "type": "array",
           "minItems": 1,

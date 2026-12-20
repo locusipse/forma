@@ -8,6 +8,14 @@ func TestMessageSemantics(t *testing.T) {
 	g := Graph{byID: map[string]*Node{"a": a, "b": b}}
 	call := Message{ID: "ask", Kind: "call", From: "a", To: "b", Operation: "send"}
 	reply := Message{ID: "answer", Kind: "reply", From: "b", To: "a", ReplyTo: "ask"}
+	second, done := call, reply
+	second.ID, done.ID, done.ReplyTo = "next", "done", "next"
+	for _, messages := range [][]Message{{call, reply}, {call, reply, second, done}, {call, second, reply, done}} {
+		a.Manifest.Sequences = []Scenario{{ID: "s", Title: "S", Parallel: true, Messages: messages}}
+		if valid := len(g.checkDiagrams(a)) == 0; valid != (len(messages) == 4 && messages[1] == reply) {
+			t.Fatal(messages)
+		}
+	}
 	signal := call
 	signal.Kind = "signal"
 	for _, tc := range []struct {

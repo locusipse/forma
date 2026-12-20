@@ -16,6 +16,7 @@ type Diagrams struct {
 	Deployments  []Deployment `json:"deployments,omitempty"`
 }
 type Scenario struct {
+	Parallel bool      `json:"parallel,omitempty"`
 	ID       string    `json:"id"`
 	Title    string    `json:"title"`
 	Messages []Message `json:"messages"`
@@ -75,9 +76,15 @@ func (g *Graph) checkDiagrams(n *Node) []diag.Problem {
 		ids[s.ID] = true
 		seen := map[string]bool{}
 		reached := map[string]bool{n.ID: true}
+		if s.Parallel && (len(s.Messages) < 4 || len(s.Messages)%2 != 0) {
+			fail(prefix+".messages", "parallel scenarios need at least two call/reply pairs")
+		}
 		var stack []Message
 		for j, m := range s.Messages {
 			field := fmt.Sprintf("%s.messages[%d]", prefix, j)
+			if s.Parallel && ((j%2 == 0 && (m.Kind != "call" || m.From != n.ID)) || (j%2 == 1 && m.Kind != "reply")) {
+				fail(field, "each parallel branch must be a feature call followed by its reply")
+			}
 			if seen[m.ID] {
 				fail(field+".id", "duplicate message ID")
 			}
