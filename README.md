@@ -18,7 +18,7 @@ the plugin write, change and review the graph for you. See the
 
 ## Status
 
-Status (2026-12-18): version 0.5.0 ships six shapes as Markdown skills, with
+Status (2026-12-20): version 0.6.0 ships six shapes as Markdown skills, with
 amendment and regeneration of finished versions, and six skills for the
 architecture graph (below), which edit its node folders (`node.json` manifests
 and the files they list). The graph skills and the shapes have model-free evals in
