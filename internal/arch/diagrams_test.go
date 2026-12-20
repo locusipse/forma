@@ -183,8 +183,12 @@ func TestCompensationContract(t *testing.T) {
 	for _, tc := range []struct {
 		undo           string
 		onReply, valid bool
+		policy         *CompensationPolicy
 	}{
-		{"backup", false, true}, {"check", false, false}, {"unrequested", false, false}, {"missing", false, false}, {"backup", true, false},
+		{"backup", false, true, nil}, {"check", false, false, nil}, {"unrequested", false, false, nil}, {"missing", false, false, nil}, {"backup", true, false, nil},
+		{"backup", false, true, &CompensationPolicy{MaxAttempts: 2, ManualRetry: true}},
+		{"backup", false, false, &CompensationPolicy{MaxAttempts: 0}},
+		{"", false, false, &CompensationPolicy{MaxAttempts: 2}},
 	} {
 		msgs := []Message{{ID: "call", Kind: "call", Operation: "check", From: "a", To: "b"}, {ID: "ok", Kind: "reply", ReplyTo: "call", From: "b", To: "a"}}
 		i := 0
@@ -192,6 +196,7 @@ func TestCompensationContract(t *testing.T) {
 			i = 1
 		}
 		msgs[i].Compensate = tc.undo
+		msgs[i].CompensationPolicy = tc.policy
 		a.Manifest.Sequences = []Scenario{{ID: "check", Title: "Check", Messages: msgs}}
 		if ps := g.checkDiagrams(a); (len(ps) == 0) != tc.valid {
 			t.Fatalf("%+v: %v", tc, ps)

@@ -50,20 +50,28 @@ type Retry struct {
 	MaxAttempts int    `json:"maxAttempts"`
 	Recovery    string `json:"recovery,omitempty"`
 }
+
+// CompensationPolicy bounds automatic cleanup before an optional human decision.
+type CompensationPolicy struct {
+	MaxAttempts int  `json:"maxAttempts"`
+	ManualRetry bool `json:"manualRetry,omitempty"`
+}
+
 type Message struct {
-	Compensate string          `json:"compensate,omitempty"`
-	Retry      *Retry          `json:"retry,omitempty"`
-	Choice     *Choice         `json:"choice,omitempty"`
-	Loop       *Loop           `json:"loop,omitempty"`
-	Sequence   *BranchSequence `json:"sequence,omitempty"`
-	FanOut     *FanOut         `json:"fanOut,omitempty"`
-	ID         string          `json:"id"`
-	Kind       string          `json:"kind"`
-	From       string          `json:"from,omitempty"`
-	To         string          `json:"to,omitempty"`
-	Operation  string          `json:"operation,omitempty"`
-	ReplyTo    string          `json:"replyTo,omitempty"`
-	Label      string          `json:"label,omitempty"`
+	CompensationPolicy *CompensationPolicy `json:"compensationPolicy,omitempty"`
+	Compensate         string              `json:"compensate,omitempty"`
+	Retry              *Retry              `json:"retry,omitempty"`
+	Choice             *Choice             `json:"choice,omitempty"`
+	Loop               *Loop               `json:"loop,omitempty"`
+	Sequence           *BranchSequence     `json:"sequence,omitempty"`
+	FanOut             *FanOut             `json:"fanOut,omitempty"`
+	ID                 string              `json:"id"`
+	Kind               string              `json:"kind"`
+	From               string              `json:"from,omitempty"`
+	To                 string              `json:"to,omitempty"`
+	Operation          string              `json:"operation,omitempty"`
+	ReplyTo            string              `json:"replyTo,omitempty"`
+	Label              string              `json:"label,omitempty"`
 }
 type Behavior struct {
 	Initial string `json:"initial"`
@@ -127,6 +135,9 @@ func (g *Graph) checkDiagrams(n *Node) []diag.Problem {
 			var stack []Message
 			for j, m := range messages {
 				field := fmt.Sprintf("%s.messages[%d]", prefix, j)
+				if p := m.CompensationPolicy; p != nil && (m.Compensate == "" || p.MaxAttempts < 1) {
+					fail(field+".compensationPolicy", "expected a compensation operation and a positive attempt limit")
+				}
 				if m.Compensate != "" && (m.Kind != "call" || m.Sequence != nil || m.FanOut != nil) {
 					fail(field+".compensate", "only a leaf call can declare compensation")
 				}
