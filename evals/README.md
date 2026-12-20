@@ -351,8 +351,9 @@ also has its `input.md`; add a passing and a failing trial to
 [fixtures/](fixtures/) and list them in `test_shapes.py`. A trial recorded from a live run
 is kept there as `live-<shape>-<case>`, with its reports free of machine paths, and
 listed in `LIVE` with the checks it must fail. For gap-check or
-steer, add a `project/graph/` that lints (run `forma fmt` on new nodes). Plant
-gaps by editing the graph, then run `python3 -m unittest evals.test_cases`: it
+steer, add a `project/graph/` that lints (run `forma fmt` on new nodes) and set
+`expect.lost_allowed` to the rules the case lets the skill lose (`[]` for none).
+Plant gaps by editing the graph, then run `python3 -m unittest evals.test_cases`: it
 lists a planted gap the program does not find and a gap you did not plant. A
 capture case also has an `inputs/` folder with the files it names; a fixture of
 it keeps the patterns it wrote under `after/patterns/`. The folder `evals/` has

@@ -75,7 +75,7 @@ a record's status moves only with `forma record`.
 |---|---|
 | `author` | Turn a dictated description into a rough graph: the system, its parts, the features with accept lines, and the questions the description leaves open |
 | `gap-check` | Find what a graph lacks: the gaps `forma query gaps` lists, and nodes too vague to build from, that hold too much or that need child nodes, each as an edit |
-| `steer` | Turn a requested change into edits of the graph's node folders and show what it makes stale |
+| `steer` | Turn a requested change into edits of the graph's node folders and show what it makes stale and the rules it loses, each with the request that removes it |
 | `architect` | Walk the graph with you, one node at a time, from the gaps `forma query gaps` lists: it reads only that node's `forma query` slice, argues a position at a node that holds too much, an edge with no contract or a flagged node, draws on the decisions you accepted, and drafts what you agree. With no one to answer, it records each stop as a question with its options, a recommendation and an `undo` |
 | `capture` | Turn a saved run or code worth keeping into a decision, a data model or a signature in the graph, or into a [pattern folder](docs/guides/graph.md#patterns) you name, each with `from` naming the run, or the code symbol and its revision |
 | `shape-check` | Review the whole graph without reading code and edit nothing: the rows of `forma query shape` (`orphan`, `unlanded`, `cross-system`, `hub`) as the program gave them, then judged findings (`layering`, `duplicate`, `misplaced`, `lopsided`), each with a request to give `steer` |
