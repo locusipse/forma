@@ -92,4 +92,8 @@ func writeImpact(out io.Writer, rep impact.Report) {
 	for _, e := range rep.Evals {
 		fmt.Fprintf(out, "  %s  %s\n", e.ID, e.Why)
 	}
+	fmt.Fprintf(out, "rules lost (%d)\n", len(rep.LostRules))
+	for _, l := range rep.LostRules {
+		fmt.Fprintf(out, "  %s  %s  (%s  %s  %s)\n", l.Kind, l.Text, l.Node.ID, l.Node.Kind, l.Node.Name)
+	}
 }

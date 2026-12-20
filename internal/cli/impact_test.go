@@ -21,6 +21,11 @@ type impactReport struct {
 	}
 	Units []struct{ ID, Name string }
 	Evals []struct{ ID, Why string }
+	// LostRules are the rules the current graph no longer states.
+	LostRules []struct {
+		Kind, Text string
+		Node       struct{ ID, Kind, Name string }
+	}
 }
 
 func (r impactReport) names(list []struct{ ID, Kind, Name string }) []string {
@@ -100,7 +105,7 @@ func runImpactJSON(t *testing.T, dir, base string) impactReport {
 	if err := json.Unmarshal([]byte(out), &rep); err != nil {
 		t.Fatalf("impact --json is not JSON: %v\n%s", err, out)
 	}
-	if rep.Forma != "impact" || rep.Version != 1 {
+	if rep.Forma != "impact" || rep.Version != 2 {
 		t.Errorf("the report names itself %q version %d", rep.Forma, rep.Version)
 	}
 	return rep
@@ -129,16 +134,16 @@ func TestImpactGameEngine(t *testing.T) {
 
 	t.Run("unchanged", func(t *testing.T) {
 		rep := runImpactJSON(t, gameEngineCopy(t), base)
-		if len(rep.Nodes.Added)+len(rep.Nodes.Removed)+len(rep.Nodes.Changed)+len(rep.Units)+len(rep.Evals) != 0 {
+		if len(rep.Nodes.Added)+len(rep.Nodes.Removed)+len(rep.Nodes.Changed)+len(rep.Units)+len(rep.Evals)+len(rep.LostRules) != 0 {
 			t.Errorf("an unchanged copy has an impact: %+v", rep)
 		}
 		code, out, errw := run("impact", gameEngineCopy(t), base)
-		want := "nodes added (0)\nnodes removed (0)\nnodes changed (0)\nunits gone stale (0)\nevals to redo (0)\n"
+		want := "nodes added (0)\nnodes removed (0)\nnodes changed (0)\nunits gone stale (0)\nevals to redo (0)\nrules lost (0)\n"
 		if code != ExitOK || out != want || errw != "" {
 			t.Errorf("text: exit %d %q %q", code, out, errw)
 		}
 		_, raw, _ := run("impact", "--json", gameEngineCopy(t), base)
-		for _, empty := range []string{`"added": []`, `"removed": []`, `"changed": []`, `"units": []`, `"evals": []`} {
+		for _, empty := range []string{`"added": []`, `"removed": []`, `"changed": []`, `"units": []`, `"evals": []`, `"lostRules": []`} {
 			if !strings.Contains(raw, empty) {
 				t.Errorf("the empty report lacks %s:\n%s", empty, raw)
 			}
