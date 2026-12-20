@@ -4,6 +4,12 @@
   "project_from": "examples/graph/lending-desk",
   "request": "We will not build the loan audit trail. Take that feature out of the graph.",
   "expect": {
+    "lost_allowed": [
+      {
+        "kind": "invariant",
+        "text": "Every change to a loan leaves one audit entry."
+      }
+    ],
     "added_kinds": [
       "decision"
     ],

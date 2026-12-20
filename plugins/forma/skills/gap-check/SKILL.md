@@ -92,8 +92,8 @@ with its edit in a line. Add these keys to the closing `json` block:
   ],
   "impact": {},
   "lost": [
-    {"kind": "invariant", "text": "Nothing is saved until a game has ended.", "node": "tic-tac-toe.app",
-     "request": "The too-much finding on app: saving moves to its own node."}
+    {"kind": "invariant", "text": "Scores are right.", "node": "tic-tac-toe.scoreboard",
+     "request": "The vague finding on scoreboard: its edit replaced the loose invariant with a count that only goes up."}
   ]
 }
 ```

@@ -4,6 +4,24 @@
   "project": "project",
   "about": "The tic-tac-toe graph with four mechanical gaps and three rubric gaps planted in it. Every other node is complete.",
   "expect": {
+    "lost_allowed": [
+      {
+        "kind": "promise",
+        "text": "A line of three equal marks names its mark as the winner."
+      },
+      {
+        "kind": "term",
+        "text": "decide-winner"
+      },
+      {
+        "kind": "invariant",
+        "text": "Scores are right."
+      },
+      {
+        "kind": "term",
+        "text": "score"
+      }
+    ],
     "planted_mechanical": [
       {
         "code": "no-pattern",

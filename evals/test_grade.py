@@ -481,13 +481,34 @@ class LostRules(MutationHelpers):
         self.report_json(t, old)
         self.assertEqual({"impact_matches"}, failed(grade.grade(t)))
 
-    def test_a_case_with_no_list_of_allowed_rules_does_not_check_them(self):
-        # gap-check loses seven rules in its saved trial; its case does not say which its edits may drop
-        self.assertNotIn("lost_allowed", grade.cases.load("gap-check", "tic-tac-toe-planted").expect)
+    def test_gap_check_is_graded_on_the_rules_its_request_does_not_drop(self):
+        # the saved trial loses the four rules its findings drop, and carries save-game to a new node
+        allowed = grade.cases.load("gap-check", "tic-tac-toe-planted").expect["lost_allowed"]
+        self.assertEqual(4, len(allowed))
         t = self.copy("gap-check-pass")
         names = {c["name"] for c in grade.grade(t)}
-        self.assertIn("lost_rules_stated", names)
-        self.assertNotIn("rules_carried", names)
+        self.assertIn("rules_carried", names)
+        self.assertEqual(set(), failed(grade.grade(t)))
+
+    def test_gap_check_that_loses_a_rule_no_finding_drops(self):
+        t = self.copy("gap-check-pass")
+        self.edit_node(t, "after", "saved-games", lambda m: m.update(invariants=[]), kind="library")
+        computed = self.refresh(t)
+        self.assertIn(("invariant", "Nothing is saved until a game has ended."),
+                      [(r["kind"], r["text"]) for r in computed["lostRules"]])
+        checks = grade.grade(t)
+        self.assertIn("rules_carried", failed(checks), checks)
+        self.assertNotIn("lost_rules_stated", failed(checks))
+
+    def test_gap_check_that_drops_save_game_with_its_promise(self):
+        # a too-much edit that leaves the job out instead of moving it
+        t = self.copy("gap-check-pass")
+        self.edit_node(t, "after", "saved-games", lambda m: m.update(exposes=[], invariants=[]), kind="library")
+        computed = self.refresh(t)
+        lost = [(r["kind"], r["text"]) for r in computed["lostRules"]]
+        self.assertIn(("term", "save-game"), lost)
+        self.assertIn(("promise", "A finished game is written to the saved-games file."), lost)
+        self.assertIn("rules_carried", failed(grade.grade(t)))
 
     def test_gap_check_that_leaves_a_lost_rule_out_of_its_report(self):
         t = self.copy("gap-check-pass")

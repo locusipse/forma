@@ -4,6 +4,12 @@
   "project": "project",
   "about": "The lending desk example (examples/graph/lending-desk) without its code, with four mechanical gaps and three rubric gaps planted: the ranking node loses its pattern and its invariant, the desk's requires loses its uses, a feature uses a term the loans service does not expose, and three nodes are added or widened (notices, loans, fines).",
   "expect": {
+    "lost_allowed": [
+      {
+        "kind": "invariant",
+        "text": "Notices are handled."
+      }
+    ],
     "planted_mechanical": [
       {
         "code": "no-evals",

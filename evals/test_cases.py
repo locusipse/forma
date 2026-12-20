@@ -90,6 +90,13 @@ class PlantedGaps(unittest.TestCase):
         self.assertEqual({"no-evals", "no-contract", "unexposed", "no-pattern"}, codes)
 
 
+def accept_text(a):
+    """An accept line as forma impact states it as a rule: its name, then its
+    given, when and then."""
+    parts = ["%s %s" % (word, ", ".join(a[word])) for word in ("given", "when", "then") if a.get(word)]
+    return a["name"] + ":" + " " + "; ".join(parts) if parts else a["name"]
+
+
 class SteerExpectations(unittest.TestCase):
     def test_the_nodes_a_case_names_are_in_its_graph(self):
         for c in cases.all_cases("steer"):
@@ -112,22 +119,24 @@ class SteerExpectations(unittest.TestCase):
             rules = set()
             for m in tools.manifests(c.project_dir()).values():
                 rules |= {("invariant", " ".join(t.split())) for t in m.get("invariants", [])}
-                rules |= {("accept", " ".join(a["name"].split())) for a in m.get("accept", [])}
+                rules |= {("accept", " ".join(accept_text(a).split())) for a in m.get("accept", [])}
                 for e in m.get("exposes", []):
                     rules |= {("term", n) for n in e["names"]} | {("fails", f) for f in e.get("fails", [])}
                     if e.get("promise"):
                         rules.add(("promise", " ".join(e["promise"].split())))
                     if e.get("budget"):
-                        rules.add(("budget", " ".join(e["budget"]["measure"].split())))
+                        rules.add(("budget", " ".join((e["budget"]["measure"] + " under " + e["budget"]["under"]).split())))
             for a in c.expect["lost_allowed"]:
                 with self.subTest(case=c.name, rule=a):
                     self.assertIn(a["kind"], kinds)
                     self.assertIn((a["kind"], " ".join(a["text"].split())), rules)
 
-    def test_every_steer_case_says_which_rules_its_request_drops_or_leaves_it_open_on_purpose(self):
-        # only the case that removes a feature (its accept lines go with it) leaves the list out
-        without = {c.name for c in cases.all_cases("steer") if "lost_allowed" not in c.expect}
-        self.assertEqual({"lending-drop-audit"}, without)
+    def test_every_steer_and_gap_check_case_says_which_rules_its_request_drops(self):
+        without = {c.name for c in cases.all_cases() if c.skill in ("gap-check", "steer") and "lost_allowed" not in c.expect}
+        self.assertEqual(set(), without)
+        drop = cases.load("steer", "lending-drop-audit")
+        self.assertEqual([("invariant", "Every change to a loan leaves one audit entry.")],
+                         [(a["kind"], a["text"]) for a in drop.expect["lost_allowed"]])
         collapse = cases.load("steer", "game-engine-collapse-math")
         self.assertEqual([("fails", "Singular"), ("term", "Singular")],
                          [(a["kind"], a["text"]) for a in collapse.expect["lost_allowed"]])
