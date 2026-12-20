@@ -1,0 +1,23 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROP-01a27fdb-b6e4-71ed-b427-3003c0314a32",
+  "kind": "proposal",
+  "name": "promote-the-ecs",
+  "parent": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+  "status": "open",
+  "about": [
+    "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd"
+  ],
+  "cites": [
+    {
+      "ref": "ADR-01a27fdb-b6e4-71eb-8370-f0a67aaffb28"
+    }
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

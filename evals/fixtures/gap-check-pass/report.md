@@ -13,7 +13,7 @@ Mechanical gaps:
 Rubric findings:
 
 - vague, tic-tac-toe.scoreboard: Sharpened the intent to a count of games won and gave record-win its input, result and promise.
-- too-much, tic-tac-toe.app: Narrowed it to reading the square and drawing; removed decide-winner, which the rules own, and save-game.
+- too-much, tic-tac-toe.app: Narrowed it to reading the square and drawing; dropped decide-winner, which the rules own as outcome, and moved save-game with its promise and its invariant to a new saved-games node.
 - needs-children, tic-tac-toe.computer-player: Added children win-or-block and opening-preference for the ordered strategies.
 
 `forma lint`: 0 errors, 2 warnings
@@ -65,7 +65,7 @@ Rubric findings:
     {
       "finding": "too-much",
       "node": "tic-tac-toe.app",
-      "edit": "Narrowed it to reading the square and drawing; removed decide-winner, which the rules own, and save-game."
+      "edit": "Narrowed it to reading the square and drawing; dropped decide-winner, which the rules own as outcome, and moved save-game with its promise and its invariant to a new saved-games node."
     },
     {
       "finding": "needs-children",
@@ -75,7 +75,7 @@ Rubric findings:
   ],
   "impact": {
     "forma": "impact",
-    "version": 1,
+    "version": 2,
     "nodes": {
       "added": [
         {
@@ -87,6 +87,11 @@ Rubric findings:
           "id": "LIB-01a281f9-26c1-7636-975c-595706e02066",
           "kind": "library",
           "name": "tic-tac-toe.computer-player.win-or-block"
+        },
+        {
+          "id": "LIB-01a281f9-26c1-7638-9a3b-4f0e8c3d5a6b",
+          "kind": "library",
+          "name": "tic-tac-toe.saved-games"
         }
       ],
       "removed": [],
@@ -147,6 +152,10 @@ Rubric findings:
       {
         "id": "LIB-01a281ed-8e65-766d-9c39-0f3594455a5b",
         "name": "tic-tac-toe.rules"
+      },
+      {
+        "id": "LIB-01a281f9-26c1-7638-9a3b-4f0e8c3d5a6b",
+        "name": "tic-tac-toe.saved-games"
       },
       {
         "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
@@ -261,8 +270,84 @@ Rubric findings:
       {
         "id": "LIB-01a281f9-26c1-7637-84c4-48440947a61a:invariant:1",
         "why": "added"
+      },
+      {
+        "id": "LIB-01a281f9-26c1-7638-9a3b-4f0e8c3d5a6b:contract:DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+        "why": "added"
+      },
+      {
+        "id": "LIB-01a281f9-26c1-7638-9a3b-4f0e8c3d5a6b:invariant:1",
+        "why": "added"
+      },
+      {
+        "id": "LIB-01a281f9-26c1-7638-9a3b-4f0e8c3d5a6b:promise:1",
+        "why": "added"
+      }
+    ],
+    "lostRules": [
+      {
+        "kind": "promise",
+        "text": "A line of three equal marks names its mark as the winner.",
+        "node": {
+          "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+          "kind": "library",
+          "name": "tic-tac-toe.app"
+        }
+      },
+      {
+        "kind": "term",
+        "text": "decide-winner",
+        "node": {
+          "id": "LIB-01a281ee-7fab-716f-84d1-64a82b097214",
+          "kind": "library",
+          "name": "tic-tac-toe.app"
+        }
+      },
+      {
+        "kind": "invariant",
+        "text": "Scores are right.",
+        "node": {
+          "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+          "kind": "library",
+          "name": "tic-tac-toe.scoreboard"
+        }
+      },
+      {
+        "kind": "term",
+        "text": "score",
+        "node": {
+          "id": "LIB-01a281ee-7fab-716e-9147-57a51ad2c929",
+          "kind": "library",
+          "name": "tic-tac-toe.scoreboard"
+        }
       }
     ]
-  }
+  },
+  "lost": [
+    {
+      "kind": "promise",
+      "text": "A line of three equal marks names its mark as the winner.",
+      "node": "tic-tac-toe.app",
+      "request": "The too-much finding on app: decide-winner is dropped because the rules already own it as outcome."
+    },
+    {
+      "kind": "term",
+      "text": "decide-winner",
+      "node": "tic-tac-toe.app",
+      "request": "The too-much finding on app: decide-winner is dropped because the rules already own it as outcome."
+    },
+    {
+      "kind": "invariant",
+      "text": "Scores are right.",
+      "node": "tic-tac-toe.scoreboard",
+      "request": "The vague finding on scoreboard: its edit replaced the loose invariant with a count that only goes up."
+    },
+    {
+      "kind": "term",
+      "text": "score",
+      "node": "tic-tac-toe.scoreboard",
+      "request": "The vague finding on scoreboard: its edit sharpened the intent to a count of games won and replaced score with record-win."
+    }
+  ]
 }
 ```

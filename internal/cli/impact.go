@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/locusipse/forma/internal/impact"
 	"github.com/locusipse/forma/internal/units"
@@ -92,4 +93,23 @@ func writeImpact(out io.Writer, rep impact.Report) {
 	for _, e := range rep.Evals {
 		fmt.Fprintf(out, "  %s  %s\n", e.ID, e.Why)
 	}
+	fmt.Fprintf(out, "rules lost (%d)\n", len(rep.LostRules))
+	for _, l := range rep.LostRules {
+		fmt.Fprintf(out, "  %s  %s  (%s  %s  %s)\n", l.Kind, lostLine(l.Kind, l.Text), l.Node.ID, l.Node.Kind, l.Node.Name)
+	}
+}
+
+// lostLine is the text of a lost rule as the text form shows it. A decision
+// is its whole prose file, so only its first sentence is shown; --json has
+// the rest.
+func lostLine(kind, text string) string {
+	if kind != impact.RuleDecision {
+		return text
+	}
+	for i := 0; i+1 < len(text); i++ {
+		if strings.ContainsRune(".?!", rune(text[i])) && text[i+1] == ' ' {
+			return text[:i+1]
+		}
+	}
+	return text
 }

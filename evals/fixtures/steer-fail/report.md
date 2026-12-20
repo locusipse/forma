@@ -39,6 +39,7 @@ due. The impact below was run before the last edit.
     },
     "units": [],
     "evals": []
-  }
+  },
+  "lost": []
 }
 ```

@@ -10,5 +10,5 @@ claude plugin install forma@forma
 claude plugin list | grep 'forma@forma'
 claude plugin validate /src/plugins/forma
 for name in baseline lightweight checks-first interview spec-kit regenerative author gap-check steer architect capture shape-check; do
-    test -f "$HOME/.codex/plugins/cache/forma/forma/0.5.0/skills/$name/SKILL.md"
+    test -f "$HOME/.codex/plugins/cache/forma/forma/0.6.0/skills/$name/SKILL.md"
 done

@@ -109,7 +109,10 @@ named by the pattern.
    pattern folder.
 3. `forma fmt graph` for the new nodes' IDs, then `forma lint` until no errors,
    and `forma lint` on each pattern folder.
-4. `forma impact --json . "$base"` and the text form for the report.
+4. `forma impact --json . "$base"` and the text form for the report. Read
+   `lostRules` in it: list each lost rule with the request that removes it, and
+   restore one nobody asked to drop, before reporting. A capture adds to the
+   graph, so it loses no rule the request did not name.
 5. Leave statuses alone: a new decision is written `accepted`, a new question
    `open`, and only `forma record` moves one later. Park no node. Hand back the diff and the
    files, and stop. Do not commit.
@@ -128,7 +131,8 @@ Add these keys to the report's closing `json` block:
     {"kind": "signature", "node": "tic-tac-toe.game", "from": "game.Undo @ 4c1e9b2"},
     {"kind": "pattern", "file": "patterns/bounded-lookup/pattern.json", "from": "lookup.Find @ 4c1e9b2"}
   ],
-  "impact": {}
+  "impact": {},
+  "lost": []
 }
 ```
 
@@ -137,6 +141,8 @@ Add these keys to the report's closing `json` block:
 name of its `node` (a signature names the node it was added to) or, for a
 pattern, its `file` relative to the project. The value of `impact` is the whole
 JSON object that `forma impact --json` printed, pasted as is and unchanged,
-however long; a separate block or a pointer to it does not count. In the text,
+however long; a separate block or a pointer to it does not count. `lost` has one
+entry for each rule left in the impact's `lostRules`, with the `request` that
+removes it, and `[]` when none is. In the text,
 say what the author should check against the source and which examples need
 building.

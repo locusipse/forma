@@ -1,0 +1,55 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71de-b4e7-21b8af3907f9",
+  "kind": "library",
+  "name": "queries",
+  "parent": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+  "intent": "Finds the entities that have a given set of components.",
+  "pattern": {
+    "name": "archetype-query",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a27fdb-b6e4-71dd-9e82-d0726178db6b",
+      "uses": [
+        {
+          "name": "read-component"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "query"
+      ],
+      "promise": "A query gives every live entity that has all its components, once.",
+      "budget": {
+        "measure": "Resolve a query over 100 archetypes",
+        "under": "50us"
+      },
+      "takes": [
+        "ComponentSet"
+      ],
+      "gives": "list-of EntityId"
+    }
+  ],
+  "accept": [
+    {
+      "name": "A query ignores an entity that lacks one component.",
+      "given": [
+        "two entities and only one of them has a velocity"
+      ],
+      "when": [
+        "the entities with a transform and a velocity are queried"
+      ],
+      "then": [
+        "only the entity that has both is given"
+      ]
+    }
+  ],
+  "class": "burn",
+  "files": []
+}

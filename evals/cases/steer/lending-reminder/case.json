@@ -4,6 +4,7 @@
   "project_from": "examples/graph/lending-desk",
   "request": "Settle the reminder timing: send one reminder on the due date, not two days before. Record the choice; the reason is that an early reminder gets forgotten.",
   "expect": {
+    "lost_allowed": [],
     "added_kinds": [
       "decision",
       "feature"

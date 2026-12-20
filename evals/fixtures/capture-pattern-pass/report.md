@@ -25,14 +25,16 @@ Neither example has been built; build both before the pattern is used.
   ],
   "impact": {
     "forma": "impact",
-    "version": 1,
+    "version": 2,
     "nodes": {
       "added": [],
       "removed": [],
       "changed": []
     },
     "units": [],
-    "evals": []
-  }
+    "evals": [],
+    "lostRules": []
+  },
+  "lost": []
 }
 ```

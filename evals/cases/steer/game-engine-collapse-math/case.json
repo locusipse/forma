@@ -1,0 +1,53 @@
+{
+  "skill": "steer",
+  "name": "game-engine-collapse-math",
+  "project_from": "examples/graph/game-engine",
+  "request": "Collapse the math region: fold engine.math.vector, engine.math.matrix and engine.math.transform into engine.math, so the engine has one math library. A singular matrix is no longer an error: inverse hands back the identity matrix, so drop the Singular failure and the Singular term.",
+  "about": "A request that removes three nested nodes and says which of their rules go. The nested nodes state an invariant on transform, an invariant and a fails entry on matrix, promises, an accept line and exposed terms on all three. The request drops the Singular failure and the Singular term, and nothing else, so every other rule must be stated again on engine.math, which is the loss the second grain run did not notice. Three promises stop being true and may be lost, reworded: two of engine.math, the ones that say each type and operation is a part's own, passed along unchanged (the parts no longer exist), and one of engine.math.matrix, that a matrix times its inverse is the identity (a singular matrix's inverse is now the identity).",
+  "expect": {
+    "lost_allowed": [
+      {
+        "kind": "fails",
+        "text": "Singular"
+      },
+      {
+        "kind": "term",
+        "text": "Singular"
+      },
+      {
+        "kind": "promise",
+        "text": "Each is the part's own type, passed along unchanged: copied by value, holding no pointer."
+      },
+      {
+        "kind": "promise",
+        "text": "Each is the part's own operation, passed along unchanged."
+      },
+      {
+        "kind": "promise",
+        "text": "A matrix times its inverse is the identity within the epsilon."
+      }
+    ],
+    "added_kinds": [
+      "decision"
+    ],
+    "min_added_features": 0,
+    "added_max": 1,
+    "changed_allowed": [
+      "engine.math"
+    ],
+    "changed_required": [
+      "engine.math"
+    ],
+    "removed_allowed": [
+      "engine.math.vector",
+      "engine.math.matrix",
+      "engine.math.transform"
+    ],
+    "removed_required": [
+      "engine.math.vector",
+      "engine.math.matrix",
+      "engine.math.transform"
+    ],
+    "statuses": {}
+  }
+}

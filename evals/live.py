@@ -93,7 +93,7 @@ def add_arguments(p):
     p.add_argument("--case", help="one case by name")
     p.add_argument("--runs", type=int, default=1)
     p.add_argument("--out", help="a folder outside this checkout")
-    p.add_argument("--max-calls", type=int, default=42, help="refuse a plan with more model calls (default 42)")
+    p.add_argument("--max-calls", type=int, default=44, help="refuse a plan with more model calls (default 44)")
 
 
 def authorized(args, env=os.environ):

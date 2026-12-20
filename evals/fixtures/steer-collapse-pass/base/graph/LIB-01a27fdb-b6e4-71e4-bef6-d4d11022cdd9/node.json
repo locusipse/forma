@@ -1,0 +1,64 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+  "kind": "library",
+  "name": "game-state",
+  "parent": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+  "intent": "Holds the session and steps the world by the time that passed.",
+  "pattern": {
+    "name": "game-loop-state",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+      "uses": [
+        {
+          "name": "step"
+        },
+        {
+          "name": "read-transform",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "node": "DM-01a27fdb-b6e4-71e5-bb74-895b4fd9e5b4",
+      "uses": [
+        {
+          "name": "Session"
+        }
+      ]
+    },
+    {
+      "node": "OUT-01a27fdb-b6d9-750e-9d5c-582637f7ed9e",
+      "uses": [
+        {
+          "name": "now"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "step-world"
+      ],
+      "promise": "The world is stepped by the time since the last call and by nothing else.",
+      "gives": "Frame"
+    },
+    {
+      "names": [
+        "pause",
+        "resume"
+      ],
+      "promise": "While the session is paused, no transform changes."
+    }
+  ],
+  "invariants": [
+    "The session's elapsed time never goes down."
+  ],
+  "class": "burn",
+  "files": []
+}

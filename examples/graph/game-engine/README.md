@@ -48,7 +48,10 @@ error.
 
 Collapsing a region for the grain experiment means replacing the nodes nested
 in `engine.ecs` or `engine.renderer` with the lines of the parent node, and
-generating again.
+generating again. A collapse loses the rules the nested nodes stated, and
+`forma impact` lists them. The `steer` case `game-engine-collapse-math`
+collapses `engine.math` and checks that only the rules its request drops are
+lost.
 
 ## The three first experiments
 

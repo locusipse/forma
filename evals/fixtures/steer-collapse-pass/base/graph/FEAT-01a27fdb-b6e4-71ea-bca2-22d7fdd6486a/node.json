@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a27fdb-b6e4-71ea-bca2-22d7fdd6486a",
+  "kind": "feature",
+  "name": "frame-trace",
+  "parent": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+  "intent": "A developer sees how long each stage of a frame took.",
+  "requires": [
+    {
+      "node": "LIB-01a27fdb-b6e4-71e0-95d7-0bdbc2ce1625",
+      "uses": [
+        {
+          "name": "frame-trace"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "Reading the timings of a frame never changes the frame."
+  ],
+  "audience": "internal",
+  "files": []
+}

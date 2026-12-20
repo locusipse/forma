@@ -22,9 +22,9 @@ Both run from the repository root. The graders use the `forma` program in
 
 | Test | Checks |
 |---|---|
-| [test_skills.py](test_skills.py) | Each skill's frontmatter (name, a description that says when to use it and differs from the shape skills), that it names `forma fmt`, `forma lint`, `forma impact` and `forma record`, links the shared loop and format, and that the `json` block it shows for its report has the keys its grader reads. For `architect`, `capture` and `shape-check` it also checks that every line of the skill a grader relies on is still there (`GRADER_LINES`: the stop and finding names, the report keys, the rules such as "edit only the nodes the cursor visited"), that the hub threshold the skill states is the program's, and that the pattern folder the skill and the format reference show (a `pattern.json` and the files it lists) passes `forma lint` |
+| [test_skills.py](test_skills.py) | Each skill's frontmatter (name, a description that says when to use it and differs from the shape skills), that it names `forma fmt`, `forma lint`, `forma impact` and `forma record`, links the shared loop and format, and that the `json` block it shows for its report has the keys its grader reads. For `gap-check`, `steer`, `architect`, `capture` and `shape-check` it also checks that every line of the skill a grader relies on is still there (`GRADER_LINES`: the stop and finding names, the report keys, the rules such as "edit only the nodes the cursor visited", and for every skill that reports an impact, to list each lost rule with the request that removes it and restore one nobody asked to drop), that the hub threshold the skill states is the program's, and that the pattern folder the skill and the format reference show (a `pattern.json` and the files it lists) passes `forma lint` |
 | [test_cases.py](test_cases.py) | Every case loads, every starting graph lints, the planted mechanical gaps are exactly the gaps `forma query gaps` lists on the starting graph, the planted rubric nodes exist, and the nodes a steer case names are in its graph. For the new skills: the planted stops of an architect case are in its graph (the flagged node is flagged, the one gap is the edge with no contract), the rows `forma query shape` lists on a shape-check case are exactly the planted ones, the planted findings name nodes the graph has, and a capture case's input files exist and its expected `from` texts hold its revision |
-| [test_grade.py](test_grade.py) | The graders on the saved trials in [fixtures/](fixtures/), a passing and a failing one for each of `author`, `gap-check` and `steer`, a passing one for each case of `architect` (one), `capture` (three) and `shape-check` (one), and on copies of the passing ones changed one way at a time: a missing accept line, a gap left out, a stale impact report, a status moved by hand, and others; for `architect` a stop not raised, a question with no recommendation, one option or the wrong node, or a node edited that was not visited; for `capture` a draft with no `from`, a `from` with no revision, a pattern whose example file is missing, or a node edited that the case does not allow; for `shape-check` a node folder changed by a byte, a row dropped, reworded or reordered, a finding with no Steer request, or a finding about a node the graph lacks |
+| [test_grade.py](test_grade.py) | The graders on the saved trials in [fixtures/](fixtures/), a passing and a failing one for each of `author`, `gap-check` and `steer`, a passing one for the steer collapse case, a passing one for each case of `architect` (one), `capture` (three) and `shape-check` (one), and on copies of the passing ones changed one way at a time: a missing accept line, a gap left out, a stale impact report, a status moved by hand, a rule lost and left out of the report or listed with no request, a rule lost that the request did not drop, and others; for `architect` a stop not raised, a question with no recommendation, one option or the wrong node, or a node edited that was not visited; for `capture` a draft with no `from`, a `from` with no revision, a pattern whose example file is missing, or a node edited that the case does not allow; for `shape-check` a node folder changed by a byte, a row dropped, reworded or reordered, a finding with no Steer request, or a finding about a node the graph lacks |
 | [test_shapes.py](test_shapes.py) | The shape graders: that they follow the templates (a section or file added to a template is required of the documents, the untouched templates fail), the saved trials in [fixtures/](fixtures/), a passing and a failing one for each shape, the lightweight example in [examples/](../examples/workspace-status/v1/spec.md), and copies of the passing ones changed one way at a time |
 | [test_live.py](test_live.py) | The live runner without a model: that it refuses without `--live`, an `--out` inside this checkout or inside any git checkout, or a plan over `--max-calls`; the telemetry it sets; the commands and prompts it builds, for the shapes too, the Claude Code allow list (no unrestricted Bash) and Codex's sandbox settings; the file comparison; and a whole run with a stand-in for the host that copies a saved trial, graded, and one that writes outside its folder, which fails |
 
@@ -44,6 +44,7 @@ Each case is a folder in [cases/](cases/) with a `case.json` (the format is in
 | steer | `chain-authored-undo` | "Let a player take back the last move" on the same authored graph | A feature, question or decision added (at most four nodes, one a feature); only the board, rules, game, take-a-turn and play-again nodes changed; nothing removed |
 | steer | `lending-reminder` | "Send one reminder on the due date" on the lending desk graph | The question `reminder-timing` answered; a decision added; only that question and `lending` changed |
 | steer | `lending-drop-audit` | "Take the loan audit trail out" on the lending desk graph | The feature `lending.loan-audit-trail` removed; at most `lending.loans` changed |
+| steer | `game-engine-collapse-math` | "Collapse the math region" of the [game engine example](../examples/graph/game-engine/): fold `engine.math.vector`, `engine.math.matrix` and `engine.math.transform` into `engine.math`, and drop the `Singular` failure and term | The three nested nodes removed, only `engine.math` changed; the only rules lost are the `Singular` failure of `inverse` and the `Singular` term, which the request drops, and three promises it makes untrue, so every other invariant, accept line, promise and exposed term of the three is stated on `engine.math`, and each lost rule is in the report with the request that removes or breaks it |
 | architect | `tic-tac-toe-stops` | "Walk this graph with me", with no author to answer, on the tic-tac-toe graph with three stops planted (below) | A `question` for each of the three stops, about its node, with at least two options, one `recommend` and an `undo`; only questions added, no node changed or removed, every node of a stop visited |
 | capture | `run-decision` | A saved builder run (`inputs/run.txt`) that chose what a refused move prints | A `decision` about `tic-tac-toe.play` whose `from` names `run.txt`; nothing else changed |
 | capture | `code-graph` | A Go file (`inputs/undo.go`, at a revision the prompt gives) with a `Move` record and an `Undo` operation that fails with a named error | A data model whose `from` holds `Move` and the revision, and an `undo` term exposed on `tic-tac-toe.game` with a `from` that holds `Undo` and the revision; no other node changed |
@@ -133,7 +134,9 @@ report's `file` is `<ID>/node.json`.
 | gap-check | `planted_mechanical`, `planted_rubric` | The planted mechanical gaps, and each planted (finding, node), are in the report |
 | gap-check | `edits_stated` | Every listed gap and finding has an edit |
 | gap-check | `nothing_removed`, `edits_applied` | No node of `base/` is gone from `after/`; `after/` differs from `base/` |
-| gap-check, steer | `impact_matches` | The impact in the report is, field for field, `forma impact --json` computed on `base/` and `after/` |
+| gap-check, steer, architect, capture | `impact_matches` | The impact in the report is, field for field, `forma impact --json` computed on `base/` and `after/` |
+| gap-check, steer, architect, capture | `lost_rules_stated` | The report's `lost` has one entry for each rule in the computed impact's `lostRules` (the same kind, the same text once spacing is ignored, and the node's last name), each with a `request` of at least three words, and no entry for a rule the impact does not lose. A report with no `lost` list fails |
+| gap-check, steer, architect, capture | `rules_carried` | Only for a case whose `expect` has `lost_allowed` (a list of `{kind, text}`): every lost rule is one of them. A case that sets `[]` expects the skill to restore any rule nobody asked to drop; the collapse case allows the five rules its request drops or makes untrue, the `tic-tac-toe-undo` case the marked-square invariant ("A square once marked is never changed."), the `lending-desk-planted` gap-check case "Notices are handled.", the tic-tac-toe gap-check case the four a planted finding replaces (the winner promise and term the rules already own, the loose scores invariant and the term the sharpened intent renames), and the lending drop case the invariant of the feature it removes. Every steer and gap-check case sets the key; a case without it does not check it |
 | architect | `mode_recorded` | The report's `mode` is `recorded`: no author answered |
 | architect | `stops_planted`, `stops_bounded` | Each planted (stop, node) is among the report's stops; every stop is `too-much`, `no-contract` or `flagged`, on a node the cursor visited, and there are at most the case's `max_stops` |
 | architect | `visited_exist`, `visited_all` | Every node the cursor sat on is in the graph, and it sat on every component (service, library, data model, command-line), not only those with a gap or a flag |
@@ -150,6 +153,10 @@ report's `file` is `<ID>/node.json`.
 | shape-check | `steer_requests` | Every finding has a request of at least five words that names one of its nodes |
 | steer | `touches_only_expected` | The nodes added (their kinds and number), changed and removed are the case's, and the required ones are there |
 | steer | `statuses` | The records the case names have its status |
+
+Known gap: the `author` skill reports a `lost` list when it is given a base,
+but no grader checks it (`lost_rules_stated` and `rules_carried` run only for
+the gap-check, steer, architect and capture cases).
 
 A name in a report matches a case's by its last dotted segment, and a gap by
 its code, line and the last two parts of its file name. The graders read a node's own lines (its options,
@@ -274,7 +281,7 @@ before it changes a grade.
 [live.py](live.py) runs each case on a host in a copy of the project, saves the
 trial and grades it. **It calls models. It refuses to run without `--live` (or
 `FORMA_EVALS_LIVE=1`), which is for the owner's go-ahead.**
-`--dry-run` prints the plan and calls nothing; `--max-calls` (default 42,
+`--dry-run` prints the plan and calls nothing; `--max-calls` (default 44,
 which fits every case on both hosts once) refuses a larger plan.
 
 | Host | How |
@@ -344,8 +351,9 @@ also has its `input.md`; add a passing and a failing trial to
 [fixtures/](fixtures/) and list them in `test_shapes.py`. A trial recorded from a live run
 is kept there as `live-<shape>-<case>`, with its reports free of machine paths, and
 listed in `LIVE` with the checks it must fail. For gap-check or
-steer, add a `project/graph/` that lints (run `forma fmt` on new nodes). Plant
-gaps by editing the graph, then run `python3 -m unittest evals.test_cases`: it
+steer, add a `project/graph/` that lints (run `forma fmt` on new nodes) and set
+`expect.lost_allowed` to the rules the case lets the skill lose (`[]` for none).
+Plant gaps by editing the graph, then run `python3 -m unittest evals.test_cases`: it
 lists a planted gap the program does not find and a gap you did not plant. A
 capture case also has an `inputs/` folder with the files it names; a fixture of
 it keeps the patterns it wrote under `after/patterns/`. The folder `evals/` has

@@ -62,8 +62,10 @@ existing nodes. Then:
    and outside nodes, then the components, then the features and records),
    running `forma fmt graph` after each layer so the next can name the IDs
    it printed, and `forma lint` until there are no errors.
-2. With a base, run `forma impact` and put its output in the report. Without
-   one, say the graph is new.
+2. With a base, run `forma impact` and put its output in the report, and read
+   `lostRules` in it: list each lost rule with the request that removes it, and
+   restore one nobody asked to drop, before reporting. Adding to a graph loses
+   no rule. Without a base, say the graph is new.
 3. Leave statuses alone: a new question is written `open`, and only
    `forma record` moves it later. Park no node: that is the author's call.
 
@@ -85,5 +87,7 @@ Add these keys to the report's closing `json` block:
 
 `base` is a path when a graph already existed, and then the block also has
 `impact`: the whole JSON object that `forma impact --json` printed, pasted as
-is, however long; a separate block or a pointer to it does not count. In the text, say what the draft assumes and which questions the
+is, however long; a separate block or a pointer to it does not count. With a base
+the block also has `lost`, one entry for each rule left in the impact's
+`lostRules`, with the `request` that removes it, and `[]` when none is. In the text, say what the draft assumes and which questions the
 engineer should answer first.

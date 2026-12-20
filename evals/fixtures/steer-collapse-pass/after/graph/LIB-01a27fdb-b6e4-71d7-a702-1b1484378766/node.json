@@ -1,0 +1,153 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+  "kind": "library",
+  "name": "math",
+  "parent": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+  "intent": "The numbers every other part of the engine computes with.",
+  "pattern": {
+    "name": "numeric-library",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "Scalar"
+      ],
+      "promise": "A scalar is a 32-bit float."
+    },
+    {
+      "names": [
+        "approx-equal"
+      ],
+      "promise": "Two scalars that differ by less than the epsilon compare equal.",
+      "takes": [
+        "Scalar",
+        "Scalar"
+      ],
+      "gives": "truth"
+    },
+    {
+      "names": [
+        "Vec3",
+        "Mat4",
+        "Transform"
+      ],
+      "promise": "Each is a type of the math library, copied by value, holding no pointer."
+    },
+    {
+      "names": [
+        "dot",
+        "cross",
+        "multiply",
+        "inverse",
+        "compose",
+        "to-matrix"
+      ],
+      "promise": "Each is an operation of the math library."
+    },
+    {
+      "names": [
+        "Vec3"
+      ],
+      "promise": "A vector is copied by value and holds no pointer."
+    },
+    {
+      "names": [
+        "dot"
+      ],
+      "promise": "The dot product of a vector with itself is its length squared.",
+      "takes": [
+        "Vec3",
+        "Vec3"
+      ],
+      "gives": "Scalar"
+    },
+    {
+      "names": [
+        "cross"
+      ],
+      "promise": "The cross product is perpendicular to both of its arguments.",
+      "takes": [
+        "Vec3",
+        "Vec3"
+      ],
+      "gives": "Vec3"
+    },
+    {
+      "names": [
+        "Mat4"
+      ],
+      "promise": "A matrix is copied by value and holds no pointer."
+    },
+    {
+      "names": [
+        "multiply"
+      ],
+      "promise": "Multiplying by the identity gives the other matrix.",
+      "takes": [
+        "Mat4",
+        "Mat4"
+      ],
+      "gives": "Mat4"
+    },
+    {
+      "names": [
+        "inverse"
+      ],
+      "promise": "A matrix times its inverse is the identity within the epsilon, and the inverse of a singular matrix is the identity.",
+      "takes": [
+        "Mat4"
+      ],
+      "gives": "Mat4"
+    },
+    {
+      "names": [
+        "Transform"
+      ],
+      "promise": "A transform is copied by value and holds no pointer."
+    },
+    {
+      "names": [
+        "compose"
+      ],
+      "promise": "Composing a transform with the identity transform gives the same transform.",
+      "takes": [
+        "Transform",
+        "Transform"
+      ],
+      "gives": "Transform"
+    },
+    {
+      "names": [
+        "to-matrix"
+      ],
+      "promise": "The matrix of a transform moves a point as the transform moves it.",
+      "takes": [
+        "Transform"
+      ],
+      "gives": "Mat4"
+    }
+  ],
+  "class": "burn",
+  "files": [],
+  "invariants": [
+    "The identity matrix has ones on the diagonal and zeros elsewhere.",
+    "The rotation of a transform always has unit length."
+  ],
+  "accept": [
+    {
+      "name": "Perpendicular vectors have a dot product of zero.",
+      "given": [
+        "the vectors (1, 0, 0) and (0, 1, 0)"
+      ],
+      "when": [
+        "their dot product is taken"
+      ],
+      "then": [
+        "it is zero"
+      ]
+    }
+  ]
+}

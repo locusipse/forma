@@ -105,7 +105,7 @@ class Refusals(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertIn("claude steer/tic-tac-toe-undo run 2", out)
         self.assertIn("claude steer/chain-authored-undo run 1", out)
-        self.assertTrue(out.rstrip().endswith("8 model calls"))
+        self.assertTrue(out.rstrip().endswith("10 model calls"))
 
     def test_the_plan_is_every_host_case_and_run(self):
         self.assertEqual(2 * len(cases.all_cases()) * 3, len(live.plan(args(runs=3))))
@@ -374,6 +374,16 @@ class Trial(unittest.TestCase):
                 self.assertEqual({"name": "outside_writes", "ok": True, "detail": ""}, checks[-1])
                 project = cases.load("steer", "tic-tac-toe-undo").project_dir()
                 self.assertEqual(grade.tree_bytes(os.path.join(project, "graph")),
+                                 grade.tree_bytes(os.path.join(tdir, "base", "graph")))
+
+    def test_a_run_that_collapses_a_region_and_states_the_lost_rules_is_graded_on_them(self):
+        for host in ("claude", "codex"):
+            with self.subTest(host=host):
+                out, result, checks = self.run_case(host, "steer", "game-engine-collapse-math", "steer-collapse-pass")
+                self.assertTrue(grade.passed(checks), checks)
+                self.assertTrue({"lost_rules_stated", "rules_carried"} <= {c["name"] for c in checks})
+                tdir = os.path.join(out, host, "game-engine-collapse-math", "run-1", "trial")
+                self.assertEqual(grade.tree_bytes(os.path.join(cases.load("steer", "game-engine-collapse-math").project_dir(), "graph")),
                                  grade.tree_bytes(os.path.join(tdir, "base", "graph")))
 
     def test_a_run_of_a_shape_leaves_the_spec_folder_in_the_trial_and_it_is_graded(self):

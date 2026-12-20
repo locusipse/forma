@@ -57,6 +57,19 @@ say what the report means for this request: which units must be rebuilt, which
 evals redone and why one you did not expect is in the list. If `forma impact`
 lists a node you did not mean to touch, find out why and fix the edit.
 
+Then read `lostRules` in it, the rules of the base graph that no node states
+any more. List each lost rule with the request that removes it, and restore
+one nobody asked to drop (put it back on the node that now holds the
+behaviour), before reporting; run `forma lint` and `forma impact` again after a
+restore. A request that collapses a region into its parent drops only the rules
+it says it drops: carry every other invariant, accept line, promise, budget,
+`fails` entry and exposed term of the nodes you remove onto the node that
+absorbs them. A rule the request makes untrue is not kept: a promise that says
+each type is "the part's own" when the parts are gone, an invariant the new
+behaviour breaks. Reword it to what is now true, or remove it, and list it in `lost` with
+the request that makes it untrue; a rule the request leaves true stays word for
+word.
+
 ## Report
 
 Add these keys to the closing `json` block:
@@ -68,12 +81,18 @@ Add these keys to the closing `json` block:
   "request": "Let a player undo the last move.",
   "lint": {"errors": 0, "warnings": 0},
   "touched": ["tic-tac-toe.game", "tic-tac-toe.undo-last-move"],
-  "impact": {}
+  "impact": {},
+  "lost": [
+    {"kind": "invariant", "text": "A move is final.", "node": "tic-tac-toe.game",
+     "request": "Let a player take back the last move: a move is no longer final."}
+  ]
 }
 ```
 
 `touched` lists the dotted names of the nodes the skill added or edited, and
 the value of `impact` is the whole JSON object that `forma impact --json`
 printed, pasted as is and unchanged, however long; a separate block or a
-pointer to it does not count. List the open choices the engineer must make
+pointer to it does not count. `lost` has one entry for each rule left in the
+impact's `lostRules`, with the `request` that removes it, and `[]` when none
+is. List the open choices the engineer must make
 before the change is done, if any.

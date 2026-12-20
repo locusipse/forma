@@ -64,7 +64,12 @@ make an edit fit.
 1. Make the base, then `forma lint` and `forma query gaps`.
 2. Judge the rubric and write down each finding and its edit.
 3. Apply the edits, `forma fmt graph`, `forma lint` until no errors.
-4. `forma impact --json . "$base"` and the text form for the report.
+4. `forma impact --json . "$base"` and the text form for the report. Read
+   `lostRules` in it: list each lost rule with the request that removes it (the
+   gap or finding whose edit removes it), and restore one nobody asked to drop
+   (put it back on the node that now holds the behaviour), before reporting;
+   run `forma lint` and `forma impact` again after a restore. A `too-much` edit
+   that moves what a node does to its children carries the rules with it.
 5. Leave statuses alone. If the graph has records that look settled (an open
    question the graph now answers), say so in the report: only the engineer
    decides, and only `forma record` moves a status.
@@ -85,7 +90,11 @@ with its edit in a line. Add these keys to the closing `json` block:
   "rubric": [
     {"finding": "vague", "node": "tic-tac-toe.scoreboard", "edit": "Sharpened the intent ..."}
   ],
-  "impact": {}
+  "impact": {},
+  "lost": [
+    {"kind": "invariant", "text": "Scores are right.", "node": "tic-tac-toe.scoreboard",
+     "request": "The vague finding on scoreboard: its edit replaced the loose invariant with a count that only goes up."}
+  ]
 }
 ```
 
@@ -93,4 +102,6 @@ with its edit in a line. Add these keys to the closing `json` block:
 graph, with the row's code, file and line unchanged. `rubric` has one entry for
 each finding. `node` is the dotted name. The value of `impact` is the whole
 JSON object that `forma impact --json` printed, pasted as is and unchanged,
-however long; a separate block or a pointer to it does not count.
+however long; a separate block or a pointer to it does not count. `lost` has one
+entry for each rule left in the impact's `lostRules`, with the `request` that
+removes it, and `[]` when none is.

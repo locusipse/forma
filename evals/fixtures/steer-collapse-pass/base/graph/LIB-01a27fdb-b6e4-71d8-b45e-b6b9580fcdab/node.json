@@ -1,0 +1,59 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a27fdb-b6e4-71d8-b45e-b6b9580fcdab",
+  "kind": "library",
+  "name": "vector",
+  "parent": "LIB-01a27fdb-b6e4-71d7-a702-1b1484378766",
+  "intent": "Vectors of two, three and four scalars.",
+  "pattern": {
+    "name": "value-type",
+    "version": "1"
+  },
+  "exposes": [
+    {
+      "names": [
+        "Vec3"
+      ],
+      "promise": "A vector is copied by value and holds no pointer."
+    },
+    {
+      "names": [
+        "dot"
+      ],
+      "promise": "The dot product of a vector with itself is its length squared.",
+      "takes": [
+        "Vec3",
+        "Vec3"
+      ],
+      "gives": "Scalar"
+    },
+    {
+      "names": [
+        "cross"
+      ],
+      "promise": "The cross product is perpendicular to both of its arguments.",
+      "takes": [
+        "Vec3",
+        "Vec3"
+      ],
+      "gives": "Vec3"
+    }
+  ],
+  "accept": [
+    {
+      "name": "Perpendicular vectors have a dot product of zero.",
+      "given": [
+        "the vectors (1, 0, 0) and (0, 1, 0)"
+      ],
+      "when": [
+        "their dot product is taken"
+      ],
+      "then": [
+        "it is zero"
+      ]
+    }
+  ],
+  "class": "burn",
+  "files": []
+}

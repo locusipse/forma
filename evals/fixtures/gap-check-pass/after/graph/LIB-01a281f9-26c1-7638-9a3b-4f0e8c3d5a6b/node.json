@@ -1,0 +1,39 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a281f9-26c1-7638-9a3b-4f0e8c3d5a6b",
+  "kind": "library",
+  "name": "saved-games",
+  "parent": "SYS-01a281ed-8e5e-713e-8768-f3d1de74c286",
+  "intent": "Writes a finished game to the saved-games file. The app used to hold this job.",
+  "pattern": {
+    "name": "pure-library",
+    "version": "1"
+  },
+  "requires": [
+    {
+      "node": "DM-01a281ed-8e65-766c-97f7-8528a6789e2c",
+      "uses": [
+        {
+          "name": "Square"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "save-game"
+      ],
+      "promise": "A finished game is written to the saved-games file.",
+      "takes": [
+        "list-of Square"
+      ],
+      "gives": "bytes"
+    }
+  ],
+  "invariants": [
+    "Nothing is saved until a game has ended."
+  ],
+  "files": []
+}

@@ -4,6 +4,12 @@
   "project": "project",
   "request": "Let a player take back the last move. Only the last move, and only before the other player has moved.",
   "expect": {
+    "lost_allowed": [
+      {
+        "kind": "invariant",
+        "text": "A square once marked is never changed."
+      }
+    ],
     "added_kinds": [
       "feature",
       "question",

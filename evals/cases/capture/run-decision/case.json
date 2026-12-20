@@ -6,6 +6,7 @@
   "request": "Capture what builder run 3 decided about refused moves. The saved run is inputs/run.txt; it built tic-tac-toe.play.",
   "about": "A saved builder run whose log shows a choice the graph does not state: what is printed for a refused move, and why the first two runs' output was wrong. The skill drafts a decision about tic-tac-toe.play with from naming the run. The guess about q and the end of input are not the run's choices to keep.",
   "expect": {
+    "lost_allowed": [],
     "source": "run",
     "added_kinds": ["decision", "question"],
     "added_max": 2,

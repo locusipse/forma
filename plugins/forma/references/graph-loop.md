@@ -57,6 +57,15 @@ needs, and read files with the host's read tool instead of `cat`.
    before the folders) and keep its output; run `forma impact . "$base"` for
    the text the engineer reads. Run it after the last edit, never before: the
    report must describe the files as they are handed back.
+   Then read its `lostRules`: each rule (an invariant, an accept line, a
+   promise, a budget, an entry of an exposure's `fails`, an exposed term or an
+   accepted decision) that the base graph states and no node of the current
+   graph does. List each lost rule with the request that removes it, and
+   restore one nobody asked to drop (state it again on the node that now holds
+   the behaviour), then run `forma lint` and `forma impact` again, before
+   reporting. A rule moved to another node, with the same words, is not lost. A
+   rule the request makes untrue is reworded or removed, not kept, and is
+   listed with the request that makes it untrue.
 7. **Move a record's status with `forma record <ref> <status>`**, and with
    nothing else. A question goes from open to answered, a proposal from open to
    accepted or rejected, a decision from accepted to superseded (with `--by`).
@@ -95,3 +104,18 @@ Where the skill ran `forma impact`, the value of the block's `impact` key is
 the whole JSON object that `forma impact --json` printed, pasted as is and unchanged, however
 long. A summary, a separate block above it or a pointer to one ("see the JSON
 above") does not count.
+
+The same skills add a `lost` key: one entry for each rule left in the
+`lostRules` of the pasted impact, and no other, each with the rule's `kind`
+and `text` as the impact gives them, the dotted name of its `node`, and the
+`request` that removes it, in a sentence that names what the author asked:
+
+```json
+"lost": [
+  {"kind": "invariant", "text": "A move is final.", "node": "tic-tac-toe.game",
+   "request": "Let a player take back the last move: a move is no longer final."}
+]
+```
+
+`"lost": []` when no rule is lost. A rule nobody asked to drop is restored
+first, so it is in neither the impact nor the list.

@@ -1132,6 +1132,26 @@ The report lists, each sorted so that the same two graphs give the same text:
   spec lists them), the evals only the current graph has, those only the base
   has, and those in both whose content differs. Each carries why: `unit`,
   `added`, `removed` or `changed`.
+- **Rules lost**: each rule of the base graph that no node of the current graph
+  states. A rule is an invariant, an accept line, a promise, a budget, an entry
+  of an exposure's `fails`, an exposed term (a name under `names`) or an
+  accepted decision; the report names its kind (`invariant`, `accept`,
+  `promise`, `budget`, `fails`, `term` or `decision`), its text and the node
+  that stated it, whether that node was removed or only edited. A rule is kept
+  when the current graph has the same kind with the same text, runs of spacing
+  counting as one space, on any node: a rule moved to the parent in a collapse
+  is kept, and so is one stated on a node that is parked, because the
+  comparison reads what the files say. A rule reworded is lost under its old
+  text. The text of an accept line is its name followed by its given, when and
+  then (`find a thing: given a catalog; when a thing is looked up; then it is
+  found`; a name that ends in a full stop takes no colon), so changing what a
+  line checks loses it as it was; of a budget what it measures and its limit
+  (`time of one search under 20 ms`), so loosening the limit loses it; of a
+  decision its prose file, of which the text form shows only the first sentence
+  and `--json` all of it. A decision that is not accepted in the base graph is
+  no rule. The list is sorted by the name of the node, then its ID, the kind
+  and the text. A lost rule fails nothing: the command exits 0, and a skill's
+  report says for each one which request removes it, or restores it.
 
 ```
 nodes added (0)
@@ -1144,6 +1164,8 @@ units gone stale (2)
 evals to redo (3)
   LIB-01a2...:accept:1  unit
   ...
+rules lost (1)
+  invariant  The rotation of a transform always has unit length.  (LIB-01a2...  library  engine.math.transform)
 ```
 
 With `--json` the report is one document, indented by two spaces, whose lists
@@ -1152,16 +1174,20 @@ are always present:
 ```json
 {
   "forma": "impact",
-  "version": 1,
+  "version": 2,
   "nodes": {
     "added": [],
     "removed": [],
     "changed": [{"id": "LIB-...", "kind": "library", "name": "engine.math.vector"}]
   },
   "units": [{"id": "LIB-...", "name": "engine.math"}],
-  "evals": [{"id": "LIB-...:accept:1", "why": "unit"}]
+  "evals": [{"id": "LIB-...:accept:1", "why": "unit"}],
+  "lostRules": [{"kind": "invariant", "text": "The rotation of a transform always has unit length.",
+                 "node": {"id": "LIB-...", "kind": "library", "name": "engine.math.transform"}}]
 }
 ```
+
+Version 2 added `lostRules`; a reader of version 1 sees the same other keys.
 
 ### `forma record [dir] <ref> <status> [--by <ref>]`
 
@@ -1263,8 +1289,9 @@ saved run or code worth keeping drafted as a decision, a data model or a
 signature, each with `from`, or as a pattern folder). Each edits the node folders in
 `graph/` in place, runs `forma fmt` and `forma lint`, moves a record's status
 only with `forma record`, and reports `forma impact` against a copy of the
-graph it started from. Its work is an ordinary diff: read it, then accept,
-correct or reject it. A sixth, `shape-check`, edits nothing: it returns the rows
+graph it started from, and lists each rule that report says is lost with the
+request that removes it, restoring a rule nobody asked to drop. Its work is an
+ordinary diff: read it, then accept, correct or reject it. A sixth, `shape-check`, edits nothing: it returns the rows
 of `forma query shape` as the program gave them and four judged findings
 (`layering`, `duplicate`, `misplaced` and `lopsided`), each with a request to
 give `steer`. The skills are in

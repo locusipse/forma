@@ -1,0 +1,52 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a27fdb-b6e4-71e7-8843-f93c16a23332",
+  "kind": "feature",
+  "name": "move-entity",
+  "parent": "SYS-01a27fdb-b6d9-750d-a22b-3c0baa78587e",
+  "intent": "The player moves an entity with the controls.",
+  "requires": [
+    {
+      "node": "LIB-01a27fdb-b6e4-71e6-9d0b-1b6ab8f1122e",
+      "uses": [
+        {
+          "name": "action-for"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71e4-bef6-d4d11022cdd9",
+      "uses": [
+        {
+          "name": "step-world"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a27fdb-b6e4-71db-aa44-fd8b2342fddd",
+      "uses": [
+        {
+          "name": "read-transform",
+          "access": "read"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "An entity moves by its speed times the time that passed.",
+      "given": [
+        "an entity at the origin that moves at 2 units a second"
+      ],
+      "when": [
+        "the player holds the right arrow for one second"
+      ],
+      "then": [
+        "its transform is 2 units along the x axis"
+      ]
+    }
+  ],
+  "audience": "product",
+  "files": []
+}

@@ -1,8 +1,9 @@
 // Package impact compares two architecture graphs and reports what a change
 // from one to the other touches: the nodes added, removed and changed, the
-// units that go stale, and the evals to run again. It reads two graphs without
-// lint errors and their rows and nothing else: no program is run and no model
-// is called, so the same two graphs give the same report.
+// units that go stale, the evals to run again and the rules the change loses.
+// It reads two graphs without lint errors and their rows and nothing else: no
+// program is run and no model is called, so the same two graphs give the same
+// report.
 package impact
 
 import (
@@ -14,8 +15,9 @@ import (
 	"github.com/locusipse/forma/internal/units"
 )
 
-// ReportVersion is the version of the report's JSON form.
-const ReportVersion = 1
+// ReportVersion is the version of the report's JSON form. Version 2 added the
+// lost rules.
+const ReportVersion = 2
 
 // A Graph is one side of a comparison: a graph of node folders with no lint
 // errors and the rows derived from it.
@@ -31,6 +33,9 @@ type Report struct {
 	Nodes   Nodes       `json:"nodes"`
 	Units   []Unit      `json:"units"`
 	Evals   []EvalToRun `json:"evals"`
+	// LostRules are the rules of the base graph that no node of the current
+	// graph states, sorted by the name of the node that stated them.
+	LostRules []LostRule `json:"lostRules"`
 }
 
 // Nodes lists the nodes that differ, each list sorted by name and ID. A
@@ -72,7 +77,7 @@ type EvalToRun struct {
 // Empty reports whether the two graphs have nothing between them.
 func (r Report) Empty() bool {
 	return len(r.Nodes.Added) == 0 && len(r.Nodes.Removed) == 0 && len(r.Nodes.Changed) == 0 &&
-		len(r.Units) == 0 && len(r.Evals) == 0
+		len(r.Units) == 0 && len(r.Evals) == 0 && len(r.LostRules) == 0
 }
 
 // A side is one graph of node folders read for comparison.
@@ -243,6 +248,9 @@ func (s *side) ownersOf(e store.EvalRow) []string {
 // lines belong to the units it lands on) and those added, removed or changed.
 // The evals of a parked node are in neither graph's eval data file, so
 // parking one removes them and unparking one adds them.
+//
+// A rule is lost when the base graph states it and the current graph states
+// it nowhere: see LostRule. Reporting a lost rule fails nothing.
 func Compare(baseIn, curIn Graph) (Report, error) {
 	b, err := read(baseIn)
 	if err != nil {
@@ -254,7 +262,7 @@ func Compare(baseIn, curIn Graph) (Report, error) {
 	}
 	base, cur := baseIn.G, curIn.G
 	rep := Report{Forma: "impact", Version: ReportVersion,
-		Nodes: Nodes{Added: []Node{}, Removed: []Node{}, Changed: []Node{}}, Units: []Unit{}, Evals: []EvalToRun{}}
+		Nodes: Nodes{Added: []Node{}, Removed: []Node{}, Changed: []Node{}}, Units: []Unit{}, Evals: []EvalToRun{}, LostRules: []LostRule{}}
 
 	roots := map[string]bool{}
 	mark := func(ids ...[]string) {
@@ -339,6 +347,7 @@ func Compare(baseIn, curIn Graph) (Report, error) {
 		rep.Evals = append(rep.Evals, EvalToRun{ID: id, Why: w})
 	}
 	sort.Slice(rep.Evals, func(i, j int) bool { return rep.Evals[i].ID < rep.Evals[j].ID })
+	rep.LostRules = lostRules(baseIn, curIn)
 	return rep, nil
 }
 

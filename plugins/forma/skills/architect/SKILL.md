@@ -105,7 +105,10 @@ do not apply the edit the recommendation would make. Leave every question
 2. Walk the cursor. Write down each node visited, in order, and each stop.
 3. Apply the agreed edits, or write the questions. `forma fmt graph` gives the
    new nodes their IDs, then `forma lint` until no errors.
-4. `forma impact --json . "$base"` and the text form for the report.
+4. `forma impact --json . "$base"` and the text form for the report. Read
+   `lostRules` in it: list each lost rule with the request that removes it (the
+   edit the author agreed), and restore one nobody asked to drop, before
+   reporting. A recorded run edits no node, so it loses no rule.
 5. Leave statuses alone except as above. Hand back the diff and stop; do not
    commit.
 
@@ -123,7 +126,8 @@ Add these keys to the report's closing `json` block:
   "stops": [
     {"node": "tic-tac-toe.game", "stop": "too-much", "question": "tic-tac-toe.game-jobs", "edit": null}
   ],
-  "impact": {}
+  "impact": {},
+  "lost": []
 }
 ```
 
@@ -134,5 +138,6 @@ or `flagged`, `question` is the dotted name of the question recorded (null for
 a stop the author settled in the conversation), and `edit` is one line saying
 the edit that was agreed (null in the recorded mode). The value of `impact` is
 the whole JSON object that `forma impact --json` printed, pasted as is and
-unchanged, however long; a separate block or a pointer to it does not count. In
-the text, say which stops the author must answer first.
+unchanged, however long; a separate block or a pointer to it does not count.
+`lost` has one entry for each rule left in the impact's `lostRules`, with the
+`request` that removes it, and `[]` when none is. In the text, say which stops the author must answer first.
