@@ -47,6 +47,7 @@ func runServe(args []string, out, errw io.Writer) int {
 	fs := newFlags("serve", "[dir]", errw)
 	host := fs.String("host", serveHost, "the address to listen on; only "+serveHost+" is accepted")
 	port := fs.Int("port", servePort, "the port to listen on; 0 lets the system pick one")
+	idle := fs.Duration("idle-exit", 5*time.Minute, "stop after this much inactivity (0 disables automatic shutdown)")
 	page := fs.String("page", "", "override the packaged Explorer with a built page folder")
 	pos, code, ok := parse(fs, args)
 	if !ok {
@@ -55,6 +56,9 @@ func runServe(args []string, out, errw io.Writer) int {
 	if len(pos) > 1 {
 		fs.Usage()
 		return ExitUsage
+	}
+	if *idle < 0 {
+		return fail(errw, errors.New("--idle-exit cannot be negative"))
 	}
 	if *host != serveHost {
 		return fail(errw, fmt.Errorf("serve listens on %s only, not %q", serveHost, *host))
@@ -83,20 +87,46 @@ func runServe(args []string, out, errw io.Writer) int {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return serveOn(ctx, ln, srv, out, errw)
+	return serveOn(ctx, ln, srv, out, errw, *idle)
 }
 
-// serveOn answers requests on a listener until ctx is done, then lets the
+// serveOn answers requests on a listener until idle or ctx is done, then lets the
 // requests in flight finish.
-func serveOn(ctx context.Context, ln net.Listener, h http.Handler, out, errw io.Writer) int {
+func serveOn(ctx context.Context, ln net.Listener, h http.Handler, out, errw io.Writer, idle time.Duration) int {
 	fmt.Fprintf(out, "forma: serving at http://%s/ (Ctrl-C stops it)\n", ln.Addr())
 	hs := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}
+	// Count active connections through the final response flush, including
+	// requests queued behind another graph operation. Keep-alive sockets
+	// between requests must not extend the lifetime of the server.
+	var expired <-chan time.Time
+	if idle > 0 {
+		timer := time.NewTimer(idle)
+		defer timer.Stop()
+		expired = timer.C
+		var mu sync.Mutex
+		active := make(map[net.Conn]bool)
+		hs.ConnState = func(c net.Conn, state http.ConnState) {
+			mu.Lock()
+			defer mu.Unlock()
+			if state == http.StateActive {
+				timer.Stop()
+				active[c] = true
+			} else if active[c] {
+				delete(active, c)
+				if len(active) == 0 {
+					timer.Reset(idle)
+				}
+			}
+		}
+	}
 	done := make(chan error, 1)
 	go func() { done <- hs.Serve(ln) }()
 	select {
 	case err := <-done:
 		return fail(errw, err)
 	case <-ctx.Done():
+	case <-expired:
+		fmt.Fprintln(out, "forma: stopping after inactivity")
 	}
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
