@@ -221,6 +221,60 @@ Inside a manifest a reference is an ID.
 
 A kind outside this set is a `schema` error.
 
+### Authored diagrams
+
+The optional fields below live in `node.json`. Use the matching version of Forma to lint these manifests. Earlier versions reject unrecognized fields. To create a disposable example, run the following from the source checkout with a new destination directory.
+
+```sh
+python3 examples/diagrams/lending.py /tmp/lending-diagrams
+forma lint /tmp/lending-diagrams
+forma serve --page /path/to/forma-explorer/dist /tmp/lending-diagrams
+```
+
+The [example generator](../../examples/diagrams/lending.py) copies the Lending Desk graph and adds two borrowing scenarios, an activity, a state machine and an example deployment. The host and the paths are illustrative.
+
+A feature can declare `sequences`, a nonempty list of scenarios. Each has a stable local `id`, a `title` and a nonempty ordered `messages` array. Scenario IDs are unique within a feature. Message IDs are unique within a scenario. Local IDs start with a lowercase letter and continue with lowercase letters, digits or hyphens.
+
+Each message has an `id`, `kind`, `from` and `to`. Use full node IDs and distinct endpoints. The feature sends the first message. Once a node has received a message it can participate as a sender. A pending synchronous call gives its receiver control until it replies. All messages can include a display `label`.
+
+| Kind | Required detail | Meaning |
+|---|---|---|
+| `call` | `operation` | Call a term named by the sender's requirement and exposed by the receiver. A reply must follow. |
+| `signal` | `operation` | Send a one-way message under the same contract rules. |
+| `reply` | `replyTo` | Name the innermost pending call and reverse its endpoints. Omit the operation. |
+
+Use separate scenarios for alternative outcomes. By default scenarios are linear and may nest calls. Set `parallel: true` for a fork and join. Supply at least two adjacent call/reply pairs, each initiated by the feature. Pair order controls presentation only. All branches must return. A parallel call can contain a `fanOut` object with its own `messages` array. The receiver of that call initiates each inner call and must receive all its replies before replying to its own caller. Each group needs at least two adjacent call/reply pairs. All operations must be declared by the participants through requires and exposes. Message IDs are unique across the scenario. Nested groups and branch sequences can extend up to 32 levels below the root. Signals, replies and calls in linear scenarios cannot own groups.
+
+For example, in an order check the feature calls catalog and pricing in parallel. On the pricing call, set `fanOut.messages` to the tax call and its reply followed by the discount call and its reply. Both calls originate at pricing. Keep the pricing reply alongside its call in the outer array. This records the join without requiring any execution history.
+
+For a sequence that mixes ordered and parallel work, omit the scenario-wide `parallel` flag. Insert a message with `kind: "parallel"`, a unique `id` and `fanOut.messages` between complete call/reply pairs. The group has no endpoints of its own. Its branches start at the current owner and all must reply before the next step. Multiple groups may appear in one sequence.
+
+A branch call may own `sequence.messages` instead of `fanOut`. That sequence runs at the receiver and can include its own parallel steps. For instance, pricing can load a quote, run tax and discount together, then publish the quote. In mixed lists and branch sequences each step is an adjacent owner call/reply pair, a parallel group, a choice or a loop. Linear scenarios without groups retain their nested calls and signals.
+
+Use `kind: "alt"` for a choice. Its `choice.cases` array contains at least two alternatives. Give each case a unique local `id`, a distinct readable `guard` and a nonempty ordered `messages` list. Exactly one alternative runs. Guards describe the condition for readers. Forma never evaluates guard text.
+
+Use `kind: "loop"` with a `loop` object containing a readable `guard`, integer `min` and `max` iteration counts and nonempty ordered `messages`. The minimum may be zero. The maximum must be positive and at least the minimum. Author the body once. Each iteration finishes before the next begins.
+
+Both constructs take a unique message ID and an optional label. Place them between complete exchanges, including inside a parallel branch's sequence. The current owner initiates each path. Message IDs stay unique throughout the scenario, including across alternatives and loop bodies. Control blocks count toward the same 32-level depth limit.
+
+A leaf call may declare `"compensate": "release"` to undo a successful operation after a later failure. The sender must require this separate operation from the same receiver. Register one undo per completed exchange, including a successful fallback. Unwind completed steps and iterations in reverse order, following only selected paths. After a parallel group settles, unwind successful work in reverse authored branch order, independent of scheduling. Keep the original failure visible even when every undo succeeds.
+
+A compensable call can also carry `"compensationPolicy": {"maxAttempts": 2, "manualRetry": true}`. The positive limit includes the first undo attempt. Without a policy the undo runs once. After exhaustion, manual retry pauses cleanup for a decision. Approval allows one fresh attempt at the same undo. Rejection or a failed manual attempt leaves it outstanding. Continue with the remaining operations without repeating successful work. Keep undo operations idempotent so a timeout after a side effect is safe to retry.
+
+A leaf call can declare `"retry": {"maxAttempts": 2, "recovery": "approve-backup"}`. The limit includes the initial attempt and must be at least two. The optional recovery names a different operation required by the sender and exposed by the same receiver. After exhausting the primary attempts, one successful recovery can supply the original reply. Each iteration and parallel branch has its own attempt count. Put the policy on the individual call inside a group or control block. The diagram describes expected behavior. The workflow implements the retry and fallback.
+
+For example, to review a list of orders, use a loop with a choice in its body. One case can approve a preapproved order directly. The other can start a parallel group to check catalog and pricing. Put the record call and its reply after the choice inside the loop, then put the finalization call and its reply after the loop. Both checks must return before recording a verified order. The next iteration reuses the same authored message IDs.
+
+
+
+A feature can also declare an `activity`. An architecture node can declare a `stateMachine`. Each names an `initial` step and lists `steps` with unique local IDs and titles. Each optional `next` entry has a destination step ID in `to`, an `event` and an optional `guard`. Guard text is descriptive. Forma never evaluates it.
+
+Each step may have a `kind`. Use `state` in a state machine or `action` in an activity. Either accepts `final` with no outgoing transition. Omitting the kind preserves existing steps. The initial step is a reference and may itself be an action or decision.
+
+An activity can model a choice with a `decision` and a `merge`, or concurrent work with a `fork` and a `join`. A decision needs at least two outgoing flows with distinct nonempty guards. A fork needs at least two distinct targets. Both merge and join require multiple incoming flows and a single outgoing flow. Use merge for alternatives and join to synchronize branches. See the generated Lending Desk activity for a guarded choice.
+
+Systems, services and command-line nodes can declare `deployments`, a list of objects with `environment`, `host` and `artifact` strings. Data models already declare their entities and fields. No duplicate class definition is needed.
+
 ### Fields of a manifest
 
 | Field | Holds |
@@ -741,6 +795,8 @@ it draws; a test keeps it equal to what the command writes.
 
 ## Serving the viewer
 
+`GET /api/graph?diagrams=1` includes an optional `diagrams` object keyed by node ID. Each entry holds the node's authored diagrams and any entity declarations. The response hash covers these declarations. Plain `GET /api/graph` omits the object, so a viewer can poll for hash changes cheaply.
+
 ### `forma serve [dir] [--port N] [--page <folder>]`
 
 Serves one project's graph to a page in a browser on the same machine. The
@@ -753,38 +809,22 @@ forma: serving at http://127.0.0.1:7457/ (Ctrl-C stops it)
 ```
 
 Clone [Forma Explorer](https://github.com/locusipse/forma-explorer) beside Forma.
-Run `make serve DIR=<project folder>` from Forma to build the page with Node
-and start the server. Set `EXPLORER_DIR=/path/to/forma-explorer` on the make
-command line for a different checkout. With a prebuilt page, use `--page`
-directly as shown above. No Node installation is needed to serve it. The
-page asks for `api/graph` beside itself and draws the architecture graph from
-that answer and from the queries and notes routes below; where there is no such
-route it shows a short message that says there is no program to ask. The top
-level is the product's: the breadcrumb starts at the product's name, with
-nothing selected the side panel shows the product (its name, its intent and its
-background, from the `node` query), and the node count includes the product.
-The panel describes only a node the screen shows: a selection that a quick view
-or a level change leaves out is cleared, and a node opened from the panel or
-the queue is brought into view first. Its "where" is the node's folder in the
-graph. Two nodes joined by several edges have one label that lists every term,
-and no label is drawn over another or over a node. The drawing opens fitted to
-the canvas, and the legend sits below it, covering no node. The thread opens
-with every node on screen at a size where its name can be read: a lane wider
-than the canvas goes on in rows below. A node that has a failing or stale
-node under it wears a ring or a badge for it, besides its own colour. A
-stale result that was a fail is not hidden: the node stays amber and wears a
-red "failed before" mark, and a node with such a node inside it reads "stale
-fail inside". Its
-quick views are `all` (the default), `product`, `architecture` and
-`decisions`; the decisions view draws what each record is about as faded
-context. It holds no logic about graphs, with one known gap the viewer's README
-names. It does not show a proposed change as a diff, because the server has no route that
-answers one. See [the viewer's README](https://github.com/locusipse/forma-explorer).
+Run `make build-explorer` to package Explorer in `bin/forma`. Set
+`EXPLORER_DIR=/path/to/forma-explorer` for another checkout. Run
+`bin/forma serve /path/to/project` to open the product overview at the
+printed address. The packaged binary needs no Node installation at runtime.
+The ordinary `make build` remains independent of Node and the viewer checkout.
+
+The overview links to architecture diagrams, feature threads, evaluation
+alerts and the author queue. Select a node to see its contracts, notes and
+checks. Use `--page` for a separate build with an optional filtered Centurion
+observation index. Only serve a dedicated page directory. The embedded build
+includes no project data. See the [viewer guide](https://github.com/locusipse/forma-explorer).
 
 | Flag | Meaning |
 |---|---|
 | `--port N` | The port. Default 7457. `0` lets the system pick one; the address printed is the one to open |
-| `--page <folder>` | A folder of a built page to serve at `/`. With none, `/` is a short note that says how to give one. The folder must exist |
+| `--page <folder>` | A folder of a built page to serve at `/`. Overrides the packaged viewer. A CLI built without a viewer shows setup instructions when omitted. The folder must exist |
 | `--host <address>` | Only `127.0.0.1`, the default, is accepted; the server listens nowhere else, and any other value exits 2 |
 
 The server listens on `127.0.0.1` and answers requests for this machine only:

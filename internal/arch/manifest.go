@@ -34,6 +34,8 @@ var FileTypes = []string{"prose", "example", "exact-text", "verdict", "diagram",
 
 // A Manifest is the content of a node.json.
 type Manifest struct {
+	Diagrams
+
 	Forma   string `json:"forma"`
 	Version int    `json:"version"`
 

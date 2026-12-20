@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"mime"
 	"net"
 	"net/http"
@@ -46,7 +47,7 @@ func runServe(args []string, out, errw io.Writer) int {
 	fs := newFlags("serve", "[dir]", errw)
 	host := fs.String("host", serveHost, "the address to listen on; only "+serveHost+" is accepted")
 	port := fs.Int("port", servePort, "the port to listen on; 0 lets the system pick one")
-	page := fs.String("page", "", "the folder of a built page to serve at /; with none, / says how to give one")
+	page := fs.String("page", "", "override the packaged Explorer with a built page folder")
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
@@ -72,6 +73,9 @@ func runServe(args []string, out, errw io.Writer) int {
 	srv, err := newServer(p, *page, errw)
 	if err != nil {
 		return fail(errw, err)
+	}
+	if *page == "" {
+		srv.viewer = packagedExplorer
 	}
 	ln, err := net.Listen("tcp", net.JoinHostPort(serveHost, strconv.Itoa(*port)))
 	if err != nil {
@@ -102,10 +106,14 @@ func serveOn(ctx context.Context, ln net.Listener, h http.Handler, out, errw io.
 	return ExitOK
 }
 
+// Packaged builds supply the viewer. A plain Go build remains API-only.
+var packagedExplorer fs.FS
+
 // A server answers the requests of a page about one project's graph. The
 // handlers run one at a time: a request may rebuild the view, and the view
 // is one file.
 type server struct {
+	viewer   fs.FS
 	p        graphProject
 	pageRoot string // the page folder with its links resolved, or ""
 	logw     io.Writer
@@ -277,9 +285,10 @@ func (s *server) answer(name string, args ...string) (store.Snapshot, []byte, er
 // A graphView is what /api/graph answers: everything a page needs to draw
 // one level of the graph without more requests.
 type graphView struct {
-	Forma   string `json:"forma"`
-	Version int    `json:"version"`
-	Hash    string `json:"hash"`
+	Diagrams map[string]store.DiagramRow `json:"diagrams,omitempty"`
+	Forma    string                      `json:"forma"`
+	Version  int                         `json:"version"`
+	Hash     string                      `json:"hash"`
 	// Product names the root of the graph, which is not among the nodes.
 	Product *viewProduct `json:"product,omitempty"`
 	Nodes   []viewNode   `json:"nodes"`
@@ -391,7 +400,11 @@ func (s *server) apiGraph(w http.ResponseWriter, r *http.Request) {
 	for _, n := range status.Nodes {
 		evals[n.ID] = viewEvals{n.Status, n.Total, n.Counts}
 	}
-	respondJSON(w, http.StatusOK, newGraphView(snap, evals))
+	view := newGraphView(snap, evals)
+	if r.URL.Query().Get("diagrams") == "1" {
+		view.Diagrams = snap.Diagrams
+	}
+	respondJSON(w, http.StatusOK, view)
 }
 
 // withoutProduct is the snapshot as the page draws it: the page opens at the
@@ -691,6 +704,24 @@ folder to <code>--page</code>.</p>
 // or the note about giving one.
 func (s *server) page(w http.ResponseWriter, r *http.Request) {
 	if !allow(w, r, http.MethodGet) {
+		return
+	}
+	if s.pageRoot == "" && s.viewer != nil {
+		name := r.URL.Path
+		if name == "/" || name == "/prototype.html" {
+			name = "/index.html"
+		}
+		if name != "/index.html" && name != "/prototype.js" {
+			http.NotFound(w, r)
+			return
+		}
+		body, err := fs.ReadFile(s.viewer, name[1:])
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", mime.TypeByExtension(path.Ext(name)))
+		w.Write(body)
 		return
 	}
 	if s.pageRoot == "" {
