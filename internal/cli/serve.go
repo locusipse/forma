@@ -277,9 +277,10 @@ func (s *server) answer(name string, args ...string) (store.Snapshot, []byte, er
 // A graphView is what /api/graph answers: everything a page needs to draw
 // one level of the graph without more requests.
 type graphView struct {
-	Forma   string `json:"forma"`
-	Version int    `json:"version"`
-	Hash    string `json:"hash"`
+	Diagrams map[string]store.DiagramRow `json:"diagrams,omitempty"`
+	Forma    string                      `json:"forma"`
+	Version  int                         `json:"version"`
+	Hash     string                      `json:"hash"`
 	// Product names the root of the graph, which is not among the nodes.
 	Product *viewProduct `json:"product,omitempty"`
 	Nodes   []viewNode   `json:"nodes"`
@@ -391,7 +392,11 @@ func (s *server) apiGraph(w http.ResponseWriter, r *http.Request) {
 	for _, n := range status.Nodes {
 		evals[n.ID] = viewEvals{n.Status, n.Total, n.Counts}
 	}
-	respondJSON(w, http.StatusOK, newGraphView(snap, evals))
+	view := newGraphView(snap, evals)
+	if r.URL.Query().Get("diagrams") == "1" {
+		view.Diagrams = snap.Diagrams
+	}
+	respondJSON(w, http.StatusOK, view)
 }
 
 // withoutProduct is the snapshot as the page draws it: the page opens at the

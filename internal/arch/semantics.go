@@ -15,6 +15,7 @@ func (g *Graph) semantics() []diag.Problem {
 	terms := g.terms()
 	for _, n := range g.Nodes {
 		m := n.Manifest
+		problems = append(problems, g.checkDiagrams(n)...)
 		for i, req := range m.Requires {
 			problems = append(problems, g.requires(n, i, req, terms)...)
 		}

@@ -14,13 +14,21 @@ import (
 // A Snapshot is the rows of the view: everything the named queries read,
 // derived from a graph and from nothing else.
 type Snapshot struct {
-	Hash    string // of the graph folder it was derived from
-	Nodes   []NodeRow
-	Edges   []EdgeRow
-	Exposes []ExposeRow
-	Evals   []EvalRow
-	Gaps    []GapRow
-	Shape   []ShapeRow
+	// Diagrams travels with the graph hash for optional viewer projections.
+	// It is derived from manifests and needs no persistent view tables.
+	Diagrams map[string]DiagramRow
+	Hash     string // of the graph folder it was derived from
+	Nodes    []NodeRow
+	Edges    []EdgeRow
+	Exposes  []ExposeRow
+	Evals    []EvalRow
+	Gaps     []GapRow
+	Shape    []ShapeRow
+}
+
+type DiagramRow struct {
+	arch.Diagrams
+	Entities []arch.EntityDecl `json:"entities,omitempty"`
 }
 
 // A NodeRow is one node. Parent is the ID of the node it is under.
@@ -116,6 +124,13 @@ func Derive(g *arch.Graph, problems []diag.Problem, hash string) (Snapshot, erro
 			return Snapshot{}, err
 		}
 		snap.Nodes = append(snap.Nodes, row)
+		d := n.Manifest.Diagrams
+		if len(d.Sequences)+len(d.Deployments)+len(n.Manifest.Entities) > 0 || d.Activity != nil || d.StateMachine != nil {
+			if snap.Diagrams == nil {
+				snap.Diagrams = map[string]DiagramRow{}
+			}
+			snap.Diagrams[n.ID] = DiagramRow{d, n.Manifest.Entities}
+		}
 		snap.Edges = append(snap.Edges, edgesOf(n)...)
 		snap.Exposes = append(snap.Exposes, exposeRows(n)...)
 		snap.Evals = append(snap.Evals, evalsOf(g, n)...)

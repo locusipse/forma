@@ -221,6 +221,34 @@ Inside a manifest a reference is an ID.
 
 A kind outside this set is a `schema` error.
 
+### Authored diagrams
+
+The optional fields below live in `node.json`. Use the matching version of Forma to lint these manifests. Earlier versions reject unrecognized fields. To create a disposable example, run the following from the source checkout with a new destination directory.
+
+```sh
+python3 examples/diagrams/lending.py /tmp/lending-diagrams
+forma lint /tmp/lending-diagrams
+forma serve --page /path/to/forma-explorer/dist /tmp/lending-diagrams
+```
+
+The [example generator](../../examples/diagrams/lending.py) copies the Lending Desk graph and adds two borrowing scenarios, an activity, a state machine and an example deployment. The host and the paths are illustrative.
+
+A feature can declare `sequences`, a nonempty list of scenarios. Each has a stable local `id`, a `title` and a nonempty ordered `messages` array. Scenario IDs are unique within a feature. Message IDs are unique within a scenario. Local IDs start with a lowercase letter and continue with lowercase letters, digits or hyphens.
+
+Each message has an `id`, `kind`, `from` and `to`. Use full node IDs and distinct endpoints. The feature sends the first message. Once a node has received a message it can participate as a sender. A pending synchronous call gives its receiver control until it replies. All messages can include a display `label`.
+
+| Kind | Required detail | Meaning |
+|---|---|---|
+| `call` | `operation` | Call a term named by the sender's requirement and exposed by the receiver. A reply must follow. |
+| `signal` | `operation` | Send a one-way message under the same contract rules. |
+| `reply` | `replyTo` | Name the innermost pending call and reverse its endpoints. Omit the operation. |
+
+Use separate scenarios for alternative outcomes. This version models linear scenarios with nested calls. It does not encode parallel fragments, loops or branch guards inside a sequence.
+
+A feature can also declare an `activity`. An architecture node can declare a `stateMachine`. Each names an `initial` step and lists `steps` with unique local IDs and titles. Each optional `next` entry has a destination step ID in `to`, an `event` and an optional `guard`. Guard text is descriptive. Forma never evaluates it.
+
+Systems, services and command-line nodes can declare `deployments`, a list of objects with `environment`, `host` and `artifact` strings. Data models already declare their entities and fields. No duplicate class definition is needed.
+
 ### Fields of a manifest
 
 | Field | Holds |
@@ -740,6 +768,8 @@ lending system of `examples/graph/lending-desk`. Open it on GitHub to see that
 it draws; a test keeps it equal to what the command writes.
 
 ## Serving the viewer
+
+`GET /api/graph?diagrams=1` includes an optional `diagrams` object keyed by node ID. Each entry holds the node's authored diagrams and any entity declarations. The response hash covers these declarations. Plain `GET /api/graph` omits the object, so a viewer can poll for hash changes cheaply.
 
 ### `forma serve [dir] [--port N] [--page <folder>]`
 
