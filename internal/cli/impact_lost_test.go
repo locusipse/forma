@@ -18,10 +18,11 @@ type impactLost struct {
 }
 
 // The three rules the second grain run lost when it collapsed the math
-// region, and nothing noticed.
+// region, and nothing noticed: the inverse's failure and its promise, and the
+// transform's invariant.
 var grainLost = []string{
 	"fails: Singular (engine.math.matrix)",
-	"invariant: The identity matrix has ones on the diagonal and zeros elsewhere. (engine.math.matrix)",
+	"promise: A matrix times its inverse is the identity within the epsilon. (engine.math.matrix)",
 	"invariant: The rotation of a transform always has unit length. (engine.math.transform)",
 }
 
@@ -32,9 +33,9 @@ func collapseMath(t *testing.T, dir string, all bool) {
 	t.Helper()
 	nested := []string{"engine.math.vector", "engine.math.matrix", "engine.math.transform"}
 	dropped := map[string]bool{
-		"The rotation of a transform always has unit length.":               true,
-		"The identity matrix has ones on the diagonal and zeros elsewhere.": true,
+		"The rotation of a transform always has unit length.": true,
 		"Singular": true, // the fails entry, not the term
+		"A matrix times its inverse is the identity within the epsilon.": true, // a promise, not an invariant
 	}
 	var invariants, accept, exposes []any
 	var removed []string
@@ -57,8 +58,13 @@ func collapseMath(t *testing.T, dir string, all bool) {
 		accept = append(accept, asList(m["accept"])...)
 		for _, v := range asList(m["exposes"]) {
 			ex := v.(map[string]any)
-			if _, ok := ex["fails"]; ok && !all {
-				delete(ex, "fails")
+			if !all {
+				if _, ok := ex["fails"]; ok {
+					delete(ex, "fails")
+				}
+				if p, _ := ex["promise"].(string); dropped[p] {
+					delete(ex, "promise")
+				}
 			}
 			exposes = append(exposes, ex)
 		}
@@ -203,7 +209,7 @@ func TestImpactLostRulesTextAndJSON(t *testing.T) {
 	}
 	for n, want := range []string{
 		"  fails  Singular  (" + idOf(t, base, "engine.math.matrix") + "  library  engine.math.matrix)",
-		"  invariant  The identity matrix has ones on the diagonal and zeros elsewhere.  (" + idOf(t, base, "engine.math.matrix") + "  library  engine.math.matrix)",
+		"  promise  A matrix times its inverse is the identity within the epsilon.  (" + idOf(t, base, "engine.math.matrix") + "  library  engine.math.matrix)",
 		"  invariant  The rotation of a transform always has unit length.  (" + idOf(t, base, "engine.math.transform") + "  library  engine.math.transform)",
 	} {
 		if tail[n+1] != want {
