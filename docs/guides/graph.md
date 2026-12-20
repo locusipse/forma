@@ -797,6 +797,14 @@ it draws; a test keeps it equal to what the command writes.
 
 `GET /api/graph?diagrams=1` includes an optional `diagrams` object keyed by node ID. Each entry holds the node's authored diagrams and any entity declarations. The response hash covers these declarations. Plain `GET /api/graph` omits the object, so a viewer can poll for hash changes cheaply.
 
+### `forma explorer [project]`
+
+With `ctrn` on PATH and a packaged viewer, run `forma explorer` inside a
+project to start or reuse the local server and open the default browser.
+Pass a project folder explicitly to choose another graph. Put `--port N`
+or `--no-open` before the folder to choose another port or print the URL
+without opening a tab. Run the command again after idle shutdown.
+
 ### `forma serve [dir] [--port N] [--page <folder>] [--idle-exit duration]`
 
 Serves one project's graph to a page in a browser on the same machine. The
