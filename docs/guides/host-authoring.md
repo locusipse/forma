@@ -2,8 +2,7 @@
 
 Use this exercise to check that the installed Lightweight skill can turn a
 change request into a spec grounded in existing code. It needs a signed-in
-host with model capacity. Use a disposable checkout of the
-[workspace snapshot](https://github.com/locusipse/workspace/tree/1eb3aec076718b790c0ac3a61e0da5bc4cc54ab9)
+host with model capacity. Use a disposable checkout of a sample project
 for each host so one host cannot read the other's result.
 
 Install Forma using the [checkout instructions](../../README.md#getting-started)
