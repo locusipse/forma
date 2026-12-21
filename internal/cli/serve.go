@@ -93,6 +93,29 @@ func runServe(args []string, out, errw io.Writer) int {
 // serveOn answers requests on a listener until idle or ctx is done, then lets the
 // requests in flight finish.
 func serveOn(ctx context.Context, ln net.Listener, h http.Handler, out, errw io.Writer, idle time.Duration) int {
+	var mu sync.Mutex
+	active := make(map[net.Conn]bool)
+	due := time.Now().Add(idle)
+	stop := make(chan net.Conn, 1)
+	if path := os.Getenv("CTRN_CONTROL"); path != "" {
+		control, err := net.Listen("unix", path)
+		if err != nil {
+			_ = ln.Close()
+			return fail(errw, err)
+		}
+		defer control.Close()
+		go serveControl(control, func() int64 {
+			mu.Lock()
+			defer mu.Unlock()
+			if idle == 0 {
+				return -2
+			}
+			if len(active) > 0 {
+				return -1
+			}
+			return max(0, time.Until(due).Milliseconds())
+		}, stop)
+	}
 	fmt.Fprintf(out, "forma: serving at http://%s/ (Ctrl-C stops it)\n", ln.Addr())
 	hs := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	// Count active connections through the final response flush, including
@@ -103,8 +126,6 @@ func serveOn(ctx context.Context, ln net.Listener, h http.Handler, out, errw io.
 		timer := time.NewTimer(idle)
 		defer timer.Stop()
 		expired = timer.C
-		var mu sync.Mutex
-		active := make(map[net.Conn]bool)
 		hs.ConnState = func(c net.Conn, state http.ConnState) {
 			mu.Lock()
 			defer mu.Unlock()
@@ -114,6 +135,7 @@ func serveOn(ctx context.Context, ln net.Listener, h http.Handler, out, errw io.
 			} else if active[c] {
 				delete(active, c)
 				if len(active) == 0 {
+					due = time.Now().Add(idle)
 					timer.Reset(idle)
 				}
 			}
@@ -121,10 +143,13 @@ func serveOn(ctx context.Context, ln net.Listener, h http.Handler, out, errw io.
 	}
 	done := make(chan error, 1)
 	go func() { done <- hs.Serve(ln) }()
+	var ack net.Conn
 	select {
 	case err := <-done:
 		return fail(errw, err)
 	case <-ctx.Done():
+	case ack = <-stop:
+		defer ack.Close()
 	case <-expired:
 		fmt.Fprintln(out, "forma: stopping after inactivity")
 	}
@@ -132,6 +157,10 @@ func serveOn(ctx context.Context, ln net.Listener, h http.Handler, out, errw io.
 	defer cancel()
 	if err := hs.Shutdown(shutdown); err != nil {
 		return fail(errw, err)
+	}
+	if ack != nil {
+		_ = ack.SetWriteDeadline(time.Now().Add(time.Second))
+		replyControl(ack, time.Now(), 0)
 	}
 	return ExitOK
 }
