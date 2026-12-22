@@ -7,7 +7,7 @@
       "id": "accept-edits",
       "gate": "approval",
       "asks": "Do you accept these edits to the graph, correct them or reject them?",
-      "when": "The edits are made, the graph lints and the impact is measured."
+      "when": "The edits are made, the graph lints and, if there was a graph before, the impact is measured."
     }
   ]
 }

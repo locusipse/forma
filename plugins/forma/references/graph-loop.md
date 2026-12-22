@@ -3,9 +3,10 @@
 The graph skills that change a graph (author, gap-check, steer, architect and
 capture) work the same way. The skill edits the node folders in place. The
 author then reads the result as an ordinary diff and accepts it, corrects it or
-rejects it. The skill never commits. Two more edit no node: shape check only
-reports, and queue only moves the status of records the author decided. They
-follow the first and last steps and the report, and have no base.
+rejects it. The skill never commits. Two more edit no node and have no base:
+shape check only reports, and queue only moves the status of records the
+author decided. They follow the first and last steps and the report, and queue
+also step 7.
 
 The `forma` program must be on the PATH. If `forma lint` is not found, stop
 and say so: do not write the graph without it. The program calls no model; it

@@ -6,10 +6,11 @@ description: Use Forma Queue to work through the open questions and proposals of
 # Queue
 
 Read the records as [the graph format](../../references/graph-format.md)
-describes. Run commands and write the report as the shared
+describes. Find the project, run commands and write the report as the shared
 [loop for changing a graph](../../references/graph-loop.md) says, but edit no
 file and make no base: the only change this skill makes is a record's status,
-with `forma record`, after the author approved it.
+with `forma record`, after the author approved it. `forma lint` must have no
+errors before you start. If it has, report them and stop.
 
 The queue is every open question and every open proposal. Each waits on the
 author, and answering them one at a time is slow because many ask for the same
@@ -21,8 +22,8 @@ It may stop on one question, which [questions.json](questions.json) declares:
 ## Write a brief for each record
 
 `forma query record` lists the queue, oldest first. Each record has its text,
-its `options`, the asker's `recommend` if there is one, its `undo` and the
-nodes it is `about` with their intents. A proposal's options are to accept it
+its `options`, the asker's `recommend` if there is one, its `undo`, the nodes it
+is `about` with their intents, and the `hash` of its folder. A proposal's options are to accept it
 or to reject it.
 
 Write one brief for each record, for a person who has not read the graph:
@@ -62,12 +63,14 @@ Take the groups one at a time. Show the title, the recommendation, what the
 group costs to undo, and each record with its brief and its choice. Then ask
 the author to approve or reject the group, and wait.
 
-- **Approved:** move each record with `forma record <ref> <status>`: a question
-  to `answered`, a proposal to `accepted` or `rejected` as its choice says. The
+- **Approved:** move each record with `forma record --if-hash <hash> <ref>
+  <status>`, with the hash you read before you wrote its brief: a question to
+  `answered`, a proposal to `accepted` or `rejected` as its choice says. The
   graph keeps the status and not the choice, so list every choice in the
   report.
 - **Rejected:** move nothing. Its records stay open.
-- A record that changed after you wrote its brief is not moved. Say so.
+- `forma` refuses a record that changed since you read it. Leave it open and say
+  so: the author has not seen what it says now.
 
 Silence, or an answer to another group, is not an approval. If nobody can
 answer, write the groups in the report, move nothing and stop.

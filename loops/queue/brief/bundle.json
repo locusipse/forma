@@ -32,8 +32,8 @@
             "medium"
           ]
         },
-        "max_budget_usd": 2,
-        "max_deadline_ms": 600000
+        "max_budget_usd": 1,
+        "max_deadline_ms": 300000
       }
     },
     {

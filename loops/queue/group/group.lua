@@ -8,7 +8,7 @@ local wf = require("centurion.workflow")
 local SKILL = "plugins/forma/skills/queue/SKILL.md"
 local MAX_GROUP_RECORDS = 12
 -- A group is shown to a person at one gate, whose text Centurion holds to 16 KiB. What the loop adds around a record's
--- name, brief and choice is under 100 bytes.
+-- name, brief, choice and own recommendation is under 100 bytes.
 local MAX_GROUP_BYTES = 15000
 local RECORD_MARGIN = 100
 
@@ -115,7 +115,7 @@ local function read_groups(reply)
         return nil, "the choice for " .. item.id .. " is not one of its options, word for word"
       end
       seen[item.id] = true
-      bytes = bytes + #record.name + #record.brief + #item.choice + RECORD_MARGIN
+      bytes = bytes + #record.name + #record.brief + #item.choice + #(record.recommend or "") + RECORD_MARGIN
       members[index] = { id = item.id, choice = item.choice }
     end
     if bytes > MAX_GROUP_BYTES then

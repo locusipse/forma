@@ -5,7 +5,7 @@ A bundle's grants name absolute paths: the project whose graph the loop reads,
 the forma program it runs and this checkout, whose plugin files it follows.
 The bundles in this folder hold placeholders. This script fills them in, in a
 temporary copy, installs the copies and prints how to start the loop. Its last
-line is the bundle to start. It starts nothing and calls no model.
+line is the bundle to start. It starts no run and calls no model.
 
     python3 loops/install.py --project DIR [--forma BIN] [--centurion BIN] [--database FILE]
 """
@@ -78,7 +78,10 @@ def main():
             (copy / "bundle.json").write_text(json.dumps(fill(manifest, paths), indent=2) + "\n")
             ran = subprocess.run([*centurion, "bundle", "install", str(copy)], capture_output=True, text=True)
             if ran.returncode:
-                sys.exit(f"install: centurion refused {manifest['name']}:\n{ran.stderr or ran.stdout}")
+                said = ran.stderr or ran.stdout
+                if "cannot be redefined" in said:
+                    said += "This database holds the loop for other paths or from another checkout: give --database another file."
+                sys.exit(f"install: centurion refused {manifest['name']}:\n{said}")
     bundle = f"{manifest['name']}@{manifest['version']}"
     print("Start the loop, which calls a model, with:")
     print("  " + shlex.join([*centurion, "delivery", "start", bundle, "--wait"]))

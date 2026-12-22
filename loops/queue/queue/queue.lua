@@ -11,7 +11,10 @@ local wf = require("centurion.workflow")
 local QUESTIONS = "plugins/forma/skills/queue/questions.json"
 local QUESTION = "decide-group"
 local BATCH = 8
-local MAX_BATCHES = 64
+-- The group turn holds every record and its brief in one request, which Centurion holds to 256 KiB. This leaves room for
+-- the skill's text, the schema and the brief of each record, which is not written yet.
+local MAX_QUEUE_BYTES = 230000
+local BRIEF_BYTES = 800
 local REJECT_PROPOSAL = "Reject the proposal."
 
 local function forma(key, argv)
@@ -55,10 +58,25 @@ if records == nil then
 end
 if #records == 0 then
   local none = json.array({})
-  return workflow.complete(json.encode({ briefs = none, groups = none, moved = none, left = none, changed = none }))
+  return workflow.complete(json.encode({
+    briefs = none, groups = none, moved = none, left = none, changed = none, failed = none, waiting = none,
+  }))
 end
-if #records > BATCH * MAX_BATCHES then
-  return wf.fail("queue_too_long", #records .. " records wait, and one run takes at most " .. BATCH * MAX_BATCHES)
+
+-- The oldest records that fit are taken, and the rest wait for another run. The text is measured as the request holds
+-- it: JSON inside a JSON string.
+local taken, waiting, bytes = {}, {}, 0
+for _, record in ipairs(records) do
+  bytes = bytes + #json.encode(json.encode(record)) + BRIEF_BYTES
+  if bytes <= MAX_QUEUE_BYTES then
+    taken[#taken + 1] = record
+  else
+    waiting[#waiting + 1] = record.id
+  end
+end
+records = taken
+if #records == 0 then
+  return wf.fail("record_too_long", "the oldest record, " .. waiting[1] .. ", is too long for one model turn")
 end
 
 local CHILD_GRANTS = { "turn.call", "workspace.read" }
@@ -119,6 +137,9 @@ local function summary_of(group, at, total)
     lines[#lines + 1] = record.name .. " (" .. record.kind .. (record.undo and ", undo " .. record.undo or "") .. ")"
     lines[#lines + 1] = record.brief
     lines[#lines + 1] = "Recommended: " .. member.choice
+    if record.recommend ~= nil and record.recommend ~= member.choice then
+      lines[#lines + 1] = "The asker recommended: " .. record.recommend
+    end
   end
   lines[#lines + 1] = ""
   lines[#lines + 1] = question.asks .. " Approving takes the recommended option of each record. Rejecting leaves them all open."
@@ -132,42 +153,44 @@ local function target_of(record, choice)
   return choice == REJECT_PROPOSAL and "rejected" or "accepted"
 end
 
+-- What became of a record forma did not move: "moved", "changed" or "failed". The runner repeats a command that a crash
+-- cut off, and forma refuses a move it already made, so a refusal can mean that the record is where it should be.
+local function outcome_of(key, record, target)
+  local found = read_records(key, { "query", "record", record.id })
+  if found == nil then
+    return "failed"
+  end
+  local now = found[1]
+  local same = now.text == record.text and now.recommend == record.recommend
+    and json.encode(now.options) == json.encode(record.options) and json.encode(now.about) == json.encode(record.about)
+  if now.status == target and same then
+    return "moved"
+  end
+  return now.hash ~= record.hash and "changed" or "failed"
+end
+
+-- A record that cannot be moved is reported and the run goes on, so one failure does not cost the answers of the others.
 wf.phase("Decide")
-local moved, left, changed = {}, {}, {}
+local moved, left, changed, failed = {}, {}, {}, {}
 for at, group in ipairs(grouped.groups) do
   local approved, answer = wf.gate(question.gate .. "-" .. at, summary_of(group, at, #grouped.groups))
   group.gate, group.approved = answer.key, approved
-  if not approved then
-    for _, member in ipairs(group.records) do
+  for index, member in ipairs(group.records) do
+    local record = by_id[member.id]
+    if not approved then
       left[#left + 1] = member.id
-    end
-  else
-    -- The person approved what the brief described. A record that is no longer that one keeps its status.
-    local now
-    now, problem = read_records("group-" .. at .. ".read", { "query", "record" })
-    if now == nil then
-      return wf.fail("queue_unreadable", "group " .. at .. " was approved and none of it moved: forma query record failed: " .. problem)
-    end
-    local hashes = {}
-    for _, record in ipairs(now) do
-      hashes[record.id] = record.hash
-    end
-    for index, member in ipairs(group.records) do
-      local record = by_id[member.id]
-      if hashes[member.id] ~= record.hash then
+    else
+      -- The person approved what the brief described: with the hash, forma moves the record only if it is still that one.
+      local target = target_of(record, member.choice)
+      local key = "group-" .. at .. ".record-" .. index
+      local ran = forma(key, { "record", "--if-hash", record.hash, member.id, target })
+      local outcome = ran.passed and "moved" or outcome_of(key .. ".check", record, target)
+      if outcome == "moved" then
+        moved[#moved + 1] = { id = member.id, status = target, choice = member.choice }
+      elseif outcome == "changed" then
         changed[#changed + 1] = member.id
       else
-        local target = target_of(record, member.choice)
-        local key = "group-" .. at .. ".record-" .. index
-        local ran = forma(key, { "record", member.id, target })
-        if not ran.passed then
-          -- The runner may repeat a command after a crash, and forma refuses a move that was already made.
-          local after = read_records(key .. ".check", { "query", "record", member.id })
-          if after == nil or after[1].status ~= target then
-            return wf.fail("record_failed", "forma did not move " .. record.name .. " to " .. target .. ": " .. said(ran))
-          end
-        end
-        moved[#moved + 1] = { id = member.id, status = target, choice = member.choice }
+        failed[#failed + 1] = { id = member.id, error = said(ran) }
       end
     end
   end
@@ -179,5 +202,7 @@ return workflow.complete(json.encode({
   moved = json.array(moved),
   left = json.array(left),
   changed = json.array(changed),
+  failed = json.array(failed),
+  waiting = json.array(waiting),
   skill_sha256 = skill_sha256,
 }))

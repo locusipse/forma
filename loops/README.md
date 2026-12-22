@@ -22,7 +22,9 @@ them for one person to decide:
 
 The loop decides nothing. No record changes status before the gate of its
 group is approved, and a record that changed after it was briefed is not
-moved. Accepting a proposal changes its status only.
+moved: `forma record --if-hash` checks that and moves it in one command. A
+record that `forma` could not move is reported, and the run goes on. Accepting
+a proposal changes its status only.
 
 The graph does not hold which option was chosen. The run's result does, for
 every record it moved.
@@ -74,9 +76,15 @@ deadline that counts the time spent at a gate, and only the first allows a day.
 
 ### Limits
 
-- A run takes at most 512 records, and a group at most 12.
-- The grants name absolute paths, so an installed loop belongs to one project.
-  For a second project, give `--database` a file of its own.
+- One model turn groups the whole queue, so a run takes the oldest records that
+  fit in it, between 100 and 200 of ordinary length, and lists the rest as `waiting`. A
+  group has at most 12.
+- The grants name absolute paths, and Centurion keeps an installed version as it
+  was. For a second project, or after the project, the checkout or the `forma`
+  program moved or the loop's files changed, give `--database` a new file. Then
+  give the same `--database` to every `centurion` command.
+- A run waits for a day at most. The groups you have not answered by then are
+  lost with their briefs, and their records stay open.
 - The gates come one at a time, and an answer is approve or reject. To take
   another option for one record, reject the group and move the record yourself.
 - Centurion has no kinds of gate. The gate's name, `approval-1` and so on, says
