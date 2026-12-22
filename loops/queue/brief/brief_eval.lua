@@ -1,8 +1,9 @@
 -- The eval of the brief bundle, on records of two graphs: the backlog in evals/cases/queue/backlog/ and the small one with
 -- proposals in loops/queue/testdata/proposals/. The cases hold their rows as `forma query record` gives them.
 --
--- The scorers check structure (one brief for each record, in order, within the skill's length) and facts: each brief
--- names something its record is about. None checks wording.
+-- The scorers check structure (one brief for each record, in order, within the skill's length, a choice that is one of
+-- the record's options) and facts: each brief names something its record is about. None checks wording, or whether a choice
+-- is a good one.
 --
 -- THE RECORDINGS ARE NOT A MODEL'S. testdata/brief_eval/recordings.jsonl was made with `centurion eval --live --update`
 -- against the stand-in loops/queue/testdata/claude, which answers from replies written by hand. They show the loop's shape,
@@ -100,6 +101,18 @@ return {
         end
         if not held then
           return false, "the brief of " .. each.id .. " names nothing of its record"
+        end
+      end
+      return true
+    end,
+    choices = function(case, output)
+      for at, record in ipairs(case.input.records) do
+        local held = false
+        for _, option in ipairs(record.options) do
+          held = held or option == output.briefs[at].choice
+        end
+        if not held then
+          return false, "the choice for " .. record.name .. " is not one of its options"
         end
       end
       return true

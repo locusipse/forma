@@ -24,6 +24,37 @@ def failed(result):
     return {c["name"] for c in backlog.grade(result, CASE)[0] if not c["ok"]}
 
 
+def detail(result, name):
+    return next(c["detail"] for c in backlog.grade(result, CASE)[0] if c["name"] == name)
+
+
+def note(result, name):
+    """The number a note of the grade starts with."""
+    return float(next(n for n in backlog.grade(result, CASE)[1] if n.startswith(name + ": ")).split()[1])
+
+
+def choose(result, ident, choice):
+    """Give a record another choice in every place that holds one."""
+    for r in result["briefs"] + result["moved"] + [r for g in result["groups"] for r in g["records"]]:
+        if r["id"] == ident:
+            r["choice"] = choice
+
+
+def regroup(result, sizes):
+    """The result with its records in groups of these sizes, in the order they come, and every group approved."""
+    records = [r for g in result["groups"] for r in g["records"]]
+    assert sum(sizes) == len(records)
+    undo = {i: m["undo"] for i, m in backlog.records(CASE).items()}
+    groups, at = [], 0
+    for size in sizes:
+        members = records[at:at + size]
+        at += size
+        groups.append({"title": "t", "recommendation": "r", "approved": True, "records": members,
+                       "undo": max((undo[r["id"]] for r in members), key=backlog.UNDO.index)})
+    return {**result, "groups": groups, "left": [], "changed": [],
+            "moved": [{**r, "status": "answered"} for r in records]}
+
+
 class TheCase(unittest.TestCase):
     def setUp(self):
         self.records = backlog.records(CASE)
@@ -80,13 +111,18 @@ class TheCase(unittest.TestCase):
 
 class SavedResults(unittest.TestCase):
     def test_the_passing_result_passes_and_is_not_the_key(self):
-        checks, notes = backlog.grade(saved("queue-pass"), CASE)
+        result = saved("queue-pass")
+        checks, _ = backlog.grade(result, CASE)
         self.assertTrue(grade.passed(checks), checks)
-        self.assertLess(float(next(c for c in checks if c["name"] == "recall")["detail"].split(",")[0]), 1)
-        self.assertIn("choices: 58 of 60", notes[0])
+        self.assertLess(note(result, "precision"), 1)
+        self.assertLess(note(result, "recall"), 1)
+        self.assertIn("58 of 60 are the key's", detail(result, "answers"))
+        self.assertIn("23 groups for 60 records", detail(result, "approvals"))
 
-    def test_records_grouped_by_the_node_they_are_about_fail(self):
-        self.assertEqual({"briefs", "undo", "precision", "recall"}, failed(saved("queue-fail")))
+    def test_the_first_option_of_each_record_asked_one_at_a_time_fails(self):
+        result = saved("queue-fail")
+        self.assertEqual({"briefs", "undo", "choices_kept", "answers", "approvals"}, failed(result))
+        self.assertIn("60 groups for 60 records", detail(result, "approvals"))
 
     def test_the_command_says_which_failed(self):
         def run(name):
@@ -96,10 +132,11 @@ class SavedResults(unittest.TestCase):
             return code, out.getvalue()
         code, text = run("queue-pass")
         self.assertEqual(0, code)
-        self.assertIn("INFO choices", text)
+        self.assertRegex(text, r"INFO precision: 0\.\d\d")
         code, text = run("queue-fail")
         self.assertEqual(1, code)
-        self.assertRegex(text, r"FAIL precision +0\.\d\d, at least 0\.80")
+        self.assertRegex(text, r"FAIL answers +0\.\d\d, at least 0\.80")
+        self.assertRegex(text, r"FAIL approvals +1\.00, at most 0\.50")
 
 
 class Agreement(unittest.TestCase):
@@ -121,7 +158,7 @@ class OneChange(unittest.TestCase):
         self.approved = next(g for g in self.groups if g["approved"] and len(g["records"]) > 2)
 
     def test_a_brief_is_missing_extra_or_empty(self):
-        for change in (lambda b: b.pop(), lambda b: b.append({"id": "Q-none", "brief": "x"}),
+        for change in (lambda b: b.pop(), lambda b: b.append({"id": "Q-none", "brief": "x", "choice": "y"}),
                        lambda b: b.append(dict(b[0])), lambda b: b[0].update(brief=" ")):
             result = copy.deepcopy(self.result)
             change(result["briefs"])
@@ -129,7 +166,8 @@ class OneChange(unittest.TestCase):
 
     def test_a_malformed_result_fails_and_does_not_raise(self):
         for field, value in (("waiting", 5), ("waiting", [["Q-1"]]), ("briefs", None), ("moved", "all"), ("left", {}),
-                             ("groups", [3]), ("briefs", [{"id": ["Q-1"], "brief": "x"}]),
+                             ("groups", [3]), ("briefs", [{"id": ["Q-1"], "brief": "x", "choice": "y"}]),
+                             ("briefs", [{"id": "Q-1", "brief": "x"}]),
                              ("groups", [{"title": "t", "recommendation": "r", "undo": "cheap", "records": 1}]),
                              ("groups", [{"title": 1, "recommendation": None, "undo": [], "records": []}]),
                              ("groups", [{"title": "t", "recommendation": "r", "undo": "cheap",
@@ -162,31 +200,44 @@ class OneChange(unittest.TestCase):
         self.assertEqual({"undo"}, failed(self.result))
 
     def test_a_choice_is_reworded(self):
-        ident = self.approved["records"][0]["id"]
-        for r in [self.approved["records"][0]] + [m for m in self.result["moved"] if m["id"] == ident]:
-            r["choice"] = r["choice"].upper()
+        first = self.approved["records"][0]
+        choose(self.result, first["id"], first["choice"].upper())
         self.assertEqual({"choices"}, failed(self.result))
 
-    def test_another_option_than_the_keys_is_only_noted(self):
+    def test_a_group_has_another_choice_than_the_brief(self):
         first = self.approved["records"][0]
         other = next(o for o in backlog.records(CASE)[first["id"]]["options"] if o != first["choice"])
-        for r in [first] + [m for m in self.result["moved"] if m["id"] == first["id"]]:
-            r["choice"] = other
-        self.assertEqual(set(), failed(self.result))
+        next(b for b in self.result["briefs"] if b["id"] == first["id"])["choice"] = other
+        self.assertEqual({"choices_kept"}, failed(self.result))
 
-    def test_everything_in_large_groups_is_imprecise(self):
-        records = [r for g in self.groups for r in g["records"]]
-        undo = {i: m["undo"] for i, m in backlog.records(CASE).items()}
-        self.result["groups"] = [
-            {"title": "t", "recommendation": "r", "approved": True, "records": records[n:n + 12],
-             "undo": max((undo[r["id"]] for r in records[n:n + 12]), key=backlog.UNDO.index)}
-            for n in range(0, len(records), 12)]
-        self.assertIn("precision", failed(self.result))
+    def test_the_answers_are_the_keys_at_the_limit_and_not_below_it(self):
+        answers = {q["name"]: q["choice"] for g in backlog.key(CASE)["groups"] for q in g["questions"]}
+        records = backlog.records(CASE)
+        for right, wrong in ((48, set()), (47, {"answers"})):
+            with self.subTest(right=right):
+                result = copy.deepcopy(self.result)
+                for n, (ident, m) in enumerate(records.items()):
+                    answer = answers[m["name"]]
+                    choose(result, ident, answer if n < right else next(o for o in m["options"] if o != answer))
+                self.assertIn("%d of 60 are the key's" % right, detail(result, "answers"))
+                self.assertEqual(wrong, failed(result))
 
-    def test_a_group_of_each_record_recalls_nothing(self):
-        undo = {i: m["undo"] for i, m in backlog.records(CASE).items()}
-        self.result["groups"] = [{**g, "undo": undo[r["id"]], "records": [r]} for g in self.groups for r in g["records"]]
-        self.assertEqual({"recall"}, failed(self.result))
+    def test_the_groups_save_approvals_at_the_limit_and_not_above_it(self):
+        self.assertEqual(set(), failed(regroup(self.result, [2] * 30)))
+        self.assertEqual({"approvals"}, failed(regroup(self.result, [2] * 29 + [1, 1])))
+
+    def test_a_group_of_each_record_saves_no_approval(self):
+        self.assertEqual({"approvals"}, failed(regroup(self.result, [1] * 60)))
+
+    def test_large_groups_with_nothing_in_common_pass(self):
+        # The grader cannot tell these from good groups: the choices are right, and nothing here reads the reasons. Only
+        # the comparison with the key shows it, and that fails nothing.
+        result = regroup(self.result, [12] * 5)
+        self.assertEqual(set(), failed(result))
+        self.assertLess(note(result, "precision"), 0.3)
+
+    def test_a_result_that_grouped_nothing_shows_neither(self):
+        self.assertLessEqual({"answers", "approvals"}, failed({**self.result, "groups": []}))
 
     def test_a_group_is_too_large(self):
         self.groups[0]["records"] = [r for g in self.groups for r in g["records"]][:13]

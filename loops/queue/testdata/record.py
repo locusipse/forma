@@ -51,7 +51,7 @@ def case_input(forma, bundle, project, which):
     records = rows(forma, project)[which]
     if bundle == "group":
         briefs = json.loads((HERE / "replies.json").read_text(encoding="utf-8"))["briefs"]
-        records = [{**record, "brief": briefs[record["id"]]} for record in records]
+        records = [{**record, **briefs[record["id"]]} for record in records]
     return {"records": records}
 
 

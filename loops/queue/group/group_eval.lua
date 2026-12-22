@@ -1,9 +1,9 @@
 -- The eval of the group bundle, on the whole backlog of evals/cases/queue/backlog/ and on the small graph with proposals in
--- loops/queue/testdata/proposals/. The cases hold the rows of `forma query record`, each with a brief.
+-- loops/queue/testdata/proposals/. The cases hold the rows of `forma query record`, each with a brief and a choice.
 --
--- The scorers check structure: every record in one group, the group sizes, choices among the options, and what each
--- group costs to undo. Whether the right records are together is judged against the key by `python3 -m evals queue`, not
--- here.
+-- The scorers check structure: every record in one group, the group sizes, the choices as they were given, and what each
+-- group costs to undo. None checks whether a group's sentence leads to the choices of its records: the person at its gate
+-- does.
 --
 -- THE RECORDINGS ARE NOT A MODEL'S. testdata/group_eval/recordings.jsonl was made with `centurion eval --live --update`
 -- against the stand-in loops/queue/testdata/claude, which answers from replies written by hand. They show the loop's shape,
@@ -69,16 +69,12 @@ return {
       end
       return true
     end,
-    choices = function(case, output)
+    choices_kept = function(case, output)
       local records = by_id(case)
       for _, group in ipairs(output.groups) do
         for _, member in ipairs(group.records) do
-          local held = false
-          for _, option in ipairs(records[member.id].options) do
-            held = held or option == member.choice
-          end
-          if not held then
-            return false, "the choice for " .. member.id .. " is not one of its options"
+          if member.choice ~= records[member.id].choice then
+            return false, "the choice for " .. member.id .. " is not the one it came with"
           end
         end
       end

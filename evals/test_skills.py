@@ -224,8 +224,9 @@ GRADER_LINES = {
     ],
     "queue": [
         "forma query record", "`decide-group`", "exactly one group", "at most 12 records", "at most 700 bytes",
-        "word for word", "It decides nothing", "`brief`", "`group`", '{"briefs": [{"id": "...", "brief": "..."}]}',
-        '{"groups": [{"title": "...", "recommendation": "...", "records": [{"id": "...", "choice": "..."}]}]}',
+        "word for word", "It decides nothing", "`brief`", "`group`", '{"briefs": [{"id": "...", "brief": "...", "choice": "..."}]}',
+        '{"groups": [{"title": "...", "recommendation": "...", "records": ["<id>", ...]}]}',
+        "Grouping changes none of them",
     ],
     "shape-check": [
         "edits nothing", "byte for byte", "forma query shape", "exactly as the program gave them",

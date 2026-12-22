@@ -29,7 +29,8 @@
         ],
         "minted_at": "2026-12-22T19:12:10.570Z",
         "hash": "4c41a2cb79161abec75e89e2abcebfb18bda84217796f13052ff36c7e4453650",
-        "brief": "Decides whether rain in the forecast cancels a day's watering. Accepting saves water and makes the controller depend on a service it does not own. Rejecting keeps the schedule simple and waters in the rain."
+        "brief": "Decides whether rain in the forecast cancels a day's watering. Accepting saves water and makes the controller depend on a service it does not own. Rejecting keeps the schedule simple and waters in the rain.",
+        "choice": "Accept the proposal."
       },
       {
         "id": "PROP-01a29f2b-155e-70c4-9da0-d5b06181ec71",
@@ -52,7 +53,8 @@
         ],
         "minted_at": "2026-12-22T19:12:10.590Z",
         "hash": "d5d540d90e5945657039837c5fffb842113550e4cef447dfd7091a473fc5bdf9",
-        "brief": "Decides whether a photo replaces the schedule. Accepting needs a camera on every plant and a way to read photos, which nothing here has. Rejecting keeps the timer as it is."
+        "brief": "Decides whether a photo replaces the schedule. Accepting needs a camera on every plant and a way to read photos, which nothing here has. Rejecting keeps the timer as it is.",
+        "choice": "Reject the proposal."
       },
       {
         "id": "Q-01a29f2b-156c-777f-9328-5f30da93ce3c",
@@ -77,7 +79,8 @@
         ],
         "minted_at": "2026-12-22T19:12:10.604Z",
         "hash": "c4413008583af2f5d3afb9f666f5485cbb08f976479d2c79c66d90956c641c9d",
-        "brief": "Decides what happens on a morning with no forecast. Watering as planned risks a wet plant. Skipping the day risks a dry one if the service stays silent for long."
+        "brief": "Decides what happens on a morning with no forecast. Watering as planned risks a wet plant. Skipping the day risks a dry one if the service stays silent for long.",
+        "choice": "Water as the schedule says."
       }
     ]
   }

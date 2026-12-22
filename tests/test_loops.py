@@ -195,7 +195,7 @@ class Evals(WithCenturion):
 
         # The brief holds "id", one of the facts of that record, only inside other words.
         def vague(saved):
-            saved["briefs"][ident] = "Decides what to do, provided that the maintainer considers it valid."
+            saved["briefs"][ident]["brief"] = "Decides what to do, provided that the maintainer considers it valid."
         record.evaluate(self.program, self.tmp, "--live", "--max-usd", "1", "--run", "brief",
                         cwd=self.checkout() / "loops", claude=self.stand_in(vague))
         report = json.loads((self.tmp / "out/report.json").read_text(encoding="utf-8"))
@@ -297,14 +297,13 @@ class Loop(WithCenturion):
         ids = {m["name"]: i for i, m in backlog.records(case).items()}
         saved = json.loads((LOOPS / "queue/testdata/replies.json").read_text(encoding="utf-8"))["groups"]
         # The gates come in the order of the groups' oldest records, and an ID sorts by when it was minted.
-        groups = sorted((g for g in saved if g["records"][0]["id"] in ids.values()),
-                        key=lambda g: min(r["id"] for r in g["records"]))
+        groups = sorted((g for g in saved if g["records"][0] in ids.values()), key=lambda g: min(g["records"]))
         rejected, edited, expected = 2, 3, set()
         for number, group in enumerate(groups, 1):
             self.at_gate(number)
             # Nothing of this group, or of a later one, has moved while its gate waits.
             self.assertEqual(expected, self.changed_nodes())
-            members = {r["id"] for r in group["records"]}
+            members = set(group["records"])
             # Listing the gates is slow, so not at every one. The last list has them all.
             if number in (1, len(groups)):
                 summary = self.gate(number)["summary"]
@@ -354,9 +353,12 @@ class Loop(WithCenturion):
         self.settled(ids["no-forecast"], "answered", answer="Water as the schedule says.")
         self.settled(ids["water-by-photo"], "rejected")
         self.assertEqual(["cheap", "unstated"], [g["undo"] for g in result["groups"]])
-        # The stand-in's first replies were refused: an empty brief, and a choice that is not an option.
-        self.assertNotIn("", [b["brief"] for b in result["briefs"]])
-        self.assertIn("Reject the proposal.", [m["choice"] for m in result["moved"]])
+        # The stand-in's first replies were refused: a choice that is no option, and a record in two groups.
+        saved = json.loads((record.HERE / "replies.json").read_text(encoding="utf-8"))["briefs"]
+        self.assertEqual([{"id": i, **saved[i]} for i in sorted(saved) if i in ids.values()],
+                         sorted(result["briefs"], key=lambda b: b["id"]))
+        self.assertEqual([[ids["skip-when-wet"], ids["no-forecast"]], [ids["water-by-photo"]]],
+                         [[r["id"] for r in g["records"]] for g in result["groups"]])
 
     def test_two_bad_replies_end_the_run_before_any_gate(self):
         self.install(record.PROPOSALS)
@@ -374,41 +376,76 @@ class Loop(WithCenturion):
         self.assertEqual([], json.loads(self.centurion("gate", "list", run["id"]).stdout)["gates"])
         self.assertEqual(set(), self.changed_nodes())
 
+    def step(self, bundle, key, records, change):
+        """One of the two model steps alone, on these records, answered from changed replies."""
+        self.env["CENTURION_CLAUDE"] = str(self.stand_in(change))
+        ran = self.centurion("delivery", "start", "forma-queue-%s@1" % bundle, "--key", key, "--wait", "--local",
+                             "--timeout", "60", "--input", json.dumps({"records": records}))
+        self.assertTrue(ran.stdout, ran.stderr)
+        return json.loads(ran.stdout)
+
+    def refused_twice(self, run, why):
+        self.assertEqual("failed", run["status"], run)
+        self.assertIn("two replies could not be used", json.dumps(run["error"]))
+        self.assertIn(why, json.dumps(run["error"], ensure_ascii=False))
+
+    def test_the_brief_step_refuses_a_bad_brief_or_choice(self):
+        self.install(record.PROPOSALS)
+        rows = json.loads((record.testdata("brief") / "cases/proposals.json").read_text(encoding="utf-8"))["input"]["records"]
+        ident = next(r["id"] for r in rows if r["kind"] == "question")
+        bad = {"is empty or longer than 700 bytes": ({"brief": ""}, {"brief": "x" * 701}),
+               "is not one of its options, word for word": ({"choice": "Water it."}, {"choice": "Skip the day"})}
+        for number, (why, change) in enumerate((why, change) for why, changes in bad.items() for change in changes):
+            with self.subTest(change=change):
+                self.refused_twice(self.step("brief", "twice-%d" % number, rows,
+                                             lambda saved: saved["briefs"][ident].update(change)), why)
+                # The same fault in the first reply only is repaired.
+                run = self.step("brief", "once-%d" % number, rows,
+                                lambda saved: saved["refused_first"].update(brief={ident: change}))
+                self.assertEqual("completed", run["status"], run)
+                saved = json.loads((record.HERE / "replies.json").read_text(encoding="utf-8"))["briefs"]
+                self.assertEqual([{"id": r["id"], **saved[r["id"]]} for r in rows], run["result"]["briefs"])
+
     def test_the_group_step_refuses_what_a_gate_could_not_show(self):
-        # Each reply is bad twice, so the step fails and says why.
         self.install(record.PROPOSALS)
         case = json.loads((record.testdata("group") / "cases/backlog.json").read_text(encoding="utf-8"))
         rows = case["input"]["records"][:13]
-        members = [{"id": r["id"], "choice": r["options"][0]} for r in rows]
+        members = [r["id"] for r in rows]
 
         def group(records, recommendation="Because."):
             return {"title": "One", "recommendation": recommendation, "records": records}
 
         bad = {
             "has 13 records, not 1 to 12": (rows, [group(members)]),
-            "is in more than one place": (rows[:3], [group(members[:3]), group(members[:1])]),
-            "it leaves out " + rows[2]["id"]: (rows[:3], [group(members[:2])]),
+            members[0] + " is in more than one place": (rows[:3], [group(members[:3]), group(members[:1])]),
+            members[1] + " is in more than one place": (rows[:3], [group(members[:3] + members[1:2])]),
+            "it leaves out " + members[2]: (rows[:3], [group(members[:2])]),
             "is too long to show at one gate": (rows[:3], [group(members[:3], "x" * 15000)]),
         }
-        # The same rows, grouped well, pass: what is refused is the grouping.
-        good = (rows[:3], [group(members[:3])])
-        for number, (why, (records, groups)) in enumerate([*bad.items(), (None, good)]):
+        for number, (why, (records, groups)) in enumerate(bad.items()):
             with self.subTest(why=why):
-                self.env["CENTURION_CLAUDE"] = str(self.stand_in(lambda saved: saved.update(groups=groups)))
-                ran = self.centurion("delivery", "start", "forma-queue-group@1", "--key", "group-%d" % number, "--wait",
-                                     "--local", "--timeout", "60", "--input", json.dumps({"records": records}))
-                run = json.loads(ran.stdout)
-                self.assertEqual("failed" if why else "completed", run["status"], run)
-                if why:
-                    self.assertIn("two replies could not be used", json.dumps(run["error"]))
-                    self.assertIn(why, json.dumps(run["error"]))
+                self.refused_twice(self.step("group", "twice-%d" % number, records,
+                                             lambda saved: saved.update(groups=groups)), why)
+        # The same rows, grouped well, pass, also when only the first reply had the fault. Each keeps its choice.
+        for number, first in enumerate(({}, {"repeat": members[:1]}, {"leave_out": members[2:3]})):
+            with self.subTest(first=first):
+                run = self.step("group", "once-%d" % number, rows[:3], lambda saved: saved.update(
+                    groups=[group(members[:3])], refused_first={"brief": {}, "group": first}))
+                self.assertEqual("completed", run["status"], run)
+                self.assertEqual([[{"id": r["id"], "choice": r["choice"]} for r in rows[:3]]],
+                                 [g["records"] for g in run["result"]["groups"]])
 
     def test_a_grouping_that_is_refused_twice_ends_the_run_before_any_gate(self):
         self.install(record.PROPOSALS)
-        self.env["CENTURION_CLAUDE"] = str(self.stand_in(lambda saved: saved["groups"].pop()))
+        ident = next(i for i, m in tools.manifests(str(self.project)).items() if m["name"] == "water-by-photo")
+
+        def left_out(saved):
+            saved["groups"] = [g for g in saved["groups"] if ident not in g["records"]]
+            saved["refused_first"]["group"] = {}
+        self.env["CENTURION_CLAUDE"] = str(self.stand_in(left_out))
         run = self.go_on()
         self.assertEqual("failed", run["status"], run)
-        self.assertIn("it leaves out", json.dumps(run))
+        self.assertIn("it leaves out " + ident, json.dumps(run))
         self.assertEqual([], json.loads(self.centurion("gate", "list", run["id"]).stdout)["gates"])
         self.assertEqual(set(), self.changed_nodes())
 
