@@ -557,6 +557,41 @@ fi
         self.assertEqual({ids["skip-when-wet"], ids["water-by-photo"]}, set(result["left"]))
         self.assertEqual(set(result["left"]), {b["id"] for b in result["briefs"]})
 
+    def test_a_queue_of_long_options_leaves_the_newest_waiting_and_reaches_a_gate(self):
+        # The group turn holds each record's choice beside its options. Counted without it these twenty fit, and the turn
+        # was refused as too large, after the briefs were paid for.
+        self.install(record.PROPOSALS)
+        ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
+        asked = self.manifest(ids["no-forecast"])
+        del asked["recommend"]
+        options = [word + " the plant. " + "x" * 5000 for word in ("Water", "Skip")]
+        many = ["Q-01a29f2b-156c-777f-9328-%012d" % n for n in range(20)]
+        for n, ident in enumerate(many):
+            folder = self.project / "graph" / ident
+            shutil.copytree(self.project / "graph" / ids["no-forecast"], folder)
+            (folder / "node.json").write_text(json.dumps(
+                {**asked, "id": ident, "name": "long-%d" % n, "options": options}, indent=2), encoding="utf-8")
+        for name in ("skip-when-wet", "no-forecast", "water-by-photo"):
+            shutil.rmtree(self.project / "graph" / ids[name])
+        self.before = tree(self.project)
+
+        def reply(saved):
+            saved["briefs"] = {i: {"brief": "b" * 700, "choice": options[0]} for i in many}
+            saved["groups"] = [{"title": i, "recommendation": "Because.", "records": many[n:n + 2]}
+                               for n, i in enumerate(many) if n % 2 == 0]
+        self.env["CENTURION_CLAUDE"] = str(self.stand_in(reply))
+        self.at_gate(1)
+        self.assertIn(": %s\n" % many[0], self.gate(1)["summary"])
+        self.assertEqual(set(), self.changed_nodes())
+        number, run = 1, None
+        while run is None or run["status"] == "waiting_user":
+            self.decide(number, "reject")
+            number, run = number + 1, self.go_on()
+        self.assertEqual("completed", run["status"], run)
+        left, waiting = run["result"]["left"], run["result"]["waiting"]
+        self.assertTrue(left and waiting)
+        self.assertEqual(many, left + waiting)
+
 
 if __name__ == "__main__":
     unittest.main()
