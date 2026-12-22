@@ -135,7 +135,7 @@ and its text is a prose file the manifest lists:
 with `text.md` holding `Should the game keep score from one game to the next?`.
 
 A record's other fields are `options` (a list of strings), `recommend` (one
-string), `undo`, `supersedes` and `supersededBy` (IDs), `cites` and `about`.
+string), `answer` (on an answered question, the option chosen, word for word), `undo`, `supersedes` and `supersededBy` (IDs), `cites` and `about`.
 
 | Kind | Needs |
 |---|---|

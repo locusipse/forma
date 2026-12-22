@@ -49,12 +49,13 @@ type NodeRow struct {
 }
 
 // A RecordRow is what a decision, proposal or question holds beside its
-// NodeRow. Hash is of its folder, so a reader can tell that a record changed
-// after it was read.
+// NodeRow. Hash is arch's RecordHash, so a reader can tell that the record, or
+// a node it is about, changed after it was read.
 type RecordRow struct {
 	ID        string
 	Options   []string
 	Recommend string
+	Answer    string
 	Hash      string
 }
 
@@ -136,11 +137,11 @@ func Derive(g *arch.Graph, problems []diag.Problem, hash string) (Snapshot, erro
 		}
 		snap.Nodes = append(snap.Nodes, row)
 		if n.IsRecord() {
-			folder, err := n.Hash()
+			hash, err := g.RecordHash(n)
 			if err != nil {
 				return Snapshot{}, err
 			}
-			snap.Records = append(snap.Records, RecordRow{ID: n.ID, Options: n.Manifest.Options, Recommend: n.Manifest.Recommend, Hash: folder})
+			snap.Records = append(snap.Records, RecordRow{ID: n.ID, Options: n.Manifest.Options, Recommend: n.Manifest.Recommend, Answer: n.Manifest.Answer, Hash: hash})
 		}
 		d := n.Manifest.Diagrams
 		if len(d.Sequences)+len(d.Deployments)+len(n.Manifest.Entities) > 0 || d.Activity != nil || d.StateMachine != nil {

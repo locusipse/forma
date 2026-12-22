@@ -102,7 +102,7 @@ is the scope it was written in. The schema holds the template of each kind:
 |---|---|---|
 | `decision` | `accepted` or `superseded` | `about`; `supersededBy` when superseded, and not otherwise. May have `supersedes` |
 | `proposal` | `open`, `accepted` or `rejected` | `about` |
-| `question` | `open` or `answered` | `about`, `options` (at least one), `undo` (`cheap`, `costly` or `one-way`). May have one `recommend`, a string |
+| `question` | `open` or `answered` | `about`, `options` (at least one), `undo` (`cheap`, `costly` or `one-way`). May have one `recommend`, a string, and once answered an `answer`, one of the `options` word for word |
 
 A decision is replaced by another decision: `supersedes` and `supersededBy`
 name one, never the decision itself. A record cites another in `cites`, each
@@ -632,7 +632,7 @@ their bytes) and the version of its own tables.
 | Table | One row for |
 |---|---|
 | `nodes` | A node: full and short ID, kind, dotted name, parent, system, file, line, intent, audience, class, state, flagged, pattern and its version, status and undo of a record, and the time in its ID |
-| `records` | A decision, proposal or question: its options, its recommendation and the hash of its folder |
+| `records` | A decision, proposal or question: its options, its recommendation, its answer, and a hash of its folder and of the nodes it is about (their names, kinds and intents) |
 | `edges` | A `requires` (with its `uses`), `about`, `supersedes`, `superseded-by` or `cites` line, per target |
 | `exposes` | A name a node exposes, with its promises, budgets, `takes`, `gives` and `fails` |
 | `evals` | An `accept`, `invariant`, `promise`, `budget` or `contract` |
@@ -676,7 +676,7 @@ gives the same bytes.
 | `evals <ending>` | The checks of one node in manifest order, its contracts last: ID, kind, text, subject, `under` of a budget, the given, when and then of an accept (or the provider and what it exposes, of a contract), file, line, `status`, `stale` and the runner's `result` (its `detail` and a budget's `measured`) when it gave any |
 | `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`, and `stale_fail`: how many of the stale results had status `fail` (they are counted in `stale` too, so `stale_fail` is not added to the `total`; a stale result is neither `pass` nor `fail`, so a node with only stale results is not `fail`). With no ending, every node, in graph order, as `nodes` |
 | `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
-| `record [ending]` | One decision, proposal or question as a person decides on it: its text, its `options` (a proposal's are to accept or reject it), its `recommend` and `undo`, the nodes it is about with their intents, and the `hash` of its folder, which tells whether it changed since it was read. With no ending, every open question and open proposal, oldest first, as `records` |
+| `record [ending]` | One decision, proposal or question as a person decides on it: its text, its `options` (a proposal's are to accept or reject it), its `recommend`, `answer` and `undo`, the nodes it is about with their intents, and a `hash` of its folder and of those nodes' names, kinds and intents, which tells whether any of it changed since it was read. With no ending, every open question and open proposal, oldest first, as `records` |
 | `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
 | `shape` | The whole graph's shape as rows, in the same format as `gaps` under the key `shape`: the codes `orphan`, `unlanded`, `cross-system` and `hub` (see below) |
 
@@ -1220,7 +1220,7 @@ are always present:
 }
 ```
 
-### `forma record [--by <ref>] [--if-hash <hash>] [dir] <ref> <status>`
+### `forma record [--by <ref>] [--answer <option>] [--if-hash <hash>] [dir] <ref> <status>`
 
 Moves a record to another status by rewriting its `status` in its
 `node.json`. `ref` is a name or an ID ending, as `forma id` takes. The moves are
@@ -1242,7 +1242,8 @@ cite the decision say so with `"superseded": true` on the cite, or the move is
 refused and nothing changes.
 
 Every other byte of the file stays as it was: the status is the one value
-rewritten, and it is written in quotes. After the write the program reads the
+rewritten, in quotes, beside the `supersededBy` or `answer` that `--by` or
+`--answer` adds. After the write the program reads the
 graph again, and if the move left it with errors it puts the old file back and
 says so. It does not commit: the person commits.
 
@@ -1257,17 +1258,22 @@ $ forma record engine.table-allocator answered
 engine.table-allocator: open -> answered (graph/Q-01a27f55-3574-7406-b795-240fc5787d24/node.json)
 ```
 
-With `--if-hash` the record is moved only while its folder has that hash, the one
-`forma query record` gave when the record was read. Otherwise the command exits 1
-and changes nothing, so a program does not settle a record that changed after a
-person saw it.
+With `--answer` a question moved to `answered` also holds the option chosen: the
+program writes it as `answer`, after `recommend`, and refuses one that is not
+in the question's `options` word for word. An answer changes no unit and is not
+in a generated spec: a choice a builder must follow is a decision.
+
+With `--if-hash` the record is moved only while it has that hash, the one
+`forma query record` gave when it was read. Otherwise the command exits 1 and
+changes nothing, so a program does not settle a record after it, or a node it is
+about, changed from what a person saw.
 
 ### `forma record --since <commit> [--json] [dir]`
 
 Lists the records whose status changed since a commit, so a reviewer of a graph
 change sees which decisions, questions and proposals moved without reading the
 `node.json` of each. It writes nothing and moves no status: it takes no `ref`
-and `status`, and no `--by`.
+and `status`, and no `--by`, `--answer` or `--if-hash`.
 
 The program reads the graph as git holds it at `<commit>` (any name git
 resolves: a hash, a tag, `HEAD~3`, `origin/main`) and compares its records by

@@ -23,7 +23,7 @@ It may stop on one question, which [questions.json](questions.json) declares:
 
 `forma query record` lists the queue, oldest first. Each record has its text,
 its `options`, the asker's `recommend` if there is one, its `undo`, the nodes it
-is `about` with their intents, and the `hash` of its folder. A proposal's options are to accept it
+is `about` with their intents, and a `hash` of all that. A proposal's options are to accept it
 or to reject it.
 
 Write one brief for each record, for a person who has not read the graph:
@@ -63,14 +63,14 @@ Take the groups one at a time. Show the title, the recommendation, what the
 group costs to undo, and each record with its brief and its choice. Then ask
 the author to approve or reject the group, and wait.
 
-- **Approved:** move each record with `forma record --if-hash <hash> <ref>
-  <status>`, with the hash you read before you wrote its brief: a question to
-  `answered`, a proposal to `accepted` or `rejected` as its choice says. The
-  graph keeps the status and not the choice, so list every choice in the
-  report.
+- **Approved:** move each record, with the hash you read before you wrote its
+  brief. A question: `forma record --if-hash <hash> --answer "<choice>" <ref>
+  answered`, which keeps the choice on the question. A proposal: `forma record
+  --if-hash <hash> <ref> accepted`, or `rejected`, as its choice says.
 - **Rejected:** move nothing. Its records stay open.
-- `forma` refuses a record that changed since you read it. Leave it open and say
-  so: the author has not seen what it says now.
+- `forma` refuses a record when it, or the intent of a node it is about, changed
+  since you read it. Leave it open and say so: the author has not seen what it
+  says now.
 
 Silence, or an answer to another group, is not an approval. If nobody can
 answer, write the groups in the report, move nothing and stop.

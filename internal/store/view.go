@@ -82,6 +82,7 @@ CREATE TABLE records (
 	id        TEXT PRIMARY KEY,
 	options   TEXT NOT NULL,
 	recommend TEXT NOT NULL,
+	answer    TEXT NOT NULL,
 	hash      TEXT NOT NULL
 );
 CREATE TABLE gaps (
@@ -199,7 +200,7 @@ func fill(db *sql.DB, s Snapshot, r *Results) error {
 		}
 	}
 	for _, r := range s.Records {
-		if _, err := tx.Exec(`INSERT INTO records VALUES (?,?,?,?)`, r.ID, js(list(r.Options)), r.Recommend, r.Hash); err != nil {
+		if _, err := tx.Exec(`INSERT INTO records VALUES (?,?,?,?,?)`, r.ID, js(list(r.Options)), r.Recommend, r.Answer, r.Hash); err != nil {
 			return fmt.Errorf("record %s: %w", r.ID, err)
 		}
 	}

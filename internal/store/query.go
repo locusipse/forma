@@ -679,6 +679,7 @@ type recordAnswer struct {
 	Text      string      `json:"text"`
 	Options   []string    `json:"options"`
 	Recommend string      `json:"recommend,omitempty"`
+	Answer    string      `json:"answer,omitempty"`
 	About     []aboutNode `json:"about"`
 	MintedAt  string      `json:"minted_at"`
 	Hash      string      `json:"hash"`
@@ -701,7 +702,7 @@ func (v *sqliteView) record(args []string) (any, error) {
 		where, param = `n.id = ?`, ref.ID
 	}
 	rows, err := v.db.Query(`SELECT n.id, n.short, n.kind, n.name, n.status, n.undo, n.text, n.minted_ms,
-		r.options, r.recommend, r.hash FROM nodes n JOIN records r ON r.id = n.id WHERE `+where+`
+		r.options, r.recommend, r.answer, r.hash FROM nodes n JOIN records r ON r.id = n.id WHERE `+where+`
 		ORDER BY n.minted_ms, substr(n.id, instr(n.id, '-') + 1), n.id`, param)
 	if err != nil {
 		return nil, err
@@ -712,7 +713,7 @@ func (v *sqliteView) record(args []string) (any, error) {
 		var minted int64
 		var options string
 		if err := rows.Scan(&a.ID, &a.Short, &a.Kind, &a.Name, &a.Status, &a.Undo, &a.Text, &minted,
-			&options, &a.Recommend, &a.Hash); err != nil {
+			&options, &a.Recommend, &a.Answer, &a.Hash); err != nil {
 			rows.Close()
 			return nil, err
 		}

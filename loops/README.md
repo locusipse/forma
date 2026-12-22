@@ -17,17 +17,19 @@ them for one person to decide:
 4. It stops at one gate for each group, one after another. The gate shows the
    recommendation, and each record with its brief and its recommended option.
 5. When you approve a group, `forma record` moves each of its records: a
-   question to `answered`, a proposal to `accepted` or `rejected`. When you
+   question to `answered`, with the option chosen, a proposal to `accepted` or
+   `rejected`. When you
    reject it, its records stay open.
 
 The loop decides nothing. No record changes status before the gate of its
-group is approved, and a record that changed after it was briefed is not
-moved: `forma record --if-hash` checks that and moves it in one command. A
+group is approved. A record is not moved if it, or the intent of a node it is
+about, changed after it was briefed: `forma record --if-hash` checks that and
+moves the record in one command. A
 record that `forma` could not move is reported, and the run goes on. Accepting
 a proposal changes its status only.
 
-The graph does not hold which option was chosen. The run's result does, for
-every record it moved.
+An answered question holds the option chosen in its `answer`. Generated specs do
+not show it: a choice a builder must follow needs a decision record.
 
 ### The files
 

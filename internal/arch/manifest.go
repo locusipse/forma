@@ -65,6 +65,7 @@ type Manifest struct {
 	Cites        []Cite   `json:"cites"`
 	Options      []string `json:"options"`
 	Recommend    string   `json:"recommend"`
+	Answer       string   `json:"answer"`
 	Undo         string   `json:"undo"`
 
 	Files []ManifestFile `json:"files"`

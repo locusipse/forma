@@ -155,15 +155,13 @@ end
 
 -- What became of a record forma did not move: "moved", "changed" or "failed". The runner repeats a command that a crash
 -- cut off, and forma refuses a move it already made, so a refusal can mean that the record is where it should be.
-local function outcome_of(key, record, target)
+local function outcome_of(key, record, target, choice)
   local found = read_records(key, { "query", "record", record.id })
   if found == nil then
     return "failed"
   end
   local now = found[1]
-  local same = now.text == record.text and now.recommend == record.recommend
-    and json.encode(now.options) == json.encode(record.options) and json.encode(now.about) == json.encode(record.about)
-  if now.status == target and same then
+  if now.status == target and now.text == record.text and (record.kind ~= "question" or now.answer == choice) then
     return "moved"
   end
   return now.hash ~= record.hash and "changed" or "failed"
@@ -180,11 +178,17 @@ for at, group in ipairs(grouped.groups) do
     if not approved then
       left[#left + 1] = member.id
     else
-      -- The person approved what the brief described: with the hash, forma moves the record only if it is still that one.
+      -- The person approved what the brief described. With the hash, forma moves the record only if it and the nodes it is
+      -- about still say that.
       local target = target_of(record, member.choice)
       local key = "group-" .. at .. ".record-" .. index
-      local ran = forma(key, { "record", "--if-hash", record.hash, member.id, target })
-      local outcome = ran.passed and "moved" or outcome_of(key .. ".check", record, target)
+      local argv = { "record", "--if-hash", record.hash, member.id, target }
+      if record.kind == "question" then
+        table.insert(argv, 2, "--answer")
+        table.insert(argv, 3, member.choice)
+      end
+      local ran = forma(key, argv)
+      local outcome = ran.passed and "moved" or outcome_of(key .. ".check", record, target, member.choice)
       if outcome == "moved" then
         moved[#moved + 1] = { id = member.id, status = target, choice = member.choice }
       elseif outcome == "changed" then

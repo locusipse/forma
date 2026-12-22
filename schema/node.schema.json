@@ -167,6 +167,10 @@
       "type": "string",
       "minLength": 1
     },
+    "answer": {
+      "type": "string",
+      "minLength": 1
+    },
     "undo": {
       "enum": [
         "cheap",
@@ -461,6 +465,7 @@
           "cites": false,
           "options": false,
           "recommend": false,
+          "answer": false,
           "undo": false
         }
       }
@@ -491,6 +496,7 @@
           "cites": false,
           "options": false,
           "recommend": false,
+          "answer": false,
           "undo": false
         },
         "required": [
@@ -525,6 +531,7 @@
           "cites": false,
           "options": false,
           "recommend": false,
+          "answer": false,
           "undo": false
         }
       }
@@ -581,6 +588,7 @@
           "cites": false,
           "options": false,
           "recommend": false,
+          "answer": false,
           "undo": false
         }
       }
@@ -646,6 +654,7 @@
           },
           "options": false,
           "recommend": false,
+          "answer": false,
           "undo": false
         }
       }
@@ -679,6 +688,7 @@
           "supersededBy": false,
           "options": false,
           "recommend": false,
+          "answer": false,
           "undo": false,
           "about": {
             "minItems": 1
@@ -720,6 +730,28 @@
           "about": {
             "minItems": 1
           }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "status is open",
+        "required": [
+          "kind",
+          "status"
+        ],
+        "properties": {
+          "kind": {
+            "const": "question"
+          },
+          "status": {
+            "const": "open"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "answer": false
         }
       }
     },

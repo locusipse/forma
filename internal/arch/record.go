@@ -8,16 +8,22 @@ import (
 
 // SetStatus returns the manifest with its status set to status. A decision
 // moved to superseded also gains supersededBy, naming successor, right after
-// its about list; successor is "" for any other move. Every other byte of
+// its about list; successor is "" for any other move. A question gains
+// answer, unless it is "", after its recommendation. Every other byte of
 // the manifest stays: the same keys in the same order, with the layout the
 // file has.
-func SetStatus(raw []byte, status, successor string) ([]byte, error) {
+func SetStatus(raw []byte, status, successor, answer string) ([]byte, error) {
 	out, err := setMember(raw, "status", status, "version", "kind", "name")
 	if err != nil {
 		return nil, err
 	}
 	if successor != "" {
 		if out, err = setMember(out, "supersededBy", successor, "about", "supersedes", "status"); err != nil {
+			return nil, err
+		}
+	}
+	if answer != "" {
+		if out, err = setMember(out, "answer", answer, "recommend", "options"); err != nil {
 			return nil, err
 		}
 	}

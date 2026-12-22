@@ -3,6 +3,7 @@ package arch
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
@@ -64,3 +65,25 @@ func (n *Node) Hash() (string, error) { return HashTree(n.Manifest.Dir) }
 // Hash is the hash of the graph folder: every node's folder and the files
 // that stand beside them, such as the placement.
 func (g *Graph) Hash() (string, error) { return HashTree(g.Dir) }
+
+// RecordHash is the hash of what a person reads to decide on a record: its
+// folder, and the name, kind and intent of each node it is about. It changes
+// when any of them does.
+func (g *Graph) RecordHash(n *Node) (string, error) {
+	folder, err := n.Hash()
+	if err != nil {
+		return "", err
+	}
+	read := []string{folder}
+	for _, id := range n.Manifest.About {
+		if t := g.byID[id]; t != nil {
+			read = append(read, t.ID, t.Path, t.Kind, t.Manifest.Intent)
+		}
+	}
+	text, err := json.Marshal(read)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(text)
+	return hex.EncodeToString(sum[:]), nil
+}

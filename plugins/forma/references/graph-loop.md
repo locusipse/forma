@@ -62,6 +62,8 @@ needs, and read files with the host's read tool instead of `cat`.
 7. **Move a record's status with `forma record <ref> <status>`**, and with
    nothing else. A question goes from open to answered, a proposal from open to
    accepted or rejected, a decision from accepted to superseded (with `--by`).
+   When a question is answered with one of its options, `--answer "<option>"`
+   keeps it on the question.
    Never edit a status by hand, and never move one the engineer did not
    settle. The program refuses any other move; do not work around the refusal.
    The other status, `parked` on a node that is not a record, is the author's:
