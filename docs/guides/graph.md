@@ -675,6 +675,7 @@ gives the same bytes.
 | `evals <ending>` | The checks of one node in manifest order, its contracts last: ID, kind, text, subject, `under` of a budget, the given, when and then of an accept (or the provider and what it exposes, of a contract), file, line, `status`, `stale` and the runner's `result` (its `detail` and a budget's `measured`) when it gave any |
 | `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`, and `stale_fail`: how many of the stale results had status `fail` (they are counted in `stale` too, so `stale_fail` is not added to the `total`; a stale result is neither `pass` nor `fail`, so a node with only stale results is not `fail`). With no ending, every node, in graph order, as `nodes` |
 | `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
+| `record [ending]` | One decision, proposal or question as a person decides on it: its text, its `options` (a proposal's are to accept or reject it), its `recommend` and `undo`, the nodes it is about with their intents, and the `hash` of its folder, which tells whether it changed since it was read. With no ending, every open question and open proposal, oldest first, as `records` |
 | `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
 | `shape` | The whole graph's shape as rows, in the same format as `gaps` under the key `shape`: the codes `orphan`, `unlanded`, `cross-system` and `hub` (see below) |
 
@@ -1322,6 +1323,9 @@ graph it started from. Its work is an ordinary diff: read it, then accept,
 correct or reject it. A sixth, `shape-check`, edits nothing: it returns the rows
 of `forma query shape` as the program gave them and four judged findings
 (`layering`, `duplicate`, `misplaced` and `lopsided`), each with a request to
-give `steer`. The skills are in
+give `steer`. A
+seventh, `queue`, briefs and groups the open questions and proposals and moves
+the status of the ones you decided; the [queue loop](../../loops/README.md)
+drives it in Centurion. The skills are in
 [plugins/forma/skills/](../../plugins/forma/skills/) and are checked by the
 [evals](../../evals/README.md).
