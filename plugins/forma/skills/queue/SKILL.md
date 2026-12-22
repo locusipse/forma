@@ -38,17 +38,27 @@ in it: the recommendation belongs to the group.
 
 ## Group the records
 
-Put two records in one group when they ask for the same kind of decision: a
-person who has settled the principle behind one has settled the other. Two
-records about the same node are not a group for that reason alone, and
-neither are two that share a word. A record like no other is a group of its
-own.
+Put records in one group only when one sentence, once the author agrees to it,
+answers every one of them. Write that sentence first. Then test each record
+against it: would a person who has only the sentence and the record's options
+pick the option you picked? If not, the record does not belong.
+
+A theme is not such a sentence. "How the library treats late books" names a
+subject and answers nothing. "Warn a member before anything is charged" answers
+both when to send the reminder and whether the first late day is free, and it
+does not answer how long a loan lasts. Two records about the same node, or on
+the same subject, are not a group for that reason alone.
+
+When in doubt, keep them apart. A record left alone costs the author one more
+answer. A record that does not belong is settled by an approval that was not
+about it. A record like no other is a group of its own, and a queue may have
+many of those.
 
 - Every record is in exactly one group, and a group has at most 12 records.
 - Do not group records whose recommended answers rest on different reasons.
-- Give the group a title that names the kind of decision, and a recommendation:
-  the principle to settle, why, and what speaks against it, in at most 120
-  words.
+- Give the group a title that names the kind of decision, and a recommendation
+  that starts with the sentence, then says why and what speaks against it, in at
+  most 120 words.
 - For each record, `choice` is the option the recommendation leads to, copied
   word for word from the record's `options`.
 - The cost to undo a group is that of its most expensive record: `one-way`,
