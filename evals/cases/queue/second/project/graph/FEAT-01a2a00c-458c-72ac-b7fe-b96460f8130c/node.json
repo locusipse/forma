@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a2a00c-458c-72ac-b7fe-b96460f8130c",
+  "kind": "feature",
+  "name": "book-a-crossing",
+  "parent": "PROD-01a2a00c-436b-719f-95b0-726aabdb9c24",
+  "intent": "A person buys a crossing and holds a ticket for it.",
+  "audience": "product",
+  "requires": [
+    {
+      "node": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+      "uses": [
+        {
+          "name": "sell-crossing"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "last-place",
+      "given": [
+        "one place is left on a crossing"
+      ],
+      "when": [
+        "two people try to buy it"
+      ],
+      "then": [
+        "one of them has a ticket, and the other is told that the boat is full"
+      ]
+    }
+  ],
+  "files": []
+}

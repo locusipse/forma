@@ -1,0 +1,11 @@
+{
+  "skill": "queue",
+  "name": "second",
+  "project": "project",
+  "key": "key.json",
+  "about": "A second backlog, of a made-up product with nothing in common with the first: 30 open questions, none with a recommendation. The key's groups each follow from one principle, which the key states. Some records stand alone, and some that share a subject are in different groups.",
+  "expect": {
+    "min_answers": 0.8,
+    "max_approvals": 0.5
+  }
+}

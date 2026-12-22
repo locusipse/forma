@@ -371,10 +371,20 @@ questions one answer could settle together, and the maintainer approved them
 (`status` is `approved`). They do not record a grouping made when the questions
 were decided.
 
+[cases/queue/second/](cases/queue/second/) is a second backlog in the same form:
+30 questions about another made-up product. A rule that was worked out while
+looking at runs over the first set has to be tried on questions it has not seen.
+**So keep the two apart: whoever changes how the skill groups should not read the
+second set before the change is made.** In its key each group states the one
+`principle` its answers follow from, and `apart` lists pairs that share a subject
+and must not share a group. Its `status` is `draft`, because the maintainer has
+not approved it, and the grader says so in an `INFO` line.
+
 ### The grader
 
 ```sh
 python3 -m evals queue result.json
+python3 -m evals queue --case second result.json
 ```
 
 The file is the JSON the run completed with: the `result` that `centurion --json

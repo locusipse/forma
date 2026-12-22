@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "kind": "system",
+  "name": "booking",
+  "parent": "PROD-01a2a00c-436b-719f-95b0-726aabdb9c24",
+  "intent": "Sells crossings to islanders and visitors, on the web and at the kiosk in the village.",
+  "exposes": [
+    {
+      "names": [
+        "sell-crossing"
+      ],
+      "promise": "A person who paid has a ticket."
+    }
+  ],
+  "files": []
+}

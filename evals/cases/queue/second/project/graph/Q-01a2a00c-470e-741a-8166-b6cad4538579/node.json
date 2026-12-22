@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-470e-741a-8166-b6cad4538579",
+  "kind": "question",
+  "name": "crossing-moved-by-us",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4465-7111-bf76-a8c89ad3a4e5",
+    "LIB-01a2a00c-4444-7724-a418-6f04500cc832"
+  ],
+  "options": [
+    "They can change to another crossing, for the usual four pounds.",
+    "They can write to the office, which may give the four pounds back.",
+    "They can change to any other crossing, and the four pounds are not asked for."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

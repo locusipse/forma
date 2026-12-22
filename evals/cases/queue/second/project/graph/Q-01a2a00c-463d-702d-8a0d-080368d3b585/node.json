@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-463d-702d-8a0d-080368d3b585",
+  "kind": "question",
+  "name": "a-load-of-timber",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-44db-7334-ac4b-347df19c7109",
+    "LIB-01a2a00c-44be-756a-a495-2376041f2524"
+  ],
+  "options": [
+    "That of dry timber, as most builders' yards have a roof.",
+    "That of wet timber, for the size of the load.",
+    "Halfway between wet and dry timber, for the size of the load."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

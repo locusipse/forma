@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-4830-767c-94f0-d58f5ccaa195",
+  "kind": "question",
+  "name": "people-still-to-return",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4444-7724-a418-6f04500cc832"
+  ],
+  "options": [
+    "One for each person who has not been seen to return.",
+    "One for every two who are still out, as some have left another way.",
+    "None: they get on in the order they come, while there is room."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

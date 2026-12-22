@@ -1,0 +1,31 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a2a00c-4501-778e-84a9-e246158e5be5",
+  "kind": "library",
+  "name": "sailing",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "intent": "Holds whether and when a crossing leaves. In law the ship's master answers for both, and stands on the bridge with a view of the strait.",
+  "requires": [
+    {
+      "node": "LIB-01a2a00c-44db-7334-ac4b-347df19c7109",
+      "uses": [
+        {
+          "name": "add-up"
+        }
+      ]
+    },
+    {
+      "node": "OUT-01a2a00c-43f1-744b-b1ef-8d47e3765ade"
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "sailing-state"
+      ],
+      "promise": "A crossing has one state at a time."
+    }
+  ],
+  "files": []
+}

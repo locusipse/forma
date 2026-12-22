@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-4606-7373-9e8a-9c5e5ee8d438",
+  "kind": "question",
+  "name": "last-bus-is-gone",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4465-7111-bf76-a8c89ad3a4e5",
+    "LIB-01a2a00c-4553-771f-9930-7e97974d4755"
+  ],
+  "options": [
+    "In taxis that we order from the boat and pay for.",
+    "In taxis of their own, and we pay for those who send us the bill.",
+    "On the first bus of the next day, for which we give them tickets."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

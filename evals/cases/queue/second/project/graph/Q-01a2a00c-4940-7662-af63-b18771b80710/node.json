@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-4940-7662-af63-b18771b80710",
+  "kind": "question",
+  "name": "who-gets-a-freed-place",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4444-7724-a418-6f04500cc832"
+  ],
+  "options": [
+    "Whoever travels for the hospital or for school, and then whoever joined first.",
+    "Whoever joined first, whatever they travel for, as people expect of a list.",
+    "Whoever answers first, after a message to everyone who is on the list."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

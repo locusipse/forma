@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "kind": "system",
+  "name": "quay",
+  "parent": "PROD-01a2a00c-436b-719f-95b0-726aabdb9c24",
+  "intent": "What the crew uses on the quay and on board to load a boat. In bad weather the quay has no network and no phone signal for hours.",
+  "exposes": [
+    {
+      "names": [
+        "load-boat"
+      ],
+      "promise": "The boat leaves with a complete log."
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-4681-73a5-a950-dc2eb5f4dfd5",
+  "kind": "question",
+  "name": "list-of-names",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "DM-01a2a00c-4425-757d-9998-fa6fea31ff44"
+  ],
+  "options": [
+    "At the end of the season, with the other lists of the year.",
+    "After a month, when the office has closed its accounts.",
+    "When the boat has landed and everybody has left it."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

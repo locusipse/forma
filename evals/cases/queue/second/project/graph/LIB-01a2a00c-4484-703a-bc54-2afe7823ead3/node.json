@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a2a00c-4484-703a-bc54-2afe7823ead3",
+  "kind": "library",
+  "name": "tickets",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "intent": "Makes the ticket for a booking and the code that stands for it.",
+  "requires": [
+    {
+      "node": "LIB-01a2a00c-4444-7724-a418-6f04500cc832",
+      "uses": [
+        {
+          "name": "share-place"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "make-ticket"
+      ],
+      "promise": "A code belongs to one booking."
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a2a00c-4465-7111-bf76-a8c89ad3a4e5",
+  "kind": "library",
+  "name": "refunds",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "intent": "Settles what is owed when a booking ends without its crossing. Of the people who have to claim money back, half never do.",
+  "requires": [
+    {
+      "node": "LIB-01a2a00c-4444-7724-a418-6f04500cc832",
+      "uses": [
+        {
+          "name": "share-place"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "settle"
+      ],
+      "promise": "Money goes back only to the card that paid."
+    }
+  ],
+  "files": []
+}

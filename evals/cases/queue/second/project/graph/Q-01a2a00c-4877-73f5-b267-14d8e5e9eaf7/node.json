@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-4877-73f5-b267-14d8e5e9eaf7",
+  "kind": "question",
+  "name": "places-in-july",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4444-7724-a418-6f04500cc832"
+  ],
+  "options": [
+    "All of them go to whoever books first, as in May.",
+    "Ten on each boat are kept for islanders until the day before.",
+    "All of them go on sale a month sooner, to everybody."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

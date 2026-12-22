@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-4624-70f2-9d78-50db916c20e9",
+  "kind": "question",
+  "name": "passenger-changes-their-mind",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4465-7111-bf76-a8c89ad3a4e5"
+  ],
+  "options": [
+    "All of it at any time, until the boat has left.",
+    "All of it until two days before, and nothing after that.",
+    "Half of it at any time, until the boat has left."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

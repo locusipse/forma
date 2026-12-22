@@ -1,0 +1,10 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "OUT-01a2a00c-43f1-744b-b1ef-8d47e3765ade",
+  "kind": "outside",
+  "name": "weather-office",
+  "parent": "PROD-01a2a00c-436b-719f-95b0-726aabdb9c24",
+  "intent": "Publishes a wind forecast every six hours for a stretch of sea forty kilometres wide.",
+  "files": []
+}

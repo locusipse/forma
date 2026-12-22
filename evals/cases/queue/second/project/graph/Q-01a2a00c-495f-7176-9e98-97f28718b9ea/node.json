@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-495f-7176-9e98-97f28718b9ea",
+  "kind": "question",
+  "name": "wrong-log-entry",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "DM-01a2a00c-451e-772b-aa7a-04a900ab1993"
+  ],
+  "options": [
+    "The entry is corrected, and shows the day of the change.",
+    "A second entry says which one was wrong, and what is right.",
+    "The office corrects the entry, if the master agrees."
+  ],
+  "undo": "one-way",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

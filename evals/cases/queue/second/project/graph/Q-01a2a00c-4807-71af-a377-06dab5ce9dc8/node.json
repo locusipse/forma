@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-4807-71af-a377-06dab5ce9dc8",
+  "kind": "question",
+  "name": "car-off-the-smaller-boat",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4444-7724-a418-6f04500cc832",
+    "LIB-01a2a00c-4465-7111-bf76-a8c89ad3a4e5"
+  ],
+  "options": [
+    "We give the fare back, and tell the driver of the bridge.",
+    "We send the driver a paid pass for the bridge, along with the news.",
+    "We pay the toll back to drivers who send in the receipt."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

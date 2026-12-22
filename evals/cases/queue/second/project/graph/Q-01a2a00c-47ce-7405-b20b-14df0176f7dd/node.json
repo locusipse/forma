@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-47ce-7405-b20b-14df0176f7dd",
+  "kind": "question",
+  "name": "forecast-over-limit",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4501-778e-84a9-e246158e5be5",
+    "OUT-01a2a00c-43f1-744b-b1ef-8d47e3765ade"
+  ],
+  "options": [
+    "The crossing is marked as at risk, and the master says whether it sails.",
+    "The crossing is cancelled at once, so that passengers hear of it as early as they can.",
+    "The crossing is cancelled if the next forecast is above the limit too."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

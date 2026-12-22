@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-45c6-74e1-8bd5-2aaefa781173",
+  "kind": "question",
+  "name": "money-for-a-cancelled-crossing",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4465-7111-bf76-a8c89ad3a4e5"
+  ],
+  "options": [
+    "It is sent to the card the same day, unless they have taken another boat.",
+    "They fill in a form within thirty days, and it is sent to the card that paid.",
+    "They get a voucher by mail, for the same amount and good for one year."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

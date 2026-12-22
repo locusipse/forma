@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-4665-7615-b691-9f7a89a7075e",
+  "kind": "question",
+  "name": "weeks-in-the-yard",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4501-778e-84a9-e246158e5be5"
+  ],
+  "options": [
+    "In October, in a single stay.",
+    "In February, in a single stay.",
+    "In both months, in two stays of half the work."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

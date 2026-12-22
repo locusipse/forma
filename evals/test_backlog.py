@@ -1,4 +1,4 @@
-"""The queue loop's case and its grader: the backlog and the key fit each
+"""The queue loop's cases and their grader: each backlog and its key fit each
 other, and a saved result passes or fails for the reasons it should."""
 import contextlib
 import copy
@@ -55,58 +55,101 @@ def regroup(result, sizes):
             "moved": [{**r, "status": "answered"} for r in records]}
 
 
-class TheCase(unittest.TestCase):
+def as_the_key(case):
+    """The result of a run that chose and grouped as the key does, with every group approved."""
+    asked = backlog.records(case)
+    ids = {m["name"]: i for i, m in asked.items()}
+    groups = [{"title": g["title"], "recommendation": "r", "approved": True,
+               "records": [{"id": ids[q["name"]], "choice": q["choice"]} for q in g["questions"]],
+               "undo": max((asked[ids[q["name"]]]["undo"] for q in g["questions"]), key=backlog.UNDO.index)}
+              for g in backlog.key(case)["groups"]]
+    records = [r for g in groups for r in g["records"]]
+    return {"briefs": [{**r, "brief": "b"} for r in records], "groups": groups,
+            "moved": [{**r, "status": "answered"} for r in records],
+            "left": [], "changed": [], "failed": [], "waiting": []}
+
+
+class ACase:
+    """What holds for each backlog and its key."""
+
     def setUp(self):
-        self.records = backlog.records(CASE)
-        self.groups = backlog.key(CASE)["groups"]
+        self.case = cases.load("queue", self.name)
+        self.records = backlog.records(self.case)
+        self.key = backlog.key(self.case)
+        self.groups = self.key["groups"]
+        self.keyed = [q for g in self.groups for q in g["questions"]]
+        self.options = {m["name"]: m["options"] for m in self.records.values()}
 
     def test_the_graph_lints(self):
-        errors, _, text = tools.lint(CASE.project_dir())
+        errors, _, text = tools.lint(self.case.project_dir())
         self.assertEqual(0, errors, text)
 
     def test_every_question_can_be_judged_and_none_gives_its_answer_away(self):
-        self.assertEqual(60, len(self.records))
+        self.assertEqual(self.count, len(self.records))
         for ident, m in self.records.items():
             with self.subTest(question=m["name"]):
                 self.assertNotIn("recommend", m)
-                self.assertIn(len(m["options"]), (2, 3, 4))
+                self.assertIn(len(m["options"]), self.option_counts)
                 self.assertEqual(len(m["options"]), len(set(m["options"])))
                 self.assertTrue(m["about"])
                 self.assertIn(m["undo"], backlog.UNDO[1:])
-                text = "".join(tools.listed_files(CASE.project_dir(), ident).values())
+                text = "".join(tools.listed_files(self.case.project_dir(), ident).values())
                 self.assertGreater(len(text.split()), 25)
 
     def test_the_key_groups_every_question_once_with_one_of_its_options(self):
-        keyed = [q for g in self.groups for q in g["questions"]]
-        options = {m["name"]: m["options"] for m in self.records.values()}
-        self.assertEqual(sorted(options), sorted(q["name"] for q in keyed))
-        for q in keyed:
-            self.assertIn(q["choice"], options[q["name"]], q["name"])
+        self.assertEqual(sorted(self.options), sorted(q["name"] for q in self.keyed))
+        for q in self.keyed:
+            self.assertIn(q["choice"], self.options[q["name"]], q["name"])
         for g in self.groups:
             self.assertTrue(g["title"])
             self.assertTrue(1 <= len(g["questions"]) <= backlog.MAX_GROUP, g["title"])
-        self.assertEqual("approved", backlog.key(CASE)["status"])
+        self.assertEqual(self.status, self.key["status"])
 
     def test_the_place_of_the_chosen_option_varies(self):
-        options = {m["name"]: m["options"] for m in self.records.values()}
-        places = [options[q["name"]].index(q["choice"]) for g in self.groups for q in g["questions"]]
+        places = [self.options[q["name"]].index(q["choice"]) for q in self.keyed]
         for place in range(3):
-            self.assertGreater(places.count(place), 15)
+            self.assertGreater(places.count(place) / len(places), 1 / 4)
 
     def test_the_length_of_an_option_does_not_give_the_answer_away(self):
         # A model that takes the longest option would match the key without weighing the options.
-        options = {m["name"]: m["options"] for m in self.records.values()}
         longest = shortest = 0
         ratios = []
-        for q in (q for g in self.groups for q in g["questions"]):
+        for q in self.keyed:
             chosen = len(q["choice"])
-            others = [len(o) for o in options[q["name"]] if o != q["choice"]]
+            others = [len(o) for o in self.options[q["name"]] if o != q["choice"]]
             longest += chosen > max(others)
             shortest += chosen < min(others)
             ratios.append(chosen / statistics.mean(others))
         for count in (longest, shortest):
-            self.assertTrue(15 <= count <= 25, "longest in %d, shortest in %d" % (longest, shortest))
+            self.assertTrue(1 / 4 <= count / len(self.keyed) <= 5 / 12, "longest in %d, shortest in %d" % (longest, shortest))
         self.assertTrue(0.9 <= statistics.median(ratios) <= 1.1, statistics.median(ratios))
+
+    def test_a_run_that_does_as_the_key_passes_and_the_notes_give_the_keys_status(self):
+        checks, notes = backlog.grade(as_the_key(self.case), self.case)
+        self.assertTrue(grade.passed(checks), checks)
+        self.assertIn("(%s)" % self.status, notes[-1])
+        self.assertEqual(self.status != "approved", "has not approved" in notes[0])
+
+
+class TheFirstBacklog(ACase, unittest.TestCase):
+    name, count, option_counts, status = "backlog", 60, (2, 3, 4), "approved"
+
+
+class TheSecondBacklog(ACase, unittest.TestCase):
+    name, count, option_counts, status = "second", 30, (3,), "draft"
+
+    def test_every_group_has_a_principle_of_its_own_and_some_records_stand_alone(self):
+        principles = [g["principle"] for g in self.groups]
+        self.assertTrue(all(principles))
+        self.assertEqual(len(principles), len(set(principles)))
+        self.assertGreaterEqual(sum(len(g["questions"]) == 1 for g in self.groups), 3)
+
+    def test_the_pairs_the_key_holds_apart_are_apart(self):
+        group_of = {q["name"]: n for n, g in enumerate(self.groups) for q in g["questions"]}
+        self.assertTrue(self.key["apart"])
+        for pair in self.key["apart"]:
+            one, other = pair["questions"]
+            self.assertNotEqual(group_of[one], group_of[other], pair)
 
 
 class SavedResults(unittest.TestCase):

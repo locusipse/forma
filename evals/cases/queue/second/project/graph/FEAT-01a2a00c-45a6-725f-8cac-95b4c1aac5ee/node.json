@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a2a00c-45a6-725f-8cac-95b4c1aac5ee",
+  "kind": "feature",
+  "name": "get-on-board",
+  "parent": "PROD-01a2a00c-436b-719f-95b0-726aabdb9c24",
+  "intent": "A person with a ticket gets on the boat it is for.",
+  "audience": "product",
+  "requires": [
+    {
+      "node": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+      "uses": [
+        {
+          "name": "load-boat"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "walk-on",
+      "given": [
+        "a person with a ticket for the next crossing"
+      ],
+      "when": [
+        "the crew checks the ticket"
+      ],
+      "then": [
+        "the person is counted as on board"
+      ]
+    }
+  ],
+  "files": []
+}

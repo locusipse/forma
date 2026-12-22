@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-4775-7617-9533-47cf76815bfd",
+  "kind": "question",
+  "name": "deck-plan-change",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-44be-756a-a495-2376041f2524"
+  ],
+  "options": [
+    "They ask for a new plan, and go on when the program has one.",
+    "They choose one of the other plans that the program made before the loading began.",
+    "They put a vehicle where they judge best, and the plan is drawn again around it."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

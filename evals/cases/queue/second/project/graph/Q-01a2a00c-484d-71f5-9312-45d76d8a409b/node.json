@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-484d-71f5-9312-45d76d8a409b",
+  "kind": "question",
+  "name": "wait-for-a-late-bus",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4501-778e-84a9-e246158e5be5"
+  ],
+  "options": [
+    "The program works out the longest wait that upsets no later crossing, and holds to that.",
+    "It is fixed for the year: five minutes in summer, and ten in winter.",
+    "The master says when it leaves, with the bookings of later crossings on the screen."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

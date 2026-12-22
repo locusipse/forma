@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-472a-76fb-a871-0e2502daf630",
+  "kind": "question",
+  "name": "ticket-does-not-scan",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-44a7-76a0-8a15-437d5129839b"
+  ],
+  "options": [
+    "The program does: the gate stays shut until the person has a ticket that scans.",
+    "The crew member lets the person on or not, and the program keeps what was decided.",
+    "The office does, from a photo of the ticket, while the person waits beside the gate."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

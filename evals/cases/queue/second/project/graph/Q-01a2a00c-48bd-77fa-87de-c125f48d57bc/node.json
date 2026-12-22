@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-48bd-77fa-87de-c125f48d57bc",
+  "kind": "question",
+  "name": "weight-of-a-camper",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-44db-7334-ac4b-347df19c7109"
+  ],
+  "options": [
+    "The average for the model, from its maker.",
+    "The heaviest that the model can be.",
+    "The weight the driver gives when asked on the quay."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

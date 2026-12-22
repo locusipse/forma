@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-47b3-716e-a43c-4e4ca9bf5fb8",
+  "kind": "question",
+  "name": "plates-at-the-barrier",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "DM-01a2a00c-4425-757d-9998-fa6fea31ff44",
+    "LIB-01a2a00c-44a7-76a0-8a15-437d5129839b"
+  ],
+  "options": [
+    "Until the car has gone through the barrier.",
+    "Until the end of the month, when the camera's pictures are cleared.",
+    "Until the driver books again, with that plate or a new one."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-4796-73b5-83ce-29c908ecf247",
+  "kind": "question",
+  "name": "screen-hears-nothing",
+  "parent": "SYS-01a2a00c-43d5-74cb-95fc-1817c7100442",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4572-72f0-8899-8bfaa4329e19"
+  ],
+  "options": [
+    "The last times it was sent, and the hour at which they came.",
+    "A request to phone the office, which always has the newest times.",
+    "An empty list, until the office is heard from again."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}
