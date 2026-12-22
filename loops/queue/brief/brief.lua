@@ -1,6 +1,6 @@
--- Writes one brief for each record of a batch, by driving the plugin's queue skill for one model turn.
+-- Writes one brief for each record of a batch and chooses one of its options, by driving the plugin's queue skill for one model turn.
 -- Input: {"records": [...]}, 1 to 8 rows of `forma query record`.
--- Result: {"briefs": [{"id", "brief"}], "skill_sha256", "cost_usd"}, the briefs in the order of the records.
+-- Result: {"briefs": [{"id", "brief", "choice"}], "skill_sha256", "cost_usd"}, the briefs in the order of the records.
 
 local wf = require("centurion.workflow")
 
@@ -47,19 +47,28 @@ local schema = {
       type = "array",
       items = {
         type = "object",
-        required = json.array({ "id", "brief" }),
+        required = json.array({ "id", "brief", "choice" }),
         additionalProperties = false,
-        properties = { id = { type = "string" }, brief = { type = "string" } },
+        properties = { id = { type = "string" }, brief = { type = "string" }, choice = { type = "string" } },
       },
     },
   },
 }
 
--- The briefs by record, or nil and what is wrong with the reply.
+local function is_option(record, choice)
+  for _, option in ipairs(record.options) do
+    if option == choice then
+      return true
+    end
+  end
+  return false
+end
+
+-- The briefs and choices by record, or nil and what is wrong with the reply.
 local function read_briefs(reply)
   local known, briefs = {}, {}
   for _, record in ipairs(records) do
-    known[record.id] = true
+    known[record.id] = record
   end
   for _, item in ipairs(reply.briefs) do
     if not known[item.id] then
@@ -68,8 +77,10 @@ local function read_briefs(reply)
       return nil, "it briefs " .. item.id .. " twice"
     elseif item.brief == "" or #item.brief > MAX_BRIEF_BYTES then
       return nil, "the brief of " .. item.id .. " is empty or longer than " .. MAX_BRIEF_BYTES .. " bytes"
+    elseif not is_option(known[item.id], item.choice) then
+      return nil, "the choice for " .. item.id .. " is not one of its options, word for word"
     end
-    briefs[item.id] = item.brief
+    briefs[item.id] = item
   end
   for _, record in ipairs(records) do
     if briefs[record.id] == nil then
@@ -104,7 +115,7 @@ for _ = 1, 2 do
     if briefs ~= nil then
       local out = {}
       for index, record in ipairs(records) do
-        out[index] = { id = record.id, brief = briefs[record.id] }
+        out[index] = { id = record.id, brief = briefs[record.id].brief, choice = briefs[record.id].choice }
       end
       return workflow.complete(json.encode({ briefs = json.array(out), skill_sha256 = skill.sha256, cost_usd = cost }))
     end

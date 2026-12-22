@@ -1,7 +1,7 @@
--- Groups the records that ask for the same kind of decision, by driving the plugin's queue skill for one model turn.
--- Input: {"records": [...]}, rows of `forma query record`, oldest first, each with its "brief".
+-- Groups the records that one principle answers, by driving the plugin's queue skill for one model turn.
+-- Input: {"records": [...]}, rows of `forma query record`, oldest first, each with its "brief" and its "choice".
 -- Result: {"groups": [{"title", "recommendation", "undo", "records": [{"id", "choice"}]}], "skill_sha256", "cost_usd"}.
--- The groups are in the order of their oldest records, and so are the records in each.
+-- The choices are the ones given: grouping changes none. The groups are in the order of their oldest records, and so are the records in each.
 
 local wf = require("centurion.workflow")
 
@@ -39,6 +39,7 @@ for index, record in ipairs(records) do
     undo = record.undo,
     about = json.array(about),
     brief = record.brief,
+    choice = record.choice,
   }
 end
 local task = json.encode({ task = "group", records = json.array(asked) })
@@ -57,29 +58,12 @@ local schema = {
         properties = {
           title = { type = "string" },
           recommendation = { type = "string" },
-          records = {
-            type = "array",
-            items = {
-              type = "object",
-              required = json.array({ "id", "choice" }),
-              additionalProperties = false,
-              properties = { id = { type = "string" }, choice = { type = "string" } },
-            },
-          },
+          records = { type = "array", items = { type = "string" } },
         },
       },
     },
   },
 }
-
-local function is_option(record, choice)
-  for _, option in ipairs(record.options) do
-    if option == choice then
-      return true
-    end
-  end
-  return false
-end
 
 -- What a group costs to undo is worked out here and not asked of the model: it is that of its most expensive record.
 local RANK = { cheap = 1, costly = 2, ["one-way"] = 3 }
@@ -104,19 +88,17 @@ local function read_groups(reply)
       return nil, "the group \"" .. group.title .. "\" has " .. #group.records .. " records, not 1 to " .. MAX_GROUP_RECORDS
     end
     local bytes, members = #group.title + #group.recommendation, {}
-    for index, item in ipairs(group.records) do
-      if place[item.id] == nil then
-        return nil, "it groups " .. item.id .. ", which is not one of the records"
+    for index, id in ipairs(group.records) do
+      if place[id] == nil then
+        return nil, "it groups " .. id .. ", which is not one of the records"
       end
-      local record = records[place[item.id]]
-      if seen[item.id] then
-        return nil, item.id .. " is in more than one place"
-      elseif not is_option(record, item.choice) then
-        return nil, "the choice for " .. item.id .. " is not one of its options, word for word"
+      local record = records[place[id]]
+      if seen[id] then
+        return nil, id .. " is in more than one place"
       end
-      seen[item.id] = true
-      bytes = bytes + #record.name + #record.brief + #item.choice + #(record.recommend or "") + RECORD_MARGIN
-      members[index] = { id = item.id, choice = item.choice }
+      seen[id] = true
+      bytes = bytes + #record.name + #record.brief + #record.choice + #(record.recommend or "") + RECORD_MARGIN
+      members[index] = { id = id, choice = record.choice }
     end
     if bytes > MAX_GROUP_BYTES then
       return nil, "the group \"" .. group.title .. "\" is too long to show at one gate: split it or shorten its text"

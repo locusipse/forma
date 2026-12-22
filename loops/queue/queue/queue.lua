@@ -1,5 +1,5 @@
--- The queue loop. It briefs every open question and proposal of a project's graph, groups the ones that ask for the
--- same kind of decision, and stops at one gate for each group. A person approves or rejects the group's
+-- The queue loop. It briefs every open question and proposal of a project's graph and chooses an option for
+-- each, groups the ones that one principle answers, and stops at one gate for each group. A person approves or rejects the group's
 -- recommendation; `forma record` then moves the records of an approved group. The loop decides nothing: no record's
 -- status changes before its group's gate is approved, and it writes nothing else to the graph.
 --
@@ -112,6 +112,7 @@ for _, item in ipairs(items) do
   for _, each in ipairs(done.briefs) do
     briefs[#briefs + 1] = each
     by_id[each.id].brief = each.brief
+    by_id[each.id].choice = each.choice
   end
 end
 
