@@ -12,8 +12,8 @@
   ],
   "options": [
     "A separate file maps each node to its path and language, and the nodes hold no paths.",
-    "Each node has a field with its path.",
-    "Folder names must match node names, so nothing is stored."
+    "Each node has a field with its path and language, in view of whoever edits it.",
+    "Folder names in the code match node names, so that nothing has to be stored."
   ],
   "undo": "cheap",
   "files": [

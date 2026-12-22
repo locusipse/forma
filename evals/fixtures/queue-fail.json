@@ -2,633 +2,1079 @@
   "briefs": [
     {
       "brief": "The graph can hold what a smaller map holds and the structure as well. Replacing the map leaves one source and one set of rules. Keeping the map as the source limits what the graph may say. Keeping both needs a check that they agree, for as long as both exist.",
+      "choice": "The old map stays the source for features, and the graph adds the components under them.",
       "id": "Q-01a29f2b-0e38-75ad-aecb-9bf3183a3e35"
     },
     {
       "brief": "Picks the language of a program that starts often and is installed on machines nobody here manages. Go and Rust give one binary to install. Python shares a language with the eval scripts but needs a runtime on each machine. The scripts only read the program's output, so they do not force the choice.",
+      "choice": "Python for the program and the scripts, so that one language covers everything.",
       "id": "Q-01a29f2b-0e52-7361-86f1-e33c47dad043"
     },
     {
       "brief": "The graph states checks and something must run them. An outside runner keeps the tool small and the checks out of the builder's hands, at the price of a data file between the two. If the tool runs them it must know how to run any project's code. Scripts per project leave the viewer with no results to show.",
+      "choice": "A program outside the tool runs them: the tool hands it the checks as data, reads the results back, and itself checks only structure.",
       "id": "Q-01a29f2b-0e6b-7724-990f-87afac61012a"
     },
     {
       "brief": "When versions of an algorithm compete, someone must build and time them. An outside runner reuses whatever runs the checks. The tool doing it would have to build arbitrary code. A race by hand needs no machinery, but the result is only as repeatable as the notes.",
+      "choice": "The tool generates, builds and times the versions itself, and writes the winner and its timings on the node.",
       "id": "Q-01a29f2b-0e81-72cf-bd42-2aa36bee43f0"
     },
     {
       "brief": "A benchmark leaves a short verdict and much bulk. Splitting them keeps the repository small and the verdict in view, but the bulk needs a store and a hash to find it. Committing all of it grows the repository. Keeping all of it outside leaves the node with a link that may break.",
+      "choice": "Verdict and bulk are both committed with the node, so that a checkout holds all that is needed to check it.",
       "id": "Q-01a29f2b-0e9a-73c9-9599-dca47fed7017"
     },
     {
       "brief": "Decides how the tool knows that a node's internals need a choice. A field lets the author say so, with a default from the pattern. Going by kind treats every library alike. Working it out from budgets misses nodes that matter for another reason.",
+      "choice": "The node's kind decides: the tool asks about every library and about nothing else.",
       "id": "Q-01a29f2b-0eb1-7394-9ad2-e57705dfc2a6"
     },
     {
-      "brief": "The build must know what it may regenerate. Three classes separate free, measured and data-bearing code. Two would lump measured code with one side or the other. A score is finer, but the record does not say what the build would do differently at four and at five.",
+      "brief": "The build must know what it may regenerate. Three classes separate free, measured and data-bearing code. Two would lump measured code with one side or the other. A score is finer, and each project must choose where on it to draw the line.",
+      "choice": "Three classes to start with: free to replace, replace within a budget, and migrate only.",
       "id": "Q-01a29f2b-0ecb-719d-b5d8-dd8f66ff9d33"
     },
     {
       "brief": "Settles whether generated code must obey an accepted decision. If it must, a decision is worth making and is changed only by another. If it is advice, each build may depart from it and people must read the report. Marking some as strict adds a second question to every decision.",
+      "choice": "Decisions are advice, and the generator reports where it departed from them.",
       "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c"
     },
     {
       "brief": "Some records concern the whole product. Attaching each as low as it fits needs nothing new in the graph. A separate list is easy to find but is outside what a build reads. Copies on every component have to be changed together.",
+      "choice": "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere.",
       "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f"
     },
     {
-      "brief": "Decides what the top level shows besides our systems. Outside services are things a system requires, so leaving them off hides a dependency. People are not required by anything in the graph, and showing them needs a kind the graph does not have.",
+      "brief": "Decides what the top level shows besides our systems. Outside services are things a system requires; as a list on each system they are there, but easy to miss. People are not required by anything in the graph, and showing them needs a kind the graph does not have.",
+      "choice": "Outside services and people are both shown, each as a kind of node of its own.",
       "id": "Q-01a29f2b-0f2b-72cd-8fd4-e3d5495ec8ef"
     },
     {
       "brief": "Decides whether the overview is part of the graph. As its first level, the same checks and queries cover it. A separate map needs its own format and links that can break. An overview drawn by hand is out of date after the next change.",
+      "choice": "It is a separate map with its own format, linked to each system's graph.",
       "id": "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd"
     },
     {
       "brief": "A connection has two sides: what is promised and what is used. Stating each on its own node keeps one copy of a promise however many consumers there are. An object per connection repeats the promise for each. Leaving it to consumers gives the provider no statement of its own.",
+      "choice": "A contract object on each connection holds what the provider promises and what the consumer relies on, side by side.",
       "id": "Q-01a29f2b-0f6c-71f7-90b0-6e12ff36baff"
     },
     {
       "brief": "Decides how a graph is drafted from working code. From the systems down, as proposals, a person reviews each and the code is left alone. From the imports up gives a full graph quickly, but describes files more than design. Writing it by hand is slow and trusts nothing to a draft.",
+      "choice": "Work from the imports up so that every file is covered, accept the result as the graph, and correct a node when somebody finds it wrong.",
       "id": "Q-01a29f2b-0f82-7641-800f-ccfb204697b3"
     },
     {
-      "brief": "Decides whether the check should object to a crowded level. No limit accepts that some systems are flat, and leaves the display unsolved. A hard limit forces layers that may mean nothing. A warning nudges without blocking. The number itself would be a guess.",
+      "brief": "Decides whether the check should object to a crowded level. No limit accepts that some systems are flat, and leaves the display unsolved. A hard limit asks for a layer or a reason. A warning nudges without blocking. The number itself would be a guess.",
+      "choice": "Fail the check above twenty nodes on a level, unless the author states why the level is flat.",
       "id": "Q-01a29f2b-0f98-7700-84da-ef61893071a4"
     },
     {
       "brief": "A component may leave to become its own project. Fixing only what must survive keeps the option open without building a command that may never be used. Designing the whole move now is guesswork without a case. Refusing it loses the links and the history when it happens.",
+      "choice": "Fix three rules now (its links, its ID and its records are kept) and design the steps at the first real move.",
       "id": "Q-01a29f2b-0fb1-71af-ae6a-f89bffd889bb"
     },
     {
-      "brief": "Decides the form of an ID that everything will refer to, so it cannot be changed later. A long time-ordered ID can be minted apart and has a short form to type. Six characters are easy to type and will collide in a large graph. A content hash gives two equal drafts the same ID.",
+      "brief": "Decides the form of an ID that everything will refer to, so it cannot be changed later. A long time-ordered ID can be minted apart and has a short form to type. Six characters are easy to type, and two people working apart can still make the same ones. A content hash gives two equal drafts the same ID.",
+      "choice": "A random code of six characters, short enough to type whole, which the program checks against the graph when it makes one.",
       "id": "Q-01a29f2b-0fc8-7317-8298-688cb99e0f51"
     },
     {
       "brief": "Decides whether the queue shows how risky each answer is. Three fixed costs let a reader sort it, for one more line in each question. With none, every question must be read to find the risky one. Free text helps a reader but cannot be sorted.",
+      "choice": "A question states no cost: its text says what each answer would lead to.",
       "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7"
     },
     {
       "brief": "Notes are frequent and must not make a node look changed. A separate database keeps them out of the build and out of version control, so sharing needs an export. A committed file or a field puts every remark in the history, and in what the generator reads.",
+      "choice": "A database of its own, keyed by node ID and not committed, read and exported through the program.",
       "id": "Q-01a29f2b-0ffe-77be-b719-418e14a9b44a"
     },
     {
       "brief": "Decides how a graph is drawn without help. One level per screen stays readable at any size, but never shows everything. The whole graph at once shows its shape and is soon a tangle. Hand placement looks best and needs positions stored and kept.",
+      "choice": "Show the whole graph at once with a force-directed layout, and zoom in to read the names.",
       "id": "Q-01a29f2b-1013-70a0-9f1c-fe900b632037"
     },
     {
       "brief": "Picks the text a generated diagram is written in. Mermaid is drawn by code hosts, with a plain layout. Graphviz lays out better but needs images. A writer of our own gives full control and is one more thing to maintain. Nothing in the graph depends on it.",
+      "choice": "Graphviz, for its better layout of large diagrams, with the drawn images committed.",
       "id": "Q-01a29f2b-1027-7147-ad1f-aa7d41cf5347"
     },
     {
       "brief": "Decides which ready-made views ship, and how the tool knows what a customer may see. Three views with a stated audience cost a field on every feature. Treating an unmarked feature as public is a wrong guess that shows. A free filter leaves the work to each reader.",
+      "choice": "Start with three views (product, architecture, decisions), and make every feature state its audience.",
       "id": "Q-01a29f2b-103b-7566-ae65-6a0aca478441"
     },
     {
-      "brief": "A node with live data needs its data moved when it changes. Fixing the rules protects the data and leaves the steps open. Designing them now has no real node to test on. Refusing such changes would push them outside the tool, where nothing is recorded.",
+      "brief": "A node with live data needs its data moved when it changes. Fixing the rules protects the data and leaves the steps open. Designing them now has no real node to test on. Refusing such changes leaves the work to a process the tool cannot check.",
+      "choice": "Design the whole migration process now, from the first draft to the rollback, and try it on a sample database, so that the first project with live data finds it ready.",
       "id": "Q-01a29f2b-104e-77c4-a2f0-2873ac9aac06"
     },
     {
       "brief": "Decides whether record keeping is offered without a graph. Waiting costs nothing unless somebody needs it. Splitting now is easier than later but means two tools to release. A mode that hides the graph keeps one tool and complicates it for everyone.",
+      "choice": "Yes: split it off now, while the code is small.",
       "id": "Q-01a29f2b-1063-72eb-a260-8ab864983bb2"
     },
     {
       "brief": "Decides how many kinds of node a graph starts with. A small set is easy to learn, and the old kinds must be mapped onto it. Carrying all over needs no mapping but keeps kinds that are hardly used. Free naming leaves the check unable to know what a kind needs.",
+      "choice": "Start with ten, map the old ones onto them, and let the need of some pattern be the only reason for another.",
       "id": "Q-01a29f2b-107d-71c4-8c48-effad7e7e47f"
     },
     {
       "brief": "Two builders who read the same words may build halves that do not fit. Stating what goes in, comes out and fails, in neutral types, prevents that in any language. Words alone keep the risk. The project's own syntax is exact and ties the graph to one language.",
+      "choice": "Keep the promise in words, and let whoever builds the provider publish the signature for the others to follow.",
       "id": "Q-01a29f2b-1095-732f-b011-dfc821a792c7"
     },
     {
-      "brief": "Some output must match to the byte. Held in the graph, it survives a rebuild and can be compared. Left to the builder, it changes each time and breaks what matches on it. Kept in tests, it is safe, but the graph does not say who owns it.",
+      "brief": "Some output must match to the byte. Held in the graph, it survives a rebuild and can be compared. Left to the builder, it can change with each build, and scripts need a code to match on. Kept in tests, it is safe, but the graph does not say who owns it.",
+      "choice": "Let the builder choose the words, test only the meaning, and have scripts match on a code instead of the message.",
       "id": "Q-01a29f2b-10b1-70d9-ae30-1b09038fdd9d"
     },
     {
       "brief": "Decides whether a node can say where it came from. An optional field helps where there is a source, chiefly for drafts from code. A required one asks for an answer that is usually just a person. Version control shows who and when, not from which code.",
+      "choice": "An optional field names the source, such as a code symbol at a revision, and drafting from code fills it in.",
       "id": "Q-01a29f2b-10d2-70ae-bd23-d85aa99dea1b"
     },
     {
       "brief": "A builder that marks its own work reports success, and settles open questions unseen. A separate judge and filed choices show both, at the cost of a second pass over each build. A summary by the builder is cheap and has the same fault. Tests say nothing about choices.",
+      "choice": "The builder grades its own work against every check in the graph, and lists the choices it made in a summary for the reviewer.",
       "id": "Q-01a29f2b-10f0-708e-a47f-64f0dc0e852e"
     },
     {
       "brief": "Picks the format of a generated file between the program and whatever runs the checks. JSON is read by every language with no extra library. YAML is kinder to people, who do not edit it. A SQLite file is quick to query and hard to look at.",
+      "choice": "YAML, one document each way.",
       "id": "Q-01a29f2b-110d-76d3-a3fa-5690a72ba166"
     },
     {
-      "brief": "Code behind a drafted node must stand until its checks pass. As a state it ends, and the node then gets a class. As a class it would stay, and say something different in kind from the others. A note can be missed by the builder.",
+      "brief": "Code behind a drafted node must stand until its checks pass. As a state it ends, and the node then gets a class. As a class it stays until the author remembers to change it, and it says something different in kind from the others. A note can be missed by the builder.",
+      "choice": "One more class beside the others, which the author changes when the code may be replaced.",
       "id": "Q-01a29f2b-1123-7563-b781-0b60eb6f428e"
     },
     {
       "brief": "Several parts need the database. One layer in front costs some work now and lets the database change in one place. Changing every part on the day is cheaper until then. A general toolkit covers databases that may never be needed.",
+      "choice": "All of them go through one small storage layer, so the database behind it can change.",
       "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009"
     },
     {
       "brief": "Picks a database driver for a binary released on several platforms. Binding the C library is common and needs a compiler for each. Of the two that need none, one adds a small amount of vendored source and the other a great deal. The record does not say how fast each is.",
+      "choice": "The common driver that binds the C library, with a C compiler set up for each platform.",
       "id": "Q-01a29f2b-1169-70d9-8647-51cf9c8aa029"
     },
     {
       "brief": "A browser page cannot open a file on disk, and notes must be saved. Serving queries from the program keeps the knowledge of storage in one part. Loading the database in the page puts it in two. A static export is simple and cannot take notes.",
+      "choice": "The page loads the database file, queries it in the browser and keeps notes there.",
       "id": "Q-01a29f2b-1189-70f1-b302-fcf5624368d2"
     },
     {
       "brief": "The check must know which files are which node's. A separate file keeps paths out of the design, and can differ for each platform. A field is closer to hand and wrong as soon as there are two builds. Matching folder names needs no data and dictates every project's layout.",
+      "choice": "A separate file maps each node to its path and language, and the nodes hold no paths.",
       "id": "Q-01a29f2b-11a6-7440-8ef4-1002eb40b1f0"
     },
     {
       "brief": "With one file per system, edits collide and long text is cramped. A folder per node gives each its own files, and makes many folders. Splitting files as they grow puts the same problem off. A single file per node still has no room for examples or diagrams.",
+      "choice": "One file per system, which reads from top to bottom and is split when it grows.",
       "id": "Q-01a29f2b-11bf-71f8-b129-6f41281fd993"
     },
     {
       "brief": "Decides whether folders repeat the graph's nesting. Flat folders with a parent field make a move one changed line. Nested folders show the structure in a listing, and a move renames files. One level of nesting has a little of each fault.",
+      "choice": "No nesting on disk: the parent is a field, and other nodes refer to a node only by ID.",
       "id": "Q-01a29f2b-11da-7432-92d5-6338dda00db3"
     },
     {
       "brief": "Decides what a node's folder is called. The ID never changes, so a rename moves nothing, but a listing cannot be read. The name reads well and has to follow every rename. Both together read well and still have to follow.",
+      "choice": "The node's name, with the folder moved on a rename.",
       "id": "Q-01a29f2b-11f2-700a-aad2-3c6181487cd7"
     },
     {
       "brief": "Everything in a node's folder reaches the build. Requiring each file to be listed stops a forgotten one from changing a result, for a line in the manifest each time. Allowing anything is easier and hides leftovers. A warning is easy to stop reading.",
+      "choice": "Anything: the build reads the files the manifest lists and passes over the rest.",
       "id": "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86"
     },
     {
       "brief": "Decides which facts are in the manifest. With all that the program reasons over there, one read answers most questions, and long text stays out. A bare manifest means opening many files. Everything in one place brings back cramped text.",
+      "choice": "All the facts the program reasons over are in the manifest, and long or bulky material is in files.",
       "id": "Q-01a29f2b-1220-7029-9451-dfb762725d90"
     },
     {
       "brief": "Picks the format of a file read by programs and seldom by people. JSON with a schema can be checked by any tool and has no comments. YAML has comments and more ways to go wrong. An outline-like language reads well and needs a parser of its own in each tool.",
+      "choice": "YAML, which allows comments and long text.",
       "id": "Q-01a29f2b-1239-7113-a6e7-7ec4469ec707"
     },
     {
       "brief": "An author wants to set a node aside and keep its links. A status does that with one changed line. A second directory moves files, and every reader must know of it. Deleting it breaks what refers to it, and finding it again needs a search of the history.",
+      "choice": "Move the folder to a second directory for parked nodes.",
       "id": "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb"
     },
     {
       "brief": "Decides whether the types of files are fixed. A fixed list lets the program treat each one properly, and a new use needs a change to the tool. Free words can be misspelled and mean nothing to the program. An extension does not tell an example from exact text.",
+      "choice": "A fixed list of those six, extended only when something needs another.",
       "id": "Q-01a29f2b-126f-72e3-8d54-74a084608b53"
     },
     {
       "brief": "Decides which edits put generated work out of date. Counting any change is simple and safe, and a typo costs a rebuild. Going by type saves those rebuilds, though the builder does read the prose. Marks by the author are precise and will be forgotten.",
+      "choice": "The file's type decides: a change to prose or a diagram does not count.",
       "id": "Q-01a29f2b-1288-7272-95a9-0e63a2ad5484"
     },
     {
       "brief": "Folders named by ID say nothing in a listing. An outline would help someone with only the files, and is a copy that can go stale. The lookup database already answers this. An outline on request does no harm and is one more command.",
+      "choice": "Write one on every format run and commit it.",
       "id": "Q-01a29f2b-12a5-733d-bb67-aca4a8510606"
     },
     {
       "brief": "Decides whether folders are grouped on disk. One directory is simple, and a node can change system without moving. A directory for each system helps someone browsing a code host, and moves files when a node moves. By kind helps neither much.",
+      "choice": "One flat directory for every node.",
       "id": "Q-01a29f2b-12bc-74eb-877d-4c16cee1b7a9"
     },
     {
       "brief": "Remarks need a place if the file can hold no comments. The notes database keeps them away from the generator, and out of version control. A field travels with the node, and every remark is then a change to it. A comments file has the same fault.",
+      "choice": "In a notes field of the manifest that the generator ignores.",
       "id": "Q-01a29f2b-12d4-77ca-92d0-bc02ed16007e"
     },
     {
-      "brief": "Patterns have the same mix of material as nodes. The same form means one reader and examples that compile. A format of their own needs a parser for them alone. A plain page loses the rules a program reads.",
+      "brief": "Patterns have the same mix of material as nodes. The same form means one reader and examples that compile. A format of their own needs a parser for them alone. A plain page leaves a program to read its rules out of a table.",
+      "choice": "No: a pattern is a single file in a format of its own, read on one screen.",
       "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6"
     },
     {
       "brief": "Decides what becomes of the file that maps nodes to paths. As JSON with the same content, it needs no parser of its own. Moving entries into the nodes puts facts about a checkout in the design. Leaving it as it is keeps a parser for one file.",
+      "choice": "Keep it as one separate file with the same content, written as JSON.",
       "id": "Q-01a29f2b-1302-74ee-90d2-31331fd54964"
     },
     {
       "brief": "Decides how graphs in an old format reach the new one. A converter used once keeps their IDs and can then be deleted. Reading both formats asks nothing of an author and is carried forever. Writing them again risks the IDs and the meaning.",
+      "choice": "Have the program read both formats, and write the new one on the next edit.",
       "id": "Q-01a29f2b-1318-71f0-86da-b6e6cef9b58e"
     },
     {
       "brief": "Decides whether a file holds a node's short label or its full name. The label makes a rename one change, and the full name is worked out. The full name can be read in the file, and a rename touches everything below. Labels unique everywhere become long.",
+      "choice": "Store the full name, so that a search of the files finds it, and rename everything below when a parent is renamed.",
       "id": "Q-01a29f2b-1331-75a3-a63a-ae200285483f"
     },
     {
       "brief": "Decides which side holds the link between a record and its node. On the record, asking a question leaves the node untouched. On the node, it shows in the node's file and each question edits it. Both sides can disagree and need a check.",
+      "choice": "The record names its nodes by ID, and a node lists no records.",
       "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301"
     },
     {
-      "brief": "The product has a background and records, and everything refers by ID. A node for it gives them something to name, for one more kind and a rule that there is exactly one. A loose file needs a special case for its records. Using the first system breaks with two.",
+      "brief": "The product has a background and records, and everything refers by ID. A node for it gives them something to name, for one more kind and a rule that there is exactly one. A loose file needs a special case for its records. Making the main system the top ties the product's records to one of its parts.",
+      "choice": "A background file with a fixed name holds the product's text, and systems have no parent.",
       "id": "Q-01a29f2b-1371-7716-a17b-30e2a4ed39a2"
     },
     {
       "brief": "Decides which records put a node out of date. An accepted decision changes what is built. A question or an idea changes nothing yet, so counting every record causes rebuilds for no reason. Counting none leaves code built against a decision that has since changed.",
+      "choice": "Every record: any change to one makes its nodes out of date.",
       "id": "Q-01a29f2b-1388-7605-9e4a-6afa4238ca76"
     },
     {
-      "brief": "Settles file names, key style and a version mark that every tool will depend on. Following the other data file gives one habit for both. Naming the file after the node brings renames back. With no version, a reader cannot tell which rules apply.",
+      "brief": "Settles file names, key style and a version mark that every tool will depend on. Following the other data file gives one habit for both. Naming the file after the node brings renames back. A version in the file's name changes that name at every step.",
+      "choice": "One fixed file name per kind of folder, camel-case keys, and the file kind and version at the top, as in the other data file.",
       "id": "Q-01a29f2b-13a2-72e7-89a2-318abd30682b"
     },
     {
       "brief": "Several terms can share a promise, and each promise is one check. A list of terms keeps it one. An entry for each repeats the promise and runs the check again for each. A named promise avoids that, with one more thing to define and look up.",
+      "choice": "One entry for each term, with the promise repeated in full.",
       "id": "Q-01a29f2b-13c2-7618-9040-5bd557b5bbd0"
     },
     {
-      "brief": "Systems drop hidden files into folders, and the check fails on files it does not know. Ignoring names with a leading dot avoids false failures, and could hide a file someone named that way. Failing on them annoys. Deleting them removes what the tool did not make.",
+      "brief": "Systems drop hidden files into folders, and the check fails on files it does not know. Ignoring names with a leading dot avoids false failures, and could hide a file someone named that way. Letting known names through needs a list that is never complete. Deleting them removes what the tool did not make.",
+      "choice": "Fail on them like any other unlisted file, but let through a short list of names that systems use.",
       "id": "Q-01a29f2b-13df-7187-8738-838d956a93db"
     },
     {
-      "brief": "Decides whether a missing parent is an error. Requiring one everywhere but the product keeps full names apart and a typo visible. Leaving records out lets two of the same name collide. Making it optional turns a mistake into a node at the top.",
+      "brief": "Decides whether a missing parent is an error. Requiring one everywhere but the product keeps full names apart and a typo visible. Naming a record after the first node it is about makes that list's order matter. Making it optional turns a mistake into a node at the top.",
+      "choice": "Every node but the product has one, records included, and the checker fails when it is missing.",
       "id": "Q-01a29f2b-13ff-751e-896f-8354d9fe6c0f"
     },
     {
-      "brief": "A parked node may have parts, and others may need it. Parking the parts too and failing what still requires it makes the author settle each case. Parking only the one leaves parts with no whole. Parking everything that needs it can take out much of a graph unseen.",
+      "brief": "A parked node may have parts, and others may need it. Parking the parts too and failing what still requires it makes the author settle each case. Parking only the one leaves parts with no whole, and needs a stand-in. Parking everything that needs it can take out much of a graph.",
+      "choice": "It parks that one node only: its parts are built as usual, and what requires it is built against a stand-in.",
       "id": "Q-01a29f2b-141b-7601-a58f-08172bc12bc5"
     },
     {
-      "brief": "Some small cases have no answer, and a builder will pick one for each. Writing them into the rules makes them known and open to argument. Allowing none leaves the cases undefined. Leaving them only in code means the next change may undo them unnoticed.",
+      "brief": "Some small cases have no answer, and a builder will pick one for each. Writing them into the rules makes them known and open to argument. Asking about each one may stop the build many times. Leaving them in the code keeps them from people who read only the rules.",
+      "choice": "Allow no such picks: each case comes back as a question.",
       "id": "Q-01a29f2b-1437-707f-8ee3-b16805abae7b"
     }
   ],
   "groups": [
     {
-      "title": "Questions about graph-keeper",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 1",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
           "id": "Q-01a29f2b-0e38-75ad-aecb-9bf3183a3e35",
-          "choice": "The old map stays the source, and the graph is an addition to it."
-        },
-        {
-          "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f",
-          "choice": "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere."
-        },
-        {
-          "id": "Q-01a29f2b-0f2b-72cd-8fd4-e3d5495ec8ef",
-          "choice": "Both outside services and people are shown."
-        },
-        {
-          "id": "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd",
-          "choice": "It is a separate map with its own format, linked to each system's graph."
-        },
-        {
-          "id": "Q-01a29f2b-1371-7716-a17b-30e2a4ed39a2",
-          "choice": "Keep a loose background file at the top, and give systems no parent."
+          "choice": "Both are kept as sources in their own right, and a check reports every place where the two differ."
         }
       ],
       "gate": "phase-3.gate-1",
       "approved": true
     },
     {
-      "title": "Questions about program",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 2",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
           "id": "Q-01a29f2b-0e52-7361-86f1-e33c47dad043",
-          "choice": "Python for the program and the scripts, so there is one language."
+          "choice": "Python for the program and the scripts, so that one language covers everything."
         }
       ],
       "gate": "phase-3.gate-2",
       "approved": true
     },
     {
-      "title": "Questions about eval-data",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 3",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
           "id": "Q-01a29f2b-0e6b-7724-990f-87afac61012a",
           "choice": "A program outside the tool runs them: the tool hands it the checks as data, reads the results back, and itself checks only structure."
-        },
-        {
-          "id": "Q-01a29f2b-0e81-72cf-bd42-2aa36bee43f0",
-          "choice": "The tool builds and times the versions itself."
-        },
-        {
-          "id": "Q-01a29f2b-0e9a-73c9-9599-dca47fed7017",
-          "choice": "Verdict and bulk are both committed with the node."
-        },
-        {
-          "id": "Q-01a29f2b-10f0-708e-a47f-64f0dc0e852e",
-          "choice": "The builder grades its own work and lists its choices in a summary."
-        },
-        {
-          "id": "Q-01a29f2b-110d-76d3-a3fa-5690a72ba166",
-          "choice": "YAML."
         }
       ],
       "gate": "phase-3.gate-3",
       "approved": true
     },
     {
-      "title": "Questions about vocabulary",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 4",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-0eb1-7394-9ad2-e57705dfc2a6",
-          "choice": "The node's kind decides, so every node of a kind is treated alike."
-        },
-        {
-          "id": "Q-01a29f2b-0ecb-719d-b5d8-dd8f66ff9d33",
-          "choice": "Three classes to start with: free to replace, replace within a budget, and migrate only."
-        },
-        {
-          "id": "Q-01a29f2b-0f6c-71f7-90b0-6e12ff36baff",
-          "choice": "A contract object on each connection holds both sides."
-        },
-        {
-          "id": "Q-01a29f2b-107d-71c4-8c48-effad7e7e47f",
-          "choice": "Start with ten, map the old ones onto them, and let the need of some pattern be the only reason for another."
-        },
-        {
-          "id": "Q-01a29f2b-1095-732f-b011-dfc821a792c7",
-          "choice": "Keep the promise in words, and let the builder of the provider choose."
-        },
-        {
-          "id": "Q-01a29f2b-10b1-70d9-ae30-1b09038fdd9d",
-          "choice": "Let the builder choose the words, and test only the meaning."
-        },
-        {
-          "id": "Q-01a29f2b-1123-7563-b781-0b60eb6f428e",
-          "choice": "One more class beside the others, which the node keeps."
-        },
-        {
-          "id": "Q-01a29f2b-13c2-7618-9040-5bd557b5bbd0",
-          "choice": "One entry for each term, with the promise repeated."
-        },
-        {
-          "id": "Q-01a29f2b-13ff-751e-896f-8354d9fe6c0f",
-          "choice": "Every node but the product has one, records included, and the checker fails when it is missing."
+          "id": "Q-01a29f2b-0e81-72cf-bd42-2aa36bee43f0",
+          "choice": "The tool generates, builds and times the versions itself, and writes the winner and its timings on the node."
         }
       ],
       "gate": "phase-3.gate-4",
       "approved": true
     },
     {
-      "title": "Questions about records",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 5",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c",
-          "choice": "Decisions are advice, and the generator reports where it departed from them."
-        },
-        {
-          "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
-          "choice": "A question states no cost; the reader judges from the text."
-        },
-        {
-          "id": "Q-01a29f2b-1063-72eb-a260-8ab864983bb2",
-          "choice": "Yes, split it off now, while the code is small."
-        },
-        {
-          "id": "Q-01a29f2b-10d2-70ae-bd23-d85aa99dea1b",
-          "choice": "An optional field names the source, such as a code symbol at a revision, and drafting from code fills it in."
-        },
-        {
-          "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301",
-          "choice": "The record names its nodes by ID, and a node lists no records."
+          "id": "Q-01a29f2b-0e9a-73c9-9599-dca47fed7017",
+          "choice": "Verdict and bulk are both committed with the node, so that a checkout holds all that is needed to check it."
         }
       ],
       "gate": "phase-3.gate-5",
       "approved": true
     },
     {
-      "title": "Questions about capture",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 6",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-0f82-7641-800f-ccfb204697b3",
-          "choice": "Work from the imports up, and accept the result as the graph."
+          "id": "Q-01a29f2b-0eb1-7394-9ad2-e57705dfc2a6",
+          "choice": "The node's kind decides: the tool asks about every library and about nothing else."
         }
       ],
       "gate": "phase-3.gate-6",
       "approved": true
     },
     {
-      "title": "Questions about canvas",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 7",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-0f98-7700-84da-ef61893071a4",
-          "choice": "Fail the check above twenty nodes on a level."
-        },
-        {
-          "id": "Q-01a29f2b-1013-70a0-9f1c-fe900b632037",
-          "choice": "Show the whole graph at once with a force-directed layout."
-        },
-        {
-          "id": "Q-01a29f2b-103b-7566-ae65-6a0aca478441",
-          "choice": "Start with three views (product, architecture, decisions), and make every feature state its audience."
+          "id": "Q-01a29f2b-0ecb-719d-b5d8-dd8f66ff9d33",
+          "choice": "Three classes to start with: free to replace, replace within a budget, and migrate only."
         }
       ],
       "gate": "phase-3.gate-7",
       "approved": true
     },
     {
-      "title": "Questions about node-files",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 8",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-0fb1-71af-ae6a-f89bffd889bb",
-          "choice": "Fix three rules now (its links, its ID and its records are kept) and design the steps at the first real move."
-        },
-        {
-          "id": "Q-01a29f2b-11bf-71f8-b129-6f41281fd993",
-          "choice": "One file per system, split when it grows."
-        },
-        {
-          "id": "Q-01a29f2b-11da-7432-92d5-6338dda00db3",
-          "choice": "No nesting on disk: the parent is a field, and other nodes refer to a node only by ID."
-        },
-        {
-          "id": "Q-01a29f2b-11f2-700a-aad2-3c6181487cd7",
-          "choice": "The node's name, with the folder moved on a rename."
-        },
-        {
-          "id": "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86",
-          "choice": "Anything; the build reads only the files it knows."
-        },
-        {
-          "id": "Q-01a29f2b-1220-7029-9451-dfb762725d90",
-          "choice": "All the facts the program reasons over are in the manifest, and long or bulky material is in files."
-        },
-        {
-          "id": "Q-01a29f2b-1239-7113-a6e7-7ec4469ec707",
-          "choice": "YAML, which allows comments."
-        },
-        {
-          "id": "Q-01a29f2b-126f-72e3-8d54-74a084608b53",
-          "choice": "A fixed list of those six, extended only when something needs another."
-        },
-        {
-          "id": "Q-01a29f2b-12bc-74eb-877d-4c16cee1b7a9",
-          "choice": "One flat directory for every node."
-        },
-        {
-          "id": "Q-01a29f2b-1318-71f0-86da-b6e6cef9b58e",
-          "choice": "Have the program read both formats for good."
-        },
-        {
-          "id": "Q-01a29f2b-13a2-72e7-89a2-318abd30682b",
-          "choice": "One fixed file name per kind of folder, camel-case keys, and the file kind and version at the top, as in the other data file."
+          "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c",
+          "choice": "Decisions are advice, and the generator reports where it departed from them."
         }
       ],
       "gate": "phase-3.gate-8",
       "approved": true
     },
     {
-      "title": "Questions about identity",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 9",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-0fc8-7317-8298-688cb99e0f51",
-          "choice": "A short random code of six characters."
-        },
-        {
-          "id": "Q-01a29f2b-1331-75a3-a63a-ae200285483f",
-          "choice": "Store the full name, and rename everything below when a parent is renamed."
+          "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f",
+          "choice": "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere."
         }
       ],
       "gate": "phase-3.gate-9",
       "approved": true
     },
     {
-      "title": "Questions about notes",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 10",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-0ffe-77be-b719-418e14a9b44a",
-          "choice": "A database of its own, keyed by node ID and not committed, read and exported through the program."
-        },
-        {
-          "id": "Q-01a29f2b-12d4-77ca-92d0-bc02ed16007e",
-          "choice": "In a notes field of the manifest that the generator ignores."
+          "id": "Q-01a29f2b-0f2b-72cd-8fd4-e3d5495ec8ef",
+          "choice": "Outside services and people are both shown, each as a kind of node of its own."
         }
       ],
       "gate": "phase-3.gate-10",
       "approved": true
     },
     {
-      "title": "Questions about projections",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 11",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-1027-7147-ad1f-aa7d41cf5347",
-          "choice": "Graphviz, for its better layout, with images committed."
-        },
-        {
-          "id": "Q-01a29f2b-12a5-733d-bb67-aca4a8510606",
-          "choice": "Write one on every format run and commit it."
+          "id": "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd",
+          "choice": "It is a separate map with its own format, linked to each system's graph."
         }
       ],
       "gate": "phase-3.gate-11",
       "approved": true
     },
     {
-      "title": "Questions about build-plan",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 12",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-104e-77c4-a2f0-2873ac9aac06",
-          "choice": "Design the whole migration process now, before any node needs it."
-        },
-        {
-          "id": "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb",
-          "choice": "Move the folder to a second directory for parked nodes."
-        },
-        {
-          "id": "Q-01a29f2b-141b-7601-a58f-08172bc12bc5",
-          "choice": "It parks that one node only, and its parts are built as usual."
+          "id": "Q-01a29f2b-0f6c-71f7-90b0-6e12ff36baff",
+          "choice": "A contract object on each connection holds what the provider promises and what the consumer relies on, side by side."
         }
       ],
       "gate": "phase-3.gate-12",
       "approved": true
     },
     {
-      "title": "Questions about view",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 13",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009",
-          "choice": "All of them go through one small storage layer, so the database behind it can change."
-        },
-        {
-          "id": "Q-01a29f2b-1169-70d9-8647-51cf9c8aa029",
-          "choice": "The common driver that binds the C library."
+          "id": "Q-01a29f2b-0f82-7641-800f-ccfb204697b3",
+          "choice": "Work from the imports up so that every file is covered, accept the result as the graph, and correct a node when somebody finds it wrong."
         }
       ],
       "gate": "phase-3.gate-13",
       "approved": true
     },
     {
-      "title": "Questions about query-service",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 14",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-1189-70f1-b302-fcf5624368d2",
-          "choice": "The page loads the database file and queries it in the browser."
+          "id": "Q-01a29f2b-0f98-7700-84da-ef61893071a4",
+          "choice": "Fail the check above twenty nodes on a level, unless the author states why the level is flat."
         }
       ],
       "gate": "phase-3.gate-14",
       "approved": true
     },
     {
-      "title": "Questions about checker",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 15",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-11a6-7440-8ef4-1002eb40b1f0",
-          "choice": "A separate file maps each node to its path and language, and the nodes hold no paths."
-        },
-        {
-          "id": "Q-01a29f2b-1302-74ee-90d2-31331fd54964",
-          "choice": "Keep it as one separate file with the same content, written as JSON."
-        },
-        {
-          "id": "Q-01a29f2b-13df-7187-8738-838d956a93db",
-          "choice": "Fail on them like any other unlisted file."
-        },
-        {
-          "id": "Q-01a29f2b-1437-707f-8ee3-b16805abae7b",
-          "choice": "Allow no such picks, and leave those cases undefined."
-        },
-        {
-          "id": "Q-01a29f2b-1452-71f0-8b3f-6492879bef15",
-          "choice": "Add a check or a rule for each, so that what cannot go wrong in one file cannot go wrong in folders."
+          "id": "Q-01a29f2b-0fb1-71af-ae6a-f89bffd889bb",
+          "choice": "Fix three rules now (its links, its ID and its records are kept) and design the steps at the first real move."
         }
       ],
       "gate": "phase-3.gate-15",
       "approved": true
     },
     {
-      "title": "Questions about impact",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 16",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
-          "id": "Q-01a29f2b-1288-7272-95a9-0e63a2ad5484",
-          "choice": "The file's type decides: a diagram or prose change does not count."
-        },
-        {
-          "id": "Q-01a29f2b-1388-7605-9e4a-6afa4238ca76",
-          "choice": "Every record: any change to one makes its nodes out of date."
+          "id": "Q-01a29f2b-0fc8-7317-8298-688cb99e0f51",
+          "choice": "A random code of six characters, short enough to type whole, which the program checks against the graph when it makes one."
         }
       ],
       "gate": "phase-3.gate-16",
       "approved": true
     },
     {
-      "title": "Questions about patterns",
-      "recommendation": "Take the first option of each: they are about the same node.",
+      "title": "Question 17",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
+          "choice": "A question states no cost: its text says what each answer would lead to."
+        }
+      ],
+      "gate": "phase-3.gate-17",
+      "approved": true
+    },
+    {
+      "title": "Question 18",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-0ffe-77be-b719-418e14a9b44a",
+          "choice": "A database of its own, keyed by node ID and not committed, read and exported through the program."
+        }
+      ],
+      "gate": "phase-3.gate-18",
+      "approved": true
+    },
+    {
+      "title": "Question 19",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1013-70a0-9f1c-fe900b632037",
+          "choice": "Show the whole graph at once with a force-directed layout, and zoom in to read the names."
+        }
+      ],
+      "gate": "phase-3.gate-19",
+      "approved": true
+    },
+    {
+      "title": "Question 20",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1027-7147-ad1f-aa7d41cf5347",
+          "choice": "Graphviz, for its better layout of large diagrams, with the drawn images committed."
+        }
+      ],
+      "gate": "phase-3.gate-20",
+      "approved": true
+    },
+    {
+      "title": "Question 21",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-103b-7566-ae65-6a0aca478441",
+          "choice": "Start with three views (product, architecture, decisions), and make every feature state its audience."
+        }
+      ],
+      "gate": "phase-3.gate-21",
+      "approved": true
+    },
+    {
+      "title": "Question 22",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-104e-77c4-a2f0-2873ac9aac06",
+          "choice": "Design the whole migration process now, from the first draft to the rollback, and try it on a sample database, so that the first project with live data finds it ready."
+        }
+      ],
+      "gate": "phase-3.gate-22",
+      "approved": true
+    },
+    {
+      "title": "Question 23",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1063-72eb-a260-8ab864983bb2",
+          "choice": "Yes: split it off now, while the code is small."
+        }
+      ],
+      "gate": "phase-3.gate-23",
+      "approved": true
+    },
+    {
+      "title": "Question 24",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-107d-71c4-8c48-effad7e7e47f",
+          "choice": "Start with ten, map the old ones onto them, and let the need of some pattern be the only reason for another."
+        }
+      ],
+      "gate": "phase-3.gate-24",
+      "approved": true
+    },
+    {
+      "title": "Question 25",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1095-732f-b011-dfc821a792c7",
+          "choice": "Keep the promise in words, and let whoever builds the provider publish the signature for the others to follow."
+        }
+      ],
+      "gate": "phase-3.gate-25",
+      "approved": true
+    },
+    {
+      "title": "Question 26",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-10b1-70d9-ae30-1b09038fdd9d",
+          "choice": "Let the builder choose the words, test only the meaning, and have scripts match on a code instead of the message."
+        }
+      ],
+      "gate": "phase-3.gate-26",
+      "approved": true
+    },
+    {
+      "title": "Question 27",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-10d2-70ae-bd23-d85aa99dea1b",
+          "choice": "An optional field names the source, such as a code symbol at a revision, and drafting from code fills it in."
+        }
+      ],
+      "gate": "phase-3.gate-27",
+      "approved": true
+    },
+    {
+      "title": "Question 28",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-10f0-708e-a47f-64f0dc0e852e",
+          "choice": "The builder grades its own work against every check in the graph, and lists the choices it made in a summary for the reviewer."
+        }
+      ],
+      "gate": "phase-3.gate-28",
+      "approved": true
+    },
+    {
+      "title": "Question 29",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-110d-76d3-a3fa-5690a72ba166",
+          "choice": "YAML, one document each way."
+        }
+      ],
+      "gate": "phase-3.gate-29",
+      "approved": true
+    },
+    {
+      "title": "Question 30",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1123-7563-b781-0b60eb6f428e",
+          "choice": "One more class beside the others, which the author changes when the code may be replaced."
+        }
+      ],
+      "gate": "phase-3.gate-30",
+      "approved": true
+    },
+    {
+      "title": "Question 31",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009",
+          "choice": "All of them go through one small storage layer, so the database behind it can change."
+        }
+      ],
+      "gate": "phase-3.gate-31",
+      "approved": true
+    },
+    {
+      "title": "Question 32",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1169-70d9-8647-51cf9c8aa029",
+          "choice": "The common driver that binds the C library, with a C compiler set up for each platform."
+        }
+      ],
+      "gate": "phase-3.gate-32",
+      "approved": true
+    },
+    {
+      "title": "Question 33",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1189-70f1-b302-fcf5624368d2",
+          "choice": "The page loads the database file, queries it in the browser and keeps notes there."
+        }
+      ],
+      "gate": "phase-3.gate-33",
+      "approved": true
+    },
+    {
+      "title": "Question 34",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-11a6-7440-8ef4-1002eb40b1f0",
+          "choice": "A separate file maps each node to its path and language, and the nodes hold no paths."
+        }
+      ],
+      "gate": "phase-3.gate-34",
+      "approved": true
+    },
+    {
+      "title": "Question 35",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-11bf-71f8-b129-6f41281fd993",
+          "choice": "One file per system, which reads from top to bottom and is split when it grows."
+        }
+      ],
+      "gate": "phase-3.gate-35",
+      "approved": true
+    },
+    {
+      "title": "Question 36",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-11da-7432-92d5-6338dda00db3",
+          "choice": "No nesting on disk: the parent is a field, and other nodes refer to a node only by ID."
+        }
+      ],
+      "gate": "phase-3.gate-36",
+      "approved": true
+    },
+    {
+      "title": "Question 37",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-11f2-700a-aad2-3c6181487cd7",
+          "choice": "The node's name, with the folder moved on a rename."
+        }
+      ],
+      "gate": "phase-3.gate-37",
+      "approved": true
+    },
+    {
+      "title": "Question 38",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86",
+          "choice": "Anything: the build reads the files the manifest lists and passes over the rest."
+        }
+      ],
+      "gate": "phase-3.gate-38",
+      "approved": true
+    },
+    {
+      "title": "Question 39",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1220-7029-9451-dfb762725d90",
+          "choice": "All the facts the program reasons over are in the manifest, and long or bulky material is in files."
+        }
+      ],
+      "gate": "phase-3.gate-39",
+      "approved": true
+    },
+    {
+      "title": "Question 40",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1239-7113-a6e7-7ec4469ec707",
+          "choice": "YAML, which allows comments and long text."
+        }
+      ],
+      "gate": "phase-3.gate-40",
+      "approved": true
+    },
+    {
+      "title": "Question 41",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb",
+          "choice": "Move the folder to a second directory for parked nodes."
+        }
+      ],
+      "gate": "phase-3.gate-41",
+      "approved": true
+    },
+    {
+      "title": "Question 42",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-126f-72e3-8d54-74a084608b53",
+          "choice": "A fixed list of those six, extended only when something needs another."
+        }
+      ],
+      "gate": "phase-3.gate-42",
+      "approved": true
+    },
+    {
+      "title": "Question 43",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1288-7272-95a9-0e63a2ad5484",
+          "choice": "The file's type decides: a change to prose or a diagram does not count."
+        }
+      ],
+      "gate": "phase-3.gate-43",
+      "approved": true
+    },
+    {
+      "title": "Question 44",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-12a5-733d-bb67-aca4a8510606",
+          "choice": "Write one on every format run and commit it."
+        }
+      ],
+      "gate": "phase-3.gate-44",
+      "approved": true
+    },
+    {
+      "title": "Question 45",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-12bc-74eb-877d-4c16cee1b7a9",
+          "choice": "One flat directory for every node."
+        }
+      ],
+      "gate": "phase-3.gate-45",
+      "approved": true
+    },
+    {
+      "title": "Question 46",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-12d4-77ca-92d0-bc02ed16007e",
+          "choice": "In a notes field of the manifest that the generator ignores."
+        }
+      ],
+      "gate": "phase-3.gate-46",
+      "approved": true
+    },
+    {
+      "title": "Question 47",
+      "recommendation": "Take the first option.",
       "undo": "cheap",
       "records": [
         {
           "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
-          "choice": "No: a pattern is a single file in a format of its own."
+          "choice": "No: a pattern is a single file in a format of its own, read on one screen."
         }
       ],
-      "gate": "phase-3.gate-17",
+      "gate": "phase-3.gate-47",
+      "approved": true
+    },
+    {
+      "title": "Question 48",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1302-74ee-90d2-31331fd54964",
+          "choice": "Keep it as one separate file with the same content, written as JSON."
+        }
+      ],
+      "gate": "phase-3.gate-48",
+      "approved": true
+    },
+    {
+      "title": "Question 49",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1318-71f0-86da-b6e6cef9b58e",
+          "choice": "Have the program read both formats, and write the new one on the next edit."
+        }
+      ],
+      "gate": "phase-3.gate-49",
+      "approved": true
+    },
+    {
+      "title": "Question 50",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1331-75a3-a63a-ae200285483f",
+          "choice": "Store the full name, so that a search of the files finds it, and rename everything below when a parent is renamed."
+        }
+      ],
+      "gate": "phase-3.gate-50",
+      "approved": true
+    },
+    {
+      "title": "Question 51",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301",
+          "choice": "The record names its nodes by ID, and a node lists no records."
+        }
+      ],
+      "gate": "phase-3.gate-51",
+      "approved": true
+    },
+    {
+      "title": "Question 52",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1371-7716-a17b-30e2a4ed39a2",
+          "choice": "A background file with a fixed name holds the product's text, and systems have no parent."
+        }
+      ],
+      "gate": "phase-3.gate-52",
+      "approved": true
+    },
+    {
+      "title": "Question 53",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1388-7605-9e4a-6afa4238ca76",
+          "choice": "Every record: any change to one makes its nodes out of date."
+        }
+      ],
+      "gate": "phase-3.gate-53",
+      "approved": true
+    },
+    {
+      "title": "Question 54",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-13a2-72e7-89a2-318abd30682b",
+          "choice": "One fixed file name per kind of folder, camel-case keys, and the file kind and version at the top, as in the other data file."
+        }
+      ],
+      "gate": "phase-3.gate-54",
+      "approved": true
+    },
+    {
+      "title": "Question 55",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-13c2-7618-9040-5bd557b5bbd0",
+          "choice": "One entry for each term, with the promise repeated in full."
+        }
+      ],
+      "gate": "phase-3.gate-55",
+      "approved": true
+    },
+    {
+      "title": "Question 56",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-13df-7187-8738-838d956a93db",
+          "choice": "Fail on them like any other unlisted file, but let through a short list of names that systems use."
+        }
+      ],
+      "gate": "phase-3.gate-56",
+      "approved": true
+    },
+    {
+      "title": "Question 57",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-13ff-751e-896f-8354d9fe6c0f",
+          "choice": "Every node but the product has one, records included, and the checker fails when it is missing."
+        }
+      ],
+      "gate": "phase-3.gate-57",
+      "approved": true
+    },
+    {
+      "title": "Question 58",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-141b-7601-a58f-08172bc12bc5",
+          "choice": "It parks that one node only: its parts are built as usual, and what requires it is built against a stand-in."
+        }
+      ],
+      "gate": "phase-3.gate-58",
+      "approved": true
+    },
+    {
+      "title": "Question 59",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1437-707f-8ee3-b16805abae7b",
+          "choice": "Allow no such picks: each case comes back as a question."
+        }
+      ],
+      "gate": "phase-3.gate-59",
+      "approved": true
+    },
+    {
+      "title": "Question 60",
+      "recommendation": "Take the first option.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1452-71f0-8b3f-6492879bef15",
+          "choice": "Add a check or a rule for each, so that what cannot go wrong in one file cannot go wrong in folders."
+        }
+      ],
+      "gate": "phase-3.gate-60",
       "approved": true
     }
   ],
@@ -636,32 +1082,12 @@
     {
       "id": "Q-01a29f2b-0e38-75ad-aecb-9bf3183a3e35",
       "status": "answered",
-      "choice": "The old map stays the source, and the graph is an addition to it."
-    },
-    {
-      "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f",
-      "status": "answered",
-      "choice": "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere."
-    },
-    {
-      "id": "Q-01a29f2b-0f2b-72cd-8fd4-e3d5495ec8ef",
-      "status": "answered",
-      "choice": "Both outside services and people are shown."
-    },
-    {
-      "id": "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd",
-      "status": "answered",
-      "choice": "It is a separate map with its own format, linked to each system's graph."
-    },
-    {
-      "id": "Q-01a29f2b-1371-7716-a17b-30e2a4ed39a2",
-      "status": "answered",
-      "choice": "Keep a loose background file at the top, and give systems no parent."
+      "choice": "Both are kept as sources in their own right, and a check reports every place where the two differ."
     },
     {
       "id": "Q-01a29f2b-0e52-7361-86f1-e33c47dad043",
       "status": "answered",
-      "choice": "Python for the program and the scripts, so there is one language."
+      "choice": "Python for the program and the scripts, so that one language covers everything."
     },
     {
       "id": "Q-01a29f2b-0e6b-7724-990f-87afac61012a",
@@ -671,27 +1097,17 @@
     {
       "id": "Q-01a29f2b-0e81-72cf-bd42-2aa36bee43f0",
       "status": "answered",
-      "choice": "The tool builds and times the versions itself."
+      "choice": "The tool generates, builds and times the versions itself, and writes the winner and its timings on the node."
     },
     {
       "id": "Q-01a29f2b-0e9a-73c9-9599-dca47fed7017",
       "status": "answered",
-      "choice": "Verdict and bulk are both committed with the node."
-    },
-    {
-      "id": "Q-01a29f2b-10f0-708e-a47f-64f0dc0e852e",
-      "status": "answered",
-      "choice": "The builder grades its own work and lists its choices in a summary."
-    },
-    {
-      "id": "Q-01a29f2b-110d-76d3-a3fa-5690a72ba166",
-      "status": "answered",
-      "choice": "YAML."
+      "choice": "Verdict and bulk are both committed with the node, so that a checkout holds all that is needed to check it."
     },
     {
       "id": "Q-01a29f2b-0eb1-7394-9ad2-e57705dfc2a6",
       "status": "answered",
-      "choice": "The node's kind decides, so every node of a kind is treated alike."
+      "choice": "The node's kind decides: the tool asks about every library and about nothing else."
     },
     {
       "id": "Q-01a29f2b-0ecb-719d-b5d8-dd8f66ff9d33",
@@ -699,9 +1115,84 @@
       "choice": "Three classes to start with: free to replace, replace within a budget, and migrate only."
     },
     {
+      "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c",
+      "status": "answered",
+      "choice": "Decisions are advice, and the generator reports where it departed from them."
+    },
+    {
+      "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f",
+      "status": "answered",
+      "choice": "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere."
+    },
+    {
+      "id": "Q-01a29f2b-0f2b-72cd-8fd4-e3d5495ec8ef",
+      "status": "answered",
+      "choice": "Outside services and people are both shown, each as a kind of node of its own."
+    },
+    {
+      "id": "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd",
+      "status": "answered",
+      "choice": "It is a separate map with its own format, linked to each system's graph."
+    },
+    {
       "id": "Q-01a29f2b-0f6c-71f7-90b0-6e12ff36baff",
       "status": "answered",
-      "choice": "A contract object on each connection holds both sides."
+      "choice": "A contract object on each connection holds what the provider promises and what the consumer relies on, side by side."
+    },
+    {
+      "id": "Q-01a29f2b-0f82-7641-800f-ccfb204697b3",
+      "status": "answered",
+      "choice": "Work from the imports up so that every file is covered, accept the result as the graph, and correct a node when somebody finds it wrong."
+    },
+    {
+      "id": "Q-01a29f2b-0f98-7700-84da-ef61893071a4",
+      "status": "answered",
+      "choice": "Fail the check above twenty nodes on a level, unless the author states why the level is flat."
+    },
+    {
+      "id": "Q-01a29f2b-0fb1-71af-ae6a-f89bffd889bb",
+      "status": "answered",
+      "choice": "Fix three rules now (its links, its ID and its records are kept) and design the steps at the first real move."
+    },
+    {
+      "id": "Q-01a29f2b-0fc8-7317-8298-688cb99e0f51",
+      "status": "answered",
+      "choice": "A random code of six characters, short enough to type whole, which the program checks against the graph when it makes one."
+    },
+    {
+      "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
+      "status": "answered",
+      "choice": "A question states no cost: its text says what each answer would lead to."
+    },
+    {
+      "id": "Q-01a29f2b-0ffe-77be-b719-418e14a9b44a",
+      "status": "answered",
+      "choice": "A database of its own, keyed by node ID and not committed, read and exported through the program."
+    },
+    {
+      "id": "Q-01a29f2b-1013-70a0-9f1c-fe900b632037",
+      "status": "answered",
+      "choice": "Show the whole graph at once with a force-directed layout, and zoom in to read the names."
+    },
+    {
+      "id": "Q-01a29f2b-1027-7147-ad1f-aa7d41cf5347",
+      "status": "answered",
+      "choice": "Graphviz, for its better layout of large diagrams, with the drawn images committed."
+    },
+    {
+      "id": "Q-01a29f2b-103b-7566-ae65-6a0aca478441",
+      "status": "answered",
+      "choice": "Start with three views (product, architecture, decisions), and make every feature state its audience."
+    },
+    {
+      "id": "Q-01a29f2b-104e-77c4-a2f0-2873ac9aac06",
+      "status": "answered",
+      "choice": "Design the whole migration process now, from the first draft to the rollback, and try it on a sample database, so that the first project with live data finds it ready."
+    },
+    {
+      "id": "Q-01a29f2b-1063-72eb-a260-8ab864983bb2",
+      "status": "answered",
+      "choice": "Yes: split it off now, while the code is small."
     },
     {
       "id": "Q-01a29f2b-107d-71c4-8c48-effad7e7e47f",
@@ -711,42 +1202,12 @@
     {
       "id": "Q-01a29f2b-1095-732f-b011-dfc821a792c7",
       "status": "answered",
-      "choice": "Keep the promise in words, and let the builder of the provider choose."
+      "choice": "Keep the promise in words, and let whoever builds the provider publish the signature for the others to follow."
     },
     {
       "id": "Q-01a29f2b-10b1-70d9-ae30-1b09038fdd9d",
       "status": "answered",
-      "choice": "Let the builder choose the words, and test only the meaning."
-    },
-    {
-      "id": "Q-01a29f2b-1123-7563-b781-0b60eb6f428e",
-      "status": "answered",
-      "choice": "One more class beside the others, which the node keeps."
-    },
-    {
-      "id": "Q-01a29f2b-13c2-7618-9040-5bd557b5bbd0",
-      "status": "answered",
-      "choice": "One entry for each term, with the promise repeated."
-    },
-    {
-      "id": "Q-01a29f2b-13ff-751e-896f-8354d9fe6c0f",
-      "status": "answered",
-      "choice": "Every node but the product has one, records included, and the checker fails when it is missing."
-    },
-    {
-      "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c",
-      "status": "answered",
-      "choice": "Decisions are advice, and the generator reports where it departed from them."
-    },
-    {
-      "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
-      "status": "answered",
-      "choice": "A question states no cost; the reader judges from the text."
-    },
-    {
-      "id": "Q-01a29f2b-1063-72eb-a260-8ab864983bb2",
-      "status": "answered",
-      "choice": "Yes, split it off now, while the code is small."
+      "choice": "Let the builder choose the words, test only the meaning, and have scripts match on a code instead of the message."
     },
     {
       "id": "Q-01a29f2b-10d2-70ae-bd23-d85aa99dea1b",
@@ -754,39 +1215,44 @@
       "choice": "An optional field names the source, such as a code symbol at a revision, and drafting from code fills it in."
     },
     {
-      "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301",
+      "id": "Q-01a29f2b-10f0-708e-a47f-64f0dc0e852e",
       "status": "answered",
-      "choice": "The record names its nodes by ID, and a node lists no records."
+      "choice": "The builder grades its own work against every check in the graph, and lists the choices it made in a summary for the reviewer."
     },
     {
-      "id": "Q-01a29f2b-0f82-7641-800f-ccfb204697b3",
+      "id": "Q-01a29f2b-110d-76d3-a3fa-5690a72ba166",
       "status": "answered",
-      "choice": "Work from the imports up, and accept the result as the graph."
+      "choice": "YAML, one document each way."
     },
     {
-      "id": "Q-01a29f2b-0f98-7700-84da-ef61893071a4",
+      "id": "Q-01a29f2b-1123-7563-b781-0b60eb6f428e",
       "status": "answered",
-      "choice": "Fail the check above twenty nodes on a level."
+      "choice": "One more class beside the others, which the author changes when the code may be replaced."
     },
     {
-      "id": "Q-01a29f2b-1013-70a0-9f1c-fe900b632037",
+      "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009",
       "status": "answered",
-      "choice": "Show the whole graph at once with a force-directed layout."
+      "choice": "All of them go through one small storage layer, so the database behind it can change."
     },
     {
-      "id": "Q-01a29f2b-103b-7566-ae65-6a0aca478441",
+      "id": "Q-01a29f2b-1169-70d9-8647-51cf9c8aa029",
       "status": "answered",
-      "choice": "Start with three views (product, architecture, decisions), and make every feature state its audience."
+      "choice": "The common driver that binds the C library, with a C compiler set up for each platform."
     },
     {
-      "id": "Q-01a29f2b-0fb1-71af-ae6a-f89bffd889bb",
+      "id": "Q-01a29f2b-1189-70f1-b302-fcf5624368d2",
       "status": "answered",
-      "choice": "Fix three rules now (its links, its ID and its records are kept) and design the steps at the first real move."
+      "choice": "The page loads the database file, queries it in the browser and keeps notes there."
+    },
+    {
+      "id": "Q-01a29f2b-11a6-7440-8ef4-1002eb40b1f0",
+      "status": "answered",
+      "choice": "A separate file maps each node to its path and language, and the nodes hold no paths."
     },
     {
       "id": "Q-01a29f2b-11bf-71f8-b129-6f41281fd993",
       "status": "answered",
-      "choice": "One file per system, split when it grows."
+      "choice": "One file per system, which reads from top to bottom and is split when it grows."
     },
     {
       "id": "Q-01a29f2b-11da-7432-92d5-6338dda00db3",
@@ -801,7 +1267,7 @@
     {
       "id": "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86",
       "status": "answered",
-      "choice": "Anything; the build reads only the files it knows."
+      "choice": "Anything: the build reads the files the manifest lists and passes over the rest."
     },
     {
       "id": "Q-01a29f2b-1220-7029-9451-dfb762725d90",
@@ -811,62 +1277,7 @@
     {
       "id": "Q-01a29f2b-1239-7113-a6e7-7ec4469ec707",
       "status": "answered",
-      "choice": "YAML, which allows comments."
-    },
-    {
-      "id": "Q-01a29f2b-126f-72e3-8d54-74a084608b53",
-      "status": "answered",
-      "choice": "A fixed list of those six, extended only when something needs another."
-    },
-    {
-      "id": "Q-01a29f2b-12bc-74eb-877d-4c16cee1b7a9",
-      "status": "answered",
-      "choice": "One flat directory for every node."
-    },
-    {
-      "id": "Q-01a29f2b-1318-71f0-86da-b6e6cef9b58e",
-      "status": "answered",
-      "choice": "Have the program read both formats for good."
-    },
-    {
-      "id": "Q-01a29f2b-13a2-72e7-89a2-318abd30682b",
-      "status": "answered",
-      "choice": "One fixed file name per kind of folder, camel-case keys, and the file kind and version at the top, as in the other data file."
-    },
-    {
-      "id": "Q-01a29f2b-0fc8-7317-8298-688cb99e0f51",
-      "status": "answered",
-      "choice": "A short random code of six characters."
-    },
-    {
-      "id": "Q-01a29f2b-1331-75a3-a63a-ae200285483f",
-      "status": "answered",
-      "choice": "Store the full name, and rename everything below when a parent is renamed."
-    },
-    {
-      "id": "Q-01a29f2b-0ffe-77be-b719-418e14a9b44a",
-      "status": "answered",
-      "choice": "A database of its own, keyed by node ID and not committed, read and exported through the program."
-    },
-    {
-      "id": "Q-01a29f2b-12d4-77ca-92d0-bc02ed16007e",
-      "status": "answered",
-      "choice": "In a notes field of the manifest that the generator ignores."
-    },
-    {
-      "id": "Q-01a29f2b-1027-7147-ad1f-aa7d41cf5347",
-      "status": "answered",
-      "choice": "Graphviz, for its better layout, with images committed."
-    },
-    {
-      "id": "Q-01a29f2b-12a5-733d-bb67-aca4a8510606",
-      "status": "answered",
-      "choice": "Write one on every format run and commit it."
-    },
-    {
-      "id": "Q-01a29f2b-104e-77c4-a2f0-2873ac9aac06",
-      "status": "answered",
-      "choice": "Design the whole migration process now, before any node needs it."
+      "choice": "YAML, which allows comments and long text."
     },
     {
       "id": "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb",
@@ -874,29 +1285,34 @@
       "choice": "Move the folder to a second directory for parked nodes."
     },
     {
-      "id": "Q-01a29f2b-141b-7601-a58f-08172bc12bc5",
+      "id": "Q-01a29f2b-126f-72e3-8d54-74a084608b53",
       "status": "answered",
-      "choice": "It parks that one node only, and its parts are built as usual."
+      "choice": "A fixed list of those six, extended only when something needs another."
     },
     {
-      "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009",
+      "id": "Q-01a29f2b-1288-7272-95a9-0e63a2ad5484",
       "status": "answered",
-      "choice": "All of them go through one small storage layer, so the database behind it can change."
+      "choice": "The file's type decides: a change to prose or a diagram does not count."
     },
     {
-      "id": "Q-01a29f2b-1169-70d9-8647-51cf9c8aa029",
+      "id": "Q-01a29f2b-12a5-733d-bb67-aca4a8510606",
       "status": "answered",
-      "choice": "The common driver that binds the C library."
+      "choice": "Write one on every format run and commit it."
     },
     {
-      "id": "Q-01a29f2b-1189-70f1-b302-fcf5624368d2",
+      "id": "Q-01a29f2b-12bc-74eb-877d-4c16cee1b7a9",
       "status": "answered",
-      "choice": "The page loads the database file and queries it in the browser."
+      "choice": "One flat directory for every node."
     },
     {
-      "id": "Q-01a29f2b-11a6-7440-8ef4-1002eb40b1f0",
+      "id": "Q-01a29f2b-12d4-77ca-92d0-bc02ed16007e",
       "status": "answered",
-      "choice": "A separate file maps each node to its path and language, and the nodes hold no paths."
+      "choice": "In a notes field of the manifest that the generator ignores."
+    },
+    {
+      "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
+      "status": "answered",
+      "choice": "No: a pattern is a single file in a format of its own, read on one screen."
     },
     {
       "id": "Q-01a29f2b-1302-74ee-90d2-31331fd54964",
@@ -904,24 +1320,24 @@
       "choice": "Keep it as one separate file with the same content, written as JSON."
     },
     {
-      "id": "Q-01a29f2b-13df-7187-8738-838d956a93db",
+      "id": "Q-01a29f2b-1318-71f0-86da-b6e6cef9b58e",
       "status": "answered",
-      "choice": "Fail on them like any other unlisted file."
+      "choice": "Have the program read both formats, and write the new one on the next edit."
     },
     {
-      "id": "Q-01a29f2b-1437-707f-8ee3-b16805abae7b",
+      "id": "Q-01a29f2b-1331-75a3-a63a-ae200285483f",
       "status": "answered",
-      "choice": "Allow no such picks, and leave those cases undefined."
+      "choice": "Store the full name, so that a search of the files finds it, and rename everything below when a parent is renamed."
     },
     {
-      "id": "Q-01a29f2b-1452-71f0-8b3f-6492879bef15",
+      "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301",
       "status": "answered",
-      "choice": "Add a check or a rule for each, so that what cannot go wrong in one file cannot go wrong in folders."
+      "choice": "The record names its nodes by ID, and a node lists no records."
     },
     {
-      "id": "Q-01a29f2b-1288-7272-95a9-0e63a2ad5484",
+      "id": "Q-01a29f2b-1371-7716-a17b-30e2a4ed39a2",
       "status": "answered",
-      "choice": "The file's type decides: a diagram or prose change does not count."
+      "choice": "A background file with a fixed name holds the product's text, and systems have no parent."
     },
     {
       "id": "Q-01a29f2b-1388-7605-9e4a-6afa4238ca76",
@@ -929,14 +1345,44 @@
       "choice": "Every record: any change to one makes its nodes out of date."
     },
     {
-      "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
+      "id": "Q-01a29f2b-13a2-72e7-89a2-318abd30682b",
       "status": "answered",
-      "choice": "No: a pattern is a single file in a format of its own."
+      "choice": "One fixed file name per kind of folder, camel-case keys, and the file kind and version at the top, as in the other data file."
+    },
+    {
+      "id": "Q-01a29f2b-13c2-7618-9040-5bd557b5bbd0",
+      "status": "answered",
+      "choice": "One entry for each term, with the promise repeated in full."
+    },
+    {
+      "id": "Q-01a29f2b-13df-7187-8738-838d956a93db",
+      "status": "answered",
+      "choice": "Fail on them like any other unlisted file, but let through a short list of names that systems use."
+    },
+    {
+      "id": "Q-01a29f2b-13ff-751e-896f-8354d9fe6c0f",
+      "status": "answered",
+      "choice": "Every node but the product has one, records included, and the checker fails when it is missing."
+    },
+    {
+      "id": "Q-01a29f2b-141b-7601-a58f-08172bc12bc5",
+      "status": "answered",
+      "choice": "It parks that one node only: its parts are built as usual, and what requires it is built against a stand-in."
+    },
+    {
+      "id": "Q-01a29f2b-1437-707f-8ee3-b16805abae7b",
+      "status": "answered",
+      "choice": "Allow no such picks: each case comes back as a question."
+    },
+    {
+      "id": "Q-01a29f2b-1452-71f0-8b3f-6492879bef15",
+      "status": "answered",
+      "choice": "Add a check or a rule for each, so that what cannot go wrong in one file cannot go wrong in folders."
     }
   ],
   "left": [],
   "changed": [],
   "failed": [],
   "waiting": [],
-  "skill_sha256": "3c415cc3c041020773e983c77788a9efd9c37e534a4f43161680e20dcd1cd8c8"
+  "skill_sha256": "6461ba4333edf6a7ed4f1dc0ffebf6f27985cdeb1ae3c98b01e5f2175ed9112f"
 }

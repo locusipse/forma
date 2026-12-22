@@ -12,8 +12,8 @@
   ],
   "options": [
     "Every node but the product has one, records included, and the checker fails when it is missing.",
-    "Only components have one; systems and records stand alone.",
-    "It is optional, and a node without one is shown at the top."
+    "Only components have one; systems stand alone, and a record is named after the first node it is about.",
+    "It is optional, and a node without one is shown at the top, with a mark, until someone places it."
   ],
   "undo": "costly",
   "files": [

@@ -11,8 +11,8 @@
   ],
   "options": [
     "Fix three rules now (its links, its ID and its records are kept) and design the steps at the first real move.",
-    "Design and build a command for the whole move now.",
-    "Do not support it; a new project starts a new graph."
+    "Design and build one command for the whole move now, so that the first team to need it finds it tested.",
+    "Do not support it: the new project starts a graph of its own and cites the old one in its background."
   ],
   "undo": "cheap",
   "files": [

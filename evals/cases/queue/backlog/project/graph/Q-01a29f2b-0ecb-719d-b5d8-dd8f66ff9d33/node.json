@@ -11,8 +11,8 @@
   ],
   "options": [
     "Three classes to start with: free to replace, replace within a budget, and migrate only.",
-    "Two classes: replaceable and not replaceable.",
-    "A score from one to ten that the author gives each node."
+    "Two classes: the build may replace the node on its own, or a person has to agree first.",
+    "A score from one to ten given by the author, with a threshold each project sets for its builds."
   ],
   "undo": "cheap",
   "files": [

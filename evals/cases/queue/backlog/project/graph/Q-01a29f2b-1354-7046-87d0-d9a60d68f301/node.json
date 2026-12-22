@@ -11,7 +11,7 @@
   ],
   "options": [
     "The record names its nodes by ID, and a node lists no records.",
-    "The node lists its records.",
+    "The node lists its records by ID, and a record names no nodes.",
     "Both sides store the link, and the checker compares them."
   ],
   "undo": "costly",

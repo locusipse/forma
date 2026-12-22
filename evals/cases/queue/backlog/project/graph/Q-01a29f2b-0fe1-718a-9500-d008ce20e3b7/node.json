@@ -10,9 +10,9 @@
     "LIB-01a29f2b-0d88-75dc-91ec-cd42502d1157"
   ],
   "options": [
-    "A question states no cost; the reader judges from the text.",
+    "A question states no cost: its text says what each answer would lead to.",
     "Every question states one of three costs: cheap, costly or one-way.",
-    "The cost is optional free text for the questions where it matters."
+    "The cost is optional free text, written on the questions where it matters."
   ],
   "undo": "cheap",
   "files": [

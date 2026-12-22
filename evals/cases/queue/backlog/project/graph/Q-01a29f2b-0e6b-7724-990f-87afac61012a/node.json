@@ -12,8 +12,8 @@
   ],
   "options": [
     "A program outside the tool runs them: the tool hands it the checks as data, reads the results back, and itself checks only structure.",
-    "The tool runs every check itself and keeps the results.",
-    "Each project writes its own scripts, and the tool stores no results."
+    "The tool runs every check itself, with a small adapter for each language and test framework, and keeps the results beside the graph.",
+    "Each project writes its own scripts from the checks it finds in the graph, and the results stay in the logs of its builds."
   ],
   "undo": "costly",
   "files": [

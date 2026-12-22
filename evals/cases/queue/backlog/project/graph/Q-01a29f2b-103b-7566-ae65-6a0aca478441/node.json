@@ -12,8 +12,8 @@
   ],
   "options": [
     "Start with three views (product, architecture, decisions), and make every feature state its audience.",
-    "Start with the product view only, and treat every feature as for customers unless marked.",
-    "Ship no fixed views; the reader builds a filter."
+    "Start with the product view only, and treat every feature as for customers unless it is marked internal.",
+    "Ship no fixed views; give the reader a filter by kind, audience and system, and let projects save theirs."
   ],
   "undo": "cheap",
   "files": [

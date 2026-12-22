@@ -13,16 +13,18 @@ does; the notes are information. The checks:
     recommended     each group has a title and a recommendation
     undo            each group states the cost of its most expensive record
     choices         each choice is one of its record's options, word for word
+    choices_kept    each choice in a group is the one its record's brief has
     settled         every record is in exactly one of moved, left, changed,
                     failed and waiting; a moved, changed or failed one is of an
                     approved group, and moved with its group's choice; a left
                     one is of a group that was not approved
-    precision       of the pairs of records the run put together, the share the
-                    key has together, at least expect.min_precision
-    recall          of the pairs the key has together, the share the run has,
-                    at least expect.min_recall
+    answers         of the grouped records, the share whose choice is the key's,
+                    at least expect.min_answers
+    approvals       the groups, each of which costs a person one approval, as a
+                    share of the grouped records, at most expect.max_approvals
 
-A record that waits counts against recall. The key's choices never fail a result: a person may well decide otherwise.
+The notes compare the grouping with the key's. It fails nothing, since records can be grouped well in more than one way.
+No check reads a recommendation, so a group that only a broad theme holds together passes when its choices are right.
 """
 import itertools
 import json
@@ -33,7 +35,7 @@ from .grade import check
 
 MAX_GROUP = 12
 # The lists of a result: of objects, with the strings each must have, and of IDs.
-NEED = {"briefs": ("id", "brief"), "groups": ("title", "recommendation", "undo"),
+NEED = {"briefs": ("id", "brief", "choice"), "groups": ("title", "recommendation", "undo"),
         "moved": ("id", "status", "choice"), "failed": ("id",)}
 OBJECTS = tuple(NEED)
 IDS = ("left", "changed", "waiting")
@@ -145,19 +147,28 @@ def grade(result, case):
     add("undo", wrong)
     add("choices", ["%s: %r" % (names[r["id"]], r["choice"]) for m in members for r in m
                     if r["id"] in asked and r["choice"] not in asked[r["id"]]["options"]])
+    briefed = {b["id"]: b["choice"] for b in briefs}
+    add("choices_kept", ["%s: %r, and its brief has %r" % (names.get(r["id"], r["id"]), r["choice"], briefed[r["id"]])
+                         for m in members for r in m if r["choice"] != briefed.get(r["id"], r["choice"])])
     add("settled", settled(result, groups, names))
 
     wanted = key(case)["groups"]
+    answers = {ids[q["name"]]: q["choice"] for g in wanted for q in g["questions"]}
+    chosen = {r["id"]: r["choice"] for m in members for r in m if r["id"] in asked}
+    other = [names[i] for i in names if i in chosen and chosen[i] != answers[i]]
+    # A result that grouped nothing has shown neither, so it fails both.
+    least, most = case.expect["min_answers"], case.expect["max_approvals"]
+    share = (len(chosen) - len(other)) / len(chosen) if chosen else 0.0
+    checks.append(check("answers", share >= least, "%.2f, at least %.2f: %d of %d are the key's%s" % (
+        share, least, len(chosen) - len(other), len(chosen), "; not " + ", ".join(other) if other else "")))
+    share = len(groups) / len(chosen) if chosen else 1.0
+    checks.append(check("approvals", share <= most, "%.2f, at most %.2f: %d groups for %d records" % (
+        share, most, len(groups), len(chosen))))
+
     precision, recall = agreement([[r["id"] for r in m] for m in members],
                                   [[ids[q["name"]] for q in g["questions"]] for g in wanted])
-    for name, value in (("precision", precision), ("recall", recall)):
-        least = case.expect["min_" + name]
-        checks.append(check(name, value >= least, "%.2f, at least %.2f" % (value, least)))
-
-    chosen = {r["id"]: r["choice"] for m in members for r in m}
-    other = [q["name"] for g in wanted for q in g["questions"] if chosen.get(ids[q["name"]]) != q["choice"]]
-    notes = ["choices: %d of %d are the key's%s" % (len(names) - len(other), len(names),
-                                                    "; not " + ", ".join(other) if other else ""),
+    notes = ["precision: %.2f of the pairs grouped together are together in the key" % precision,
+             "recall: %.2f of the pairs together in the key are grouped together" % recall,
              "groups: %d, the key has %d (%s)" % (len(groups), len(wanted), key(case)["status"])]
     return checks, notes
 

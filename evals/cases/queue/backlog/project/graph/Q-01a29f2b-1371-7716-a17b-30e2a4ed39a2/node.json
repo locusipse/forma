@@ -11,8 +11,8 @@
     "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43"
   ],
   "options": [
-    "Keep a loose background file at the top, and give systems no parent.",
-    "Treat the first system as the top.",
+    "A background file with a fixed name holds the product's text, and systems have no parent.",
+    "The main system is the top: it carries the product's text and has the other systems under it.",
     "Make the product a node of its own kind, exactly one per graph, with the systems under it."
   ],
   "undo": "costly",

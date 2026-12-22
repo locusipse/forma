@@ -13,7 +13,7 @@
   "options": [
     "Every record: any change to one makes its nodes out of date.",
     "Only decisions: adding, changing or replacing one makes its nodes out of date.",
-    "No record: a node is out of date only when its folder changes."
+    "No record: a node is out of date only when its own folder changes."
   ],
   "undo": "cheap",
   "files": [

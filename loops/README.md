@@ -11,8 +11,9 @@ It takes the open questions and proposals of a project's `graph/` and prepares
 them for one person to decide:
 
 1. It reads the queue with `forma query record`.
-2. It writes a brief for each record, eight records to a model turn.
-3. It groups the records that ask for the same kind of decision, each group
+2. It writes a brief for each record and chooses one of its options, eight
+   records to a model turn.
+3. It groups the records that one principle answers, each group
    with a recommendation and what it costs to undo.
 4. It stops at one gate for each group, one after another. The gate shows the
    recommendation, and each record with its brief and its recommended option.
@@ -36,8 +37,8 @@ not show it: a choice a builder must follow needs a decision record.
 | Path | What it is |
 |---|---|
 | [queue/queue/](queue/queue/) | The conductor: reads the queue, starts the other two, asks at the gates and moves the records |
-| [queue/brief/](queue/brief/) | Writes the briefs of one batch, in one model turn |
-| [queue/group/](queue/group/) | Groups the briefed records, in one model turn |
+| [queue/brief/](queue/brief/) | Writes the briefs of one batch and chooses an option for each record, in one model turn |
+| [queue/group/](queue/group/) | Groups the briefed records without changing a choice, in one model turn |
 | [install.py](install.py) | Fills in the grants for one project and installs the three bundles |
 
 `brief` and `group` read the plugin's

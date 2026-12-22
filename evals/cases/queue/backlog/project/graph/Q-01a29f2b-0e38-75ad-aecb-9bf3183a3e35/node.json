@@ -10,9 +10,9 @@
     "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa"
   ],
   "options": [
-    "The old map stays the source, and the graph is an addition to it.",
+    "The old map stays the source for features, and the graph adds the components under them.",
     "The graph replaces the old map as the one source, and the old design is kept as history.",
-    "Both are kept as sources, and a check compares them."
+    "Both are kept as sources in their own right, and a check reports every place where the two differ."
   ],
   "undo": "costly",
   "files": [

@@ -1,3 +1,3 @@
-A folder invites leftovers: drafts, old exports, a file somebody meant to
-delete. The build reads what is in a node's folder, so a file nobody declared
-could change a result without anyone noticing.
+People put things in folders: drafts, exports, a file for later. The build reads
+a node's folder, and a node may well need a kind of file nobody has thought of.
+What may be in there?

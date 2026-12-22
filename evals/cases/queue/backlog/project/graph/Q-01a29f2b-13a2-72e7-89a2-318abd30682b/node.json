@@ -11,8 +11,8 @@
   ],
   "options": [
     "One fixed file name per kind of folder, camel-case keys, and the file kind and version at the top, as in the other data file.",
-    "The file is named after the node, with snake-case keys and no version.",
-    "The version is in the file's name, and the keys are free."
+    "The file is named after the node so that search results can be told apart, with snake-case keys and one version for the whole graph.",
+    "One fixed file name with the version in it, such as node.v1.json, and lower-case keys with a dash between words."
   ],
   "undo": "costly",
   "files": [

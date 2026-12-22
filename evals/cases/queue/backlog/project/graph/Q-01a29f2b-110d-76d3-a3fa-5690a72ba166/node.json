@@ -10,9 +10,9 @@
     "LIB-01a29f2b-0dad-7707-88fc-edc64ce67b1e"
   ],
   "options": [
-    "YAML.",
-    "A SQLite file.",
-    "JSON."
+    "YAML, one document each way.",
+    "One SQLite file for both.",
+    "JSON, one file each way."
   ],
   "undo": "cheap",
   "files": [

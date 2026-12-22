@@ -12,8 +12,8 @@
   ],
   "options": [
     "A fixed list of those six, extended only when something needs another.",
-    "Any word the author likes, with those six as suggestions.",
-    "No types; the file's extension says what it is."
+    "Any word the author likes, with those six as suggestions the program knows.",
+    "No types: the file's name and extension say what it is."
   ],
   "undo": "cheap",
   "files": [

@@ -5,10 +5,11 @@ The replies are written by hand. They show that the loop works, and say
 nothing about how a model would brief or group.
 
 A turn's prompt ends in the JSON object of the task. The reply is made of the
-saved briefs, or the saved groups, of the records that object names. A record
-with no saved reply is left out, so the loop refuses the reply. For a record
-under `refused_first` the first reply carries that text, which the loop refuses
-too, and the reply after a refusal is the good one.
+saved briefs with their choices, or the saved groups, of the records that object
+names. A record with no saved reply is left out, so the loop refuses the reply.
+`refused_first` makes the first reply bad: it changes the brief or the choice of
+a record, or it has a record in the first group again, or in none. The reply
+after a refusal is the good one.
 """
 import json
 import os
@@ -40,12 +41,14 @@ def answer(task, retried):
     asked = [r["id"] for r in task["records"]]
     bad = {} if retried else saved["refused_first"][task["task"]]
     if task["task"] == "brief":
-        return {"briefs": [{"id": i, "brief": bad.get(i, saved["briefs"][i])} for i in asked if i in saved["briefs"]]}
+        return {"briefs": [{"id": i, **saved["briefs"][i], **bad.get(i, {})} for i in asked if i in saved["briefs"]]}
     groups = []
     for group in saved["groups"]:
-        records = [{"id": r["id"], "choice": bad.get(r["id"], r["choice"])} for r in group["records"] if r["id"] in asked]
+        records = [i for i in group["records"] if i in asked and i not in bad.get("leave_out", [])]
         if records:
             groups.append({**group, "records": records})
+    if groups:
+        groups[0]["records"] += [i for i in bad.get("repeat", []) if i in asked]
     return {"groups": groups}
 
 

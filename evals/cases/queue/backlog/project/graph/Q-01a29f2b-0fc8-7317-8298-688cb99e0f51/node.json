@@ -10,8 +10,8 @@
     "LIB-01a29f2b-0d52-7392-a19c-9860affde889"
   ],
   "options": [
-    "A short random code of six characters.",
-    "A hash of the node's first content, cut to eight characters.",
+    "A random code of six characters, short enough to type whole, which the program checks against the graph when it makes one.",
+    "A hash of the node's first content, cut to eight characters, with the node's type written in front of it.",
     "A time-ordered UUID with the node's type in front, and its last eight characters as the short form."
   ],
   "undo": "one-way",

@@ -10,7 +10,7 @@
     "LIB-01a29f2b-0d88-75dc-91ec-cd42502d1157"
   ],
   "options": [
-    "Yes, split it off now, while the code is small.",
+    "Yes: split it off now, while the code is small.",
     "Not now; look again when a project with no graph wants one.",
     "Yes, but as a mode of this tool that hides the graph."
   ],

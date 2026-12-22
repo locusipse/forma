@@ -351,7 +351,7 @@ none calls a model:
 
 | Check | Where | Needs Centurion |
 |---|---|---|
-| Did a run group the right decisions together? | [backlog.py](backlog.py), `python3 -m evals queue <result.json>` | No |
+| Did a run choose well, and ask for few approvals? | [backlog.py](backlog.py), `python3 -m evals queue <result.json>` | No |
 | Does each bundle give a well-formed answer? | `loops/queue/brief/brief_eval.lua` and `loops/queue/group/group_eval.lua` | Yes |
 | Does the loop stop where it must, and use the plugin's skill as it is? | [tests/test_loops.py](../tests/test_loops.py) | For the whole runs |
 
@@ -360,13 +360,16 @@ none calls a model:
 [cases/queue/backlog/](cases/queue/backlog/) holds a graph of a made-up tool
 that keeps an architecture graph, with 60 open questions about it. Each has its
 background, two to four options and an `undo`. None has a
-`recommend`, which would give the answer away.
+`recommend`, which would give the answer away. For the same reason the key's
+option is no longer than the others on the whole, and a question's background
+argues for none of them.
 
 [key.json](cases/queue/backlog/key.json) puts every question in one group and
-names an option for each. The groups were
-drafted for this eval, by asking which questions one answer could settle
-together, and the maintainer approved them (`status` is `approved`). They do not
-record a grouping made when the questions were decided.
+names an option for each, its answer. The groups are one way to group the
+questions, by subject. They were drafted for this eval, by asking which
+questions one answer could settle together, and the maintainer approved them
+(`status` is `approved`). They do not record a grouping made when the questions
+were decided.
 
 ### The grader
 
@@ -386,15 +389,34 @@ run show <run>` prints. The command exits 1 when a check fails.
 | `undo` | A group states the cost of its most expensive record |
 | `choices` | Each choice is one of its record's options, word for word |
 | `settled` | Every record is in exactly one of `moved`, `left`, `changed`, `failed` and `waiting`, as its group's answer allows |
-| `precision` | Of the pairs of records the run put together, at least 0.8 are together in the key |
-| `recall` | Of the pairs together in the key, at least 0.8 are together in the run |
+| `choices_kept` | Each choice in a group is the one its record's brief has |
+| `answers` | At least 0.80 of the choices are the key's |
+| `approvals` | There are at most 0.50 as many groups as grouped records: 30 for 60 |
 
-The two thresholds are in the case's `case.json`. How many choices are the
-key's is printed as `INFO` and never fails a result, since a person may well
-decide otherwise. The grader does not judge what a brief or a recommendation
-says. [fixtures/](fixtures/) has a passing result, `queue-pass.json`, which is a
-whole run answered by the stand-in below, and a failing one, `queue-fail.json`,
-which groups the questions by the node they are about.
+The last two limits are in the case's `case.json`. **Both are first guesses that
+the maintainer has not confirmed, and they were set after seeing live runs.** So
+a live run that passes them is weak evidence, until the limits are confirmed and
+new runs are graded against them.
+
+The grouping is compared with the key's in `INFO` lines, which fail nothing:
+`precision` is the share of the pairs grouped together that are together in the
+key, and `recall` the share of the key's pairs that are grouped together. They
+were pass marks once. The key groups by subject, and the skill groups by a
+shared principle, which can join records of different subjects. A group the key
+does not have can be one a person would approve at once.
+
+**What the grader does not catch.** A group held together by a broad theme
+passes if its choices are right, and so do 12 records with nothing in common
+([test_backlog.py](test_backlog.py) has that case). Nothing here checks that a
+group's sentence leads to its choices, or judges what a brief or a
+recommendation says. No check without a model could. The person at the gate
+does.
+
+[fixtures/](fixtures/) has a passing result, `queue-pass.json`, which is a whole
+run answered by the stand-in below, and a failing one, `queue-fail.json`. That
+one takes the first option of every question and asks for each question alone, so
+it fails `answers` and `approvals`. It also leaves out a brief, calls every group
+cheap to undo, and changes one choice after its brief.
 
 ### The evals of the two bundles
 
@@ -406,7 +428,8 @@ centurion --daemon never eval --out <a new folder> ./...
 
 Their cases hold rows of `forma query record` for the backlog and for a small
 graph with two proposals, `loops/queue/testdata/proposals/`. The scorers check
-structure, and that a brief names something of its record; they never check wording.
+structure, that a choice is one of the options and that grouping keeps it, and
+that a brief names something of its record. They never check wording.
 
 **The recordings do not come from a model.** They were made with a stand-in for
 `claude`, `loops/queue/testdata/claude`, which answers from replies written by
@@ -422,7 +445,7 @@ python3 loops/queue/testdata/record.py --centurion <program>
 ```
 
 It gives Centurion no `claude` or `codex` but the stand-in. A new record also
-needs a brief and a group in `replies.json`.
+needs a brief with a choice, and a group, in `replies.json`.
 
 ### The tests of the loop
 
@@ -434,8 +457,8 @@ gives for their graphs.
 With a Centurion that has the `eval` command, named by `CENTURION` or on the PATH,
 it also replays both evals and runs the loop on temporary copies of the graphs:
 one gate for each group, nothing moved before its gate is answered, and nothing
-moved that was rejected or that changed, itself or in the intent of a node it is
-about, while its gate waited. An approved question holds the chosen option. The result must
+moved that was rejected or that changed while its gate waited, also when only the
+intent of one of its nodes did. An approved question holds the chosen option. The result must
 pass the grader. Without one, these tests are skipped and say what is missing.
 They use a temporary home and database and no daemon. They add about a minute
 with a debug build of Centurion.

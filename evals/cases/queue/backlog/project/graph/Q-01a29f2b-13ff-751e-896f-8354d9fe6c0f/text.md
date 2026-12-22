@@ -1,3 +1,3 @@
-When a parent is a field, it can be missing. Two systems may each have a
-question called limits, and their full names must not collide. A record also has
-a list of the nodes it is about, which is not the same as where it was written.
+When a parent is a field, the format has to say which nodes need one. A system
+has only the product above it. A record has a list of the nodes it is about, and
+it also has a full name, as every node does.

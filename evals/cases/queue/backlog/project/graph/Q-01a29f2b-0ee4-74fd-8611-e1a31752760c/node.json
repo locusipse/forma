@@ -11,7 +11,7 @@
   ],
   "options": [
     "Decisions are advice, and the generator reports where it departed from them.",
-    "It must follow only the decisions the author has marked as strict.",
+    "It must follow the decisions the author marked as strict, and may weigh the rest.",
     "It must follow an accepted decision until another decision replaces it."
   ],
   "undo": "costly",

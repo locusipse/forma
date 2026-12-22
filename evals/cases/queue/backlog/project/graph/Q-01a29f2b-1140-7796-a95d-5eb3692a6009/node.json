@@ -13,8 +13,8 @@
   ],
   "options": [
     "All of them go through one small storage layer, so the database behind it can change.",
-    "Each part opens the database itself; change them all if the day comes.",
-    "Use a general database toolkit that supports several databases now."
+    "Each part opens the database itself, with the few queries it needs written where they are used.",
+    "All of them use a general toolkit that supports several databases from the start."
   ],
   "undo": "costly",
   "files": [

@@ -12,7 +12,7 @@
   ],
   "options": [
     "In a notes field of the manifest that the generator ignores.",
-    "In a comments file in the node's folder.",
+    "In a comments file in the node's folder, under version control.",
     "In the notes database, in a table keyed by the node's ID."
   ],
   "undo": "cheap",

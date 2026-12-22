@@ -13,7 +13,7 @@
   "options": [
     "Move the folder to a second directory for parked nodes.",
     "A status in the manifest marks the node as parked.",
-    "Delete it, and take it back from version control when it is wanted."
+    "Delete it, and take it back from version control later."
   ],
   "undo": "cheap",
   "files": [

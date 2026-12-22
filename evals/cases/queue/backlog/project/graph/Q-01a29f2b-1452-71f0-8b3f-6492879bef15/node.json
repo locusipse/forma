@@ -12,8 +12,8 @@
   ],
   "options": [
     "Add a check or a rule for each, so that what cannot go wrong in one file cannot go wrong in folders.",
-    "Accept them as the author's responsibility.",
-    "Warn about them, and let the graph pass."
+    "Take a safe reading of each, such as the first of two texts, say so in the output, and carry on with the build.",
+    "Warn about each of them, let the graph pass, and fail only when a build needs that node."
   ],
   "undo": "cheap",
   "files": [

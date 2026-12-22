@@ -11,7 +11,7 @@
   ],
   "options": [
     "Keep it as one separate file with the same content, written as JSON.",
-    "Move each entry into its node's manifest.",
+    "Move each entry into its node's manifest, next to the other facts.",
     "Leave it in the old format, with the old parser kept for it."
   ],
   "undo": "cheap",

@@ -11,9 +11,9 @@
     "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5"
   ],
   "options": [
-    "Verdict and bulk are both committed with the node.",
-    "Both stay outside version control, and the node holds a link.",
-    "The verdict is kept with the node; the bulk stays outside version control and is named by its content hash."
+    "Verdict and bulk are both committed with the node, so that a checkout holds all that is needed to check it.",
+    "Both stay outside version control in a shared store, and the node holds a link to them.",
+    "The verdict stays with the node; the bulk is outside version control, named by its content hash."
   ],
   "undo": "costly",
   "files": [

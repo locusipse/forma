@@ -10,8 +10,8 @@
     "LIB-01a29f2b-0d8e-764d-b1a7-1b5d70cfdb84"
   ],
   "options": [
-    "The common driver that binds the C library.",
-    "A driver that needs no C compiler and vendors a very large translated source.",
+    "The common driver that binds the C library, with a C compiler set up for each platform.",
+    "A driver translated whole from the C source, which needs no C compiler and is large to vendor.",
     "A driver that needs no C compiler and adds little to the vendored source."
   ],
   "undo": "cheap",

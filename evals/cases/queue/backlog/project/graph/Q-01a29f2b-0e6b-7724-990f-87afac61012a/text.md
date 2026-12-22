@@ -1,4 +1,4 @@
 The graph states what must hold: acceptance lines, invariants, promises,
-budgets. Something has to run those checks against the built code and keep the
-results where the viewer can colour nodes by them. Whoever writes the code
-should not be able to change the checks.
+budgets. Something has to run those checks against the built code, in whatever
+language that is. The viewer should be able to colour nodes by the results, and
+a new project should not need much setting up.

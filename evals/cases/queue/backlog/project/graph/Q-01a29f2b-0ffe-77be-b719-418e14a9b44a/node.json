@@ -11,8 +11,8 @@
   ],
   "options": [
     "A database of its own, keyed by node ID and not committed, read and exported through the program.",
-    "A text file beside each node, committed with it.",
-    "A field in the record or node the note is on."
+    "A text file beside each node, committed with it, so that notes are shared and reviewed like the rest.",
+    "A field in the node or record the note is on, shown by every tool that reads the manifest."
   ],
   "undo": "costly",
   "files": [

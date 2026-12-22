@@ -11,9 +11,9 @@
     "LIB-01a29f2b-0e01-73bf-9305-1ff7704dc864"
   ],
   "options": [
-    "One more class beside the others, which the node keeps.",
+    "One more class beside the others, which the author changes when the code may be replaced.",
     "A state the node is in for a time, after which it gets one of the existing classes.",
-    "Neither; a note tells the builder to leave the code alone."
+    "Neither: the node has an ordinary class, and a note tells the builder to leave the code alone."
   ],
   "undo": "cheap",
   "files": [

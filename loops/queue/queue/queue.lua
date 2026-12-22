@@ -1,5 +1,5 @@
--- The queue loop. It briefs every open question and proposal of a project's graph, groups the ones that ask for the
--- same kind of decision, and stops at one gate for each group. A person approves or rejects the group's
+-- The queue loop. It briefs every open question and proposal of a project's graph and chooses an option for
+-- each, groups the ones that one principle answers, and stops at one gate for each group. A person approves or rejects the group's
 -- recommendation; `forma record` then moves the records of an approved group. The loop decides nothing: no record's
 -- status changes before its group's gate is approved, and it writes nothing else to the graph.
 --
@@ -11,8 +11,8 @@ local wf = require("centurion.workflow")
 local QUESTIONS = "plugins/forma/skills/queue/questions.json"
 local QUESTION = "decide-group"
 local BATCH = 8
--- The group turn holds every record and its brief in one request, which Centurion holds to 256 KiB. This leaves room for
--- the skill's text, the schema and the brief of each record, which is not written yet.
+-- The group turn holds every record, its brief and its choice in one request, which Centurion holds to 256 KiB. This
+-- leaves room for the skill's text and the schema. A brief is not written yet, and any option may become the choice.
 local MAX_QUEUE_BYTES = 230000
 local BRIEF_BYTES = 800
 local REJECT_PROPOSAL = "Reject the proposal."
@@ -63,11 +63,19 @@ if #records == 0 then
   }))
 end
 
+local function longest_option(record)
+  local longest = 0
+  for _, option in ipairs(record.options or {}) do
+    longest = math.max(longest, #json.encode(json.encode(option)))
+  end
+  return longest
+end
+
 -- The oldest records that fit are taken, and the rest wait for another run. The text is measured as the request holds
 -- it: JSON inside a JSON string.
 local taken, waiting, bytes = {}, {}, 0
 for _, record in ipairs(records) do
-  bytes = bytes + #json.encode(json.encode(record)) + BRIEF_BYTES
+  bytes = bytes + #json.encode(json.encode(record)) + BRIEF_BYTES + longest_option(record)
   if bytes <= MAX_QUEUE_BYTES then
     taken[#taken + 1] = record
   else
@@ -112,6 +120,7 @@ for _, item in ipairs(items) do
   for _, each in ipairs(done.briefs) do
     briefs[#briefs + 1] = each
     by_id[each.id].brief = each.brief
+    by_id[each.id].choice = each.choice
   end
 end
 

@@ -11,9 +11,9 @@
     "LIB-01a29f2b-0db1-706b-9481-af54449784e4"
   ],
   "options": [
-    "Allow no such picks, and leave those cases undefined.",
+    "Allow no such picks: each case comes back as a question.",
     "Keep what the builder picks, and write each one into the rules.",
-    "Keep them in the code, without writing them down."
+    "Keep them in the code, with a comment and a test for each."
   ],
   "undo": "cheap",
   "files": [

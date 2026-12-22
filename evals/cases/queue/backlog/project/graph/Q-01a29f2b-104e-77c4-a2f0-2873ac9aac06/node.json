@@ -10,8 +10,8 @@
     "LIB-01a29f2b-0da1-710c-9755-209feffaef36"
   ],
   "options": [
-    "Design the whole migration process now, before any node needs it.",
-    "Refuse any change to such a node in the tool.",
+    "Design the whole migration process now, from the first draft to the rollback, and try it on a sample database, so that the first project with live data finds it ready.",
+    "Refuse any change to such a node in the tool, send the author to the migration process the project already has, and link the node to what was done there.",
     "Fix the rules now (a change adds a migration, a written one is never edited, each is tried on realistic data) and leave the steps for the first real case."
   ],
   "undo": "costly",

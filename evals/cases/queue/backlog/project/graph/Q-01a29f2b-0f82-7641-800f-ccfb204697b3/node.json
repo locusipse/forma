@@ -10,8 +10,8 @@
     "LIB-01a29f2b-0e01-73bf-9305-1ff7704dc864"
   ],
   "options": [
-    "Work from the imports up, and accept the result as the graph.",
-    "Do not extract; an engineer writes the graph for existing code.",
+    "Work from the imports up so that every file is covered, accept the result as the graph, and correct a node when somebody finds it wrong.",
+    "Do not extract: an engineer writes the graph for existing code by hand, one system at a time, starting where the next change is due.",
     "Work from the systems down, deliver every node as a proposal, and leave its code alone until its checks pass against it."
   ],
   "undo": "cheap",
