@@ -49,10 +49,16 @@ both when to send the reminder and whether the first late day is free, and it
 does not answer how long a loan lasts. Two records about the same node, or on
 the same subject, are not a group for that reason alone.
 
-When in doubt, keep them apart. A record left alone costs the author one more
-answer. A record that does not belong is settled by an approval that was not
-about it. A record like no other is a group of its own, and a queue may have
-many of those.
+Then look again at each record you left alone, and ask two things:
+
+- Does the sentence of a group you have already answer it, by the same test? Then
+  it joins that group.
+- Does one sentence answer it and another record left alone, though their briefs
+  use different words? Then write that sentence, test both, and group them.
+
+A record that passes neither is a group of its own. Both mistakes cost the
+author: to be asked twice for one decision, and to settle by an approval a
+record it was not about.
 
 - Every record is in exactly one group, and a group has at most 12 records.
 - Do not group records whose recommended answers rest on different reasons.
