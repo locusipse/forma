@@ -714,6 +714,7 @@ fi
             saved["briefs"] = {i: {"brief": "b" * 700, "choice": options[0]} for i in many}
             saved["groups"] = [{"title": i, "recommendation": "Because.", "records": many[n:n + 2]}
                                for n, i in enumerate(many) if n % 2 == 0]
+            saved["places"] = saved["refused_first"]["place"] = {"joins": [], "groups": []}
         self.env["CENTURION_CLAUDE"] = str(self.stand_in(reply))
         self.at_gate(1)
         self.assertIn(": %s\n" % many[0], self.gate(1)["summary"])
