@@ -1,0 +1,19 @@
+{
+  "forma": "questions",
+  "version": 1,
+  "skill": "steer",
+  "questions": [
+    {
+      "id": "parked-node",
+      "gate": "question",
+      "asks": "The change needs a node that is parked. Should it be unparked, or should the change do without it?",
+      "when": "The requested change would make an active node require a parked one."
+    },
+    {
+      "id": "accept-edits",
+      "gate": "approval",
+      "asks": "Do you accept these edits to the graph, correct them or reject them?",
+      "when": "The edits are made, the graph lints and the impact is measured."
+    }
+  ]
+}

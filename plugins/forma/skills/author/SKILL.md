@@ -15,6 +15,9 @@ Read the description as it was said: it may ramble, repeat itself or leave
 things out. Do not ask the engineer to restate it. Work from it once, and put
 what it leaves open into the graph as questions.
 
+It may stop on one question, which [questions.json](questions.json) declares:
+`accept-edits`, when it hands back the diff.
+
 ## What to write
 
 1. **The system.** One `system` node folder under the product, with an

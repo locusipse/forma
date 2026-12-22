@@ -3,8 +3,9 @@
 The graph skills that change a graph (author, gap-check, steer, architect and
 capture) work the same way. The skill edits the node folders in place. The
 author then reads the result as an ordinary diff and accepts it, corrects it or
-rejects it. The skill never commits. Shape check, the sixth, edits nothing: it
-follows the first and last steps and the report, and has no base.
+rejects it. The skill never commits. Two more edit no node: shape check only
+reports, and queue only moves the status of records the author decided. They
+follow the first and last steps and the report, and have no base.
 
 The `forma` program must be on the PATH. If `forma lint` is not found, stop
 and say so: do not write the graph without it. The program calls no model; it
@@ -74,6 +75,20 @@ A skill that cannot decide something the graph needs adds a `question` record
 about the smallest node that covers it, with the options it considered, its
 recommendation and what it costs to undo. It does not invent the answer.
 
+## The questions a skill may stop on
+
+Each graph skill declares the questions it may stop on in the `questions.json`
+beside its `SKILL.md`, and stops on no other. The file is read at the prompt
+and by a loop that drives the skill, so both stop in the same places. A
+question has an `id`, what it `asks`, `when` it is asked and its `gate`:
+
+- `question` asks for information: which of two readings was meant.
+- `approval` asks for authority: may this be done. Only the author gives it.
+
+At the prompt a stop is a question in the conversation. Never answer one for
+the author. A choice that belongs in the graph is a `question` record instead,
+as above.
+
 ## The report
 
 Write the report to the file the engineer names (default `forma-report.md` in
@@ -85,7 +100,7 @@ listed in the skill; every report also has:
 
 ```json
 {
-  "skill": "<author|gap-check|steer|architect|capture|shape-check>",
+  "skill": "<author|gap-check|steer|architect|capture|shape-check|queue>",
   "base": "<the base folder's path, or null when there was no graph>",
   "lint": {"errors": 0, "warnings": 0}
 }
