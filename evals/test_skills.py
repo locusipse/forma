@@ -6,10 +6,12 @@ import re
 import tempfile
 import unittest
 
-from . import tools, trial
+from . import cases, tools, trial
 
 PLUGIN = os.path.join(tools.ROOT, "plugins", "forma")
 SKILLS = ("author", "gap-check", "steer", "architect", "capture", "shape-check")
+# The queue edits no node, so it has no base and no impact, and a loop runs it rather than `evals live`.
+ALL_SKILLS = SKILLS + ("queue",)
 SHAPES = ("baseline", "checks-first", "interview", "lightweight", "regenerative", "spec-kit")
 
 
@@ -42,7 +44,7 @@ def json_blocks(text):
 class SkillFiles(unittest.TestCase):
     def test_frontmatter_names_the_directory_and_describes_a_trigger(self):
         descriptions = set()
-        for skill in SKILLS:
+        for skill in ALL_SKILLS:
             with self.subTest(skill=skill):
                 fm = frontmatter(read(skill))
                 self.assertEqual({"name", "description"}, set(fm))
@@ -50,11 +52,11 @@ class SkillFiles(unittest.TestCase):
                 self.assertTrue(fm["description"].startswith("Use Forma "), fm["description"])
                 self.assertLess(len(fm["description"]), 260)
                 descriptions.add(fm["description"])
-        self.assertEqual(len(SKILLS), len(descriptions))
+        self.assertEqual(len(ALL_SKILLS), len(descriptions))
 
     def test_descriptions_are_distinct_from_the_shape_skills(self):
         shapes = {frontmatter(read(s))["description"] for s in SHAPES}
-        for skill in SKILLS:
+        for skill in ALL_SKILLS:
             with self.subTest(skill=skill):
                 description = frontmatter(read(skill))["description"]
                 self.assertNotIn(description, shapes)
@@ -76,7 +78,7 @@ class SkillFiles(unittest.TestCase):
         self.assertRegex(text, r"forma impact --json \. \"\$base\"")
 
     def test_each_skill_links_the_loop_and_the_format(self):
-        for skill in SKILLS:
+        for skill in ALL_SKILLS:
             with self.subTest(skill=skill):
                 text = read(skill)
                 self.assertIn("../../references/graph-loop.md", text)
@@ -89,8 +91,43 @@ class SkillFiles(unittest.TestCase):
         self.assertEqual(sorted(order), order)
 
     def test_the_graph_skills_are_not_shapes(self):
-        for skill in SKILLS:
+        for skill in ALL_SKILLS:
             self.assertFalse(os.path.isdir(os.path.join(PLUGIN, "skills", skill, "templates")))
+
+
+class Questions(unittest.TestCase):
+    """The questions.json of each graph skill: what it may stop on, read at the
+    prompt and by a loop."""
+
+    def declared(self, skill):
+        with open(os.path.join(PLUGIN, "skills", skill, "questions.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_each_file_is_well_formed_and_its_skill_names_each_question(self):
+        for skill in ALL_SKILLS:
+            with self.subTest(skill=skill):
+                data = self.declared(skill)
+                self.assertEqual(("questions", 1, skill), (data["forma"], data["version"], data["skill"]))
+                text = read(skill)
+                self.assertIn("(questions.json)", text)
+                for q in data["questions"]:
+                    self.assertEqual({"id", "gate", "asks", "when"}, set(q))
+                    self.assertIn(q["gate"], ("question", "approval"))
+                    self.assertIn("`%s`" % q["id"], text)
+
+    def test_a_skill_that_hands_back_an_edit_asks_for_approval_of_it(self):
+        for skill in SKILLS:
+            with self.subTest(skill=skill):
+                gates = [q["gate"] for q in self.declared(skill)["questions"]]
+                self.assertEqual(skill != "shape-check", "approval" in gates)
+
+    def test_architect_declares_its_three_stops_as_questions(self):
+        asked = {q["id"] for q in self.declared("architect")["questions"] if q["gate"] == "question"}
+        self.assertEqual({"too-much", "no-contract", "flagged"}, asked)
+
+    def test_the_queue_stops_only_for_the_approval_of_a_group(self):
+        self.assertEqual([("decide-group", "approval")],
+                         [(q["id"], q["gate"]) for q in self.declared("queue")["questions"]])
 
 
 class ReportFormat(unittest.TestCase):
@@ -102,7 +139,7 @@ class ReportFormat(unittest.TestCase):
         return blocks[-1]
 
     def test_every_report_names_the_skill_the_base_and_the_lint_counts(self):
-        for skill in SKILLS:
+        for skill in ALL_SKILLS:
             with self.subTest(skill=skill):
                 block = self.block(skill)
                 self.assertEqual(skill, block["skill"])
@@ -145,6 +182,14 @@ class ReportFormat(unittest.TestCase):
             self.assertIn(draft["kind"], ("decision", "data-model", "signature", "pattern"))
         self.assertIn("unchanged", read("capture"))
 
+    def test_queue_has_no_base_and_lists_each_group_with_what_was_decided(self):
+        block = self.block("queue")
+        self.assertIsNone(block["base"])
+        self.assertLessEqual({"groups", "moved", "left"}, set(block))
+        self.assertEqual({"title", "recommendation", "undo", "records", "approved"}, set(block["groups"][0]))
+        self.assertEqual({"record", "choice"}, set(block["groups"][0]["records"][0]))
+        self.assertNotIn("impact", block)
+
     def test_shape_check_has_no_base_and_lists_the_rows_and_the_findings(self):
         block = self.block("shape-check")
         self.assertIsNone(block["base"])
@@ -177,6 +222,11 @@ GRADER_LINES = {
         "`\"status\": \"accepted\"`", "git rev-parse --short HEAD", "Never make a revision up",
         "`decision`, `data-model`, `signature` or `pattern`", '"source"', '"drafts"', '"file"',
     ],
+    "queue": [
+        "forma query record", "`decide-group`", "exactly one group", "at most 12 records", "at most 700 bytes",
+        "word for word", "It decides nothing", "`brief`", "`group`", '{"briefs": [{"id": "...", "brief": "..."}]}',
+        '{"groups": [{"title": "...", "recommendation": "...", "records": [{"id": "...", "choice": "..."}]}]}',
+    ],
     "shape-check": [
         "edits nothing", "byte for byte", "forma query shape", "exactly as the program gave them",
         "`orphan`", "`unlanded`", "`cross-system`", "`hub`",
@@ -189,6 +239,10 @@ GRADER_LINES = {
 
 
 class GraderLines(unittest.TestCase):
+    def test_the_queue_is_a_loops_and_not_the_live_runners(self):
+        self.assertEqual(("queue",), cases.LOOP_SKILLS)
+        self.assertNotIn("queue", cases.SKILLS)
+
     def test_every_line_a_grader_relies_on_is_in_its_skill(self):
         for skill, phrases in GRADER_LINES.items():
             text = flat(read(skill))
@@ -197,7 +251,7 @@ class GraderLines(unittest.TestCase):
                     self.assertIn(flat(phrase), text)
 
     def test_the_skills_the_lines_cover_are_the_new_ones(self):
-        self.assertEqual({"architect", "capture", "shape-check"}, set(GRADER_LINES))
+        self.assertEqual({"architect", "capture", "shape-check", "queue"}, set(GRADER_LINES))
 
     def test_shape_check_names_the_threshold_the_program_uses(self):
         with open(os.path.join(tools.ROOT, "internal", "store", "shape.go"), encoding="utf-8") as f:

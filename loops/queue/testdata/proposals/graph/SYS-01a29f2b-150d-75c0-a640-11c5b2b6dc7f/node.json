@@ -1,0 +1,1 @@
+{"forma": "node", "version": 1,"id": "SYS-01a29f2b-150d-75c0-a640-11c5b2b6dc7f", "kind": "system", "name": "controller", "parent": "PROD-01a29f2b-14f9-7082-af27-6b6554fda063", "intent": "Opens and closes the valves when a plant is due.", "files": []}

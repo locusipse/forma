@@ -1,0 +1,23 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a29f2b-0e01-73bf-9305-1ff7704dc864",
+  "kind": "library",
+  "name": "capture",
+  "parent": "SYS-01a29f2b-0d33-73ba-a0df-2aa8fc9d0f40",
+  "intent": "Drafts nodes and decisions from code that already exists.",
+  "requires": [
+    {
+      "node": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+      "uses": [
+        {
+          "name": "answer-query"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "A draft changes no node that is already there."
+  ],
+  "files": []
+}

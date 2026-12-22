@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c",
+  "kind": "question",
+  "name": "decision-binds-generator",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0d88-75dc-91ec-cd42502d1157"
+  ],
+  "options": [
+    "Decisions are advice, and the generator reports where it departed from them.",
+    "It must follow only the decisions the author has marked as strict.",
+    "It must follow an accepted decision until another decision replaces it."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

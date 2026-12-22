@@ -1,0 +1,1 @@
+{"forma": "node", "version": 1,"id": "LIB-01a29f2b-1524-76c3-866f-2605f10036bc", "kind": "library", "name": "timer", "parent": "SYS-01a29f2b-150d-75c0-a640-11c5b2b6dc7f", "intent": "Says which plants are due.", "exposes": [{"names": ["due"], "promise": "A plant is due once in each period."}], "files": []}

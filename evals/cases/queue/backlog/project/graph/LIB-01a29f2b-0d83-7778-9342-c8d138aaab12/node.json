@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a29f2b-0d83-7778-9342-c8d138aaab12",
+  "kind": "library",
+  "name": "patterns",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "intent": "Keeps the models that nodes of each kind should follow.",
+  "requires": [
+    {
+      "node": "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5",
+      "uses": [
+        {
+          "name": "read-graph"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "pattern-of"
+      ],
+      "promise": "A node gets the version of the pattern it names."
+    }
+  ],
+  "files": []
+}

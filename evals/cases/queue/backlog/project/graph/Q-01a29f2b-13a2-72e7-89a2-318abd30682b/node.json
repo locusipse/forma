@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-13a2-72e7-89a2-318abd30682b",
+  "kind": "question",
+  "name": "manifest-spelling",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5"
+  ],
+  "options": [
+    "One fixed file name per kind of folder, camel-case keys, and the file kind and version at the top, as in the other data file.",
+    "The file is named after the node, with snake-case keys and no version.",
+    "The version is in the file's name, and the keys are free."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

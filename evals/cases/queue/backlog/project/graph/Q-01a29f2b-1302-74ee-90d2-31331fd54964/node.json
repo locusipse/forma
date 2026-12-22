@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1302-74ee-90d2-31331fd54964",
+  "kind": "question",
+  "name": "placement-file-format",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0da8-7751-a157-c4a74e4174a3"
+  ],
+  "options": [
+    "Keep it as one separate file with the same content, written as JSON.",
+    "Move each entry into its node's manifest.",
+    "Leave it in the old format, with the old parser kept for it."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

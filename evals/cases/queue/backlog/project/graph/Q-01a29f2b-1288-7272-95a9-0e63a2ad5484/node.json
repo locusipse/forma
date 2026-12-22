@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1288-7272-95a9-0e63a2ad5484",
+  "kind": "question",
+  "name": "file-change-staleness",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0db1-706b-9481-af54449784e4"
+  ],
+  "options": [
+    "The file's type decides: a diagram or prose change does not count.",
+    "The author marks each change as one that counts or not.",
+    "Any change in the folder counts."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

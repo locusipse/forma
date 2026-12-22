@@ -1,0 +1,276 @@
+{
+  "name": "storage-batch",
+  "expect": {
+    "facts": {
+      "Q-01a29f2b-11da-7432-92d5-6338dda00db3": [
+        "parent",
+        "nest",
+        "nested",
+        "nesting"
+      ],
+      "Q-01a29f2b-11f2-700a-aad2-3c6181487cd7": [
+        "rename",
+        "renames",
+        "renamed",
+        "id"
+      ],
+      "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86": [
+        "manifest",
+        "unlisted",
+        "listed",
+        "undeclared",
+        "declared",
+        "leftovers"
+      ],
+      "Q-01a29f2b-1220-7029-9451-dfb762725d90": [
+        "manifest"
+      ],
+      "Q-01a29f2b-1239-7113-a6e7-7ec4469ec707": [
+        "json",
+        "yaml",
+        "schema"
+      ],
+      "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb": [
+        "status",
+        "directory",
+        "deleting",
+        "parked"
+      ],
+      "Q-01a29f2b-126f-72e3-8d54-74a084608b53": [
+        "types",
+        "extension"
+      ],
+      "Q-01a29f2b-1288-7272-95a9-0e63a2ad5484": [
+        "typo",
+        "diagram",
+        "prose"
+      ]
+    }
+  },
+  "input": {
+    "records": [
+      {
+        "id": "Q-01a29f2b-11da-7432-92d5-6338dda00db3",
+        "short": "Q-dda00db3",
+        "kind": "question",
+        "name": "program.nested-folders",
+        "status": "open",
+        "undo": "costly",
+        "text": "A component belongs to a system, and it may have parts of its own. If each node\nhas a folder, the folders could repeat that nesting. Then a node's place in the\ngraph and its place on disk are the same fact, and moving one moves the other.",
+        "options": [
+          "No nesting on disk: the parent is a field, and other nodes refer to a node only by ID.",
+          "Folders nest as the nodes do, and a node's parent is the folder above it.",
+          "Nest one level only: components inside their system."
+        ],
+        "about": [
+          {
+            "id": "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5",
+            "name": "program.node-files",
+            "kind": "library",
+            "intent": "Reads and writes the graph's files on disk."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:09.690Z",
+        "hash": "c5d1b228769574f87db809387d46024fe705a36fd0908265aac2066df6e00ae0"
+      },
+      {
+        "id": "Q-01a29f2b-11f2-700a-aad2-3c6181487cd7",
+        "short": "Q-81487cd7",
+        "kind": "question",
+        "name": "program.folder-name",
+        "status": "open",
+        "undo": "costly",
+        "text": "Every node folder needs a name. A readable name helps someone listing the\ndirectory, but a node gets renamed, and then the folder has to move and version\ncontrol shows its files as moved.",
+        "options": [
+          "The node's name, with the folder moved on a rename.",
+          "The node's name followed by a short form of its ID.",
+          "The node's ID and nothing else."
+        ],
+        "about": [
+          {
+            "id": "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5",
+            "name": "program.node-files",
+            "kind": "library",
+            "intent": "Reads and writes the graph's files on disk."
+          },
+          {
+            "id": "LIB-01a29f2b-0d52-7392-a19c-9860affde889",
+            "name": "program.identity",
+            "kind": "library",
+            "intent": "Mints the ID of a node and finds a node from a name or from part of an ID."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:09.714Z",
+        "hash": "5ca3e87b77b0fcc9c615dbaafc8dc1aa3bf90f56af93f4e8be55fd2829e7a089"
+      },
+      {
+        "id": "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86",
+        "short": "Q-a8353f86",
+        "kind": "question",
+        "name": "program.folder-contents",
+        "status": "open",
+        "undo": "cheap",
+        "text": "A folder invites leftovers: drafts, old exports, a file somebody meant to\ndelete. The build reads what is in a node's folder, so a file nobody declared\ncould change a result without anyone noticing.",
+        "options": [
+          "Anything; the build reads only the files it knows.",
+          "Only declared files of a known type; the checker fails on any other.",
+          "Anything, with a warning for each undeclared file."
+        ],
+        "about": [
+          {
+            "id": "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5",
+            "name": "program.node-files",
+            "kind": "library",
+            "intent": "Reads and writes the graph's files on disk."
+          },
+          {
+            "id": "LIB-01a29f2b-0da8-7751-a157-c4a74e4174a3",
+            "name": "program.checker",
+            "kind": "library",
+            "intent": "Finds what is wrong in a graph, and where code departs from its structure."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:09.735Z",
+        "hash": "2a0d9c35c61e7bad0b12bb2c35f0b47808e6506d99205714089eaab500856965"
+      },
+      {
+        "id": "Q-01a29f2b-1220-7029-9451-dfb762725d90",
+        "short": "Q-62725d90",
+        "kind": "question",
+        "name": "program.manifest-scope",
+        "status": "open",
+        "undo": "costly",
+        "text": "With a manifest and files beside it, each fact about a node could go in either.\nThe program reasons over some facts, such as what the node requires and\npromises. Others are long text or examples that it only passes on.",
+        "options": [
+          "All the facts the program reasons over are in the manifest, and long or bulky material is in files.",
+          "Only the ID, kind and name are in the manifest, and everything else is in files.",
+          "Everything is in the manifest, long text included."
+        ],
+        "about": [
+          {
+            "id": "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5",
+            "name": "program.node-files",
+            "kind": "library",
+            "intent": "Reads and writes the graph's files on disk."
+          },
+          {
+            "id": "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43",
+            "name": "program.vocabulary",
+            "kind": "data-model",
+            "intent": "The kinds of node there are, and the fields and connections each may have."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:09.760Z",
+        "hash": "67c955a5d318996287d3e2573025a5318ee1cffa6cd9514f8ec02b6f56b7550d"
+      },
+      {
+        "id": "Q-01a29f2b-1239-7113-a6e7-7ec4469ec707",
+        "short": "Q-469ec707",
+        "kind": "question",
+        "name": "program.manifest-format",
+        "status": "open",
+        "undo": "costly",
+        "text": "The manifest is read by the program, by agents, and perhaps by tools other\npeople write. People look at the graph in the viewer and seldom at the raw file,\nso comments and a pleasant layout count for less than a contract any tool can\ncheck.",
+        "options": [
+          "YAML, which allows comments.",
+          "A document language that reads like an outline.",
+          "JSON, with a published and versioned schema."
+        ],
+        "about": [
+          {
+            "id": "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5",
+            "name": "program.node-files",
+            "kind": "library",
+            "intent": "Reads and writes the graph's files on disk."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:09.785Z",
+        "hash": "a799d501e5cd1ab1c7d0db5e1d8c255e423d4e2a841a7fd2f0a5f716d39a663f"
+      },
+      {
+        "id": "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb",
+        "short": "Q-e2eeedbb",
+        "kind": "question",
+        "name": "program.parking-a-node",
+        "status": "open",
+        "undo": "cheap",
+        "text": "An author sometimes wants a node left out for a while without losing it. In a\nsingle file they could comment the block out. A folder cannot be commented out,\nand deleting it loses its place and its links.",
+        "options": [
+          "Move the folder to a second directory for parked nodes.",
+          "A status in the manifest marks the node as parked.",
+          "Delete it, and take it back from version control when it is wanted."
+        ],
+        "about": [
+          {
+            "id": "LIB-01a29f2b-0da1-710c-9755-209feffaef36",
+            "name": "program.build-plan",
+            "kind": "library",
+            "intent": "Orders the nodes to be built, each after what it requires."
+          },
+          {
+            "id": "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5",
+            "name": "program.node-files",
+            "kind": "library",
+            "intent": "Reads and writes the graph's files on disk."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:09.813Z",
+        "hash": "247211a8e0c1c8180f00b13fe2b1d4eee2e29eefa839e1e1672888a99170d3c2"
+      },
+      {
+        "id": "Q-01a29f2b-126f-72e3-8d54-74a084608b53",
+        "short": "Q-84608b53",
+        "kind": "question",
+        "name": "program.file-types-list",
+        "status": "open",
+        "undo": "cheap",
+        "text": "Every file in a node's folder is listed with a type, so the program knows what\nto do with it. The types could be fixed or left open. Six uses are foreseen:\nexplanations, example code, wording that must be exact, results of races,\npictures and data migrations.",
+        "options": [
+          "A fixed list of those six, extended only when something needs another.",
+          "Any word the author likes, with those six as suggestions.",
+          "No types; the file's extension says what it is."
+        ],
+        "about": [
+          {
+            "id": "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5",
+            "name": "program.node-files",
+            "kind": "library",
+            "intent": "Reads and writes the graph's files on disk."
+          },
+          {
+            "id": "LIB-01a29f2b-0da8-7751-a157-c4a74e4174a3",
+            "name": "program.checker",
+            "kind": "library",
+            "intent": "Finds what is wrong in a graph, and where code departs from its structure."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:09.839Z",
+        "hash": "75a8b43c2768502f00ccd4ff46852ce53753384b3e6a7ac401dfe8f1a64d8e00"
+      },
+      {
+        "id": "Q-01a29f2b-1288-7272-95a9-0e63a2ad5484",
+        "short": "Q-a2ad5484",
+        "kind": "question",
+        "name": "program.file-change-staleness",
+        "status": "open",
+        "undo": "cheap",
+        "text": "When a node changes, what was generated from it is out of date. If the node has\nseveral files, some changes look harmless: a typo in the prose, a redrawn\ndiagram. Yet the builder reads all of them, and private notes are kept\nelsewhere.",
+        "options": [
+          "The file's type decides: a diagram or prose change does not count.",
+          "The author marks each change as one that counts or not.",
+          "Any change in the folder counts."
+        ],
+        "about": [
+          {
+            "id": "LIB-01a29f2b-0db1-706b-9481-af54449784e4",
+            "name": "program.impact",
+            "kind": "library",
+            "intent": "Works out which generated parts are out of date after a change."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:09.864Z",
+        "hash": "bf2f0d6f78228a495fb722e80e109eef28b57c7ddb0b66802f69df20ac4245b3"
+      }
+    ]
+  }
+}

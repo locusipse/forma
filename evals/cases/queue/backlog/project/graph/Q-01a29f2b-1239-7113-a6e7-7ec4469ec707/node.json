@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1239-7113-a6e7-7ec4469ec707",
+  "kind": "question",
+  "name": "manifest-format",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5"
+  ],
+  "options": [
+    "YAML, which allows comments.",
+    "A document language that reads like an outline.",
+    "JSON, with a published and versioned schema."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

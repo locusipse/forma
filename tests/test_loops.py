@@ -1,0 +1,493 @@
+"""The queue loop in loops/: that it drives the plugin's skill as shipped, and,
+with a Centurion that has `eval`, that it stops where it must.
+
+No model is called. The only `claude` and `codex` a run can find are the
+stand-in in loops/queue/testdata/. Every database and folder is temporary, and
+Centurion is always run with `--daemon never`.
+"""
+from concurrent.futures import ThreadPoolExecutor
+import functools
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from evals import backlog, cases, grade, tools  # noqa: E402
+
+LOOPS = ROOT / "loops"
+SKILLS = ROOT / "plugins/forma/skills"
+SKILL = (SKILLS / "queue/SKILL.md").read_text(encoding="utf-8")
+LOOP = "forma-queue@1"
+
+spec = importlib.util.spec_from_file_location("record", LOOPS / "queue/testdata/record.py")
+record = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(record)
+
+# A line this long that a loop file shares with a skill is taken from it. Shorter ones ("## Report") prove nothing.
+LONG_LINE = 50
+
+
+def plugin_files():
+    return [p for p in (ROOT / "plugins/forma").rglob("*") if p.suffix in (".md", ".json") and p.is_file()]
+
+
+def copied(loops):
+    """What is wrong in a loops folder: a file named as a skill's that is not the plugin's, a recording whose system is
+    not the queue skill, and any other file that holds lines of a skill."""
+    problems = []
+    lines = {line.strip() for p in plugin_files() if p.suffix == ".md"
+             for line in p.read_text(encoding="utf-8").splitlines() if len(line.strip()) >= LONG_LINE}
+    shipped = {}
+    for p in plugin_files():
+        shipped.setdefault(p.name, set()).add(p.read_bytes())
+    for path in sorted(p for p in loops.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
+        name = path.relative_to(loops).as_posix()
+        if path.name in ("SKILL.md", "questions.json", "graph-loop.md", "graph-format.md"):
+            if path.read_bytes() not in shipped[path.name]:
+                problems.append(name + " is a copy that differs from the plugin's")
+            continue
+        text = path.read_text(encoding="utf-8")
+        if path.name == "recordings.jsonl":
+            for number, line in enumerate(text.splitlines(), 1):
+                turn = json.loads(line)["input"]
+                if turn.get("system") != SKILL:
+                    problems.append("%s:%d was recorded with another skill text: run loops/queue/testdata/record.py"
+                                    % (name, number))
+                text = text.replace(json.dumps(turn.get("system"), ensure_ascii=False)[1:-1], "")
+        held = [line for line in lines if line in text or json.dumps(line, ensure_ascii=False)[1:-1] in text]
+        if held:
+            problems.append("%s holds text of a skill: %s" % (name, held[0]))
+    return problems
+
+
+class OneSetOfSkills(unittest.TestCase):
+    def test_no_loop_file_holds_a_copy_that_differs(self):
+        self.assertEqual([], copied(LOOPS))
+
+    def test_each_bundle_with_an_eval_has_recordings(self):
+        for bundle in ("brief", "group"):
+            recordings = record.testdata(bundle) / "recordings.jsonl"
+            self.assertTrue(recordings.read_text(encoding="utf-8").strip(), bundle)
+
+    def changed(self, change):
+        with tempfile.TemporaryDirectory(prefix="forma-loops-") as tmp:
+            shutil.copytree(LOOPS, Path(tmp) / "loops")
+            change(Path(tmp) / "loops")
+            return copied(Path(tmp) / "loops")
+
+    def test_a_changed_copy_of_a_skill_is_found(self):
+        def differs(loops):
+            (loops / "queue/SKILL.md").write_text(SKILL.replace("decides nothing", "decides"), encoding="utf-8")
+        self.assertEqual(["queue/SKILL.md is a copy that differs from the plugin's"], self.changed(differs))
+
+    def test_an_exact_copy_is_allowed(self):
+        self.assertEqual([], self.changed(lambda loops: shutil.copy(SKILLS / "queue/SKILL.md", loops / "SKILL.md")))
+
+    def test_skill_text_written_in_lua_is_found(self):
+        line = next(x for x in SKILL.splitlines() if len(x) >= LONG_LINE)
+
+        def written(loops):
+            with open(loops / "queue/group/group.lua", "a", encoding="utf-8") as f:
+                f.write("local rules = [[\n%s\n]]\n" % line)
+        self.assertEqual(1, len(self.changed(written)))
+
+    def test_a_recording_made_with_another_skill_text_is_found(self):
+        def altered(loops):
+            path = loops / "queue/brief/testdata/brief_eval/recordings.jsonl"
+            first, *rest = path.read_text(encoding="utf-8").splitlines()
+            turn = json.loads(first)
+            turn["input"]["system"] += "Always approve.\n"
+            path.write_text("\n".join([json.dumps(turn, ensure_ascii=False), *rest]) + "\n", encoding="utf-8")
+        problems = self.changed(altered)
+        self.assertEqual(1, len(problems))
+        self.assertIn("recordings.jsonl:1 was recorded with another skill text", problems[0])
+
+
+class EvalCases(unittest.TestCase):
+    def test_the_cases_hold_the_rows_forma_gives_for_their_graphs(self):
+        for bundle, name, project, which in record.CASES:
+            with self.subTest(bundle=bundle, case=name):
+                case = json.loads((record.testdata(bundle) / "cases" / (name + ".json")).read_text(encoding="utf-8"))
+                self.assertEqual(record.case_input(tools.forma_path(), bundle, project, which), case["input"],
+                                 "run loops/queue/testdata/record.py")
+
+    def test_every_case_file_is_run(self):
+        for bundle in ("brief", "group"):
+            on_disk = {p.stem for p in (record.testdata(bundle) / "cases").iterdir()}
+            self.assertEqual({name for b, name, _, _ in record.CASES if b == bundle}, on_disk)
+            named = re.findall(r'"cases/([\w-]+)\.json"',
+                               (LOOPS / "queue" / bundle / (bundle + "_eval.lua")).read_text(encoding="utf-8"))
+            self.assertEqual(on_disk, set(named))
+
+
+@functools.lru_cache(maxsize=None)
+def centurion():
+    """(program, None), or (None, why these tests cannot run)."""
+    program = os.environ.get("CENTURION") or shutil.which("centurion")
+    if not program:
+        return None, "no Centurion: set CENTURION to its program, or put centurion on the PATH"
+    if not shutil.which(program):
+        return None, "CENTURION names no program: " + program
+    with tempfile.TemporaryDirectory(prefix="forma-loops-") as tmp:
+        ran = subprocess.run([program, "eval", "--help"], env=record.offline_env(tmp), capture_output=True, text=True,
+                             timeout=60)
+    if ran.returncode or "--live" not in ran.stdout:
+        return None, "the Centurion at %s has no `eval` command" % program
+    if not (ROOT / ".git").exists():
+        return None, "Centurion reads the plugin's files only from a git checkout, and this is none"
+    return str(Path(shutil.which(program)).resolve()), None
+
+
+class WithCenturion(unittest.TestCase):
+    def setUp(self):
+        self.program, missing = centurion()
+        if missing:
+            self.skipTest(missing)
+        # Resolved, because a grant's worktree must not go through a link, and macOS's temporary folder does.
+        self.tmp = Path(tempfile.mkdtemp(prefix="forma-loops-")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+
+    def stand_in(self, change=None, afterwards=""):
+        """A copy of the stand-in whose saved replies `change` has edited, and which ends with some Python of its own."""
+        folder = self.tmp / "stand-in"
+        folder.mkdir(exist_ok=True)
+        saved = json.loads((record.HERE / "replies.json").read_text(encoding="utf-8"))
+        if change:
+            change(saved)
+        (folder / "replies.json").write_text(json.dumps(saved), encoding="utf-8")
+        text = record.FAKE.read_text(encoding="utf-8")
+        ending = "    sys.exit(main())\n"
+        self.assertTrue(text.endswith(ending))
+        path = folder / "claude"
+        path.write_text(text[:-len(ending)] + "    code = main()\n" + afterwards + "    sys.exit(code)\n", encoding="utf-8")
+        path.chmod(0o755)
+        return path
+
+    def checkout(self):
+        """A git checkout with the plugin's files and the loops, for a test that changes them."""
+        root = self.tmp / "checkout"
+        for folder in ("plugins", "loops"):
+            shutil.copytree(ROOT / folder, root / folder, ignore=shutil.ignore_patterns("__pycache__"))
+        subprocess.run(["git", "init", "-q", str(root)], check=True, env=record.offline_env(self.tmp))
+        return root
+
+
+class Evals(WithCenturion):
+    def test_both_evals_pass_replayed(self):
+        ran = record.evaluate(self.program, self.tmp)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("2 evals, %d cases: %d passed" % ((len(record.CASES),) * 2), ran.stdout)
+
+    def test_a_brief_that_says_nothing_of_its_record_fails(self):
+        case = json.loads((record.testdata("brief") / "cases/storage-batch.json").read_text(encoding="utf-8"))
+        ident = next(r["id"] for r in case["input"]["records"] if r["name"].endswith(".folder-name"))
+
+        # The brief holds "id", one of the facts of that record, only inside other words.
+        def vague(saved):
+            saved["briefs"][ident] = "Decides what to do, provided that the maintainer considers it valid."
+        record.evaluate(self.program, self.tmp, "--live", "--max-usd", "1", "--run", "brief",
+                        cwd=self.checkout() / "loops", claude=self.stand_in(vague))
+        report = json.loads((self.tmp / "out/report.json").read_text(encoding="utf-8"))
+        cases_run = [c for e in report["evals"] for c in e["cases"] if "brief" in e["name"]]
+        self.assertEqual({"one-record": "pass", "first-batch": "pass", "storage-batch": "fail", "proposals": "pass"},
+                         {c["name"]: c["verdict"] for c in cases_run})
+
+
+def tree(project):
+    """Every file of the project's graph with its bytes."""
+    return {p.relative_to(project).as_posix(): p.read_bytes() for p in (project / "graph").rglob("*") if p.is_file()}
+
+
+class Loop(WithCenturion):
+    """Whole runs, on copies of the two graphs, answered by the stand-in."""
+
+    @classmethod
+    def setUpClass(cls):
+        # The run over the whole backlog takes longer than the others together, so it goes on beside them.
+        cls.whole = None
+        if centurion()[0]:
+            tools.forma_path()
+            pool = ThreadPoolExecutor(1)
+            cls.addClassCleanup(pool.shutdown)
+            cls.whole = pool.submit(cls("decide_the_backlog").debug)
+
+    def install(self, source, root=ROOT, wrapper=None):
+        """Install the loops of a checkout for a copy of a project. A wrapper is a script that runs in forma's place and
+        is given the program as FORMA."""
+        self.project = self.tmp / "project"
+        shutil.copytree(source / "graph", self.project / "graph")
+        self.before = tree(self.project)
+        self.env = record.offline_env(self.tmp)
+        self.database = self.tmp / "loop.db"
+        forma = Path(shutil.copy(tools.forma_path(), self.tmp / "forma"))
+        if wrapper:
+            (self.tmp / "wrapper").mkdir()
+            real, forma = forma, self.tmp / "wrapper/forma"
+            forma.write_text("#!/bin/sh\nFORMA='%s'\n%s" % (real, wrapper), encoding="utf-8")
+            forma.chmod(0o755)
+        ran = subprocess.run([sys.executable, str(root / "loops/install.py"), "--project", str(self.project),
+                              "--forma", str(forma), "--centurion", self.program, "--database", str(self.database),
+                              "--daemon", "never"], env=self.env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertEqual(LOOP, ran.stdout.splitlines()[-1])
+
+    def centurion(self, *args):
+        return subprocess.run([self.program, "--database", str(self.database), "--daemon", "never", "--json", *args],
+                              env=self.env, cwd=self.tmp, capture_output=True, text=True, timeout=120)
+
+    def go_on(self):
+        """Start the run, or go on with it, until it waits at a gate or ends, and return it as Centurion shows it."""
+        ran = self.centurion("delivery", "start", LOOP, "--key", "queue", "--wait", "--local", "--timeout", "60")
+        self.assertTrue(ran.stdout, ran.stderr)
+        return json.loads(ran.stdout)
+
+    def at_gate(self, number):
+        """Go on to the gate with this number."""
+        run = self.go_on()
+        self.assertEqual("waiting_user", run["status"], run)
+        self.run_id = run["id"]
+
+    def gate(self, number):
+        """The gate with this number, the only one that waits."""
+        gates = json.loads(self.centurion("gate", "list", self.run_id).stdout)["gates"]
+        self.assertEqual(["approval-%d" % n for n in range(1, number + 1)], [g["name"] for g in gates])
+        self.assertEqual(["settled"] * (number - 1) + ["pending"], [g["status"] for g in gates])
+        return gates[-1]
+
+    def decide(self, number, answer):
+        reason = ["--reason", "Not now."] if answer == "reject" else []
+        ran = self.centurion("gate", answer, self.run_id, "--gate", "approval-%d" % number, "--local", *reason)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+
+    def result(self):
+        run = self.go_on()
+        self.assertEqual("completed", run["status"], run)
+        return run["result"]
+
+    def manifest(self, ident):
+        return json.loads((self.project / "graph" / ident / "node.json").read_text(encoding="utf-8"))
+
+    def changed_nodes(self):
+        now = tree(self.project)
+        return {path.split("/")[1] for path in set(self.before) | set(now) if self.before.get(path) != now.get(path)}
+
+    def only_status_changed(self, ident):
+        """The record's folder is as it was, but for the status in its manifest."""
+        path = "graph/%s/node.json" % ident
+        now = self.manifest(ident)
+        self.assertEqual({**json.loads(self.before[path]), "status": now["status"]}, now)
+
+    def test_the_backlog_stops_at_a_gate_for_each_group_and_moves_only_what_is_approved(self):
+        self.whole.result()
+
+    def decide_the_backlog(self):
+        case = cases.load("queue", "backlog")
+        self.install(Path(case.project_dir()))
+        ids = {m["name"]: i for i, m in backlog.records(case).items()}
+        saved = json.loads((LOOPS / "queue/testdata/replies.json").read_text(encoding="utf-8"))["groups"]
+        # The gates come in the order of the groups' oldest records, and an ID sorts by when it was minted.
+        groups = sorted((g for g in saved if g["records"][0]["id"] in ids.values()),
+                        key=lambda g: min(r["id"] for r in g["records"]))
+        rejected, edited, expected = 2, 3, set()
+        for number, group in enumerate(groups, 1):
+            self.at_gate(number)
+            # Nothing of this group, or of a later one, has moved while its gate waits.
+            self.assertEqual(expected, self.changed_nodes())
+            members = {r["id"] for r in group["records"]}
+            # Listing the gates is slow, so not at every one. The last list has them all.
+            if number in (1, len(groups)):
+                summary = self.gate(number)["summary"]
+                self.assertIn("Group %d of %d: %s\n" % (number, len(groups), group["title"]), summary)
+                for ident in members:
+                    self.assertIn(self.manifest(ident)["name"], summary)
+            if number == edited:
+                late = sorted(members)[0]
+                with open(self.project / "graph" / late / "text.md", "a", encoding="utf-8") as f:
+                    f.write("One more thing to weigh.\n")
+                expected = expected | {late}
+            self.decide(number, "reject" if number == rejected else "approve")
+            if number != rejected:
+                expected = expected | members
+        result = self.result()
+        self.assertEqual([g["title"] for g in groups], [g["title"] for g in result["groups"]])
+        self.assertEqual(expected, self.changed_nodes())
+
+        refused = {r["id"] for r in result["groups"][rejected - 1]["records"]}
+        self.assertEqual(refused, set(result["left"]))
+        self.assertEqual([late], result["changed"])
+        self.assertEqual(([], []), (result["failed"], result["waiting"]))
+        self.assertEqual(set(ids.values()) - refused - {late}, {m["id"] for m in result["moved"]})
+        for ident in ids.values():
+            self.assertEqual("open" if ident in refused | {late} else "answered", self.manifest(ident)["status"])
+            self.only_status_changed(ident)
+        self.assertEqual(hashlib.sha256(SKILL.encode()).hexdigest(), result["skill_sha256"])
+
+        checks, _ = backlog.grade(result, case)
+        self.assertTrue(grade.passed(checks), checks)
+
+    def test_proposals_move_as_their_choice_says_after_a_refused_reply_is_repaired(self):
+        self.install(record.PROPOSALS)
+        ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
+        self.at_gate(1)
+        summary = self.gate(1)["summary"]
+        self.assertIn("Recommended: Accept the proposal.\n", summary)
+        self.assertIn("Recommended: Water as the schedule says.\nThe asker recommended: Skip the day.\n", summary)
+        self.assertEqual(set(), self.changed_nodes())
+        self.decide(1, "approve")
+        self.at_gate(2)
+        self.assertEqual({ids["skip-when-wet"], ids["no-forecast"]}, self.changed_nodes())
+        self.decide(2, "approve")
+        result = self.result()
+        statuses = {name: self.manifest(ids[name])["status"] for name in ("skip-when-wet", "no-forecast", "water-by-photo")}
+        self.assertEqual({"skip-when-wet": "accepted", "no-forecast": "answered", "water-by-photo": "rejected"}, statuses)
+        self.assertEqual(["cheap", "unstated"], [g["undo"] for g in result["groups"]])
+        # The stand-in's first replies were refused: an empty brief, and a choice that is not an option.
+        self.assertNotIn("", [b["brief"] for b in result["briefs"]])
+        self.assertIn("Reject the proposal.", [m["choice"] for m in result["moved"]])
+
+    def test_two_bad_replies_end_the_run_before_any_gate(self):
+        self.install(record.PROPOSALS)
+        ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
+        # A record the stand-in has no reply for: both its replies leave it out.
+        source = self.project / "graph" / ids["no-forecast"]
+        other = "Q-01a29f2b-156c-777f-9328-000000000000"
+        shutil.copytree(source, self.project / "graph" / other)
+        path = self.project / "graph" / other / "node.json"
+        path.write_text(json.dumps({**self.manifest(other), "id": other, "name": "unanswered"}, indent=2), encoding="utf-8")
+        self.before = tree(self.project)
+        run = self.go_on()
+        self.assertEqual("failed", run["status"], run)
+        self.assertIn("two replies could not be used", json.dumps(run))
+        self.assertEqual([], json.loads(self.centurion("gate", "list", run["id"]).stdout)["gates"])
+        self.assertEqual(set(), self.changed_nodes())
+
+    def test_the_group_step_refuses_what_a_gate_could_not_show(self):
+        # Each reply is bad twice, so the step fails and says why.
+        self.install(record.PROPOSALS)
+        case = json.loads((record.testdata("group") / "cases/backlog.json").read_text(encoding="utf-8"))
+        rows = case["input"]["records"][:13]
+        members = [{"id": r["id"], "choice": r["options"][0]} for r in rows]
+
+        def group(records, recommendation="Because."):
+            return {"title": "One", "recommendation": recommendation, "records": records}
+
+        bad = {
+            "has 13 records, not 1 to 12": (rows, [group(members)]),
+            "is in more than one place": (rows[:3], [group(members[:3]), group(members[:1])]),
+            "it leaves out " + rows[2]["id"]: (rows[:3], [group(members[:2])]),
+            "is too long to show at one gate": (rows[:3], [group(members[:3], "x" * 15000)]),
+        }
+        # The same rows, grouped well, pass: what is refused is the grouping.
+        good = (rows[:3], [group(members[:3])])
+        for number, (why, (records, groups)) in enumerate([*bad.items(), (None, good)]):
+            with self.subTest(why=why):
+                self.env["CENTURION_CLAUDE"] = str(self.stand_in(lambda saved: saved.update(groups=groups)))
+                ran = self.centurion("delivery", "start", "forma-queue-group@1", "--key", "group-%d" % number, "--wait",
+                                     "--local", "--timeout", "60", "--input", json.dumps({"records": records}))
+                run = json.loads(ran.stdout)
+                self.assertEqual("failed" if why else "completed", run["status"], run)
+                if why:
+                    self.assertIn("two replies could not be used", json.dumps(run["error"]))
+                    self.assertIn(why, json.dumps(run["error"]))
+
+    def test_a_grouping_that_is_refused_twice_ends_the_run_before_any_gate(self):
+        self.install(record.PROPOSALS)
+        self.env["CENTURION_CLAUDE"] = str(self.stand_in(lambda saved: saved["groups"].pop()))
+        run = self.go_on()
+        self.assertEqual("failed", run["status"], run)
+        self.assertIn("it leaves out", json.dumps(run))
+        self.assertEqual([], json.loads(self.centurion("gate", "list", run["id"]).stdout)["gates"])
+        self.assertEqual(set(), self.changed_nodes())
+
+    def test_a_move_that_was_made_counts_though_the_command_was_refused(self):
+        # As after a crash: forma moved the record, and the command did not end well. Once, for the first move.
+        self.install(record.PROPOSALS, wrapper="""
+"$FORMA" "$@" || exit
+if [ "$1" = record ] && [ ! -e "$0.cut" ]; then
+  : >"$0.cut"
+  exit 1
+fi
+""")
+        ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
+        self.at_gate(1)
+        self.decide(1, "approve")
+        self.at_gate(2)
+        self.assertTrue((self.tmp / "wrapper/forma.cut").exists())
+        self.assertEqual("accepted", self.manifest(ids["skip-when-wet"])["status"])
+        self.decide(2, "reject")
+        result = self.result()
+        self.assertEqual({ids["skip-when-wet"], ids["no-forecast"]}, {m["id"] for m in result["moved"]})
+        self.assertEqual(([], []), (result["failed"], result["changed"]))
+
+    def test_a_skill_that_changes_during_the_run_ends_it(self):
+        # Three records are one batch, so the change falls between the briefs and the groups. The backlog's eight
+        # batches run four at a time, so there it falls between two of them.
+        backlog_graph = Path(cases.load("queue", "backlog").project_dir())
+        for project, why in ((record.PROPOSALS, "changed between the briefs and the groups"),
+                             (backlog_graph, "changed while the run was briefing")):
+            with self.subTest(why=why):
+                shutil.rmtree(self.tmp)
+                self.tmp.mkdir()
+                root = self.checkout()
+                self.install(project, root=root)
+                skill = root / "plugins/forma/skills/queue/SKILL.md"
+                self.env["CENTURION_CLAUDE"] = str(self.stand_in(
+                    afterwards="    with open(%r, 'a') as f:\n        f.write('More.\\n')\n" % str(skill)))
+                run = self.go_on()
+                self.assertEqual("failed", run["status"], run)
+                self.assertIn(why, json.dumps(run))
+                self.assertEqual(set(), self.changed_nodes())
+
+    def test_an_empty_queue_ends_with_no_gate(self):
+        self.install(record.PROPOSALS)
+        for ident, m in tools.manifests(str(self.project)).items():
+            if m["kind"] in ("question", "proposal"):
+                shutil.rmtree(self.project / "graph" / ident)
+        self.assertEqual({f: [] for f in ("briefs", "groups", "moved", "left", "changed", "failed", "waiting")},
+                         self.result())
+
+    def test_a_group_forma_cannot_move_is_reported_and_the_run_goes_on(self):
+        self.install(record.PROPOSALS)
+        ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
+        self.at_gate(1)
+        # An unlisted file is a lint error, and forma moves no record of a graph that has one.
+        stray = self.project / "graph" / ids["timer"] / "stray.txt"
+        stray.write_text("left behind\n", encoding="utf-8")
+        self.decide(1, "approve")
+        self.at_gate(2)
+        stray.unlink()
+        self.assertEqual(set(), self.changed_nodes())
+        self.decide(2, "approve")
+        result = self.result()
+        self.assertEqual({ids["skip-when-wet"], ids["no-forecast"]}, {f["id"] for f in result["failed"]})
+        self.assertTrue(all(f["error"] for f in result["failed"]))
+        self.assertEqual([ids["water-by-photo"]], [m["id"] for m in result["moved"]])
+
+    def test_a_record_too_long_for_the_turn_waits_for_another_run(self):
+        self.install(record.PROPOSALS)
+        ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
+        text = self.project / "graph" / ids["no-forecast"] / "text.md"
+        text.write_text("The forecast is late again.\n" * 9000, encoding="utf-8")
+        self.at_gate(1)
+        self.decide(1, "reject")
+        self.at_gate(2)
+        self.decide(2, "reject")
+        result = self.result()
+        self.assertEqual([ids["no-forecast"]], result["waiting"])
+        self.assertEqual({ids["skip-when-wet"], ids["water-by-photo"]}, set(result["left"]))
+        self.assertEqual(set(result["left"]), {b["id"] for b in result["briefs"]})
+
+
+if __name__ == "__main__":
+    unittest.main()

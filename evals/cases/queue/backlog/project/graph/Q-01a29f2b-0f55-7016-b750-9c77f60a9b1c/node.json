@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0f55-7016-b750-9c77f60a9b1c",
+  "kind": "question",
+  "name": "pattern-parts",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0d83-7778-9342-c8d138aaab12"
+  ],
+  "options": [
+    "One structured file that holds the explanation too, next to example code that can be compiled; a node uses it by name and version.",
+    "One Markdown page with the rules and the examples in code fences.",
+    "A template repository that a project copies from."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

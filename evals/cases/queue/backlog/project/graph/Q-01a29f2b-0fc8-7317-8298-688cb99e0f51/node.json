@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0fc8-7317-8298-688cb99e0f51",
+  "kind": "question",
+  "name": "id-scheme",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0d52-7392-a19c-9860affde889"
+  ],
+  "options": [
+    "A short random code of six characters.",
+    "A hash of the node's first content, cut to eight characters.",
+    "A time-ordered UUID with the node's type in front, and its last eight characters as the short form."
+  ],
+  "undo": "one-way",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

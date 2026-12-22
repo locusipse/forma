@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-107d-71c4-8c48-effad7e7e47f",
+  "kind": "question",
+  "name": "starting-kinds",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43"
+  ],
+  "options": [
+    "Start with ten, map the old ones onto them, and let the need of some pattern be the only reason for another.",
+    "Carry over all the old kinds, so nothing has to be mapped.",
+    "Let each project name its own kinds."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

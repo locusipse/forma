@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1331-75a3-a63a-ae200285483f",
+  "kind": "question",
+  "name": "name-form",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0d52-7392-a19c-9860affde889"
+  ],
+  "options": [
+    "Store the full name, and rename everything below when a parent is renamed.",
+    "Store only the node's own label, unique beside its siblings, work out the full name, and refer by ID in files.",
+    "Make every label unique in the whole graph, with no full names."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

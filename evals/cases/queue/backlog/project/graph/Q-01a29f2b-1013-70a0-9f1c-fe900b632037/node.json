@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1013-70a0-9f1c-fe900b632037",
+  "kind": "question",
+  "name": "viewer-layout",
+  "parent": "SYS-01a29f2b-0d20-70fe-b24b-4168d74da7e8",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0de2-76cf-a6a9-26c7ff1da818"
+  ],
+  "options": [
+    "Show the whole graph at once with a force-directed layout.",
+    "Let the author drag nodes, and store the positions.",
+    "Lay out one level per screen with ELK, keep the current canvas library, and open a node to go down."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a29f2b-0d33-73ba-a0df-2aa8fc9d0f40",
+  "kind": "system",
+  "name": "authoring",
+  "parent": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "intent": "The instructions an agent follows to write and change a graph with an engineer.",
+  "files": []
+}

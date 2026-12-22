@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0f2b-72cd-8fd4-e3d5495ec8ef",
+  "kind": "question",
+  "name": "outside-on-top-map",
+  "parent": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "status": "open",
+  "about": [
+    "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa"
+  ],
+  "options": [
+    "Both outside services and people are shown.",
+    "Outside services are shown as nodes; people are left off for now.",
+    "Only the systems we own are shown."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

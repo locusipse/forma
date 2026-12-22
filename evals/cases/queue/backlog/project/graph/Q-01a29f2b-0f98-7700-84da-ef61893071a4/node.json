@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0f98-7700-84da-ef61893071a4",
+  "kind": "question",
+  "name": "level-size-limit",
+  "parent": "SYS-01a29f2b-0d20-70fe-b24b-4168d74da7e8",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0de2-76cf-a6a9-26c7ff1da818",
+    "LIB-01a29f2b-0da8-7751-a157-c4a74e4174a3"
+  ],
+  "options": [
+    "Fail the check above twenty nodes on a level.",
+    "Set no limit, and leave the display of a crowded level until a large system needs it.",
+    "Warn above twenty nodes and suggest a grouping."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

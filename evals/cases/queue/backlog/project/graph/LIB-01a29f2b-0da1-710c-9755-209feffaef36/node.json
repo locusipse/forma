@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a29f2b-0da1-710c-9755-209feffaef36",
+  "kind": "library",
+  "name": "build-plan",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "intent": "Orders the nodes to be built, each after what it requires.",
+  "requires": [
+    {
+      "node": "LIB-01a29f2b-0d8e-764d-b1a7-1b5d70cfdb84",
+      "uses": [
+        {
+          "name": "look-up"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "plan"
+      ],
+      "promise": "No node comes before one it requires."
+    }
+  ],
+  "files": []
+}

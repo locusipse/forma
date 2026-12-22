@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""A stand-in for `claude`, which answers the queue loop's turns from replies.json beside it.
+
+The replies are written by hand. They show that the loop works, and say
+nothing about how a model would brief or group.
+
+A turn's prompt ends in the JSON object of the task. The reply is made of the
+saved briefs, or the saved groups, of the records that object names. A record
+with no saved reply is left out, so the loop refuses the reply. For a record
+under `refused_first` the first reply carries that text, which the loop refuses
+too, and the reply after a refusal is the good one.
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SESSION = "00000000-0000-4000-8000-000000000001"
+
+
+def task_of(prompt):
+    """The last JSON object of the prompt that has a task."""
+    decoder, found = json.JSONDecoder(), None
+    at = prompt.find('{"')
+    while at >= 0:
+        try:
+            value, end = decoder.raw_decode(prompt, at)
+        except ValueError:
+            end = at + 1
+        else:
+            if isinstance(value, dict) and "task" in value and "records" in value:
+                found = value
+        at = prompt.find('{"', end)
+    return found
+
+
+def answer(task, retried):
+    with open(os.path.join(HERE, "replies.json"), encoding="utf-8") as f:
+        saved = json.load(f)
+    asked = [r["id"] for r in task["records"]]
+    bad = {} if retried else saved["refused_first"][task["task"]]
+    if task["task"] == "brief":
+        return {"briefs": [{"id": i, "brief": bad.get(i, saved["briefs"][i])} for i in asked if i in saved["briefs"]]}
+    groups = []
+    for group in saved["groups"]:
+        records = [{"id": r["id"], "choice": bad.get(r["id"], r["choice"])} for r in group["records"] if r["id"] in asked]
+        if records:
+            groups.append({**group, "records": records})
+    return {"groups": groups}
+
+
+def main():
+    if sys.argv[1:] == ["--version"]:
+        print("2.1.339 (Claude Code)")
+        return 0
+    prompt = sys.stdin.read()
+    task = task_of(prompt)
+    if task is None:
+        sys.stderr.write("the stand-in answers only the queue loop's turns\n")
+        return 1
+    reply = answer(task, "An earlier reply could not be used" in prompt)
+    print(json.dumps({"type": "system", "subtype": "init", "session_id": SESSION, "tools": [], "model": "stand-in"}))
+    print(json.dumps({
+        "type": "result", "subtype": "success", "is_error": False, "stop_reason": "end_turn", "session_id": SESSION,
+        "num_turns": 1, "duration_ms": 1, "total_cost_usd": 0.001,
+        "usage": {"input_tokens": 1, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 1},
+        "modelUsage": {"stand-in": {"inputTokens": 1}}, "permission_denials": [], "result": "",
+        "structured_output": {"answer": reply, "tool_calls": None}}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

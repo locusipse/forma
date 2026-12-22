@@ -1,0 +1,26 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009",
+  "kind": "question",
+  "name": "one-storage-layer",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0d8e-764d-b1a7-1b5d70cfdb84",
+    "LIB-01a29f2b-0d7e-72b8-961e-d1e13d06249d",
+    "SVC-01a29f2b-0dc5-77a7-80d2-6c01987b485b"
+  ],
+  "options": [
+    "All of them go through one small storage layer, so the database behind it can change.",
+    "Each part opens the database itself; change them all if the day comes.",
+    "Use a general database toolkit that supports several databases now."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

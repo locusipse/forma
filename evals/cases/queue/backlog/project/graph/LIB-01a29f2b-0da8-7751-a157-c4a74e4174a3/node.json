@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a29f2b-0da8-7751-a157-c4a74e4174a3",
+  "kind": "library",
+  "name": "checker",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "intent": "Finds what is wrong in a graph, and where code departs from its structure.",
+  "requires": [
+    {
+      "node": "LIB-01a29f2b-0d8e-764d-b1a7-1b5d70cfdb84",
+      "uses": [
+        {
+          "name": "look-up"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "check-graph"
+      ],
+      "promise": "Every problem is reported in one pass, with its file."
+    }
+  ],
+  "files": []
+}

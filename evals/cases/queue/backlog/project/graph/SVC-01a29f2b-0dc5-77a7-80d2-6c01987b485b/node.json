@@ -1,0 +1,31 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a29f2b-0dc5-77a7-80d2-6c01987b485b",
+  "kind": "service",
+  "name": "query-service",
+  "parent": "SYS-01a29f2b-0d20-70fe-b24b-4168d74da7e8",
+  "intent": "Gives the page its data and takes its notes.",
+  "requires": [
+    {
+      "node": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+      "uses": [
+        {
+          "name": "answer-query"
+        },
+        {
+          "name": "save-note"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "page-data"
+      ],
+      "promise": "It listens on the local machine only."
+    }
+  ],
+  "files": []
+}

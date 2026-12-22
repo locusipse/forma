@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd",
+  "kind": "question",
+  "name": "top-map-separate",
+  "parent": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "status": "open",
+  "about": [
+    "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+    "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5"
+  ],
+  "options": [
+    "It is a separate map with its own format, linked to each system's graph.",
+    "There is no stored map; an overview is drawn by hand when one is needed.",
+    "It is the first level of the one graph, though it may be stored in a file of its own."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-103b-7566-ae65-6a0aca478441",
+  "kind": "question",
+  "name": "first-quick-views",
+  "parent": "SYS-01a29f2b-0d20-70fe-b24b-4168d74da7e8",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0de2-76cf-a6a9-26c7ff1da818",
+    "LIB-01a29f2b-0db6-739f-83ba-14d8a776c54e"
+  ],
+  "options": [
+    "Start with three views (product, architecture, decisions), and make every feature state its audience.",
+    "Start with the product view only, and treat every feature as for customers unless marked.",
+    "Ship no fixed views; the reader builds a filter."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

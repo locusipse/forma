@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f",
+  "kind": "question",
+  "name": "wide-record-home",
+  "parent": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "status": "open",
+  "about": [
+    "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+    "LIB-01a29f2b-0d88-75dc-91ec-cd42502d1157"
+  ],
+  "options": [
+    "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere.",
+    "They go in a separate list of general records, outside the graph.",
+    "Each is copied onto every component it touches."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

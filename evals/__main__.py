@@ -2,12 +2,27 @@
 
     cases [--skill S]      list the cases
     grade <trial>...       grade trial folders, print the checks; exit 1 if any fails
+    queue <result.json>... grade results of the queue loop against the key of a
+                           case (--case, default backlog)
     live ...               run trials on a host (see evals/live.py; needs --live)
 """
 import argparse
 import sys
 
-from . import cases, grade, live
+from . import backlog, cases, grade, live
+
+
+def report(graded):
+    """Print each (name, checks, notes); 1 when a check of any failed."""
+    failed = 0
+    for name, checks, notes in graded:
+        print(name)
+        for c in checks:
+            print("  %-4s %s%s" % ("PASS" if c["ok"] else "FAIL", c["name"], ("  " + c["detail"]) if c["detail"] else ""))
+        for note in notes:
+            print("  INFO " + note)
+        failed += not grade.passed(checks)
+    return 1 if failed else 0
 
 
 def main(argv=None):
@@ -15,24 +30,24 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("cases")
-    p.add_argument("--skill", choices=cases.SKILLS)
+    p.add_argument("--skill", choices=cases.SKILLS + cases.LOOP_SKILLS)
     p = sub.add_parser("grade")
     p.add_argument("trial", nargs="+")
+    p = sub.add_parser("queue")
+    p.add_argument("result", nargs="+")
+    p.add_argument("--case", default="backlog")
     live.add_arguments(sub.add_parser("live"))
     args = parser.parse_args(argv)
     if args.command == "cases":
-        for c in cases.all_cases(args.skill):
+        skills = [args.skill] if args.skill else cases.SKILLS + cases.LOOP_SKILLS
+        for c in (c for s in skills for c in cases.all_cases(s)):
             print("%-12s %s" % (c.skill, c.name))
         return 0
     if args.command == "grade":
-        failed = 0
-        for trial in args.trial:
-            checks = grade.grade(trial)
-            print(trial)
-            for c in checks:
-                print("  %-4s %s%s" % ("PASS" if c["ok"] else "FAIL", c["name"], ("  " + c["detail"]) if c["detail"] else ""))
-            failed += not grade.passed(checks)
-        return 1 if failed else 0
+        return report((trial, grade.grade(trial), ()) for trial in args.trial)
+    if args.command == "queue":
+        case = cases.load("queue", args.case)
+        return report((path, *backlog.grade_file(path, case)) for path in args.result)
     return live.main(args)
 
 
