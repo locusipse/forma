@@ -60,6 +60,8 @@ func (v *sqliteView) Query(name string, args ...string) ([]byte, error) {
 		out, err = v.status(args)
 	case "queue":
 		out, err = v.queue(args)
+	case "record":
+		out, err = v.record(args)
 	case "gaps":
 		out, err = v.gaps()
 	case "shape":
@@ -661,6 +663,102 @@ func (v *sqliteView) queue(args []string) (any, error) {
 		System string      `json:"system,omitempty"`
 		Queue  []queueItem `json:"queue"`
 	}{system, out}, nil
+}
+
+type aboutNode struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Kind   string `json:"kind"`
+	Intent string `json:"intent,omitempty"`
+}
+
+type recordAnswer struct {
+	Ref
+	Status    string      `json:"status"`
+	Undo      string      `json:"undo,omitempty"`
+	Text      string      `json:"text"`
+	Options   []string    `json:"options"`
+	Recommend string      `json:"recommend,omitempty"`
+	About     []aboutNode `json:"about"`
+	MintedAt  string      `json:"minted_at"`
+	Hash      string      `json:"hash"`
+}
+
+// proposalOptions are the answers a person can give a proposal, which states
+// none of its own.
+var proposalOptions = []string{"Accept the proposal.", "Reject the proposal."}
+
+// record answers with a record as a person decides on it: its text, its
+// options and the nodes it is about. With no ending it lists every open
+// question and open proposal, in the order of the queue.
+func (v *sqliteView) record(args []string) (any, error) {
+	where, param := `n.kind IN ('question', 'proposal') AND n.status = 'open' AND ? = ''`, ""
+	if len(args) == 1 {
+		ref, err := v.resolve(args[0])
+		if err != nil {
+			return nil, err
+		}
+		where, param = `n.id = ?`, ref.ID
+	}
+	rows, err := v.db.Query(`SELECT n.id, n.short, n.kind, n.name, n.status, n.undo, n.text, n.minted_ms,
+		r.options, r.recommend, r.hash FROM nodes n JOIN records r ON r.id = n.id WHERE `+where+`
+		ORDER BY n.minted_ms, substr(n.id, instr(n.id, '-') + 1), n.id`, param)
+	if err != nil {
+		return nil, err
+	}
+	out := []recordAnswer{}
+	for rows.Next() {
+		var a recordAnswer
+		var minted int64
+		var options string
+		if err := rows.Scan(&a.ID, &a.Short, &a.Kind, &a.Name, &a.Status, &a.Undo, &a.Text, &minted,
+			&options, &a.Recommend, &a.Hash); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(options), &a.Options); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if a.Kind == "proposal" {
+			a.Options = proposalOptions
+		}
+		a.MintedAt = mintedAt(minted)
+		out = append(out, a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	if len(args) == 1 && len(out) == 0 {
+		return nil, fail(ErrWrongKind, "%q is not a record: only a decision, a proposal or a question is", args[0])
+	}
+	for i := range out {
+		if out[i].About, err = v.aboutNodes(out[i].ID); err != nil {
+			return nil, err
+		}
+	}
+	return struct {
+		Records []recordAnswer `json:"records"`
+	}{out}, nil
+}
+
+func (v *sqliteView) aboutNodes(id string) ([]aboutNode, error) {
+	rows, err := v.db.Query(`SELECT t.id, t.name, t.kind, t.intent FROM edges e JOIN nodes t ON t.id = e.dst
+		WHERE e.src = ? AND e.rel = 'about' ORDER BY e.ord`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []aboutNode{}
+	for rows.Next() {
+		var a aboutNode
+		if err := rows.Scan(&a.ID, &a.Name, &a.Kind, &a.Intent); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
 }
 
 type gapAnswer struct {

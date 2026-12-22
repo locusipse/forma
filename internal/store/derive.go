@@ -19,6 +19,7 @@ type Snapshot struct {
 	Diagrams map[string]DiagramRow
 	Hash     string // of the graph folder it was derived from
 	Nodes    []NodeRow
+	Records  []RecordRow
 	Edges    []EdgeRow
 	Exposes  []ExposeRow
 	Evals    []EvalRow
@@ -45,6 +46,16 @@ type NodeRow struct {
 	Pattern, Version      string
 	Status, Undo          string
 	MintedMS              int64 // the time in the UUID, in milliseconds since the epoch
+}
+
+// A RecordRow is what a decision, proposal or question holds beside its
+// NodeRow. Hash is of its folder, so a reader can tell that a record changed
+// after it was read.
+type RecordRow struct {
+	ID        string
+	Options   []string
+	Recommend string
+	Hash      string
 }
 
 // An EdgeRow is one reference from a node to another. Rel is requires,
@@ -124,6 +135,13 @@ func Derive(g *arch.Graph, problems []diag.Problem, hash string) (Snapshot, erro
 			return Snapshot{}, err
 		}
 		snap.Nodes = append(snap.Nodes, row)
+		if n.IsRecord() {
+			folder, err := n.Hash()
+			if err != nil {
+				return Snapshot{}, err
+			}
+			snap.Records = append(snap.Records, RecordRow{ID: n.ID, Options: n.Manifest.Options, Recommend: n.Manifest.Recommend, Hash: folder})
+		}
 		d := n.Manifest.Diagrams
 		if len(d.Sequences)+len(d.Deployments)+len(n.Manifest.Entities) > 0 || d.Activity != nil || d.StateMachine != nil {
 			if snap.Diagrams == nil {

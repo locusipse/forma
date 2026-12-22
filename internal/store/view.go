@@ -78,6 +78,12 @@ CREATE TABLE results (
 	detail   TEXT NOT NULL,
 	measured TEXT NOT NULL
 );
+CREATE TABLE records (
+	id        TEXT PRIMARY KEY,
+	options   TEXT NOT NULL,
+	recommend TEXT NOT NULL,
+	hash      TEXT NOT NULL
+);
 CREATE TABLE gaps (
 	ord  INTEGER PRIMARY KEY,
 	file TEXT NOT NULL,
@@ -183,6 +189,11 @@ func fill(db *sql.DB, s Snapshot, r *Results) error {
 			n.Status, n.Undo, n.MintedMS)
 		if err != nil {
 			return fmt.Errorf("node %s: %w", n.Name, err)
+		}
+	}
+	for _, r := range s.Records {
+		if _, err := tx.Exec(`INSERT INTO records VALUES (?,?,?,?)`, r.ID, js(list(r.Options)), r.Recommend, r.Hash); err != nil {
+			return fmt.Errorf("record %s: %w", r.ID, err)
 		}
 	}
 	for _, e := range s.Edges {
