@@ -19,10 +19,10 @@
         "name": "program.id-scheme",
         "status": "open",
         "undo": "one-way",
-        "text": "Each node needs an ID that never changes and that two people working apart\ncannot both mint. People also type these IDs, so the full form is too long for\ndaily use. References everywhere in the graph and outside it will hold them.",
+        "text": "Each node needs an ID that never changes. Two people may add nodes on the same\nday without talking to each other. People also type these IDs, in commands and\nin reviews. References everywhere in the graph and outside it will hold them.",
         "options": [
-          "A short random code of six characters.",
-          "A hash of the node's first content, cut to eight characters.",
+          "A random code of six characters, short enough to type whole, which the program checks against the graph when it makes one.",
+          "A hash of the node's first content, cut to eight characters, with the node's type written in front of it.",
           "A time-ordered UUID with the node's type in front, and its last eight characters as the short form."
         ],
         "about": [
@@ -34,7 +34,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.160Z",
-        "hash": "0e85440832183c4747647406d12d13804e733466d1acf596407f6c6eed1f213e"
+        "hash": "8e9967b53dc6008a58c3405e4ab9776510f083b6258850c691d2913089b64adc"
       }
     ]
   }

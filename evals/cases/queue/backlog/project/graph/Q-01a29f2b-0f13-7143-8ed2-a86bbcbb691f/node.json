@@ -12,8 +12,8 @@
   ],
   "options": [
     "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere.",
-    "They go in a separate list of general records, outside the graph.",
-    "Each is copied onto every component it touches."
+    "They go in a list of general records beside the graph, sorted by subject, and the product page is written there by hand.",
+    "Each is copied onto every component it touches, so that a build of any one of them reads it there."
   ],
   "undo": "cheap",
   "files": [

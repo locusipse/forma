@@ -12,8 +12,8 @@
   ],
   "options": [
     "All the facts the program reasons over are in the manifest, and long or bulky material is in files.",
-    "Only the ID, kind and name are in the manifest, and everything else is in files.",
-    "Everything is in the manifest, long text included."
+    "Only the ID, kind and name are in the manifest, and everything else is in files named for what they hold.",
+    "Everything is in the manifest, long text included, so that one read gives the whole node."
   ],
   "undo": "costly",
   "files": [

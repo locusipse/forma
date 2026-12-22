@@ -9,11 +9,11 @@
         "name": "replace-or-amend",
         "status": "open",
         "undo": "costly",
-        "text": "A project may already keep a smaller map: features and what each is for, with no\ncomponents. A graph can hold all of that and the structure as well. Should the\nmap's rules be extended a piece at a time, or does the graph take its place?",
+        "text": "A project may already keep a smaller map: features and what each is for, with no\ncomponents. People know it, and other documents may point at it. A graph would\nadd the structure. What becomes of the map once there is a graph?",
         "options": [
-          "The old map stays the source, and the graph is an addition to it.",
+          "The old map stays the source for features, and the graph adds the components under them.",
           "The graph replaces the old map as the one source, and the old design is kept as history.",
-          "Both are kept as sources, and a check compares them."
+          "Both are kept as sources in their own right, and a check reports every place where the two differ."
         ],
         "about": [
           {
@@ -23,7 +23,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.760Z",
-        "hash": "2ee03e974030de77712c3aba626fb73f7023170be0f66bd77539ba2879f9f0c5",
+        "hash": "8c53620441a9828ffef7b7be7154d23f3eaea2f0deb30060853aa581059787b0",
         "brief": "The graph can hold what a smaller map holds and the structure as well. Replacing the map leaves one source and one set of rules. Keeping the map as the source limits what the graph may say. Keeping both needs a check that they agree, for as long as both exist."
       },
       {
@@ -33,10 +33,10 @@
         "name": "program.program-language",
         "status": "open",
         "undo": "costly",
-        "text": "The program reads files, checks them and answers queries. It is started many\ntimes in a session, often by an agent, and people install it on machines we do\nnot manage. The eval scripts are separate and only read what it writes, so they\nneed not share its language.",
+        "text": "The program reads files, checks them and answers queries. It is started many\ntimes in a session, often by an agent, and people install it on machines we do\nnot manage. The eval scripts are separate and only read what it writes. The same\nfew people would maintain both.",
         "options": [
-          "Python for the program and the scripts, so there is one language.",
-          "Rust for the program, with the eval scripts in Python.",
+          "Python for the program and the scripts, so that one language covers everything.",
+          "Rust for the program, shipped as one binary, with the eval scripts in Python.",
           "Go for the program; the eval scripts may be in another language."
         ],
         "about": [
@@ -48,7 +48,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.786Z",
-        "hash": "f9a5526ccdb9cd91fdb9571efe3d4e3213f9deb2ce3a59c2f72f044cf77a9a5e",
+        "hash": "cfd7775f1cb1c7ffae72a0e71d38c61ea79ddcdbd8a3b7082de554e80842b167",
         "brief": "Picks the language of a program that starts often and is installed on machines nobody here manages. Go and Rust give one binary to install. Python shares a language with the eval scripts but needs a runtime on each machine. The scripts only read the program's output, so they do not force the choice."
       },
       {
@@ -58,11 +58,11 @@
         "name": "program.eval-runner",
         "status": "open",
         "undo": "costly",
-        "text": "The graph states what must hold: acceptance lines, invariants, promises,\nbudgets. Something has to run those checks against the built code and keep the\nresults where the viewer can colour nodes by them. Whoever writes the code\nshould not be able to change the checks.",
+        "text": "The graph states what must hold: acceptance lines, invariants, promises,\nbudgets. Something has to run those checks against the built code, in whatever\nlanguage that is. The viewer should be able to colour nodes by the results, and\na new project should not need much setting up.",
         "options": [
           "A program outside the tool runs them: the tool hands it the checks as data, reads the results back, and itself checks only structure.",
-          "The tool runs every check itself and keeps the results.",
-          "Each project writes its own scripts, and the tool stores no results."
+          "The tool runs every check itself, with a small adapter for each language and test framework, and keeps the results beside the graph.",
+          "Each project writes its own scripts from the checks it finds in the graph, and the results stay in the logs of its builds."
         ],
         "about": [
           {
@@ -79,7 +79,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.811Z",
-        "hash": "4864294c943e45a333e8eaac19f11d4bbf9b94d9b853bc40d1e5f3d8ab4f32d0",
+        "hash": "3d6fe09867bc0855e3f0a37d117f2173c263d911b49f4c81c796b9f12a63b3fe",
         "brief": "The graph states checks and something must run them. An outside runner keeps the tool small and the checks out of the builder's hands, at the price of a data file between the two. If the tool runs them it must know how to run any project's code. Scripts per project leave the viewer with no results to show."
       },
       {
@@ -89,11 +89,11 @@
         "name": "program.variant-race-runner",
         "status": "open",
         "undo": "cheap",
-        "text": "For a few nodes the choice of algorithm matters, and the way to settle it is to\nbuild several versions and measure them against a budget. The graph can state\nthe versions and the measure. Something has to generate, build and time them.",
+        "text": "For a few nodes the choice of algorithm matters, and it can be settled by\nbuilding several versions and measuring them against a budget. The graph can\nstate the versions and the measure. Something has to generate, build and time\nthem.",
         "options": [
-          "The tool builds and times the versions itself.",
+          "The tool generates, builds and times the versions itself, and writes the winner and its timings on the node.",
           "The tool states the race, an outside runner builds and times the versions, and the outcome comes back to the node.",
-          "An engineer runs the race by hand and writes down the winner."
+          "An engineer runs the race by hand on the machine that matters, and writes the winner and the numbers on the node."
         ],
         "about": [
           {
@@ -110,7 +110,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.833Z",
-        "hash": "8b086b35e7d5fb7d8031b5cfea21b1fe6dfa20cae565bd19048d6be24d26beeb",
+        "hash": "872de21880ed22ee2888a1a74b59b9e83815a65133279bdc4badb111f079c045",
         "brief": "When versions of an algorithm compete, someone must build and time them. An outside runner reuses whatever runs the checks. The tool doing it would have to build arbitrary code. A race by hand needs no machinery, but the result is only as repeatable as the notes."
       },
       {
@@ -122,9 +122,9 @@
         "undo": "costly",
         "text": "A race or a benchmark leaves a short verdict and a lot of bulk: timings,\nlistings, the source of each version. The verdict explains why the node is the\nway it is. The bulk is rarely opened, but without it nobody can check the\nverdict.",
         "options": [
-          "Verdict and bulk are both committed with the node.",
-          "Both stay outside version control, and the node holds a link.",
-          "The verdict is kept with the node; the bulk stays outside version control and is named by its content hash."
+          "Verdict and bulk are both committed with the node, so that a checkout holds all that is needed to check it.",
+          "Both stay outside version control in a shared store, and the node holds a link to them.",
+          "The verdict stays with the node; the bulk is outside version control, named by its content hash."
         ],
         "about": [
           {
@@ -141,7 +141,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.858Z",
-        "hash": "c9d6d1e49449613329e16fad83eac771277feea32d6c2c1d7266a9b2fa69bf25",
+        "hash": "dd773a42783ddf952208e3ae56a2ce0209edc8a126fd96d42f28239ee329cf54",
         "brief": "A benchmark leaves a short verdict and much bulk. Splitting them keeps the repository small and the verdict in view, but the bulk needs a store and a hash to find it. Committing all of it grows the repository. Keeping all of it outside leaves the node with a link that may break."
       },
       {
@@ -153,9 +153,9 @@
         "undo": "cheap",
         "text": "Most nodes can be built any way that meets their contract. In a few, a hot loop\nor a memory layout for example, the inside matters too, and the tool should stop\nand ask. How does it know which nodes those are?",
         "options": [
-          "The node's kind decides, so every node of a kind is treated alike.",
+          "The node's kind decides: the tool asks about every library and about nothing else.",
           "A field on the node says so; its pattern sets the default and the author can override it.",
-          "The program works it out from the budgets the node has."
+          "The program works it out: it asks about each node that has a speed or memory budget."
         ],
         "about": [
           {
@@ -166,7 +166,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.881Z",
-        "hash": "b734b9cecf0a3acf7a61ab7493397a0aa165ce2caf8e80448e3085406988d73c",
+        "hash": "1b420ccb75cce911d513450a6861fc96f3c16a0c860930bdaf5d0497ebe89370",
         "brief": "Decides how the tool knows that a node's internals need a choice. A field lets the author say so, with a default from the pattern. Going by kind treats every library alike. Working it out from budgets misses nodes that matter for another reason."
       },
       {
@@ -176,11 +176,11 @@
         "name": "program.replaceability-classes",
         "status": "open",
         "undo": "cheap",
-        "text": "Some code can be thrown away and generated again at no risk. Some can be, as\nlong as its measurements still hold. Code that holds live data cannot. The build\nhas to know which it is dealing with before it regenerates a node.",
+        "text": "Code differs in what is lost when it is thrown away and generated again:\nnothing, a tuned speed, live data, a format other people read. The build has to\nknow what it is dealing with before it regenerates a node. How finely should the\ngraph say it?",
         "options": [
           "Three classes to start with: free to replace, replace within a budget, and migrate only.",
-          "Two classes: replaceable and not replaceable.",
-          "A score from one to ten that the author gives each node."
+          "Two classes: the build may replace the node on its own, or a person has to agree first.",
+          "A score from one to ten given by the author, with a threshold each project sets for its builds."
         ],
         "about": [
           {
@@ -191,8 +191,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.907Z",
-        "hash": "21c93aa6fa67631f95369fd482149dc122e51267ebc064e954e0fd5c6b1477a2",
-        "brief": "The build must know what it may regenerate. Three classes separate free, measured and data-bearing code. Two would lump measured code with one side or the other. A score is finer, but the record does not say what the build would do differently at four and at five."
+        "hash": "207467b07d9e5647337e8bb2a847b9b4d42018ce054c5861160c77ad996977d2",
+        "brief": "The build must know what it may regenerate. Three classes separate free, measured and data-bearing code. Two would lump measured code with one side or the other. A score is finer, and each project must choose where on it to draw the line."
       },
       {
         "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c",
@@ -204,7 +204,7 @@
         "text": "A node may have accepted decisions about it: use this store, never retry here.\nWhen the code of that node is generated again, the generator reads them. Is a\ndecision something it must follow, or background it may weigh against its own\njudgment?",
         "options": [
           "Decisions are advice, and the generator reports where it departed from them.",
-          "It must follow only the decisions the author has marked as strict.",
+          "It must follow the decisions the author marked as strict, and may weigh the rest.",
           "It must follow an accepted decision until another decision replaces it."
         ],
         "about": [
@@ -216,7 +216,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.932Z",
-        "hash": "5e11f763a72422cbbdadd066970a585d0f10e02a5b3d61a80810219e0fd1c555",
+        "hash": "b26cdd539e2d0b80e69897fea63b84fb3a3b74d85d63f29a162c599a96ced5d5",
         "brief": "Settles whether generated code must obey an accepted decision. If it must, a decision is worth making and is changed only by another. If it is advice, each build may depart from it and people must read the report. Marking some as strict adds a second question to every decision."
       },
       {
@@ -229,8 +229,8 @@
         "text": "Records normally sit on the component they are about. Some are about no single\ncomponent: a licence choice, a naming rule, the page that describes the whole\nproduct. They need a place where a reader, or a build, will find them.",
         "options": [
           "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere.",
-          "They go in a separate list of general records, outside the graph.",
-          "Each is copied onto every component it touches."
+          "They go in a list of general records beside the graph, sorted by subject, and the product page is written there by hand.",
+          "Each is copied onto every component it touches, so that a build of any one of them reads it there."
         ],
         "about": [
           {
@@ -246,7 +246,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.979Z",
-        "hash": "7019925acf33240086af40661a618cfaeea192675a2a431c9501dad790491ffc",
+        "hash": "4549a2fb37910bb1757699376cbcf2e2959ec30f986cb12ef891b95e8aec6540",
         "brief": "Some records concern the whole product. Attaching each as low as it fits needs nothing new in the graph. A separate list is easy to find but is outside what a build reads. Copies on every component have to be changed together."
       },
       {
@@ -258,9 +258,9 @@
         "undo": "cheap",
         "text": "The top level of the graph shows the systems we own. A product also relies on\nthings other people run, a payment service for example, and it is used by\npeople. Context diagrams often draw both. What belongs at our top level?",
         "options": [
-          "Both outside services and people are shown.",
+          "Outside services and people are both shown, each as a kind of node of its own.",
           "Outside services are shown as nodes; people are left off for now.",
-          "Only the systems we own are shown."
+          "Only the systems we own are shown, and each lists the outside services it uses."
         ],
         "about": [
           {
@@ -270,8 +270,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.003Z",
-        "hash": "fcda584b44349652218855e64bd1f051150f5d7807d84743bdc403e161ca0c7e",
-        "brief": "Decides what the top level shows besides our systems. Outside services are things a system requires, so leaving them off hides a dependency. People are not required by anything in the graph, and showing them needs a kind the graph does not have."
+        "hash": "c7dd1f2d42044223e1296bd9e5e1d3f20fa584434a7c150c7de188002d5bfc8d",
+        "brief": "Decides what the top level shows besides our systems. Outside services are things a system requires; as a list on each system they are there, but easy to miss. People are not required by anything in the graph, and showing them needs a kind the graph does not have."
       },
       {
         "id": "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd",
@@ -310,11 +310,11 @@
         "name": "program.edge-contract-form",
         "status": "open",
         "undo": "costly",
-        "text": "When one component uses another, two things need stating: what the provider\nguarantees and what the consumer relies on. They could be kept together on an\nobject that stands for the connection, or each on the side that knows it.",
+        "text": "When one component uses another, two things need stating: what the provider\nguarantees and what the consumer relies on. They could be kept together on an\nobject that stands for the connection, or be split between the two components.",
         "options": [
-          "A contract object on each connection holds both sides.",
-          "No object for the connection: promises are written on the provider, and the consumer lists what it relies on.",
-          "Only the consumer states what it expects, and the provider must meet all of it."
+          "A contract object on each connection holds what the provider promises and what the consumer relies on, side by side.",
+          "The provider states its promises and the consumer lists what it relies on, with no object for the connection.",
+          "Only the consumer states what it expects, and the provider has to meet everything that its consumers have written down."
         ],
         "about": [
           {
@@ -325,7 +325,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.068Z",
-        "hash": "1a644f07448bb5448fceb9b14d7718740949d81b6ca074e9fc3619cf4411fd04",
+        "hash": "ea36dba26cfd9a28982a78388d32a83c8609c14569a9404aa3756f1eeda0aef1",
         "brief": "A connection has two sides: what is promised and what is used. Stating each on its own node keeps one copy of a promise however many consumers there are. An object per connection repeats the promise for each. Leaving it to consumers gives the provider no statement of its own."
       },
       {
@@ -335,10 +335,10 @@
         "name": "authoring.extract-from-code",
         "status": "open",
         "undo": "cheap",
-        "text": "Many projects have code before they have a graph. A graph can be drafted from\nthe code, but it will be wrong in places, and code that works should not be\nregenerated on the strength of a draft.",
+        "text": "Many projects have code before they have a graph. A graph can be drafted from\nthe code. The draft will be wrong in places, and a large code base has more\nnodes than anyone will review in a day. How is the graph of such a project made?",
         "options": [
-          "Work from the imports up, and accept the result as the graph.",
-          "Do not extract; an engineer writes the graph for existing code.",
+          "Work from the imports up so that every file is covered, accept the result as the graph, and correct a node when somebody finds it wrong.",
+          "Do not extract: an engineer writes the graph for existing code by hand, one system at a time, starting where the next change is due.",
           "Work from the systems down, deliver every node as a proposal, and leave its code alone until its checks pass against it."
         ],
         "about": [
@@ -350,7 +350,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.090Z",
-        "hash": "007dcc215304eca6a188e4bbdfb028ce1d76c6b9c10c57d8a96ab8d3429766b0",
+        "hash": "5969b95d00ff9441e55b644938a21e1d428de9803437f9df5e7a5c4944fd167a",
         "brief": "Decides how a graph is drafted from working code. From the systems down, as proposals, a person reviews each and the code is left alone. From the imports up gives a full graph quickly, but describes files more than design. Writing it by hand is slow and trusts nothing to a draft."
       },
       {
@@ -360,11 +360,11 @@
         "name": "viewer.level-size-limit",
         "status": "open",
         "undo": "cheap",
-        "text": "A level with sixty nodes is hard to read as one picture. The checker could\nrefuse it and force another layer, but a flat system with sixty real parts is\nnot wrong. A limit set without such a system in view would be a guess.",
+        "text": "A level with sixty nodes is hard to read as one picture. The checker could\nobject, and push the author towards another layer. Some systems really are flat,\nand others are crowded because nobody has grouped them. Should the checker have\na limit?",
         "options": [
-          "Fail the check above twenty nodes on a level.",
+          "Fail the check above twenty nodes on a level, unless the author states why the level is flat.",
           "Set no limit, and leave the display of a crowded level until a large system needs it.",
-          "Warn above twenty nodes and suggest a grouping."
+          "Warn above twenty nodes and suggest a grouping by what the nodes require."
         ],
         "about": [
           {
@@ -381,8 +381,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.112Z",
-        "hash": "98c7f2c9f7ebd1df55b5ee466d711c5c8a0b63837f4a4bd9b5cfbbeedef0b2b7",
-        "brief": "Decides whether the check should object to a crowded level. No limit accepts that some systems are flat, and leaves the display unsolved. A hard limit forces layers that may mean nothing. A warning nudges without blocking. The number itself would be a guess."
+        "hash": "0e10e1c371f59912f7c3eb5823e85760f466f218aabbd3b17394d6b4ea50dc47",
+        "brief": "Decides whether the check should object to a crowded level. No limit accepts that some systems are flat, and leaves the display unsolved. A hard limit asks for a layer or a reason. A warning nudges without blocking. The number itself would be a guess."
       },
       {
         "id": "Q-01a29f2b-0fb1-71af-ae6a-f89bffd889bb",
@@ -391,11 +391,11 @@
         "name": "program.promotion-rules",
         "status": "open",
         "undo": "cheap",
-        "text": "A component may outgrow its product and become a project of its own that the old\nproduct then depends on. Its links, its identity and its history of decisions\nshould survive the move. The steps are hard to design without a component that\nneeds them.",
+        "text": "A component may outgrow its product and become a project of its own that the old\nproduct then depends on. Its links, its identity and its history of decisions\ncould go with it or stay behind. Such a move is rare. How much should be settled\nin advance?",
         "options": [
           "Fix three rules now (its links, its ID and its records are kept) and design the steps at the first real move.",
-          "Design and build a command for the whole move now.",
-          "Do not support it; a new project starts a new graph."
+          "Design and build one command for the whole move now, so that the first team to need it finds it tested.",
+          "Do not support it: the new project starts a graph of its own and cites the old one in its background."
         ],
         "about": [
           {
@@ -406,7 +406,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.137Z",
-        "hash": "cc5a83881d42cee130fd235f9b3f955d4153973cc1e7ca3ee651d4a0e853cade",
+        "hash": "72d86847d6c3d51d344b7b602d505aed47a20f9bc26f0ce6c6a2d650d70bcc23",
         "brief": "A component may leave to become its own project. Fixing only what must survive keeps the option open without building a command that may never be used. Designing the whole move now is guesswork without a case. Refusing it loses the links and the history when it happens."
       },
       {
@@ -416,10 +416,10 @@
         "name": "program.id-scheme",
         "status": "open",
         "undo": "one-way",
-        "text": "Each node needs an ID that never changes and that two people working apart\ncannot both mint. People also type these IDs, so the full form is too long for\ndaily use. References everywhere in the graph and outside it will hold them.",
+        "text": "Each node needs an ID that never changes. Two people may add nodes on the same\nday without talking to each other. People also type these IDs, in commands and\nin reviews. References everywhere in the graph and outside it will hold them.",
         "options": [
-          "A short random code of six characters.",
-          "A hash of the node's first content, cut to eight characters.",
+          "A random code of six characters, short enough to type whole, which the program checks against the graph when it makes one.",
+          "A hash of the node's first content, cut to eight characters, with the node's type written in front of it.",
           "A time-ordered UUID with the node's type in front, and its last eight characters as the short form."
         ],
         "about": [
@@ -431,8 +431,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.160Z",
-        "hash": "0e85440832183c4747647406d12d13804e733466d1acf596407f6c6eed1f213e",
-        "brief": "Decides the form of an ID that everything will refer to, so it cannot be changed later. A long time-ordered ID can be minted apart and has a short form to type. Six characters are easy to type and will collide in a large graph. A content hash gives two equal drafts the same ID."
+        "hash": "8e9967b53dc6008a58c3405e4ab9776510f083b6258850c691d2913089b64adc",
+        "brief": "Decides the form of an ID that everything will refer to, so it cannot be changed later. A long time-ordered ID can be minted apart and has a short form to type. Six characters are easy to type, and two people working apart can still make the same ones. A content hash gives two equal drafts the same ID."
       },
       {
         "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
@@ -441,11 +441,11 @@
         "name": "program.question-undo-cost",
         "status": "open",
         "undo": "cheap",
-        "text": "The queue of open questions can be long, and the questions are not equally\nrisky. Some answers can be changed next week. Others can never be taken back. A\nperson working through the queue should be able to tell them apart.",
+        "text": "The queue of open questions can be long, and the questions are not equally\nrisky. Some answers can be changed next week. Others can never be taken back.\nHow does a person working through the queue learn which is which?",
         "options": [
-          "A question states no cost; the reader judges from the text.",
+          "A question states no cost: its text says what each answer would lead to.",
           "Every question states one of three costs: cheap, costly or one-way.",
-          "The cost is optional free text for the questions where it matters."
+          "The cost is optional free text, written on the questions where it matters."
         ],
         "about": [
           {
@@ -456,7 +456,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.185Z",
-        "hash": "1cdfecee99a89a9062ff3bb554739ae58d602cfe5286c58ba80200c9094cea50",
+        "hash": "3bc0dbf4b1dd12916f327a524dd6617f1f864a994427eed098f5488111aa80c9",
         "brief": "Decides whether the queue shows how risky each answer is. Three fixed costs let a reader sort it, for one more line in each question. With none, every question must be read to find the risky one. Free text helps a reader but cannot be sorted."
       },
       {
@@ -466,11 +466,11 @@
         "name": "program.notes-store",
         "status": "open",
         "undo": "costly",
-        "text": "People leave notes on nodes while they read in the viewer. Notes are frequent,\npersonal and often short-lived. The graph is under version control and drives\nthe build, so a note must not count as a change to a node.",
+        "text": "People leave notes on nodes while they read in the viewer. Notes are frequent,\nand many are short-lived. Some are private, and others are meant for a\ncolleague. The graph itself is under version control and drives the build.",
         "options": [
           "A database of its own, keyed by node ID and not committed, read and exported through the program.",
-          "A text file beside each node, committed with it.",
-          "A field in the record or node the note is on."
+          "A text file beside each node, committed with it, so that notes are shared and reviewed like the rest.",
+          "A field in the node or record the note is on, shown by every tool that reads the manifest."
         ],
         "about": [
           {
@@ -481,7 +481,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.214Z",
-        "hash": "80b00253d7654f5418ee202c5fc33a2cf62c733da878d2c7bc34facf9d2081ba",
+        "hash": "09df821ba06e93e4157aaf8b6a6f8a9cc5c6a5147591bc61bf0176cc340206ef",
         "brief": "Notes are frequent and must not make a node look changed. A separate database keeps them out of the build and out of version control, so sharing needs an export. A committed file or a field puts every remark in the history, and in what the generator reads."
       },
       {
@@ -491,10 +491,10 @@
         "name": "viewer.viewer-layout",
         "status": "open",
         "undo": "cheap",
-        "text": "The viewer has to place nodes and edges without help from the author. Drawing\nevery level nested inside the last soon becomes unreadable. Some layout engines\nsuit layered graphs, and others push the nodes apart until they settle.",
+        "text": "The viewer has to draw graphs of very different sizes without help from the\nauthor. Some layout engines suit layered graphs, and others push the nodes apart\nuntil they settle. A reader wants the overall shape at one moment and the detail\nof one part at the next.",
         "options": [
-          "Show the whole graph at once with a force-directed layout.",
-          "Let the author drag nodes, and store the positions.",
+          "Show the whole graph at once with a force-directed layout, and zoom in to read the names.",
+          "Let the author drag nodes into place where the first layout is poor, and store the positions.",
           "Lay out one level per screen with ELK, keep the current canvas library, and open a node to go down."
         ],
         "about": [
@@ -506,7 +506,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.235Z",
-        "hash": "033ef05dccce5023acc2ad0287bef0ccbb0f274026bcd37c810707c92726a18b",
+        "hash": "0e0d07a76ae249be05bcf5b76d575e2f39566de625804274fda42c854fface5f",
         "brief": "Decides how a graph is drawn without help. One level per screen stays readable at any size, but never shows everything. The whole graph at once shows its shape and is soon a tangle. Hand placement looks best and needs positions stored and kept."
       },
       {
@@ -516,11 +516,11 @@
         "name": "program.diagram-language",
         "status": "open",
         "undo": "cheap",
-        "text": "The program can write a diagram of an opened node as text, for a page or a\nreview. The diagram is generated each time and the graph does not depend on it.\nReaders mostly see it on a code host.",
+        "text": "The program can write a diagram of an opened node as text, for a page or a\nreview. The diagram is generated each time and the graph does not depend on it.\nReaders see it on a code host and in exported pages, and some diagrams are\nlarge.",
         "options": [
-          "Graphviz, for its better layout, with images committed.",
+          "Graphviz, for its better layout of large diagrams, with the drawn images committed.",
           "Mermaid for now, since code hosts draw it; another renderer can be added later.",
-          "Our own SVG writer, so that every detail is ours."
+          "Our own SVG writer, so that every detail is ours and no other tool is needed."
         ],
         "about": [
           {
@@ -531,7 +531,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.255Z",
-        "hash": "c61175aada3519ce28dbd5f78c035420fd6f1a0a7c55bda240c364eb0fa42393",
+        "hash": "88339dadc882ca06cc57bd95b828e1f78cfc8833baf7eb2fbb93c0b216d029d9",
         "brief": "Picks the text a generated diagram is written in. Mermaid is drawn by code hosts, with a plain layout. Graphviz lays out better but needs images. A writer of our own gives full control and is one more thing to maintain. Nothing in the graph depends on it."
       },
       {
@@ -541,11 +541,11 @@
         "name": "viewer.first-quick-views",
         "status": "open",
         "undo": "cheap",
-        "text": "A quick view shows the graph from one point of view, such as only what a\ncustomer would see. For that the tool must know which features are for customers\nand which are internal, and a wrong guess would leak internal work into a\nproduct page.",
+        "text": "A quick view shows the graph from one point of view, such as only what a\ncustomer would see. Readers differ: some want the features, some the components\nand some the reasons. A few features are internal, and a product page should\nleave them out.",
         "options": [
           "Start with three views (product, architecture, decisions), and make every feature state its audience.",
-          "Start with the product view only, and treat every feature as for customers unless marked.",
-          "Ship no fixed views; the reader builds a filter."
+          "Start with the product view only, and treat every feature as for customers unless it is marked internal.",
+          "Ship no fixed views; give the reader a filter by kind, audience and system, and let projects save theirs."
         ],
         "about": [
           {
@@ -562,7 +562,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.275Z",
-        "hash": "195c4788d7af75245c2385f86f4ad901ff0a2dc084b678b7a533e388ffc2c55c",
+        "hash": "1b8ffd052385c3d064d32f30984e7181d5a39379b72fcf5ecbc16c2524938bed",
         "brief": "Decides which ready-made views ship, and how the tool knows what a customer may see. Three views with a stated audience cost a field on every feature. Treating an unmarked feature as public is a wrong guess that shows. A free filter leaves the work to each reader."
       },
       {
@@ -572,10 +572,10 @@
         "name": "program.migrate-only-change",
         "status": "open",
         "undo": "costly",
-        "text": "A node that holds live data cannot be regenerated: a change to it has to move\nthe data as well. Steps designed before there is such a node would have no case\nto be tried on.",
+        "text": "A node that holds live data cannot simply be regenerated: a change to it has to\nmove the data as well. A mistake there can lose data for good. How much of this\nshould the tool settle before a graph has such a node?",
         "options": [
-          "Design the whole migration process now, before any node needs it.",
-          "Refuse any change to such a node in the tool.",
+          "Design the whole migration process now, from the first draft to the rollback, and try it on a sample database, so that the first project with live data finds it ready.",
+          "Refuse any change to such a node in the tool, send the author to the migration process the project already has, and link the node to what was done there.",
           "Fix the rules now (a change adds a migration, a written one is never edited, each is tried on realistic data) and leave the steps for the first real case."
         ],
         "about": [
@@ -587,8 +587,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.294Z",
-        "hash": "c6f12a00f99bc6d750288e4e2587abb840d651e7aa9bcee359405f9184faeac6",
-        "brief": "A node with live data needs its data moved when it changes. Fixing the rules protects the data and leaves the steps open. Designing them now has no real node to test on. Refusing such changes would push them outside the tool, where nothing is recorded."
+        "hash": "16d1fd1309d0f2c5672009c107244df09d3fa7454a4965fbd9994ad3e0040158",
+        "brief": "A node with live data needs its data moved when it changes. Fixing the rules protects the data and leaves the steps open. Designing them now has no real node to test on. Refusing such changes leaves the work to a process the tool cannot check."
       },
       {
         "id": "Q-01a29f2b-1063-72eb-a260-8ab864983bb2",
@@ -597,9 +597,9 @@
         "name": "program.standalone-records-tool",
         "status": "open",
         "undo": "cheap",
-        "text": "Decision records are useful in projects that have no architecture graph. The\npart of the tool that keeps them could be split off and offered alone, which\nwould make two tools to release.",
+        "text": "Decision records are useful in projects that have no architecture graph. The\npart of the tool that keeps them could be offered alone. That would reach more\nprojects, and it would be one more thing to explain and to release.",
         "options": [
-          "Yes, split it off now, while the code is small.",
+          "Yes: split it off now, while the code is small.",
           "Not now; look again when a project with no graph wants one.",
           "Yes, but as a mode of this tool that hides the graph."
         ],
@@ -612,7 +612,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.315Z",
-        "hash": "44662c85ca03079e594299c4d8dd928e7eedb9bbbcd9b142659db9f14f13cfd3",
+        "hash": "a371ae7ce7b6dbe860ba975f6b3069050786850363da67be40f96dc40f593ab1",
         "brief": "Decides whether record keeping is offered without a graph. Waiting costs nothing unless somebody needs it. Splitting now is easier than later but means two tools to release. A mode that hides the graph keeps one tool and complicates it for everyone."
       },
       {
@@ -622,11 +622,11 @@
         "name": "program.starting-kinds",
         "status": "open",
         "undo": "costly",
-        "text": "A map that has grown for a while can have dozens of kinds of node, several of\nthem hardly used. A graph needs enough kinds to say what a thing is and few\nenough to remember. Every kind also costs a rule in the checker and a shape in\nthe viewer.",
+        "text": "A map that has grown for a while can have dozens of kinds of node, and people\nknow them by name. A graph needs enough kinds to say what a thing is and few\nenough to remember. Each kind has a rule in the checker and a shape in the\nviewer.",
         "options": [
           "Start with ten, map the old ones onto them, and let the need of some pattern be the only reason for another.",
-          "Carry over all the old kinds, so nothing has to be mapped.",
-          "Let each project name its own kinds."
+          "Carry over all the old kinds so that nothing has to be mapped, and retire those that no graph uses.",
+          "Fix only system and component, and let each project name the other kinds it needs in its settings."
         ],
         "about": [
           {
@@ -637,7 +637,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.341Z",
-        "hash": "4c2d5da40c84b59d4e5be2f1a9f834b9219e12c1d7efe0d80a3bf9712ca97658",
+        "hash": "20acbc69fb8aa9816925f3bca1cdb929bdd6695fc1a5c338bcb93f355d5d2ed5",
         "brief": "Decides how many kinds of node a graph starts with. A small set is easy to learn, and the old kinds must be mapped onto it. Carrying all over needs no mapping but keeps kinds that are hardly used. Free naming leaves the check unable to know what a kind needs."
       },
       {
@@ -647,11 +647,11 @@
         "name": "program.operation-signatures",
         "status": "open",
         "undo": "costly",
-        "text": "A component exposes operations, each with a promise in words. Two builders who\nread only the words could choose different arguments, results and errors, and\ntheir halves would not fit. The graph is meant to hold in any programming\nlanguage.",
+        "text": "A component exposes operations, each with a promise in words. Two people may\nbuild the two sides of one at the same time, and both need to know its\narguments, results and errors. The graph describes systems in any programming\nlanguage. How much of an operation does it hold?",
         "options": [
-          "Keep the promise in words, and let the builder of the provider choose.",
+          "Keep the promise in words, and let whoever builds the provider publish the signature for the others to follow.",
           "State each operation's inputs, result and errors, in a few types that belong to no language.",
-          "Write each signature in the syntax of the project's language."
+          "Write each signature in the syntax of the project's own language, where an editor can check it."
         ],
         "about": [
           {
@@ -662,7 +662,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.365Z",
-        "hash": "f0ef35691f1dc64a14c6bfc4593cab11b7ccc1ec0601fd89661ba33b5d678966",
+        "hash": "65502f83dc7a63219539aafd8207341925a108601a2cdcc491bfe3b02f94ae38",
         "brief": "Two builders who read the same words may build halves that do not fit. Stating what goes in, comes out and fails, in neutral types, prevents that in any language. Words alone keep the risk. The project's own syntax is exact and ties the graph to one language."
       },
       {
@@ -672,10 +672,10 @@
         "name": "program.exact-text-in-graph",
         "status": "open",
         "undo": "cheap",
-        "text": "Some output has to be exactly right: an error message a script matches on, a\nhelp page, the public name of a command. If the graph gave only the meaning,\neach build could word it afresh, and tests that compare text would fail.",
+        "text": "Some output is matched by others: an error message a script looks for, a help\npage, the public name of a command. Its wording may change often while a product\nis young. The graph could give the meaning or the words.",
         "options": [
-          "Let the builder choose the words, and test only the meaning.",
-          "Keep such text in the tests, not in the graph.",
+          "Let the builder choose the words, test only the meaning, and have scripts match on a code instead of the message.",
+          "Keep such text in the tests, where a change of wording shows as a failing comparison, and only its meaning in the graph.",
           "Store the exact text and the public names in the graph, with the node responsible for them, and compare them byte for byte."
         ],
         "about": [
@@ -687,8 +687,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.393Z",
-        "hash": "5d1de6551ca8742e7977714705181dcae97b461ec4c66aac62878cc2b2996549",
-        "brief": "Some output must match to the byte. Held in the graph, it survives a rebuild and can be compared. Left to the builder, it changes each time and breaks what matches on it. Kept in tests, it is safe, but the graph does not say who owns it."
+        "hash": "1e004788549710cadd956bb7a8a6a057f3fd3dd0b692ff6dba49c0bac550aa4a",
+        "brief": "Some output must match to the byte. Held in the graph, it survives a rebuild and can be compared. Left to the builder, it can change with each build, and scripts need a code to match on. Kept in tests, it is safe, but the graph does not say who owns it."
       },
       {
         "id": "Q-01a29f2b-10d2-70ae-bd23-d85aa99dea1b",
@@ -697,11 +697,11 @@
         "name": "program.origin-field",
         "status": "open",
         "undo": "cheap",
-        "text": "A node or a decision may be written by a person, drafted from code, or come out\nof a build. Someone who doubts it later will want to see where it came from.\nMost nodes are written by hand and have no source to name.",
+        "text": "A node or a decision may be written by a person, drafted from code, or come out\nof a build. Someone who doubts it later will want to see where it came from. Who\nshould say so, and when?",
         "options": [
           "An optional field names the source, such as a code symbol at a revision, and drafting from code fills it in.",
           "A required field on every node, with the author's name when there is no other source.",
-          "No field; version control already shows who added it."
+          "No field: version control already shows who added the node, when, and in which change."
         ],
         "about": [
           {
@@ -718,7 +718,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.426Z",
-        "hash": "75239c7d2f4686c8f826ed8765f115309f2289f12e580a96354979b09dadd09e",
+        "hash": "7665263cc95fcb0e35b525957be8df5196f6ea66f02b70f8390548e8bd818ccd",
         "brief": "Decides whether a node can say where it came from. An optional field helps where there is a source, chiefly for drafts from code. A required one asks for an answer that is usually just a person. Version control shows who and when, not from which code."
       },
       {
@@ -728,11 +728,11 @@
         "name": "program.build-judging",
         "status": "open",
         "undo": "costly",
-        "text": "A builder that reports on its own work tends to report success. It also meets\nquestions the graph leaves open and settles them silently on the way. Both\nshould be visible before a build is accepted.",
+        "text": "A builder makes the code for a node, checks it and says when it is done. On the\nway it meets questions the graph leaves open, and picks an answer to each. How\nis its work judged, and what becomes of those picks?",
         "options": [
-          "The builder grades its own work and lists its choices in a summary.",
-          "Something other than the builder compares every result with what the graph says, and the builder files its own choices as proposals to decide.",
-          "Passing tests are enough; choices are found in code review."
+          "The builder grades its own work against every check in the graph, and lists the choices it made in a summary for the reviewer.",
+          "Something other than the builder compares every result with the graph, and the builder files its own choices as proposals to decide.",
+          "Passing tests are enough to accept a build, and the choices it made are found and discussed in the ordinary code review."
         ],
         "about": [
           {
@@ -749,7 +749,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.456Z",
-        "hash": "065c7dfdd2f9c5bf0164b5750236ff661649c7c4f8c07c52754329ac6d207b1d",
+        "hash": "dc673be1324ab5775fc4ff007ab35382d81a3e2ffcd1f75ce6536bd67984073e",
         "brief": "A builder that marks its own work reports success, and settles open questions unseen. A separate judge and filed choices show both, at the cost of a second pass over each build. A summary by the builder is cheap and has the same fault. Tests say nothing about choices."
       },
       {
@@ -759,11 +759,11 @@
         "name": "program.eval-data-format",
         "status": "open",
         "undo": "cheap",
-        "text": "The program writes the checks out as data for whatever runs them, and reads a\nfile of results back. The runner may be written in any language. The file is\ngenerated, and no one edits it.",
+        "text": "The program writes the checks out as data for whatever runs them, and reads a\nfile of results back. The runner may be written in any language. The files are\ngenerated, and somebody may open one when a check fails.",
         "options": [
-          "YAML.",
-          "A SQLite file.",
-          "JSON."
+          "YAML, one document each way.",
+          "One SQLite file for both.",
+          "JSON, one file each way."
         ],
         "about": [
           {
@@ -774,7 +774,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.485Z",
-        "hash": "fabaed6ef613fe2b1a31fc08965e65b198636ffd66dd01b5ffa9a10a4cfdcda8",
+        "hash": "cd206ea866f7698472730c5dfbd4d760f0d5df1f02c17168bd9826511fd93026",
         "brief": "Picks the format of a generated file between the program and whatever runs the checks. JSON is read by every language with no extra library. YAML is kinder to people, who do not edit it. A SQLite file is quick to query and hard to look at."
       },
       {
@@ -784,11 +784,11 @@
         "name": "program.kept-class-or-state",
         "status": "open",
         "undo": "cheap",
-        "text": "A node drafted from existing code has code that must stand as it is, at least\nuntil its checks pass. Nodes already have a class that says how replaceable\ntheir code is. Is \"stands as it is\" one more class, or something else?",
+        "text": "A node may be drafted from existing code that is to be left alone. Nodes already\nhave a class that says how replaceable their code is. How does the graph say\nthat this node's code is not to be rewritten?",
         "options": [
-          "One more class beside the others, which the node keeps.",
+          "One more class beside the others, which the author changes when the code may be replaced.",
           "A state the node is in for a time, after which it gets one of the existing classes.",
-          "Neither; a note tells the builder to leave the code alone."
+          "Neither: the node has an ordinary class, and a note tells the builder to leave the code alone."
         ],
         "about": [
           {
@@ -805,8 +805,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.507Z",
-        "hash": "d5400b267619cd39cc2184e90112d02e9bc715ba82d31d2caf901a3d2d1aedf2",
-        "brief": "Code behind a drafted node must stand until its checks pass. As a state it ends, and the node then gets a class. As a class it would stay, and say something different in kind from the others. A note can be missed by the builder."
+        "hash": "c978e2f4bad310047f0e0ef3a6f45c45b3c9878b0240f8cf41f2294cd36ca7be",
+        "brief": "Code behind a drafted node must stand until its checks pass. As a state it ends, and the node then gets a class. As a class it stays until the author remembers to change it, and it says something different in kind from the others. A note can be missed by the builder."
       },
       {
         "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009",
@@ -815,11 +815,11 @@
         "name": "program.one-storage-layer",
         "status": "open",
         "undo": "costly",
-        "text": "Commands, the viewer and the notes all read and write stored data. Each could\nopen the database where it needs it. A team may one day want a database on a\nserver in place of a local file.",
+        "text": "Commands, the viewer and the notes all read and write stored data. The database\nis a local file, and a team may one day want it on a server. How do the parts of\nthe tool reach it?",
         "options": [
           "All of them go through one small storage layer, so the database behind it can change.",
-          "Each part opens the database itself; change them all if the day comes.",
-          "Use a general database toolkit that supports several databases now."
+          "Each part opens the database itself, with the few queries it needs written where they are used.",
+          "All of them use a general toolkit that supports several databases from the start."
         ],
         "about": [
           {
@@ -842,7 +842,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.536Z",
-        "hash": "af5c63c8a887ac8baed20589e5bd613b5fb6eb6c8c3de325ab5253c8fec6968c",
+        "hash": "3c9ca6d56c1d4063ec28fa23f3035b3967c4a23d403797867682a08f5fa1bd6e",
         "brief": "Several parts need the database. One layer in front costs some work now and lets the database change in one place. Changing every part on the day is cheaper until then. A general toolkit covers databases that may never be needed."
       },
       {
@@ -852,10 +852,10 @@
         "name": "program.view-driver",
         "status": "open",
         "undo": "cheap",
-        "text": "The program builds a lookup database from the graph's files. It is shipped as\none static binary for several platforms, so a driver that needs a C compiler\nmakes each release harder. Drivers that need none exist, and they differ in how\nmuch source they bring along.",
+        "text": "The program builds a lookup database from the graph's files, and is shipped as\none static binary for several platforms. Drivers differ in speed, in how widely\nthey are used, in whether the build needs a C compiler, and in how much source\nthey bring along.",
         "options": [
-          "The common driver that binds the C library.",
-          "A driver that needs no C compiler and vendors a very large translated source.",
+          "The common driver that binds the C library, with a C compiler set up for each platform.",
+          "A driver translated whole from the C source, which needs no C compiler and is large to vendor.",
           "A driver that needs no C compiler and adds little to the vendored source."
         ],
         "about": [
@@ -867,7 +867,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.577Z",
-        "hash": "57a4b0d018cc63997d8f9274dff599ac68a4e9c09312c5ad9cb66985e44ea1aa",
+        "hash": "0dc4eceac2afa7bcb81d50a228c1702000cc33d5a4a4acbb748e361f9b2967a1",
         "brief": "Picks a database driver for a binary released on several platforms. Binding the C library is common and needs a compiler for each. Of the two that need none, one adds a small amount of vendored source and the other a great deal. The record does not say how fast each is."
       },
       {
@@ -877,11 +877,11 @@
         "name": "viewer.viewer-data-path",
         "status": "open",
         "undo": "costly",
-        "text": "The viewer is a page in a browser, and the lookup database is a file on disk\nthat a page cannot open. The viewer also has to save notes. Only one part of the\ntool should understand how the data is stored.",
+        "text": "The viewer is a page in a browser, and the lookup database is a file on disk.\nReaders look at nodes, search them and leave notes. Some would like to open the\nviewer without starting anything, or to send it to a colleague.",
         "options": [
-          "The page loads the database file and queries it in the browser.",
+          "The page loads the database file, queries it in the browser and keeps notes there.",
           "The program serves the page and a query interface on the local machine, and saves the notes.",
-          "The program exports a static page with the data in it, with no notes."
+          "The program exports a static page with the data in it, which anyone can open, with no notes."
         ],
         "about": [
           {
@@ -898,7 +898,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.609Z",
-        "hash": "1e4675f7c7835306a43c5ea842477cd8766813fdb6a2118280eb9b11d9a72551",
+        "hash": "72e69a1d57f8222dd1e822337c3dfa34767460646dc4e3c61930c094f71b78d6",
         "brief": "A browser page cannot open a file on disk, and notes must be saved. Serving queries from the program keeps the knowledge of storage in one part. Loading the database in the page puts it in two. A static export is simple and cannot take notes."
       },
       {
@@ -908,11 +908,11 @@
         "name": "program.code-placement",
         "status": "open",
         "undo": "cheap",
-        "text": "To check that code follows the graph's structure, the checker must be able to\ntell whose code a file is. The same graph might be built twice, for two\nplatforms, with different paths. The graph's nodes describe the design and not a\ncheckout.",
+        "text": "To check that code follows the graph's structure, the checker must be able to\ntell whose code a file is. Projects lay out their folders in their own ways,\nfiles move, and one graph may be built for two platforms.",
         "options": [
           "A separate file maps each node to its path and language, and the nodes hold no paths.",
-          "Each node has a field with its path.",
-          "Folder names must match node names, so nothing is stored."
+          "Each node has a field with its path and language, in view of whoever edits it.",
+          "Folder names in the code match node names, so that nothing has to be stored."
         ],
         "about": [
           {
@@ -929,7 +929,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.638Z",
-        "hash": "cead43fc541fce2948f5b446b5c6619a5156c1f1f4b279d4fb675feb2422b572",
+        "hash": "94b477d1d8575d5525928a3d896ab5eae1f6a79f0fea60e4bfef0cd096156a76",
         "brief": "The check must know which files are which node's. A separate file keeps paths out of the design, and can differ for each platform. A field is closer to hand and wrong as soon as there are two builds. Matching folder names needs no data and dictates every project's layout."
       },
       {
@@ -939,11 +939,11 @@
         "name": "program.node-on-disk",
         "status": "open",
         "undo": "costly",
-        "text": "Nodes could be blocks in one file per system. Then two people who change two\nnodes touch the same file, long text is cramped inside a block, and an agent\nthat needs one node loads all of them. Examples and diagrams would have no place\nof their own.",
+        "text": "A node has a few short facts, and may have long text, examples and diagrams.\nPeople and agents change nodes, sometimes two at once, and read them singly or a\nsystem at a time. How are nodes divided over files?",
         "options": [
-          "One file per system, split when it grows.",
+          "One file per system, which reads from top to bottom and is split when it grows.",
           "A folder for each node: a small manifest, and a file for each longer or bulkier thing.",
-          "Each node is a single file with everything inside it."
+          "A single file for each node, with everything inside it, long text included."
         ],
         "about": [
           {
@@ -954,7 +954,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.663Z",
-        "hash": "b9649eb40cd9c7c4529ad8d2d0939155e5eee8e9d81da39c88c2e809e2b1a16c",
+        "hash": "8c478acade7b226e67ce10a49891f8bd6dcb6a5134d1074969dc3b85d667ff1b",
         "brief": "With one file per system, edits collide and long text is cramped. A folder per node gives each its own files, and makes many folders. Splitting files as they grow puts the same problem off. A single file per node still has no room for examples or diagrams."
       },
       {
@@ -964,11 +964,11 @@
         "name": "program.nested-folders",
         "status": "open",
         "undo": "costly",
-        "text": "A component belongs to a system, and it may have parts of its own. If each node\nhas a folder, the folders could repeat that nesting. Then a node's place in the\ngraph and its place on disk are the same fact, and moving one moves the other.",
+        "text": "A component belongs to a system, and it may have parts of its own. If each node\nhas a folder, the folders could repeat that nesting, so that a listing shows the\nstructure, or leave the structure to the manifests.",
         "options": [
           "No nesting on disk: the parent is a field, and other nodes refer to a node only by ID.",
           "Folders nest as the nodes do, and a node's parent is the folder above it.",
-          "Nest one level only: components inside their system."
+          "Nest one level only: a system's folder holds all its components, however deep."
         ],
         "about": [
           {
@@ -979,7 +979,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.690Z",
-        "hash": "292ecccc3ae995e3191557d68c30f5e94380afc5abda495a2bda252b265f52bc",
+        "hash": "b447b25d777bb6da9cd5c7976e795b8657b122596fd6e6f2c94b5262149643e6",
         "brief": "Decides whether folders repeat the graph's nesting. Flat folders with a parent field make a move one changed line. Nested folders show the structure in a listing, and a move renames files. One level of nesting has a little of each fault."
       },
       {
@@ -989,7 +989,7 @@
         "name": "program.folder-name",
         "status": "open",
         "undo": "costly",
-        "text": "Every node folder needs a name. A readable name helps someone listing the\ndirectory, but a node gets renamed, and then the folder has to move and version\ncontrol shows its files as moved.",
+        "text": "Every node folder needs a name. People meet it in directory listings, in reviews\nand in search results. A node has a name, which may change, and an ID, which\ndoes not.",
         "options": [
           "The node's name, with the folder moved on a rename.",
           "The node's name followed by a short form of its ID.",
@@ -1010,7 +1010,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.714Z",
-        "hash": "f46ab438142fbb5d7b2febc04ef3778a2cab81dac9bb70eef6d413bd77258421",
+        "hash": "2a4c6a770bc0fcaa3d4f3f170377cb35c11b023105bf3bf44e9859a3f40ec7a3",
         "brief": "Decides what a node's folder is called. The ID never changes, so a rename moves nothing, but a listing cannot be read. The name reads well and has to follow every rename. Both together read well and still have to follow."
       },
       {
@@ -1020,11 +1020,11 @@
         "name": "program.folder-contents",
         "status": "open",
         "undo": "cheap",
-        "text": "A folder invites leftovers: drafts, old exports, a file somebody meant to\ndelete. The build reads what is in a node's folder, so a file nobody declared\ncould change a result without anyone noticing.",
+        "text": "People put things in folders: drafts, exports, a file for later. The build reads\na node's folder, and a node may well need a kind of file nobody has thought of.\nWhat may be in there?",
         "options": [
-          "Anything; the build reads only the files it knows.",
+          "Anything: the build reads the files the manifest lists and passes over the rest.",
           "Only declared files of a known type; the checker fails on any other.",
-          "Anything, with a warning for each undeclared file."
+          "Anything, with a warning for each undeclared file until it is listed or removed."
         ],
         "about": [
           {
@@ -1041,7 +1041,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.735Z",
-        "hash": "e07a8a57bed48328bf717f005653bc28b3822e9bf023699678047564a10ff8c0",
+        "hash": "841e390f29f3a3fde985fb996c0026b0c939f592757dd50b7eabf5c52c33dfdb",
         "brief": "Everything in a node's folder reaches the build. Requiring each file to be listed stops a forgotten one from changing a result, for a line in the manifest each time. Allowing anything is easier and hides leftovers. A warning is easy to stop reading."
       },
       {
@@ -1051,11 +1051,11 @@
         "name": "program.manifest-scope",
         "status": "open",
         "undo": "costly",
-        "text": "With a manifest and files beside it, each fact about a node could go in either.\nThe program reasons over some facts, such as what the node requires and\npromises. Others are long text or examples that it only passes on.",
+        "text": "With a manifest and files beside it, each fact about a node could go in either.\nSome facts are short, such as what the node requires. Some are a sentence or\ntwo. Others are long text or examples. Which go where?",
         "options": [
           "All the facts the program reasons over are in the manifest, and long or bulky material is in files.",
-          "Only the ID, kind and name are in the manifest, and everything else is in files.",
-          "Everything is in the manifest, long text included."
+          "Only the ID, kind and name are in the manifest, and everything else is in files named for what they hold.",
+          "Everything is in the manifest, long text included, so that one read gives the whole node."
         ],
         "about": [
           {
@@ -1072,7 +1072,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.760Z",
-        "hash": "8d8b5840ba46eca41430dd778cbc5d64d8fc49a52d3d5a8367de526b086d8fd9",
+        "hash": "76b8d2897a127239699085ad03765543aecbb9c22003e7c659605421daebdbf3",
         "brief": "Decides which facts are in the manifest. With all that the program reasons over there, one read answers most questions, and long text stays out. A bare manifest means opening many files. Everything in one place brings back cramped text."
       },
       {
@@ -1082,9 +1082,9 @@
         "name": "program.manifest-format",
         "status": "open",
         "undo": "costly",
-        "text": "The manifest is read by the program, by agents, and perhaps by tools other\npeople write. People look at the graph in the viewer and seldom at the raw file,\nso comments and a pleasant layout count for less than a contract any tool can\ncheck.",
+        "text": "The manifest is read by the program, by agents, and perhaps by tools other\npeople write. People see it in reviews and edit it by hand at times. What should\nit be written in?",
         "options": [
-          "YAML, which allows comments.",
+          "YAML, which allows comments and long text.",
           "A document language that reads like an outline.",
           "JSON, with a published and versioned schema."
         ],
@@ -1097,7 +1097,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.785Z",
-        "hash": "daba16a45cd82fe6438d578dc841e69078b2f660bef22a10a44d4e327052645a",
+        "hash": "236734df5292c9ad248e2df94de8224892091501842b2bb1ed454c8137d6c373",
         "brief": "Picks the format of a file read by programs and seldom by people. JSON with a schema can be checked by any tool and has no comments. YAML has comments and more ways to go wrong. An outline-like language reads well and needs a parser of its own in each tool."
       },
       {
@@ -1107,11 +1107,11 @@
         "name": "program.parking-a-node",
         "status": "open",
         "undo": "cheap",
-        "text": "An author sometimes wants a node left out for a while without losing it. In a\nsingle file they could comment the block out. A folder cannot be commented out,\nand deleting it loses its place and its links.",
+        "text": "An author sometimes wants a node left out of the builds for a while without\nlosing it. The node has a folder of its own, and other nodes may link to it. How\nis it set aside?",
         "options": [
           "Move the folder to a second directory for parked nodes.",
           "A status in the manifest marks the node as parked.",
-          "Delete it, and take it back from version control when it is wanted."
+          "Delete it, and take it back from version control later."
         ],
         "about": [
           {
@@ -1128,7 +1128,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.813Z",
-        "hash": "b284b648d329e36d9978cb257698d5ac3adae5978b75a6d5407777c5df10a75e",
+        "hash": "fe19f699acafe1c5d25ae6fbe7b8eca05fe971fea2eea1490b4f40d7479fb862",
         "brief": "An author wants to set a node aside and keep its links. A status does that with one changed line. A second directory moves files, and every reader must know of it. Deleting it breaks what refers to it, and finding it again needs a search of the history."
       },
       {
@@ -1141,8 +1141,8 @@
         "text": "Every file in a node's folder is listed with a type, so the program knows what\nto do with it. The types could be fixed or left open. Six uses are foreseen:\nexplanations, example code, wording that must be exact, results of races,\npictures and data migrations.",
         "options": [
           "A fixed list of those six, extended only when something needs another.",
-          "Any word the author likes, with those six as suggestions.",
-          "No types; the file's extension says what it is."
+          "Any word the author likes, with those six as suggestions the program knows.",
+          "No types: the file's name and extension say what it is."
         ],
         "about": [
           {
@@ -1159,7 +1159,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.839Z",
-        "hash": "f317235b3a99252498a81a8049b256a9493c8dd17bf179798296c7c025e5a809",
+        "hash": "0a29c9e71b0013695554a8575ba383cc53378654db25c1afcc69ac19de2cae70",
         "brief": "Decides whether the types of files are fixed. A fixed list lets the program treat each one properly, and a new use needs a change to the tool. Free words can be misspelled and mean nothing to the program. An extension does not tell an example from exact text."
       },
       {
@@ -1169,9 +1169,9 @@
         "name": "program.file-change-staleness",
         "status": "open",
         "undo": "cheap",
-        "text": "When a node changes, what was generated from it is out of date. If the node has\nseveral files, some changes look harmless: a typo in the prose, a redrawn\ndiagram. Yet the builder reads all of them, and private notes are kept\nelsewhere.",
+        "text": "When a node changes, what was generated from it is out of date, and building it\nagain takes time. A node may have several files: a manifest, prose, examples, a\ndiagram. Which edits count as a change?",
         "options": [
-          "The file's type decides: a diagram or prose change does not count.",
+          "The file's type decides: a change to prose or a diagram does not count.",
           "The author marks each change as one that counts or not.",
           "Any change in the folder counts."
         ],
@@ -1184,7 +1184,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.864Z",
-        "hash": "23663379ab4df8e1b56f8f0d958bb3acbe1d3ba321c0a140d09a4706d4bc9321",
+        "hash": "e5bfe3e75ab179d64d534f5df6930b0096f4c168cb71062af8d9d7996295098e",
         "brief": "Decides which edits put generated work out of date. Counting any change is simple and safe, and a typo costs a rebuild. Going by type saves those rebuilds, though the builder does read the prose. Marks by the author are precise and will be forgotten."
       },
       {
@@ -1194,11 +1194,11 @@
         "name": "program.outline-file",
         "status": "open",
         "undo": "cheap",
-        "text": "With hundreds of folders named by ID, a directory listing says nothing about the\ngraph. The program could write an outline of the tree into the repository. The\nlookup database already holds the tree, and the viewer draws it.",
+        "text": "With hundreds of folders named by ID, a directory listing does not show the\ngraph. A reader may have the viewer, the lookup database, or only the files on a\ncode host. Should an outline of the tree be written to the repository?",
         "options": [
           "Write one on every format run and commit it.",
           "Write no outline; the lookup database is the index.",
-          "Write one on request, uncommitted."
+          "Write one on request, and leave it uncommitted."
         ],
         "about": [
           {
@@ -1215,7 +1215,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.893Z",
-        "hash": "95cd4e9c2af60fd63f06297e3de3d1ed920ef4ef794573e5ce5fccc4bc31a682",
+        "hash": "74c705e9dab8a39c41f90545685b54dee294645c73bd76cc86d15b5a8b9e13aa",
         "brief": "Folders named by ID say nothing in a listing. An outline would help someone with only the files, and is a copy that can go stale. The lookup database already answers this. An outline on request does no harm and is one more command."
       },
       {
@@ -1250,10 +1250,10 @@
         "name": "program.comment-home",
         "status": "open",
         "undo": "cheap",
-        "text": "Some formats let an author write a comment next to a node, which the parser\nskips. A JSON manifest has no comments. A remark about a node still needs\nsomewhere to go, and it should not reach the generator.",
+        "text": "Some formats let an author write a comment next to a node, which the parser\nskips. A JSON manifest has no comments. Where does a remark about a node go, for\nthe next author or for a reviewer?",
         "options": [
           "In a notes field of the manifest that the generator ignores.",
-          "In a comments file in the node's folder.",
+          "In a comments file in the node's folder, under version control.",
           "In the notes database, in a table keyed by the node's ID."
         ],
         "about": [
@@ -1271,7 +1271,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.940Z",
-        "hash": "5e240f01b1cd322e35bcff39a728751d68155dd7ff8215602c0630cfd078043d",
+        "hash": "ada30b05256af7b1852dcf36cc5528118c8622ceaea9b2e479ba35b6ef544428",
         "brief": "Remarks need a place if the file can hold no comments. The notes database keeps them away from the generator, and out of version control. A field travels with the node, and every remark is then a change to it. A comments file has the same fault."
       },
       {
@@ -1281,11 +1281,11 @@
         "name": "program.pattern-same-form",
         "status": "open",
         "undo": "costly",
-        "text": "Suppose each node has a folder with a manifest. A pattern could be stored in the\nsame way or have a format of its own. It has the same mix of material as a node:\nrules a program reads, prose, and example files that should compile.",
+        "text": "A pattern has rules a program reads, prose for people, and examples. Suppose\neach node has a folder with a manifest. A pattern could be stored like that, or\nin a form made for it. A graph has far fewer patterns than nodes.",
         "options": [
-          "No: a pattern is a single file in a format of its own.",
+          "No: a pattern is a single file in a format of its own, read on one screen.",
           "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it.",
-          "No: a pattern becomes a plain Markdown page."
+          "No: a pattern becomes a plain Markdown page, with its rules in a table."
         ],
         "about": [
           {
@@ -1296,8 +1296,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.962Z",
-        "hash": "6a4aa4358063412f5848630d5b618d3516bd632336b48b7bbae9e7c443bf0e58",
-        "brief": "Patterns have the same mix of material as nodes. The same form means one reader and examples that compile. A format of their own needs a parser for them alone. A plain page loses the rules a program reads."
+        "hash": "67bed5cbb066f538a81a658247874e2d93ffae5a3eb5fe1264881e590737c6ed",
+        "brief": "Patterns have the same mix of material as nodes. The same form means one reader and examples that compile. A format of their own needs a parser for them alone. A plain page leaves a program to read its rules out of a table."
       },
       {
         "id": "Q-01a29f2b-1302-74ee-90d2-31331fd54964",
@@ -1306,10 +1306,10 @@
         "name": "program.placement-file-format",
         "status": "open",
         "undo": "cheap",
-        "text": "One file maps nodes to the paths of their code. If nodes move to JSON and this\nfile does not, it alone needs the old parser. Its content is about a checkout of\nthe code and not about the design.",
+        "text": "One file maps nodes to the paths of their code. Suppose the nodes move from an\nolder format to JSON, each in a folder of its own. What happens to this file?",
         "options": [
           "Keep it as one separate file with the same content, written as JSON.",
-          "Move each entry into its node's manifest.",
+          "Move each entry into its node's manifest, next to the other facts.",
           "Leave it in the old format, with the old parser kept for it."
         ],
         "about": [
@@ -1321,7 +1321,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.986Z",
-        "hash": "4c8f7330f6b41521f5e374a635a725df38cac8b60389fc81eb51bae057b4392a",
+        "hash": "b1c2f06d01230c8f10a91eb856d3bda95de35861cb61efdbf7db8f877d7f3aa8",
         "brief": "Decides what becomes of the file that maps nodes to paths. As JSON with the same content, it needs no parser of its own. Moving entries into the nodes puts facts about a checkout in the design. Leaving it as it is keeps a parser for one file."
       },
       {
@@ -1331,10 +1331,10 @@
         "name": "program.existing-graph-move",
         "status": "open",
         "undo": "cheap",
-        "text": "When the stored form changes, graphs written in the old one have to reach the\nnew one with their IDs and meaning unchanged. Every format the program can read\nis a parser somebody maintains.",
+        "text": "When the stored form changes, graphs written in the old one have to reach the\nnew one with their IDs and meaning unchanged. Some may belong to projects that\nseldom update the program.",
         "options": [
-          "Have the program read both formats for good.",
-          "Write those graphs again by hand.",
+          "Have the program read both formats, and write the new one on the next edit.",
+          "Write those graphs again by hand, and review each one on the way.",
           "Ship a converter, use it on the graphs there are, and then delete it."
         ],
         "about": [
@@ -1346,7 +1346,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.008Z",
-        "hash": "992f14c873881a0119ad4cdad3a92bcef92d9cf55c482a834b2fe57af91948af",
+        "hash": "515a2c9e2a9dee9959b0c1bd06333e3add60f02be0c90fe095a237c2af8895d6",
         "brief": "Decides how graphs in an old format reach the new one. A converter used once keeps their IDs and can then be deleted. Reading both formats asks nothing of an author and is carried forever. Writing them again risks the IDs and the meaning."
       },
       {
@@ -1356,11 +1356,11 @@
         "name": "program.name-form",
         "status": "open",
         "undo": "costly",
-        "text": "A node has a full name made of the names above it, such as shop.checkout.tax.\nThe manifest could store that whole name or only its last part. Storing the\nwhole name means that renaming a system changes every node under it.",
+        "text": "A node has a full name made of the names above it, such as shop.checkout.tax.\nThe manifest could store that whole name or only its last part. People search\nthe files for full names, and they rename a system now and then.",
         "options": [
-          "Store the full name, and rename everything below when a parent is renamed.",
+          "Store the full name, so that a search of the files finds it, and rename everything below when a parent is renamed.",
           "Store only the node's own label, unique beside its siblings, work out the full name, and refer by ID in files.",
-          "Make every label unique in the whole graph, with no full names."
+          "Make every label unique in the whole graph, so that a label alone finds its node and no full name is needed."
         ],
         "about": [
           {
@@ -1371,7 +1371,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.033Z",
-        "hash": "6768e255ea1299790b6cb334b26ebde951785e31ee9ac87524d8ecfb470b3ce9",
+        "hash": "21a103d25dcae6835580bfb119f68cc7cfe2da04762bfe99f02917f9305dde95",
         "brief": "Decides whether a file holds a node's short label or its full name. The label makes a rename one change, and the full name is worked out. The full name can be read in the file, and a rename touches everything below. Labels unique everywhere become long."
       },
       {
@@ -1381,10 +1381,10 @@
         "name": "program.record-to-node-link",
         "status": "open",
         "undo": "costly",
-        "text": "A decision is about one or more nodes. The link can be stored on the decision,\non the nodes, or on both. If a node lists its records, then asking a question\nabout it edits the node. The lookup database can answer in either direction.",
+        "text": "A decision is about one or more nodes. A reader may start from the decision and\nwant its nodes, or start from a node and want what was decided about it. Which\nfile holds the link?",
         "options": [
           "The record names its nodes by ID, and a node lists no records.",
-          "The node lists its records.",
+          "The node lists its records by ID, and a record names no nodes.",
           "Both sides store the link, and the checker compares them."
         ],
         "about": [
@@ -1396,7 +1396,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.068Z",
-        "hash": "76910094a2bc3ee50aea986464000ca6cf1e88cc937a0548ed44892336b44086",
+        "hash": "5a9e65706dfcc8cdb45b1972d158732ca0d27cfab25d84e1dfea2053226ad82d",
         "brief": "Decides which side holds the link between a record and its node. On the record, asking a question leaves the node untouched. On the node, it shows in the node's file and each question edits it. Both sides can disagree and need a check."
       },
       {
@@ -1406,10 +1406,10 @@
         "name": "top-as-node",
         "status": "open",
         "undo": "costly",
-        "text": "The product as a whole has a name, a background text, and records about it.\nReferences are always IDs, and without a node at the top there is no ID for the\nproduct. The top would then be only the place where systems with no parent are\nfound.",
+        "text": "The product as a whole has a name, a background text, and records about it. In\nmany drawings the systems are the highest thing shown. What, if anything, is\nabove them in the graph?",
         "options": [
-          "Keep a loose background file at the top, and give systems no parent.",
-          "Treat the first system as the top.",
+          "A background file with a fixed name holds the product's text, and systems have no parent.",
+          "The main system is the top: it carries the product's text and has the other systems under it.",
           "Make the product a node of its own kind, exactly one per graph, with the systems under it."
         ],
         "about": [
@@ -1426,8 +1426,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.097Z",
-        "hash": "db74af13c6ef12b88f9857c8977481963b8469679fbf6a6a4bbf53fb65d9c6ca",
-        "brief": "The product has a background and records, and everything refers by ID. A node for it gives them something to name, for one more kind and a rule that there is exactly one. A loose file needs a special case for its records. Using the first system breaks with two."
+        "hash": "8258d3b83c2b9f5abfd843e064af74bc59d2a2a04327e1dd1aa3514fdab9ab95",
+        "brief": "The product has a background and records, and everything refers by ID. A node for it gives them something to name, for one more kind and a rule that there is exactly one. A loose file needs a special case for its records. Making the main system the top ties the product's records to one of its parts."
       },
       {
         "id": "Q-01a29f2b-1388-7605-9e4a-6afa4238ca76",
@@ -1436,11 +1436,11 @@
         "name": "program.stale-by-record",
         "status": "open",
         "undo": "cheap",
-        "text": "Records point at nodes from outside the node's folder, so adding one changes no\nfile of the node. Some records still change what a build must do: an accepted\ndecision does. A question or an idea does not, until it is settled.",
+        "text": "Records point at nodes from outside the node's folder, so adding one changes no\nfile of the node. A builder reads a node's records before it starts. Which of\nthem put the node out of date when they change?",
         "options": [
           "Every record: any change to one makes its nodes out of date.",
           "Only decisions: adding, changing or replacing one makes its nodes out of date.",
-          "No record: a node is out of date only when its folder changes."
+          "No record: a node is out of date only when its own folder changes."
         ],
         "about": [
           {
@@ -1457,7 +1457,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.120Z",
-        "hash": "adca858a56e97b6751a55315d5ccc5d7d4daf54fe0edc7dc450dcb4f145b9d2a",
+        "hash": "b03b484513af9d3309a7ee8a1496e8e4e4e0c5437a11233c49f06a73ee6dd6d4",
         "brief": "Decides which records put a node out of date. An accepted decision changes what is built. A question or an idea changes nothing yet, so counting every record causes rebuilds for no reason. Counting none leaves code built against a decision that has since changed."
       },
       {
@@ -1470,8 +1470,8 @@
         "text": "The manifest needs a file name, a style for its keys, and a way to tell which\nversion of the format it follows. The data file of checks opens with the kind of\nfile and a version number. Every tool that reads a graph will depend on these\nspellings.",
         "options": [
           "One fixed file name per kind of folder, camel-case keys, and the file kind and version at the top, as in the other data file.",
-          "The file is named after the node, with snake-case keys and no version.",
-          "The version is in the file's name, and the keys are free."
+          "The file is named after the node so that search results can be told apart, with snake-case keys and one version for the whole graph.",
+          "One fixed file name with the version in it, such as node.v1.json, and lower-case keys with a dash between words."
         ],
         "about": [
           {
@@ -1482,8 +1482,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.146Z",
-        "hash": "76381af232b98ad5b5755316f90ba22ca3b71171691c9613ca7c0634b2928536",
-        "brief": "Settles file names, key style and a version mark that every tool will depend on. Following the other data file gives one habit for both. Naming the file after the node brings renames back. With no version, a reader cannot tell which rules apply."
+        "hash": "8a538ea8f5c350a4f3b98c7c623e2936dbab47bff535b42e3b19bed4f89c5cac",
+        "brief": "Settles file names, key style and a version mark that every tool will depend on. Following the other data file gives one habit for both. Naming the file after the node brings renames back. A version in the file's name changes that name at every step."
       },
       {
         "id": "Q-01a29f2b-13c2-7618-9040-5bd557b5bbd0",
@@ -1492,9 +1492,9 @@
         "name": "program.shared-promise-terms",
         "status": "open",
         "undo": "cheap",
-        "text": "A component sometimes exposes several terms under one promise: open, read and\nclose all promise not to lose data. Each promise becomes one check. If the terms\nare written separately, the promise is repeated and is checked several times.",
+        "text": "A component sometimes exposes several terms under one promise: open, read and\nclose all promise not to lose data. Checks are made from the promises, and a\nreader looks a term up by its name. How is this written?",
         "options": [
-          "One entry for each term, with the promise repeated.",
+          "One entry for each term, with the promise repeated in full.",
           "One entry for each term, and a named promise they point to.",
           "One entry lists all its terms, with the promise written once."
         ],
@@ -1507,7 +1507,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.178Z",
-        "hash": "f1c2b33f942e61c8da702055968356c43246fa1f0da4d9e59091d736c876fc94",
+        "hash": "f740d81f37df69555a5183b677d1c10021f2a0b85fee4a21c220e233217f80d5",
         "brief": "Several terms can share a promise, and each promise is one check. A list of terms keeps it one. An entry for each repeats the promise and runs the check again for each. A named promise avoids that, with one more thing to define and look up."
       },
       {
@@ -1517,11 +1517,11 @@
         "name": "program.hidden-files",
         "status": "open",
         "undo": "cheap",
-        "text": "Suppose the checker fails on every undeclared file. Operating systems and\neditors drop hidden files into folders without being asked, and a check that\nfails because somebody opened a folder in a file browser is no use.",
+        "text": "Suppose the checker fails on every undeclared file. Operating systems and\neditors drop hidden files into folders, and people sometimes hide one on\npurpose. How should the checker treat them?",
         "options": [
-          "Fail on them like any other unlisted file.",
+          "Fail on them like any other unlisted file, but let through a short list of names that systems use.",
           "Ignore names that begin with a dot, both in the check and when looking for changes.",
-          "Have the formatter delete them."
+          "Have the formatter delete the ones that systems are known to leave, and fail on any other."
         ],
         "about": [
           {
@@ -1538,8 +1538,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.207Z",
-        "hash": "349821def966a61f2f8e40945335359b14a85bbcc1c3933468832bf5eb6d98c3",
-        "brief": "Systems drop hidden files into folders, and the check fails on files it does not know. Ignoring names with a leading dot avoids false failures, and could hide a file someone named that way. Failing on them annoys. Deleting them removes what the tool did not make."
+        "hash": "0434b2c6f4caf2309ba09ce8e5edc062d4c8e33209d89c4d8968553d058d186d",
+        "brief": "Systems drop hidden files into folders, and the check fails on files it does not know. Ignoring names with a leading dot avoids false failures, and could hide a file someone named that way. Letting known names through needs a list that is never complete. Deleting them removes what the tool did not make."
       },
       {
         "id": "Q-01a29f2b-13ff-751e-896f-8354d9fe6c0f",
@@ -1548,11 +1548,11 @@
         "name": "program.who-has-parent",
         "status": "open",
         "undo": "costly",
-        "text": "When a parent is a field, it can be missing. Two systems may each have a\nquestion called limits, and their full names must not collide. A record also has\na list of the nodes it is about, which is not the same as where it was written.",
+        "text": "When a parent is a field, the format has to say which nodes need one. A system\nhas only the product above it. A record has a list of the nodes it is about, and\nit also has a full name, as every node does.",
         "options": [
           "Every node but the product has one, records included, and the checker fails when it is missing.",
-          "Only components have one; systems and records stand alone.",
-          "It is optional, and a node without one is shown at the top."
+          "Only components have one; systems stand alone, and a record is named after the first node it is about.",
+          "It is optional, and a node without one is shown at the top, with a mark, until someone places it."
         ],
         "about": [
           {
@@ -1569,8 +1569,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.239Z",
-        "hash": "4fc51f4dfbcf02b132115e4178a1b83e5fe92e44aec09667c4afd128e6e03991",
-        "brief": "Decides whether a missing parent is an error. Requiring one everywhere but the product keeps full names apart and a typo visible. Leaving records out lets two of the same name collide. Making it optional turns a mistake into a node at the top."
+        "hash": "61514165a5ed1f9490474866836281fe967176cb8a4a80e5d7eb2c742eb8cf79",
+        "brief": "Decides whether a missing parent is an error. Requiring one everywhere but the product keeps full names apart and a typo visible. Naming a record after the first node it is about makes that list's order matter. Making it optional turns a mistake into a node at the top."
       },
       {
         "id": "Q-01a29f2b-141b-7601-a58f-08172bc12bc5",
@@ -1579,10 +1579,10 @@
         "name": "program.parking-reach",
         "status": "open",
         "undo": "cheap",
-        "text": "Nothing is built for a parked node. It may have parts under it, and other nodes\nmay still require it. Building a part without its whole makes no sense, and\nneither does building something that needs a node which is not there.",
+        "text": "An author parks a node, and from then on nothing is built for it. It may have\nparts under it, and other nodes may still require it. How far does parking\nreach?",
         "options": [
-          "It parks that one node only, and its parts are built as usual.",
-          "It parks everything under it and everything that requires it.",
+          "It parks that one node only: its parts are built as usual, and what requires it is built against a stand-in.",
+          "It parks everything under the node and everything that requires it, and the check lists them all.",
           "It parks everything under the node too, and an active node that requires a parked one fails the check."
         ],
         "about": [
@@ -1600,8 +1600,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.267Z",
-        "hash": "4e74d754a5e269f69faa6f64d304d6b056656273f1b06f48879cadb72404c6e2",
-        "brief": "A parked node may have parts, and others may need it. Parking the parts too and failing what still requires it makes the author settle each case. Parking only the one leaves parts with no whole. Parking everything that needs it can take out much of a graph unseen."
+        "hash": "10be0d6ff418785a87e83a9ada96c68bbc2f45dda7244f23104fca6e67106afd",
+        "brief": "A parked node may have parts, and others may need it. Parking the parts too and failing what still requires it makes the author settle each case. Parking only the one leaves parts with no whole, and needs a stand-in. Parking everything that needs it can take out much of a graph."
       },
       {
         "id": "Q-01a29f2b-1437-707f-8ee3-b16805abae7b",
@@ -1610,11 +1610,11 @@
         "name": "program.follow-on-rules",
         "status": "open",
         "undo": "cheap",
-        "text": "Building the storage will raise small cases that no answer covers. May the\nproduct node be parked? Does a new full name put a node out of date, and does\nlosing a decision about it? Does the checker say something about leftover files\nin an old format? Whoever builds it can pick the answer that follows from what\nis settled, and the rules can state it or leave it out.",
+        "text": "Building the storage will raise small cases that no answer covers. May the\nproduct node be parked? Does a new full name put a node out of date, and does\nlosing a decision about it? Does the checker say something about leftover files\nin an old format? Whoever builds it has to do something in each case. What\nbecomes of those picks?",
         "options": [
-          "Allow no such picks, and leave those cases undefined.",
+          "Allow no such picks: each case comes back as a question.",
           "Keep what the builder picks, and write each one into the rules.",
-          "Keep them in the code, without writing them down."
+          "Keep them in the code, with a comment and a test for each."
         ],
         "about": [
           {
@@ -1631,8 +1631,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.295Z",
-        "hash": "a62d93026f7a383fce1368f650dc36f4e780534908aadb186c68c2bf9aad8d15",
-        "brief": "Some small cases have no answer, and a builder will pick one for each. Writing them into the rules makes them known and open to argument. Allowing none leaves the cases undefined. Leaving them only in code means the next change may undo them unnoticed."
+        "hash": "e77768bfa24160db49ae7e830f97b11f009b05c066864adb89e22340cb5bbedd",
+        "brief": "Some small cases have no answer, and a builder will pick one for each. Writing them into the rules makes them known and open to argument. Asking about each one may stop the build many times. Leaving them in the code keeps them from people who read only the rules."
       },
       {
         "id": "Q-01a29f2b-1452-71f0-8b3f-6492879bef15",
@@ -1641,11 +1641,11 @@
         "name": "program.carry-over-checks",
         "status": "open",
         "undo": "cheap",
-        "text": "Keeping everything in one file makes some mistakes impossible. With folders a\nmanifest can list a path outside its folder, list a file twice, or give a record\ntwo texts, and a parked node can turn up in a report of what is missing.",
+        "text": "Folders allow some mistakes that a single file does not. A manifest can list a\npath outside its folder, list a file twice, or give a record two texts, and a\nparked node can turn up in a report of what is missing. What does the program do\nabout them?",
         "options": [
           "Add a check or a rule for each, so that what cannot go wrong in one file cannot go wrong in folders.",
-          "Accept them as the author's responsibility.",
-          "Warn about them, and let the graph pass."
+          "Take a safe reading of each, such as the first of two texts, say so in the output, and carry on with the build.",
+          "Warn about each of them, let the graph pass, and fail only when a build needs that node."
         ],
         "about": [
           {
@@ -1662,8 +1662,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.322Z",
-        "hash": "6fb028d470f94cac2e9aea2eb6bd39cd2c1429a823379b2d4ff45ff1b13957ba",
-        "brief": "Folders allow mistakes one file could not hold: a path outside the folder, a file listed twice, two texts on a record. A rule for each gives the same guarantees, for a few checks. Trusting authors finds them late. A warning lets a broken graph through."
+        "hash": "50921c4ae917f31d6a2575eba240368071f98cb5bf10f20e84a989b93d46b421",
+        "brief": "Folders allow mistakes one file could not hold: a path outside the folder, a file listed twice, two texts on a record. A rule for each gives the same guarantees, for a few checks. A safe reading goes on with a guess at what was meant. A warning lets a broken graph through until a build needs the node."
       }
     ]
   }

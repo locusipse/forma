@@ -11,9 +11,9 @@
     "LIB-01a29f2b-0da8-7751-a157-c4a74e4174a3"
   ],
   "options": [
-    "Anything; the build reads only the files it knows.",
+    "Anything: the build reads the files the manifest lists and passes over the rest.",
     "Only declared files of a known type; the checker fails on any other.",
-    "Anything, with a warning for each undeclared file."
+    "Anything, with a warning for each undeclared file until it is listed or removed."
   ],
   "undo": "cheap",
   "files": [

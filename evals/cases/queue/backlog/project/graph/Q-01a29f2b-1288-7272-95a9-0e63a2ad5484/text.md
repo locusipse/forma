@@ -1,4 +1,3 @@
-When a node changes, what was generated from it is out of date. If the node has
-several files, some changes look harmless: a typo in the prose, a redrawn
-diagram. Yet the builder reads all of them, and private notes are kept
-elsewhere.
+When a node changes, what was generated from it is out of date, and building it
+again takes time. A node may have several files: a manifest, prose, examples, a
+diagram. Which edits count as a change?

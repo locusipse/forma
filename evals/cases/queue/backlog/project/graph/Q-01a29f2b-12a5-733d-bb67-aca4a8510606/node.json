@@ -13,7 +13,7 @@
   "options": [
     "Write one on every format run and commit it.",
     "Write no outline; the lookup database is the index.",
-    "Write one on request, uncommitted."
+    "Write one on request, and leave it uncommitted."
   ],
   "undo": "cheap",
   "files": [

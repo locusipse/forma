@@ -11,9 +11,9 @@
     "OUT-01a29f2b-0d42-7144-8c81-9fdd9ce87e62"
   ],
   "options": [
-    "The tool builds and times the versions itself.",
+    "The tool generates, builds and times the versions itself, and writes the winner and its timings on the node.",
     "The tool states the race, an outside runner builds and times the versions, and the outcome comes back to the node.",
-    "An engineer runs the race by hand and writes down the winner."
+    "An engineer runs the race by hand on the machine that matters, and writes the winner and the numbers on the node."
   ],
   "undo": "cheap",
   "files": [

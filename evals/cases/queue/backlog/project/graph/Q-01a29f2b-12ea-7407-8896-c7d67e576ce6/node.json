@@ -10,9 +10,9 @@
     "LIB-01a29f2b-0d83-7778-9342-c8d138aaab12"
   ],
   "options": [
-    "No: a pattern is a single file in a format of its own.",
+    "No: a pattern is a single file in a format of its own, read on one screen.",
     "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it.",
-    "No: a pattern becomes a plain Markdown page."
+    "No: a pattern becomes a plain Markdown page, with its rules in a table."
   ],
   "undo": "costly",
   "files": [

@@ -11,9 +11,9 @@
     "LIB-01a29f2b-0d8e-764d-b1a7-1b5d70cfdb84"
   ],
   "options": [
-    "The page loads the database file and queries it in the browser.",
+    "The page loads the database file, queries it in the browser and keeps notes there.",
     "The program serves the page and a query interface on the local machine, and saves the notes.",
-    "The program exports a static page with the data in it, with no notes."
+    "The program exports a static page with the data in it, which anyone can open, with no notes."
   ],
   "undo": "costly",
   "files": [

@@ -10,8 +10,8 @@
     "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058"
   ],
   "options": [
-    "Python for the program and the scripts, so there is one language.",
-    "Rust for the program, with the eval scripts in Python.",
+    "Python for the program and the scripts, so that one language covers everything.",
+    "Rust for the program, shipped as one binary, with the eval scripts in Python.",
     "Go for the program; the eval scripts may be in another language."
   ],
   "undo": "costly",

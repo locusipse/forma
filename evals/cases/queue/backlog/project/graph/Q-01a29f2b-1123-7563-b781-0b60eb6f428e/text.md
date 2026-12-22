@@ -1,3 +1,3 @@
-A node drafted from existing code has code that must stand as it is, at least
-until its checks pass. Nodes already have a class that says how replaceable
-their code is. Is "stands as it is" one more class, or something else?
+A node may be drafted from existing code that is to be left alone. Nodes already
+have a class that says how replaceable their code is. How does the graph say
+that this node's code is not to be rewritten?

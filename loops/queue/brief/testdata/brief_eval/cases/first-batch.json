@@ -48,11 +48,11 @@
         "name": "replace-or-amend",
         "status": "open",
         "undo": "costly",
-        "text": "A project may already keep a smaller map: features and what each is for, with no\ncomponents. A graph can hold all of that and the structure as well. Should the\nmap's rules be extended a piece at a time, or does the graph take its place?",
+        "text": "A project may already keep a smaller map: features and what each is for, with no\ncomponents. People know it, and other documents may point at it. A graph would\nadd the structure. What becomes of the map once there is a graph?",
         "options": [
-          "The old map stays the source, and the graph is an addition to it.",
+          "The old map stays the source for features, and the graph adds the components under them.",
           "The graph replaces the old map as the one source, and the old design is kept as history.",
-          "Both are kept as sources, and a check compares them."
+          "Both are kept as sources in their own right, and a check reports every place where the two differ."
         ],
         "about": [
           {
@@ -62,7 +62,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.760Z",
-        "hash": "2ee03e974030de77712c3aba626fb73f7023170be0f66bd77539ba2879f9f0c5"
+        "hash": "8c53620441a9828ffef7b7be7154d23f3eaea2f0deb30060853aa581059787b0"
       },
       {
         "id": "Q-01a29f2b-0e52-7361-86f1-e33c47dad043",
@@ -71,10 +71,10 @@
         "name": "program.program-language",
         "status": "open",
         "undo": "costly",
-        "text": "The program reads files, checks them and answers queries. It is started many\ntimes in a session, often by an agent, and people install it on machines we do\nnot manage. The eval scripts are separate and only read what it writes, so they\nneed not share its language.",
+        "text": "The program reads files, checks them and answers queries. It is started many\ntimes in a session, often by an agent, and people install it on machines we do\nnot manage. The eval scripts are separate and only read what it writes. The same\nfew people would maintain both.",
         "options": [
-          "Python for the program and the scripts, so there is one language.",
-          "Rust for the program, with the eval scripts in Python.",
+          "Python for the program and the scripts, so that one language covers everything.",
+          "Rust for the program, shipped as one binary, with the eval scripts in Python.",
           "Go for the program; the eval scripts may be in another language."
         ],
         "about": [
@@ -86,7 +86,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.786Z",
-        "hash": "f9a5526ccdb9cd91fdb9571efe3d4e3213f9deb2ce3a59c2f72f044cf77a9a5e"
+        "hash": "cfd7775f1cb1c7ffae72a0e71d38c61ea79ddcdbd8a3b7082de554e80842b167"
       },
       {
         "id": "Q-01a29f2b-0e6b-7724-990f-87afac61012a",
@@ -95,11 +95,11 @@
         "name": "program.eval-runner",
         "status": "open",
         "undo": "costly",
-        "text": "The graph states what must hold: acceptance lines, invariants, promises,\nbudgets. Something has to run those checks against the built code and keep the\nresults where the viewer can colour nodes by them. Whoever writes the code\nshould not be able to change the checks.",
+        "text": "The graph states what must hold: acceptance lines, invariants, promises,\nbudgets. Something has to run those checks against the built code, in whatever\nlanguage that is. The viewer should be able to colour nodes by the results, and\na new project should not need much setting up.",
         "options": [
           "A program outside the tool runs them: the tool hands it the checks as data, reads the results back, and itself checks only structure.",
-          "The tool runs every check itself and keeps the results.",
-          "Each project writes its own scripts, and the tool stores no results."
+          "The tool runs every check itself, with a small adapter for each language and test framework, and keeps the results beside the graph.",
+          "Each project writes its own scripts from the checks it finds in the graph, and the results stay in the logs of its builds."
         ],
         "about": [
           {
@@ -116,7 +116,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.811Z",
-        "hash": "4864294c943e45a333e8eaac19f11d4bbf9b94d9b853bc40d1e5f3d8ab4f32d0"
+        "hash": "3d6fe09867bc0855e3f0a37d117f2173c263d911b49f4c81c796b9f12a63b3fe"
       },
       {
         "id": "Q-01a29f2b-0e81-72cf-bd42-2aa36bee43f0",
@@ -125,11 +125,11 @@
         "name": "program.variant-race-runner",
         "status": "open",
         "undo": "cheap",
-        "text": "For a few nodes the choice of algorithm matters, and the way to settle it is to\nbuild several versions and measure them against a budget. The graph can state\nthe versions and the measure. Something has to generate, build and time them.",
+        "text": "For a few nodes the choice of algorithm matters, and it can be settled by\nbuilding several versions and measuring them against a budget. The graph can\nstate the versions and the measure. Something has to generate, build and time\nthem.",
         "options": [
-          "The tool builds and times the versions itself.",
+          "The tool generates, builds and times the versions itself, and writes the winner and its timings on the node.",
           "The tool states the race, an outside runner builds and times the versions, and the outcome comes back to the node.",
-          "An engineer runs the race by hand and writes down the winner."
+          "An engineer runs the race by hand on the machine that matters, and writes the winner and the numbers on the node."
         ],
         "about": [
           {
@@ -146,7 +146,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.833Z",
-        "hash": "8b086b35e7d5fb7d8031b5cfea21b1fe6dfa20cae565bd19048d6be24d26beeb"
+        "hash": "872de21880ed22ee2888a1a74b59b9e83815a65133279bdc4badb111f079c045"
       },
       {
         "id": "Q-01a29f2b-0e9a-73c9-9599-dca47fed7017",
@@ -157,9 +157,9 @@
         "undo": "costly",
         "text": "A race or a benchmark leaves a short verdict and a lot of bulk: timings,\nlistings, the source of each version. The verdict explains why the node is the\nway it is. The bulk is rarely opened, but without it nobody can check the\nverdict.",
         "options": [
-          "Verdict and bulk are both committed with the node.",
-          "Both stay outside version control, and the node holds a link.",
-          "The verdict is kept with the node; the bulk stays outside version control and is named by its content hash."
+          "Verdict and bulk are both committed with the node, so that a checkout holds all that is needed to check it.",
+          "Both stay outside version control in a shared store, and the node holds a link to them.",
+          "The verdict stays with the node; the bulk is outside version control, named by its content hash."
         ],
         "about": [
           {
@@ -176,7 +176,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.858Z",
-        "hash": "c9d6d1e49449613329e16fad83eac771277feea32d6c2c1d7266a9b2fa69bf25"
+        "hash": "dd773a42783ddf952208e3ae56a2ce0209edc8a126fd96d42f28239ee329cf54"
       },
       {
         "id": "Q-01a29f2b-0eb1-7394-9ad2-e57705dfc2a6",
@@ -187,9 +187,9 @@
         "undo": "cheap",
         "text": "Most nodes can be built any way that meets their contract. In a few, a hot loop\nor a memory layout for example, the inside matters too, and the tool should stop\nand ask. How does it know which nodes those are?",
         "options": [
-          "The node's kind decides, so every node of a kind is treated alike.",
+          "The node's kind decides: the tool asks about every library and about nothing else.",
           "A field on the node says so; its pattern sets the default and the author can override it.",
-          "The program works it out from the budgets the node has."
+          "The program works it out: it asks about each node that has a speed or memory budget."
         ],
         "about": [
           {
@@ -200,7 +200,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.881Z",
-        "hash": "b734b9cecf0a3acf7a61ab7493397a0aa165ce2caf8e80448e3085406988d73c"
+        "hash": "1b420ccb75cce911d513450a6861fc96f3c16a0c860930bdaf5d0497ebe89370"
       },
       {
         "id": "Q-01a29f2b-0ecb-719d-b5d8-dd8f66ff9d33",
@@ -209,11 +209,11 @@
         "name": "program.replaceability-classes",
         "status": "open",
         "undo": "cheap",
-        "text": "Some code can be thrown away and generated again at no risk. Some can be, as\nlong as its measurements still hold. Code that holds live data cannot. The build\nhas to know which it is dealing with before it regenerates a node.",
+        "text": "Code differs in what is lost when it is thrown away and generated again:\nnothing, a tuned speed, live data, a format other people read. The build has to\nknow what it is dealing with before it regenerates a node. How finely should the\ngraph say it?",
         "options": [
           "Three classes to start with: free to replace, replace within a budget, and migrate only.",
-          "Two classes: replaceable and not replaceable.",
-          "A score from one to ten that the author gives each node."
+          "Two classes: the build may replace the node on its own, or a person has to agree first.",
+          "A score from one to ten given by the author, with a threshold each project sets for its builds."
         ],
         "about": [
           {
@@ -224,7 +224,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.907Z",
-        "hash": "21c93aa6fa67631f95369fd482149dc122e51267ebc064e954e0fd5c6b1477a2"
+        "hash": "207467b07d9e5647337e8bb2a847b9b4d42018ce054c5861160c77ad996977d2"
       },
       {
         "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c",
@@ -236,7 +236,7 @@
         "text": "A node may have accepted decisions about it: use this store, never retry here.\nWhen the code of that node is generated again, the generator reads them. Is a\ndecision something it must follow, or background it may weigh against its own\njudgment?",
         "options": [
           "Decisions are advice, and the generator reports where it departed from them.",
-          "It must follow only the decisions the author has marked as strict.",
+          "It must follow the decisions the author marked as strict, and may weigh the rest.",
           "It must follow an accepted decision until another decision replaces it."
         ],
         "about": [
@@ -248,7 +248,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.932Z",
-        "hash": "5e11f763a72422cbbdadd066970a585d0f10e02a5b3d61a80810219e0fd1c555"
+        "hash": "b26cdd539e2d0b80e69897fea63b84fb3a3b74d85d63f29a162c599a96ced5d5"
       }
     ]
   }

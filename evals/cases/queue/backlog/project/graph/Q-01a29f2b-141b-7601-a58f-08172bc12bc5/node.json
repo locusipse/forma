@@ -11,8 +11,8 @@
     "LIB-01a29f2b-0da8-7751-a157-c4a74e4174a3"
   ],
   "options": [
-    "It parks that one node only, and its parts are built as usual.",
-    "It parks everything under it and everything that requires it.",
+    "It parks that one node only: its parts are built as usual, and what requires it is built against a stand-in.",
+    "It parks everything under the node and everything that requires it, and the check lists them all.",
     "It parks everything under the node too, and an active node that requires a parked one fails the check."
   ],
   "undo": "cheap",

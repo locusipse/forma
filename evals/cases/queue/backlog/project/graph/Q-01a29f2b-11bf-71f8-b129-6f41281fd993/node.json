@@ -10,9 +10,9 @@
     "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5"
   ],
   "options": [
-    "One file per system, split when it grows.",
+    "One file per system, which reads from top to bottom and is split when it grows.",
     "A folder for each node: a small manifest, and a file for each longer or bulkier thing.",
-    "Each node is a single file with everything inside it."
+    "A single file for each node, with everything inside it, long text included."
   ],
   "undo": "costly",
   "files": [

@@ -11,9 +11,9 @@
     "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5"
   ],
   "options": [
-    "Fail on them like any other unlisted file.",
+    "Fail on them like any other unlisted file, but let through a short list of names that systems use.",
     "Ignore names that begin with a dot, both in the check and when looking for changes.",
-    "Have the formatter delete them."
+    "Have the formatter delete the ones that systems are known to leave, and fail on any other."
   ],
   "undo": "cheap",
   "files": [

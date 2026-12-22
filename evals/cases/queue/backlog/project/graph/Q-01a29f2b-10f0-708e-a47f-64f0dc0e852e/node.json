@@ -11,9 +11,9 @@
     "OUT-01a29f2b-0d42-7144-8c81-9fdd9ce87e62"
   ],
   "options": [
-    "The builder grades its own work and lists its choices in a summary.",
-    "Something other than the builder compares every result with what the graph says, and the builder files its own choices as proposals to decide.",
-    "Passing tests are enough; choices are found in code review."
+    "The builder grades its own work against every check in the graph, and lists the choices it made in a summary for the reviewer.",
+    "Something other than the builder compares every result with the graph, and the builder files its own choices as proposals to decide.",
+    "Passing tests are enough to accept a build, and the choices it made are found and discussed in the ordinary code review."
   ],
   "undo": "costly",
   "files": [

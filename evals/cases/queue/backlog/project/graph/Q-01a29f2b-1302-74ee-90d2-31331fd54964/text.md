@@ -1,3 +1,2 @@
-One file maps nodes to the paths of their code. If nodes move to JSON and this
-file does not, it alone needs the old parser. Its content is about a checkout of
-the code and not about the design.
+One file maps nodes to the paths of their code. Suppose the nodes move from an
+older format to JSON, each in a folder of its own. What happens to this file?

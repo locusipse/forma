@@ -10,7 +10,7 @@
     "LIB-01a29f2b-0db1-706b-9481-af54449784e4"
   ],
   "options": [
-    "The file's type decides: a diagram or prose change does not count.",
+    "The file's type decides: a change to prose or a diagram does not count.",
     "The author marks each change as one that counts or not.",
     "Any change in the folder counts."
   ],

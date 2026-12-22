@@ -360,7 +360,9 @@ none calls a model:
 [cases/queue/backlog/](cases/queue/backlog/) holds a graph of a made-up tool
 that keeps an architecture graph, with 60 open questions about it. Each has its
 background, two to four options and an `undo`. None has a
-`recommend`, which would give the answer away.
+`recommend`, which would give the answer away. For the same reason the key's
+option is no longer than the others on the whole, and a question's background
+argues for none of them.
 
 [key.json](cases/queue/backlog/key.json) puts every question in one group and
 names an option for each. The groups were
@@ -434,8 +436,8 @@ gives for their graphs.
 With a Centurion that has the `eval` command, named by `CENTURION` or on the PATH,
 it also replays both evals and runs the loop on temporary copies of the graphs:
 one gate for each group, nothing moved before its gate is answered, and nothing
-moved that was rejected or that changed, itself or in the intent of a node it is
-about, while its gate waited. An approved question holds the chosen option. The result must
+moved that was rejected or that changed while its gate waited, also when only the
+intent of one of its nodes did. An approved question holds the chosen option. The result must
 pass the grader. Without one, these tests are skipped and say what is missing.
 They use a temporary home and database and no daemon. They add about a minute
 with a debug build of Centurion.

@@ -10,9 +10,9 @@
     "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43"
   ],
   "options": [
-    "The node's kind decides, so every node of a kind is treated alike.",
+    "The node's kind decides: the tool asks about every library and about nothing else.",
     "A field on the node says so; its pattern sets the default and the author can override it.",
-    "The program works it out from the budgets the node has."
+    "The program works it out: it asks about each node that has a speed or memory budget."
   ],
   "undo": "cheap",
   "files": [

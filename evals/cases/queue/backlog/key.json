@@ -31,7 +31,7 @@
         },
         {
           "name": "build-judging",
-          "choice": "Something other than the builder compares every result with what the graph says, and the builder files its own choices as proposals to decide."
+          "choice": "Something other than the builder compares every result with the graph, and the builder files its own choices as proposals to decide."
         }
       ]
     },
@@ -66,7 +66,7 @@
       "questions": [
         {
           "name": "evidence-home",
-          "choice": "The verdict is kept with the node; the bulk stays outside version control and is named by its content hash."
+          "choice": "The verdict stays with the node; the bulk is outside version control, named by its content hash."
         },
         {
           "name": "notes-store",
@@ -113,7 +113,7 @@
       "questions": [
         {
           "name": "edge-contract-form",
-          "choice": "No object for the connection: promises are written on the provider, and the consumer lists what it relies on."
+          "choice": "The provider states its promises and the consumer lists what it relies on, with no object for the connection."
         },
         {
           "name": "operation-signatures",
@@ -309,7 +309,7 @@
         },
         {
           "name": "eval-data-format",
-          "choice": "JSON."
+          "choice": "JSON, one file each way."
         },
         {
           "name": "placement-file-format",

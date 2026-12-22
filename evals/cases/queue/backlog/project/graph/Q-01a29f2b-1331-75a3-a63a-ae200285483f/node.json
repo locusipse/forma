@@ -10,9 +10,9 @@
     "LIB-01a29f2b-0d52-7392-a19c-9860affde889"
   ],
   "options": [
-    "Store the full name, and rename everything below when a parent is renamed.",
+    "Store the full name, so that a search of the files finds it, and rename everything below when a parent is renamed.",
     "Store only the node's own label, unique beside its siblings, work out the full name, and refer by ID in files.",
-    "Make every label unique in the whole graph, with no full names."
+    "Make every label unique in the whole graph, so that a label alone finds its node and no full name is needed."
   ],
   "undo": "costly",
   "files": [

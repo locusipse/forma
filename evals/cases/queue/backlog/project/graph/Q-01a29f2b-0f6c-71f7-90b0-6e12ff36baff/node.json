@@ -10,9 +10,9 @@
     "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43"
   ],
   "options": [
-    "A contract object on each connection holds both sides.",
-    "No object for the connection: promises are written on the provider, and the consumer lists what it relies on.",
-    "Only the consumer states what it expects, and the provider must meet all of it."
+    "A contract object on each connection holds what the provider promises and what the consumer relies on, side by side.",
+    "The provider states its promises and the consumer lists what it relies on, with no object for the connection.",
+    "Only the consumer states what it expects, and the provider has to meet everything that its consumers have written down."
   ],
   "undo": "costly",
   "files": [

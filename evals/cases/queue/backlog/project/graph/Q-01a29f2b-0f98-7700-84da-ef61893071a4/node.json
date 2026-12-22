@@ -11,9 +11,9 @@
     "LIB-01a29f2b-0da8-7751-a157-c4a74e4174a3"
   ],
   "options": [
-    "Fail the check above twenty nodes on a level.",
+    "Fail the check above twenty nodes on a level, unless the author states why the level is flat.",
     "Set no limit, and leave the display of a crowded level until a large system needs it.",
-    "Warn above twenty nodes and suggest a grouping."
+    "Warn above twenty nodes and suggest a grouping by what the nodes require."
   ],
   "undo": "cheap",
   "files": [

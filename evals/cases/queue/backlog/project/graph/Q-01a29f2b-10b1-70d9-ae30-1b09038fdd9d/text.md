@@ -1,3 +1,3 @@
-Some output has to be exactly right: an error message a script matches on, a
-help page, the public name of a command. If the graph gave only the meaning,
-each build could word it afresh, and tests that compare text would fail.
+Some output is matched by others: an error message a script looks for, a help
+page, the public name of a command. Its wording may change often while a product
+is young. The graph could give the meaning or the words.

@@ -56,11 +56,11 @@
         "name": "program.nested-folders",
         "status": "open",
         "undo": "costly",
-        "text": "A component belongs to a system, and it may have parts of its own. If each node\nhas a folder, the folders could repeat that nesting. Then a node's place in the\ngraph and its place on disk are the same fact, and moving one moves the other.",
+        "text": "A component belongs to a system, and it may have parts of its own. If each node\nhas a folder, the folders could repeat that nesting, so that a listing shows the\nstructure, or leave the structure to the manifests.",
         "options": [
           "No nesting on disk: the parent is a field, and other nodes refer to a node only by ID.",
           "Folders nest as the nodes do, and a node's parent is the folder above it.",
-          "Nest one level only: components inside their system."
+          "Nest one level only: a system's folder holds all its components, however deep."
         ],
         "about": [
           {
@@ -71,7 +71,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.690Z",
-        "hash": "292ecccc3ae995e3191557d68c30f5e94380afc5abda495a2bda252b265f52bc"
+        "hash": "b447b25d777bb6da9cd5c7976e795b8657b122596fd6e6f2c94b5262149643e6"
       },
       {
         "id": "Q-01a29f2b-11f2-700a-aad2-3c6181487cd7",
@@ -80,7 +80,7 @@
         "name": "program.folder-name",
         "status": "open",
         "undo": "costly",
-        "text": "Every node folder needs a name. A readable name helps someone listing the\ndirectory, but a node gets renamed, and then the folder has to move and version\ncontrol shows its files as moved.",
+        "text": "Every node folder needs a name. People meet it in directory listings, in reviews\nand in search results. A node has a name, which may change, and an ID, which\ndoes not.",
         "options": [
           "The node's name, with the folder moved on a rename.",
           "The node's name followed by a short form of its ID.",
@@ -101,7 +101,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.714Z",
-        "hash": "f46ab438142fbb5d7b2febc04ef3778a2cab81dac9bb70eef6d413bd77258421"
+        "hash": "2a4c6a770bc0fcaa3d4f3f170377cb35c11b023105bf3bf44e9859a3f40ec7a3"
       },
       {
         "id": "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86",
@@ -110,11 +110,11 @@
         "name": "program.folder-contents",
         "status": "open",
         "undo": "cheap",
-        "text": "A folder invites leftovers: drafts, old exports, a file somebody meant to\ndelete. The build reads what is in a node's folder, so a file nobody declared\ncould change a result without anyone noticing.",
+        "text": "People put things in folders: drafts, exports, a file for later. The build reads\na node's folder, and a node may well need a kind of file nobody has thought of.\nWhat may be in there?",
         "options": [
-          "Anything; the build reads only the files it knows.",
+          "Anything: the build reads the files the manifest lists and passes over the rest.",
           "Only declared files of a known type; the checker fails on any other.",
-          "Anything, with a warning for each undeclared file."
+          "Anything, with a warning for each undeclared file until it is listed or removed."
         ],
         "about": [
           {
@@ -131,7 +131,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.735Z",
-        "hash": "e07a8a57bed48328bf717f005653bc28b3822e9bf023699678047564a10ff8c0"
+        "hash": "841e390f29f3a3fde985fb996c0026b0c939f592757dd50b7eabf5c52c33dfdb"
       },
       {
         "id": "Q-01a29f2b-1220-7029-9451-dfb762725d90",
@@ -140,11 +140,11 @@
         "name": "program.manifest-scope",
         "status": "open",
         "undo": "costly",
-        "text": "With a manifest and files beside it, each fact about a node could go in either.\nThe program reasons over some facts, such as what the node requires and\npromises. Others are long text or examples that it only passes on.",
+        "text": "With a manifest and files beside it, each fact about a node could go in either.\nSome facts are short, such as what the node requires. Some are a sentence or\ntwo. Others are long text or examples. Which go where?",
         "options": [
           "All the facts the program reasons over are in the manifest, and long or bulky material is in files.",
-          "Only the ID, kind and name are in the manifest, and everything else is in files.",
-          "Everything is in the manifest, long text included."
+          "Only the ID, kind and name are in the manifest, and everything else is in files named for what they hold.",
+          "Everything is in the manifest, long text included, so that one read gives the whole node."
         ],
         "about": [
           {
@@ -161,7 +161,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.760Z",
-        "hash": "8d8b5840ba46eca41430dd778cbc5d64d8fc49a52d3d5a8367de526b086d8fd9"
+        "hash": "76b8d2897a127239699085ad03765543aecbb9c22003e7c659605421daebdbf3"
       },
       {
         "id": "Q-01a29f2b-1239-7113-a6e7-7ec4469ec707",
@@ -170,9 +170,9 @@
         "name": "program.manifest-format",
         "status": "open",
         "undo": "costly",
-        "text": "The manifest is read by the program, by agents, and perhaps by tools other\npeople write. People look at the graph in the viewer and seldom at the raw file,\nso comments and a pleasant layout count for less than a contract any tool can\ncheck.",
+        "text": "The manifest is read by the program, by agents, and perhaps by tools other\npeople write. People see it in reviews and edit it by hand at times. What should\nit be written in?",
         "options": [
-          "YAML, which allows comments.",
+          "YAML, which allows comments and long text.",
           "A document language that reads like an outline.",
           "JSON, with a published and versioned schema."
         ],
@@ -185,7 +185,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.785Z",
-        "hash": "daba16a45cd82fe6438d578dc841e69078b2f660bef22a10a44d4e327052645a"
+        "hash": "236734df5292c9ad248e2df94de8224892091501842b2bb1ed454c8137d6c373"
       },
       {
         "id": "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb",
@@ -194,11 +194,11 @@
         "name": "program.parking-a-node",
         "status": "open",
         "undo": "cheap",
-        "text": "An author sometimes wants a node left out for a while without losing it. In a\nsingle file they could comment the block out. A folder cannot be commented out,\nand deleting it loses its place and its links.",
+        "text": "An author sometimes wants a node left out of the builds for a while without\nlosing it. The node has a folder of its own, and other nodes may link to it. How\nis it set aside?",
         "options": [
           "Move the folder to a second directory for parked nodes.",
           "A status in the manifest marks the node as parked.",
-          "Delete it, and take it back from version control when it is wanted."
+          "Delete it, and take it back from version control later."
         ],
         "about": [
           {
@@ -215,7 +215,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.813Z",
-        "hash": "b284b648d329e36d9978cb257698d5ac3adae5978b75a6d5407777c5df10a75e"
+        "hash": "fe19f699acafe1c5d25ae6fbe7b8eca05fe971fea2eea1490b4f40d7479fb862"
       },
       {
         "id": "Q-01a29f2b-126f-72e3-8d54-74a084608b53",
@@ -227,8 +227,8 @@
         "text": "Every file in a node's folder is listed with a type, so the program knows what\nto do with it. The types could be fixed or left open. Six uses are foreseen:\nexplanations, example code, wording that must be exact, results of races,\npictures and data migrations.",
         "options": [
           "A fixed list of those six, extended only when something needs another.",
-          "Any word the author likes, with those six as suggestions.",
-          "No types; the file's extension says what it is."
+          "Any word the author likes, with those six as suggestions the program knows.",
+          "No types: the file's name and extension say what it is."
         ],
         "about": [
           {
@@ -245,7 +245,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.839Z",
-        "hash": "f317235b3a99252498a81a8049b256a9493c8dd17bf179798296c7c025e5a809"
+        "hash": "0a29c9e71b0013695554a8575ba383cc53378654db25c1afcc69ac19de2cae70"
       },
       {
         "id": "Q-01a29f2b-1288-7272-95a9-0e63a2ad5484",
@@ -254,9 +254,9 @@
         "name": "program.file-change-staleness",
         "status": "open",
         "undo": "cheap",
-        "text": "When a node changes, what was generated from it is out of date. If the node has\nseveral files, some changes look harmless: a typo in the prose, a redrawn\ndiagram. Yet the builder reads all of them, and private notes are kept\nelsewhere.",
+        "text": "When a node changes, what was generated from it is out of date, and building it\nagain takes time. A node may have several files: a manifest, prose, examples, a\ndiagram. Which edits count as a change?",
         "options": [
-          "The file's type decides: a diagram or prose change does not count.",
+          "The file's type decides: a change to prose or a diagram does not count.",
           "The author marks each change as one that counts or not.",
           "Any change in the folder counts."
         ],
@@ -269,7 +269,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.864Z",
-        "hash": "23663379ab4df8e1b56f8f0d958bb3acbe1d3ba321c0a140d09a4706d4bc9321"
+        "hash": "e5bfe3e75ab179d64d534f5df6930b0096f4c168cb71062af8d9d7996295098e"
       }
     ]
   }

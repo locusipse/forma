@@ -12,7 +12,7 @@
   "options": [
     "No nesting on disk: the parent is a field, and other nodes refer to a node only by ID.",
     "Folders nest as the nodes do, and a node's parent is the folder above it.",
-    "Nest one level only: components inside their system."
+    "Nest one level only: a system's folder holds all its components, however deep."
   ],
   "undo": "costly",
   "files": [

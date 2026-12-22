@@ -10,9 +10,9 @@
     "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43"
   ],
   "options": [
-    "Keep the promise in words, and let the builder of the provider choose.",
+    "Keep the promise in words, and let whoever builds the provider publish the signature for the others to follow.",
     "State each operation's inputs, result and errors, in a few types that belong to no language.",
-    "Write each signature in the syntax of the project's language."
+    "Write each signature in the syntax of the project's own language, where an editor can check it."
   ],
   "undo": "costly",
   "files": [

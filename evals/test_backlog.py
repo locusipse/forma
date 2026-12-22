@@ -5,6 +5,7 @@ import copy
 import io
 import json
 import os
+import statistics
 import unittest
 
 from . import __main__ as command
@@ -60,6 +61,21 @@ class TheCase(unittest.TestCase):
         places = [options[q["name"]].index(q["choice"]) for g in self.groups for q in g["questions"]]
         for place in range(3):
             self.assertGreater(places.count(place), 15)
+
+    def test_the_length_of_an_option_does_not_give_the_answer_away(self):
+        # A model that takes the longest option would match the key without weighing the options.
+        options = {m["name"]: m["options"] for m in self.records.values()}
+        longest = shortest = 0
+        ratios = []
+        for q in (q for g in self.groups for q in g["questions"]):
+            chosen = len(q["choice"])
+            others = [len(o) for o in options[q["name"]] if o != q["choice"]]
+            longest += chosen > max(others)
+            shortest += chosen < min(others)
+            ratios.append(chosen / statistics.mean(others))
+        for count in (longest, shortest):
+            self.assertTrue(15 <= count <= 25, "longest in %d, shortest in %d" % (longest, shortest))
+        self.assertTrue(0.9 <= statistics.median(ratios) <= 1.1, statistics.median(ratios))
 
 
 class SavedResults(unittest.TestCase):

@@ -10,9 +10,9 @@
     "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa"
   ],
   "options": [
-    "Both outside services and people are shown.",
+    "Outside services and people are both shown, each as a kind of node of its own.",
     "Outside services are shown as nodes; people are left off for now.",
-    "Only the systems we own are shown."
+    "Only the systems we own are shown, and each lists the outside services it uses."
   ],
   "undo": "cheap",
   "files": [

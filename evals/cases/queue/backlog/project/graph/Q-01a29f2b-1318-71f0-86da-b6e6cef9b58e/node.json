@@ -10,8 +10,8 @@
     "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5"
   ],
   "options": [
-    "Have the program read both formats for good.",
-    "Write those graphs again by hand.",
+    "Have the program read both formats, and write the new one on the next edit.",
+    "Write those graphs again by hand, and review each one on the way.",
     "Ship a converter, use it on the graphs there are, and then delete it."
   ],
   "undo": "cheap",

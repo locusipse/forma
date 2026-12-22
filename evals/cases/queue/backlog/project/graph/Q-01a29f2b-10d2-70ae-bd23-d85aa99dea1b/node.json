@@ -13,7 +13,7 @@
   "options": [
     "An optional field names the source, such as a code symbol at a revision, and drafting from code fills it in.",
     "A required field on every node, with the author's name when there is no other source.",
-    "No field; version control already shows who added it."
+    "No field: version control already shows who added the node, when, and in which change."
   ],
   "undo": "cheap",
   "files": [

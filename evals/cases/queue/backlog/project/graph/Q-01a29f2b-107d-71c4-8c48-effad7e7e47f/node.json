@@ -11,8 +11,8 @@
   ],
   "options": [
     "Start with ten, map the old ones onto them, and let the need of some pattern be the only reason for another.",
-    "Carry over all the old kinds, so nothing has to be mapped.",
-    "Let each project name its own kinds."
+    "Carry over all the old kinds so that nothing has to be mapped, and retire those that no graph uses.",
+    "Fix only system and component, and let each project name the other kinds it needs in its settings."
   ],
   "undo": "costly",
   "files": [

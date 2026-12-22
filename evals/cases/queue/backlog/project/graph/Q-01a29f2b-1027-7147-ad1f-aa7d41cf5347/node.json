@@ -10,9 +10,9 @@
     "LIB-01a29f2b-0db6-739f-83ba-14d8a776c54e"
   ],
   "options": [
-    "Graphviz, for its better layout, with images committed.",
+    "Graphviz, for its better layout of large diagrams, with the drawn images committed.",
     "Mermaid for now, since code hosts draw it; another renderer can be added later.",
-    "Our own SVG writer, so that every detail is ours."
+    "Our own SVG writer, so that every detail is ours and no other tool is needed."
   ],
   "undo": "cheap",
   "files": [

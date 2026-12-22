@@ -10,8 +10,8 @@
     "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43"
   ],
   "options": [
-    "Let the builder choose the words, and test only the meaning.",
-    "Keep such text in the tests, not in the graph.",
+    "Let the builder choose the words, test only the meaning, and have scripts match on a code instead of the message.",
+    "Keep such text in the tests, where a change of wording shows as a failing comparison, and only its meaning in the graph.",
     "Store the exact text and the public names in the graph, with the node responsible for them, and compare them byte for byte."
   ],
   "undo": "cheap",
