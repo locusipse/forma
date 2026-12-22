@@ -33,7 +33,7 @@ class TheCase(unittest.TestCase):
         self.assertEqual(0, errors, text)
 
     def test_every_question_can_be_judged_and_none_gives_its_answer_away(self):
-        self.assertEqual(62, len(self.records))
+        self.assertEqual(60, len(self.records))
         for ident, m in self.records.items():
             with self.subTest(question=m["name"]):
                 self.assertNotIn("recommend", m)
@@ -53,7 +53,7 @@ class TheCase(unittest.TestCase):
         for g in self.groups:
             self.assertTrue(g["title"])
             self.assertTrue(1 <= len(g["questions"]) <= backlog.MAX_GROUP, g["title"])
-        self.assertIn(backlog.key(CASE)["status"], ("draft", "reviewed"))
+        self.assertEqual("approved", backlog.key(CASE)["status"])
 
     def test_the_place_of_the_chosen_option_varies(self):
         options = {m["name"]: m["options"] for m in self.records.values()}
@@ -67,7 +67,7 @@ class SavedResults(unittest.TestCase):
         checks, notes = backlog.grade(saved("queue-pass"), CASE)
         self.assertTrue(grade.passed(checks), checks)
         self.assertLess(float(next(c for c in checks if c["name"] == "recall")["detail"].split(",")[0]), 1)
-        self.assertIn("choices: 59 of 62", notes[0])
+        self.assertIn("choices: 58 of 60", notes[0])
 
     def test_records_grouped_by_the_node_they_are_about_fail(self):
         self.assertEqual({"briefs", "undo", "precision", "recall"}, failed(saved("queue-fail")))

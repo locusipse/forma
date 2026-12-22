@@ -23,7 +23,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.760Z",
-        "hash": "dcab2f359dca0bfdf89fbe6fdb573e4b62022dcf66be48d746699775c2191646",
+        "hash": "2ee03e974030de77712c3aba626fb73f7023170be0f66bd77539ba2879f9f0c5",
         "brief": "The graph can hold what a smaller map holds and the structure as well. Replacing the map leaves one source and one set of rules. Keeping the map as the source limits what the graph may say. Keeping both needs a check that they agree, for as long as both exist."
       },
       {
@@ -48,7 +48,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.786Z",
-        "hash": "9b3a3efaa776664b83352f251906dae736a85bc160b71288945080661e6b44fa",
+        "hash": "f9a5526ccdb9cd91fdb9571efe3d4e3213f9deb2ce3a59c2f72f044cf77a9a5e",
         "brief": "Picks the language of a program that starts often and is installed on machines nobody here manages. Go and Rust give one binary to install. Python shares a language with the eval scripts but needs a runtime on each machine. The scripts only read the program's output, so they do not force the choice."
       },
       {
@@ -79,7 +79,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.811Z",
-        "hash": "12d9c53dba3360ce8506b5d9bd8a014b1ca2486891804b16e90e5aae40b0cd54",
+        "hash": "4864294c943e45a333e8eaac19f11d4bbf9b94d9b853bc40d1e5f3d8ab4f32d0",
         "brief": "The graph states checks and something must run them. An outside runner keeps the tool small and the checks out of the builder's hands, at the price of a data file between the two. If the tool runs them it must know how to run any project's code. Scripts per project leave the viewer with no results to show."
       },
       {
@@ -110,7 +110,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.833Z",
-        "hash": "84fd763512ed8ed917bf7395bd9d2ed0967d68ae0142d6f6efe8dec06507954e",
+        "hash": "8b086b35e7d5fb7d8031b5cfea21b1fe6dfa20cae565bd19048d6be24d26beeb",
         "brief": "When versions of an algorithm compete, someone must build and time them. An outside runner reuses whatever runs the checks. The tool doing it would have to build arbitrary code. A race by hand needs no machinery, but the result is only as repeatable as the notes."
       },
       {
@@ -141,7 +141,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.858Z",
-        "hash": "acadbd741239cf189f1b2c147a540429928140f42e10cfbdc7eec49efae011e4",
+        "hash": "c9d6d1e49449613329e16fad83eac771277feea32d6c2c1d7266a9b2fa69bf25",
         "brief": "A benchmark leaves a short verdict and much bulk. Splitting them keeps the repository small and the verdict in view, but the bulk needs a store and a hash to find it. Committing all of it grows the repository. Keeping all of it outside leaves the node with a link that may break."
       },
       {
@@ -166,7 +166,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.881Z",
-        "hash": "2486853abacd09fe87cf9360dc260326afe3b31ac804074f5fce90f056f9f85a",
+        "hash": "b734b9cecf0a3acf7a61ab7493397a0aa165ce2caf8e80448e3085406988d73c",
         "brief": "Decides how the tool knows that a node's internals need a choice. A field lets the author say so, with a default from the pattern. Going by kind treats every library alike. Working it out from budgets misses nodes that matter for another reason."
       },
       {
@@ -191,7 +191,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.907Z",
-        "hash": "1709c8f65a0f139aed22058de177ce7faf8a82922f50e611eff0dd15ba947f3f",
+        "hash": "21c93aa6fa67631f95369fd482149dc122e51267ebc064e954e0fd5c6b1477a2",
         "brief": "The build must know what it may regenerate. Three classes separate free, measured and data-bearing code. Two would lump measured code with one side or the other. A score is finer, but the record does not say what the build would do differently at four and at five."
       },
       {
@@ -216,39 +216,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.932Z",
-        "hash": "8358031734764d3ae23c5a987968d5141fed75d554e9c4980ca7d0d469150807",
+        "hash": "5e11f763a72422cbbdadd066970a585d0f10e02a5b3d61a80810219e0fd1c555",
         "brief": "Settles whether generated code must obey an accepted decision. If it must, a decision is worth making and is changed only by another. If it is advice, each build may depart from it and people must read the report. Marking some as strict adds a second question to every decision."
-      },
-      {
-        "id": "Q-01a29f2b-0efc-70bb-ad83-0d336b9e5098",
-        "short": "Q-6b9e5098",
-        "kind": "question",
-        "name": "program.record-text-place",
-        "status": "open",
-        "undo": "costly",
-        "text": "A decision, proposal or question carries prose: the background, the reasoning,\nwhat was turned down. That prose is read by people in the viewer and by the\ngenerator. Where is it written, so that the record and its reasoning cannot\ndrift apart?",
-        "options": [
-          "In a page of the project's documentation, which the record links to.",
-          "Inside the record itself, as a block of text; a Markdown page is generated from it.",
-          "In the message of the commit that adds the record."
-        ],
-        "about": [
-          {
-            "id": "LIB-01a29f2b-0d88-75dc-91ec-cd42502d1157",
-            "name": "program.records",
-            "kind": "library",
-            "intent": "Keeps the decisions, proposals and open questions about the nodes."
-          },
-          {
-            "id": "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5",
-            "name": "program.node-files",
-            "kind": "library",
-            "intent": "Reads and writes the graph's files on disk."
-          }
-        ],
-        "minted_at": "2026-12-22T19:12:08.956Z",
-        "hash": "27416697f5d34756e3f7470d35e056f46698a6abe9e8e1a23f55786c314c53aa",
-        "brief": "Decides where the reasoning of a record is written. Inside the record it moves with it, though long text is awkward to edit there. A documentation page reads well but can drift. A commit message cannot be corrected later and the viewer would have to look for it."
       },
       {
         "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f",
@@ -277,7 +246,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:08.979Z",
-        "hash": "79efb10c9e634082a67f870c4e0a219914d544b98710c5fdd835e629c62c5c47",
+        "hash": "7019925acf33240086af40661a618cfaeea192675a2a431c9501dad790491ffc",
         "brief": "Some records concern the whole product. Attaching each as low as it fits needs nothing new in the graph. A separate list is easy to find but is outside what a build reads. Copies on every component have to be changed together."
       },
       {
@@ -301,7 +270,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.003Z",
-        "hash": "ec63f492b2e36eaf24ab68f78e5390251f3118095e8e437d43d0937b07cc6a5a",
+        "hash": "fcda584b44349652218855e64bd1f051150f5d7807d84743bdc403e161ca0c7e",
         "brief": "Decides what the top level shows besides our systems. Outside services are things a system requires, so leaving them off hides a dependency. People are not required by anything in the graph, and showing them needs a kind the graph does not have."
       },
       {
@@ -331,33 +300,8 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.023Z",
-        "hash": "8f41422d7a98b233617469b7795154ba0dc444887063cbcfd160faf74ab43140",
+        "hash": "746682401a9a032d6a8c4c039372400f6ee8ca555a2c2176fc769811ecb0b10f",
         "brief": "Decides whether the overview is part of the graph. As its first level, the same checks and queries cover it. A separate map needs its own format and links that can break. An overview drawn by hand is out of date after the next change."
-      },
-      {
-        "id": "Q-01a29f2b-0f55-7016-b750-9c77f60a9b1c",
-        "short": "Q-f60a9b1c",
-        "kind": "question",
-        "name": "program.pattern-parts",
-        "status": "open",
-        "undo": "costly",
-        "text": "A pattern describes how nodes of one kind should be written: rules, the reason\nfor them, and an example of each of right and wrong. Many projects use the same\npattern and must know which version they follow. In what form should it be kept?",
-        "options": [
-          "One structured file that holds the explanation too, next to example code that can be compiled; a node uses it by name and version.",
-          "One Markdown page with the rules and the examples in code fences.",
-          "A template repository that a project copies from."
-        ],
-        "about": [
-          {
-            "id": "LIB-01a29f2b-0d83-7778-9342-c8d138aaab12",
-            "name": "program.patterns",
-            "kind": "library",
-            "intent": "Keeps the models that nodes of each kind should follow."
-          }
-        ],
-        "minted_at": "2026-12-22T19:12:09.045Z",
-        "hash": "f92bde581ecaec378c1a82730753a43381fc7ce3ae4cc2504daaf3a56afac979",
-        "brief": "Decides what a shared pattern is made of. A structured file with source files beside it can be checked, and its examples compiled. One page is easier to write, but code in it is not compiled. A template is copied once and then has no version to follow."
       },
       {
         "id": "Q-01a29f2b-0f6c-71f7-90b0-6e12ff36baff",
@@ -381,7 +325,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.068Z",
-        "hash": "ff6852643cad907bb4296fcc2ba26b889f772a174351db73047960f9daecf377",
+        "hash": "1a644f07448bb5448fceb9b14d7718740949d81b6ca074e9fc3619cf4411fd04",
         "brief": "A connection has two sides: what is promised and what is used. Stating each on its own node keeps one copy of a promise however many consumers there are. An object per connection repeats the promise for each. Leaving it to consumers gives the provider no statement of its own."
       },
       {
@@ -406,7 +350,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.090Z",
-        "hash": "18ebc1b7da3a28085c1647578c0da67f9c39dcb3d411ec718a509fd1308e066a",
+        "hash": "007dcc215304eca6a188e4bbdfb028ce1d76c6b9c10c57d8a96ab8d3429766b0",
         "brief": "Decides how a graph is drafted from working code. From the systems down, as proposals, a person reviews each and the code is left alone. From the imports up gives a full graph quickly, but describes files more than design. Writing it by hand is slow and trusts nothing to a draft."
       },
       {
@@ -437,7 +381,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.112Z",
-        "hash": "a6714f8580072d54ea8d914b4cdd04d954f2fdbab20742f6406b8f7160a0d6ee",
+        "hash": "98c7f2c9f7ebd1df55b5ee466d711c5c8a0b63837f4a4bd9b5cfbbeedef0b2b7",
         "brief": "Decides whether the check should object to a crowded level. No limit accepts that some systems are flat, and leaves the display unsolved. A hard limit forces layers that may mean nothing. A warning nudges without blocking. The number itself would be a guess."
       },
       {
@@ -462,7 +406,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.137Z",
-        "hash": "5db3148f75d44b1b805af6405ee5d869e2d2da5fa0b9efeba4723902726cd05d",
+        "hash": "cc5a83881d42cee130fd235f9b3f955d4153973cc1e7ca3ee651d4a0e853cade",
         "brief": "A component may leave to become its own project. Fixing only what must survive keeps the option open without building a command that may never be used. Designing the whole move now is guesswork without a case. Refusing it loses the links and the history when it happens."
       },
       {
@@ -487,7 +431,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.160Z",
-        "hash": "744bb802ff07150ca5c74b8a54a7c0b3a7963b4917f859aefcd606d8d485e78d",
+        "hash": "0e85440832183c4747647406d12d13804e733466d1acf596407f6c6eed1f213e",
         "brief": "Decides the form of an ID that everything will refer to, so it cannot be changed later. A long time-ordered ID can be minted apart and has a short form to type. Six characters are easy to type and will collide in a large graph. A content hash gives two equal drafts the same ID."
       },
       {
@@ -512,7 +456,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.185Z",
-        "hash": "4c92dc9dda35ef67e48b68eda4a8e3ed3bd00776e9423e8cdbc98a3d85f50782",
+        "hash": "1cdfecee99a89a9062ff3bb554739ae58d602cfe5286c58ba80200c9094cea50",
         "brief": "Decides whether the queue shows how risky each answer is. Three fixed costs let a reader sort it, for one more line in each question. With none, every question must be read to find the risky one. Free text helps a reader but cannot be sorted."
       },
       {
@@ -537,7 +481,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.214Z",
-        "hash": "3cc346b42705d1eab914a93a98037d3bbaaa341ad5b0205d56c5a5831742f3d5",
+        "hash": "80b00253d7654f5418ee202c5fc33a2cf62c733da878d2c7bc34facf9d2081ba",
         "brief": "Notes are frequent and must not make a node look changed. A separate database keeps them out of the build and out of version control, so sharing needs an export. A committed file or a field puts every remark in the history, and in what the generator reads."
       },
       {
@@ -562,7 +506,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.235Z",
-        "hash": "c2ffe7b7961ef8f10a2fb11e45e649d0b85bea37558350173ff4bc0cdedd1119",
+        "hash": "033ef05dccce5023acc2ad0287bef0ccbb0f274026bcd37c810707c92726a18b",
         "brief": "Decides how a graph is drawn without help. One level per screen stays readable at any size, but never shows everything. The whole graph at once shows its shape and is soon a tangle. Hand placement looks best and needs positions stored and kept."
       },
       {
@@ -587,7 +531,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.255Z",
-        "hash": "1eb5ba99fa4963dc1566810da340db6d42184a9fe31de235cd759348c3e9ded8",
+        "hash": "c61175aada3519ce28dbd5f78c035420fd6f1a0a7c55bda240c364eb0fa42393",
         "brief": "Picks the text a generated diagram is written in. Mermaid is drawn by code hosts, with a plain layout. Graphviz lays out better but needs images. A writer of our own gives full control and is one more thing to maintain. Nothing in the graph depends on it."
       },
       {
@@ -618,7 +562,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.275Z",
-        "hash": "dd8938b4fd3432620728b443ccbc6a563dad1f3c7e0f7bb143dd2aca30e327be",
+        "hash": "195c4788d7af75245c2385f86f4ad901ff0a2dc084b678b7a533e388ffc2c55c",
         "brief": "Decides which ready-made views ship, and how the tool knows what a customer may see. Three views with a stated audience cost a field on every feature. Treating an unmarked feature as public is a wrong guess that shows. A free filter leaves the work to each reader."
       },
       {
@@ -643,7 +587,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.294Z",
-        "hash": "f4267f8d4a569c543dd3c871210cdda015e148836efc79ca8cc76be547a7e662",
+        "hash": "c6f12a00f99bc6d750288e4e2587abb840d651e7aa9bcee359405f9184faeac6",
         "brief": "A node with live data needs its data moved when it changes. Fixing the rules protects the data and leaves the steps open. Designing them now has no real node to test on. Refusing such changes would push them outside the tool, where nothing is recorded."
       },
       {
@@ -668,7 +612,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.315Z",
-        "hash": "d652cbf63d1975c8ef5af9315c70f58ffef65b3b2a49559c2785b50eb94b01b2",
+        "hash": "44662c85ca03079e594299c4d8dd928e7eedb9bbbcd9b142659db9f14f13cfd3",
         "brief": "Decides whether record keeping is offered without a graph. Waiting costs nothing unless somebody needs it. Splitting now is easier than later but means two tools to release. A mode that hides the graph keeps one tool and complicates it for everyone."
       },
       {
@@ -693,7 +637,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.341Z",
-        "hash": "3b1c744d7d2e56975fd9992cd73a959b77d487247fa54db947269c25d8399920",
+        "hash": "4c2d5da40c84b59d4e5be2f1a9f834b9219e12c1d7efe0d80a3bf9712ca97658",
         "brief": "Decides how many kinds of node a graph starts with. A small set is easy to learn, and the old kinds must be mapped onto it. Carrying all over needs no mapping but keeps kinds that are hardly used. Free naming leaves the check unable to know what a kind needs."
       },
       {
@@ -718,7 +662,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.365Z",
-        "hash": "249b6a1ec1ebd03bd0bc72ea40bf301bc2c28217a7d7832d3ad50d39420d8dc8",
+        "hash": "f0ef35691f1dc64a14c6bfc4593cab11b7ccc1ec0601fd89661ba33b5d678966",
         "brief": "Two builders who read the same words may build halves that do not fit. Stating what goes in, comes out and fails, in neutral types, prevents that in any language. Words alone keep the risk. The project's own syntax is exact and ties the graph to one language."
       },
       {
@@ -743,7 +687,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.393Z",
-        "hash": "9c71e3795a1fee775c89881361892e8a6c9d2a2da658ac50ccda9be06d31219a",
+        "hash": "5d1de6551ca8742e7977714705181dcae97b461ec4c66aac62878cc2b2996549",
         "brief": "Some output must match to the byte. Held in the graph, it survives a rebuild and can be compared. Left to the builder, it changes each time and breaks what matches on it. Kept in tests, it is safe, but the graph does not say who owns it."
       },
       {
@@ -774,7 +718,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.426Z",
-        "hash": "96781bfcfaf2d2a67954a34c5d331c21e8a371c3be5dc905cac2790e6cbcec6d",
+        "hash": "75239c7d2f4686c8f826ed8765f115309f2289f12e580a96354979b09dadd09e",
         "brief": "Decides whether a node can say where it came from. An optional field helps where there is a source, chiefly for drafts from code. A required one asks for an answer that is usually just a person. Version control shows who and when, not from which code."
       },
       {
@@ -805,7 +749,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.456Z",
-        "hash": "18e3888e7fd61943a6e64da6e4aca949b3daed1e714393b83c6d88b002551434",
+        "hash": "065c7dfdd2f9c5bf0164b5750236ff661649c7c4f8c07c52754329ac6d207b1d",
         "brief": "A builder that marks its own work reports success, and settles open questions unseen. A separate judge and filed choices show both, at the cost of a second pass over each build. A summary by the builder is cheap and has the same fault. Tests say nothing about choices."
       },
       {
@@ -830,7 +774,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.485Z",
-        "hash": "0eb78880c6fd59559fe39b3a1fbcb6996c34f1eb64bb08f0874236a11856b66c",
+        "hash": "fabaed6ef613fe2b1a31fc08965e65b198636ffd66dd01b5ffa9a10a4cfdcda8",
         "brief": "Picks the format of a generated file between the program and whatever runs the checks. JSON is read by every language with no extra library. YAML is kinder to people, who do not edit it. A SQLite file is quick to query and hard to look at."
       },
       {
@@ -861,7 +805,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.507Z",
-        "hash": "ff3e78065b8cd66d70337169ac9c127d23ded2f068d2123280fa93beca876045",
+        "hash": "d5400b267619cd39cc2184e90112d02e9bc715ba82d31d2caf901a3d2d1aedf2",
         "brief": "Code behind a drafted node must stand until its checks pass. As a state it ends, and the node then gets a class. As a class it would stay, and say something different in kind from the others. A note can be missed by the builder."
       },
       {
@@ -898,7 +842,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.536Z",
-        "hash": "423cefe78a8e623d2e70a5bab4d344c7bfcfc07fa631bb5d84ec88a29aa19395",
+        "hash": "af5c63c8a887ac8baed20589e5bd613b5fb6eb6c8c3de325ab5253c8fec6968c",
         "brief": "Several parts need the database. One layer in front costs some work now and lets the database change in one place. Changing every part on the day is cheaper until then. A general toolkit covers databases that may never be needed."
       },
       {
@@ -923,7 +867,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.577Z",
-        "hash": "7269277f7cb2d20a0e7c47b0b37f32d65544833ef5c7c95ac0582c4849b0e5c6",
+        "hash": "57a4b0d018cc63997d8f9274dff599ac68a4e9c09312c5ad9cb66985e44ea1aa",
         "brief": "Picks a database driver for a binary released on several platforms. Binding the C library is common and needs a compiler for each. Of the two that need none, one adds a small amount of vendored source and the other a great deal. The record does not say how fast each is."
       },
       {
@@ -954,7 +898,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.609Z",
-        "hash": "5fd8098f6593cbf08ba3dcea5b29caed58ead60c78337d433d2212db4be6884d",
+        "hash": "1e4675f7c7835306a43c5ea842477cd8766813fdb6a2118280eb9b11d9a72551",
         "brief": "A browser page cannot open a file on disk, and notes must be saved. Serving queries from the program keeps the knowledge of storage in one part. Loading the database in the page puts it in two. A static export is simple and cannot take notes."
       },
       {
@@ -985,7 +929,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.638Z",
-        "hash": "f990f59bfd51dd8376e5f4af316efbf60cd7ac36ef928814ac5b74531eaeab95",
+        "hash": "cead43fc541fce2948f5b446b5c6619a5156c1f1f4b279d4fb675feb2422b572",
         "brief": "The check must know which files are which node's. A separate file keeps paths out of the design, and can differ for each platform. A field is closer to hand and wrong as soon as there are two builds. Matching folder names needs no data and dictates every project's layout."
       },
       {
@@ -1010,7 +954,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.663Z",
-        "hash": "82e9292ec373fd439fbc49e3b72061c4920a4f49b5049dcd8368a49a938940e9",
+        "hash": "b9649eb40cd9c7c4529ad8d2d0939155e5eee8e9d81da39c88c2e809e2b1a16c",
         "brief": "With one file per system, edits collide and long text is cramped. A folder per node gives each its own files, and makes many folders. Splitting files as they grow puts the same problem off. A single file per node still has no room for examples or diagrams."
       },
       {
@@ -1035,7 +979,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.690Z",
-        "hash": "c5d1b228769574f87db809387d46024fe705a36fd0908265aac2066df6e00ae0",
+        "hash": "292ecccc3ae995e3191557d68c30f5e94380afc5abda495a2bda252b265f52bc",
         "brief": "Decides whether folders repeat the graph's nesting. Flat folders with a parent field make a move one changed line. Nested folders show the structure in a listing, and a move renames files. One level of nesting has a little of each fault."
       },
       {
@@ -1066,7 +1010,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.714Z",
-        "hash": "5ca3e87b77b0fcc9c615dbaafc8dc1aa3bf90f56af93f4e8be55fd2829e7a089",
+        "hash": "f46ab438142fbb5d7b2febc04ef3778a2cab81dac9bb70eef6d413bd77258421",
         "brief": "Decides what a node's folder is called. The ID never changes, so a rename moves nothing, but a listing cannot be read. The name reads well and has to follow every rename. Both together read well and still have to follow."
       },
       {
@@ -1097,7 +1041,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.735Z",
-        "hash": "2a0d9c35c61e7bad0b12bb2c35f0b47808e6506d99205714089eaab500856965",
+        "hash": "e07a8a57bed48328bf717f005653bc28b3822e9bf023699678047564a10ff8c0",
         "brief": "Everything in a node's folder reaches the build. Requiring each file to be listed stops a forgotten one from changing a result, for a line in the manifest each time. Allowing anything is easier and hides leftovers. A warning is easy to stop reading."
       },
       {
@@ -1128,7 +1072,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.760Z",
-        "hash": "67c955a5d318996287d3e2573025a5318ee1cffa6cd9514f8ec02b6f56b7550d",
+        "hash": "8d8b5840ba46eca41430dd778cbc5d64d8fc49a52d3d5a8367de526b086d8fd9",
         "brief": "Decides which facts are in the manifest. With all that the program reasons over there, one read answers most questions, and long text stays out. A bare manifest means opening many files. Everything in one place brings back cramped text."
       },
       {
@@ -1153,7 +1097,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.785Z",
-        "hash": "a799d501e5cd1ab1c7d0db5e1d8c255e423d4e2a841a7fd2f0a5f716d39a663f",
+        "hash": "daba16a45cd82fe6438d578dc841e69078b2f660bef22a10a44d4e327052645a",
         "brief": "Picks the format of a file read by programs and seldom by people. JSON with a schema can be checked by any tool and has no comments. YAML has comments and more ways to go wrong. An outline-like language reads well and needs a parser of its own in each tool."
       },
       {
@@ -1184,7 +1128,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.813Z",
-        "hash": "247211a8e0c1c8180f00b13fe2b1d4eee2e29eefa839e1e1672888a99170d3c2",
+        "hash": "b284b648d329e36d9978cb257698d5ac3adae5978b75a6d5407777c5df10a75e",
         "brief": "An author wants to set a node aside and keep its links. A status does that with one changed line. A second directory moves files, and every reader must know of it. Deleting it breaks what refers to it, and finding it again needs a search of the history."
       },
       {
@@ -1215,7 +1159,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.839Z",
-        "hash": "75a8b43c2768502f00ccd4ff46852ce53753384b3e6a7ac401dfe8f1a64d8e00",
+        "hash": "f317235b3a99252498a81a8049b256a9493c8dd17bf179798296c7c025e5a809",
         "brief": "Decides whether the types of files are fixed. A fixed list lets the program treat each one properly, and a new use needs a change to the tool. Free words can be misspelled and mean nothing to the program. An extension does not tell an example from exact text."
       },
       {
@@ -1240,7 +1184,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.864Z",
-        "hash": "bf2f0d6f78228a495fb722e80e109eef28b57c7ddb0b66802f69df20ac4245b3",
+        "hash": "23663379ab4df8e1b56f8f0d958bb3acbe1d3ba321c0a140d09a4706d4bc9321",
         "brief": "Decides which edits put generated work out of date. Counting any change is simple and safe, and a typo costs a rebuild. Going by type saves those rebuilds, though the builder does read the prose. Marks by the author are precise and will be forgotten."
       },
       {
@@ -1271,7 +1215,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.893Z",
-        "hash": "53a2b972057f1773998273f0ddd06793f86939851fe637e0de3ba9d529ac431d",
+        "hash": "95cd4e9c2af60fd63f06297e3de3d1ed920ef4ef794573e5ce5fccc4bc31a682",
         "brief": "Folders named by ID say nothing in a listing. An outline would help someone with only the files, and is a copy that can go stale. The lookup database already answers this. An outline on request does no harm and is one more command."
       },
       {
@@ -1296,7 +1240,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.916Z",
-        "hash": "c526f9a64fa67c43940f682321669fe2552eb9eae25350043a84642a546621e8",
+        "hash": "21a6a59e8bcadea8a3025b0f46dd6ee78b4e36dcca4193fe23865359fbeca77c",
         "brief": "Decides whether folders are grouped on disk. One directory is simple, and a node can change system without moving. A directory for each system helps someone browsing a code host, and moves files when a node moves. By kind helps neither much."
       },
       {
@@ -1327,7 +1271,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.940Z",
-        "hash": "4d243432d4e446540d1da5b5ade34efc36abc66bfb07a32404d202ceed603472",
+        "hash": "5e240f01b1cd322e35bcff39a728751d68155dd7ff8215602c0630cfd078043d",
         "brief": "Remarks need a place if the file can hold no comments. The notes database keeps them away from the generator, and out of version control. A field travels with the node, and every remark is then a change to it. A comments file has the same fault."
       },
       {
@@ -1352,7 +1296,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.962Z",
-        "hash": "0b46f4208d725d8f7ec6e9d5d5e6c58e708878a6efe888e1f3463cbfeb50af5b",
+        "hash": "6a4aa4358063412f5848630d5b618d3516bd632336b48b7bbae9e7c443bf0e58",
         "brief": "Patterns have the same mix of material as nodes. The same form means one reader and examples that compile. A format of their own needs a parser for them alone. A plain page loses the rules a program reads."
       },
       {
@@ -1377,7 +1321,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:09.986Z",
-        "hash": "89456c4b4a34ae2b0b6c6dc0336651624a90ec558f566b115448e918a3055e08",
+        "hash": "4c8f7330f6b41521f5e374a635a725df38cac8b60389fc81eb51bae057b4392a",
         "brief": "Decides what becomes of the file that maps nodes to paths. As JSON with the same content, it needs no parser of its own. Moving entries into the nodes puts facts about a checkout in the design. Leaving it as it is keeps a parser for one file."
       },
       {
@@ -1402,7 +1346,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.008Z",
-        "hash": "63b09271704313a7ebdc1f76e38b13f580b420001fec9377827e113a331eed10",
+        "hash": "992f14c873881a0119ad4cdad3a92bcef92d9cf55c482a834b2fe57af91948af",
         "brief": "Decides how graphs in an old format reach the new one. A converter used once keeps their IDs and can then be deleted. Reading both formats asks nothing of an author and is carried forever. Writing them again risks the IDs and the meaning."
       },
       {
@@ -1427,7 +1371,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.033Z",
-        "hash": "c01bb10df03d6271d0cb5595e5ac22b74d349f545680b33365c0cece5f4413b3",
+        "hash": "6768e255ea1299790b6cb334b26ebde951785e31ee9ac87524d8ecfb470b3ce9",
         "brief": "Decides whether a file holds a node's short label or its full name. The label makes a rename one change, and the full name is worked out. The full name can be read in the file, and a rename touches everything below. Labels unique everywhere become long."
       },
       {
@@ -1452,7 +1396,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.068Z",
-        "hash": "06c719ec45f5ab48871bdf06c5073278842a8f1cd6be9b435c95539a8e648966",
+        "hash": "76910094a2bc3ee50aea986464000ca6cf1e88cc937a0548ed44892336b44086",
         "brief": "Decides which side holds the link between a record and its node. On the record, asking a question leaves the node untouched. On the node, it shows in the node's file and each question edits it. Both sides can disagree and need a check."
       },
       {
@@ -1482,7 +1426,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.097Z",
-        "hash": "d17b018860f06dcf62ca635f03b034242400f3a81f3e2d1991d6e9394b2c68d5",
+        "hash": "db74af13c6ef12b88f9857c8977481963b8469679fbf6a6a4bbf53fb65d9c6ca",
         "brief": "The product has a background and records, and everything refers by ID. A node for it gives them something to name, for one more kind and a rule that there is exactly one. A loose file needs a special case for its records. Using the first system breaks with two."
       },
       {
@@ -1513,7 +1457,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.120Z",
-        "hash": "6e466b2b3c4a25052c02bf679224fe336e8cef4a5fb07e23e6367b1c9bbabbe2",
+        "hash": "adca858a56e97b6751a55315d5ccc5d7d4daf54fe0edc7dc450dcb4f145b9d2a",
         "brief": "Decides which records put a node out of date. An accepted decision changes what is built. A question or an idea changes nothing yet, so counting every record causes rebuilds for no reason. Counting none leaves code built against a decision that has since changed."
       },
       {
@@ -1538,7 +1482,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.146Z",
-        "hash": "af9c8331d0a71e350c87ba9d644a4a598db2233e35c827daef9c7cbbdbbcd59a",
+        "hash": "76381af232b98ad5b5755316f90ba22ca3b71171691c9613ca7c0634b2928536",
         "brief": "Settles file names, key style and a version mark that every tool will depend on. Following the other data file gives one habit for both. Naming the file after the node brings renames back. With no version, a reader cannot tell which rules apply."
       },
       {
@@ -1563,7 +1507,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.178Z",
-        "hash": "4db2c662d8ebb96fb2e4c4cb12c2ae7713097a92e08c58df1b384b7aea510a44",
+        "hash": "f1c2b33f942e61c8da702055968356c43246fa1f0da4d9e59091d736c876fc94",
         "brief": "Several terms can share a promise, and each promise is one check. A list of terms keeps it one. An entry for each repeats the promise and runs the check again for each. A named promise avoids that, with one more thing to define and look up."
       },
       {
@@ -1594,7 +1538,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.207Z",
-        "hash": "820b081ac80f18db28266e9f33d6c5cf02a2b4ac27cd2df267f5dde66a6aa5c0",
+        "hash": "349821def966a61f2f8e40945335359b14a85bbcc1c3933468832bf5eb6d98c3",
         "brief": "Systems drop hidden files into folders, and the check fails on files it does not know. Ignoring names with a leading dot avoids false failures, and could hide a file someone named that way. Failing on them annoys. Deleting them removes what the tool did not make."
       },
       {
@@ -1625,7 +1569,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.239Z",
-        "hash": "696e1d910c7b9229e639afda43340d0a10578f98653c72cd21a9173d8ccb3cbf",
+        "hash": "4fc51f4dfbcf02b132115e4178a1b83e5fe92e44aec09667c4afd128e6e03991",
         "brief": "Decides whether a missing parent is an error. Requiring one everywhere but the product keeps full names apart and a typo visible. Leaving records out lets two of the same name collide. Making it optional turns a mistake into a node at the top."
       },
       {
@@ -1656,7 +1600,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.267Z",
-        "hash": "eb586c46026baccee0df6e36433fb67870b0a09e8c32b5fc98971344b1f949ba",
+        "hash": "4e74d754a5e269f69faa6f64d304d6b056656273f1b06f48879cadb72404c6e2",
         "brief": "A parked node may have parts, and others may need it. Parking the parts too and failing what still requires it makes the author settle each case. Parking only the one leaves parts with no whole. Parking everything that needs it can take out much of a graph unseen."
       },
       {
@@ -1687,7 +1631,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.295Z",
-        "hash": "f5ae0d7da0beb29b666d9655e3a51f4f01c5673527b439cd6220a29586d923a9",
+        "hash": "a62d93026f7a383fce1368f650dc36f4e780534908aadb186c68c2bf9aad8d15",
         "brief": "Some small cases have no answer, and a builder will pick one for each. Writing them into the rules makes them known and open to argument. Allowing none leaves the cases undefined. Leaving them only in code means the next change may undo them unnoticed."
       },
       {
@@ -1718,7 +1662,7 @@
           }
         ],
         "minted_at": "2026-12-22T19:12:10.322Z",
-        "hash": "5910fedf772e7d497ad714ec5dda222081f4d43d1ddf67378f2c463d340f255e",
+        "hash": "6fb028d470f94cac2e9aea2eb6bd39cd2c1429a823379b2d4ff45ff1b13957ba",
         "brief": "Folders allow mistakes one file could not hold: a path outside the folder, a file listed twice, two texts on a record. A rule for each gives the same guarantees, for a few checks. Trusting authors finds them late. A warning lets a broken graph through."
       }
     ]

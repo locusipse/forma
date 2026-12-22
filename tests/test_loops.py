@@ -282,11 +282,11 @@ class Loop(WithCenturion):
         now = tree(self.project)
         return {path.split("/")[1] for path in set(self.before) | set(now) if self.before.get(path) != now.get(path)}
 
-    def only_status_changed(self, ident):
-        """The record's folder is as it was, but for the status in its manifest."""
-        path = "graph/%s/node.json" % ident
-        now = self.manifest(ident)
-        self.assertEqual({**json.loads(self.before[path]), "status": now["status"]}, now)
+    def settled(self, ident, status, **answer):
+        """The record's manifest is as it was, but for this status and, when one is given, this answer."""
+        before = json.loads(self.before["graph/%s/node.json" % ident])
+        self.assertNotIn("answer", before)
+        self.assertEqual({**before, "status": status, **answer}, self.manifest(ident))
 
     def test_the_backlog_stops_at_a_gate_for_each_group_and_moves_only_what_is_approved(self):
         self.whole.result()
@@ -328,9 +328,10 @@ class Loop(WithCenturion):
         self.assertEqual([late], result["changed"])
         self.assertEqual(([], []), (result["failed"], result["waiting"]))
         self.assertEqual(set(ids.values()) - refused - {late}, {m["id"] for m in result["moved"]})
-        for ident in ids.values():
-            self.assertEqual("open" if ident in refused | {late} else "answered", self.manifest(ident)["status"])
-            self.only_status_changed(ident)
+        for ident in refused | {late}:
+            self.settled(ident, "open")
+        for m in result["moved"]:
+            self.settled(m["id"], "answered", answer=m["choice"])
         self.assertEqual(hashlib.sha256(SKILL.encode()).hexdigest(), result["skill_sha256"])
 
         checks, _ = backlog.grade(result, case)
@@ -349,8 +350,9 @@ class Loop(WithCenturion):
         self.assertEqual({ids["skip-when-wet"], ids["no-forecast"]}, self.changed_nodes())
         self.decide(2, "approve")
         result = self.result()
-        statuses = {name: self.manifest(ids[name])["status"] for name in ("skip-when-wet", "no-forecast", "water-by-photo")}
-        self.assertEqual({"skip-when-wet": "accepted", "no-forecast": "answered", "water-by-photo": "rejected"}, statuses)
+        self.settled(ids["skip-when-wet"], "accepted")
+        self.settled(ids["no-forecast"], "answered", answer="Water as the schedule says.")
+        self.settled(ids["water-by-photo"], "rejected")
         self.assertEqual(["cheap", "unstated"], [g["undo"] for g in result["groups"]])
         # The stand-in's first replies were refused: an empty brief, and a choice that is not an option.
         self.assertNotIn("", [b["brief"] for b in result["briefs"]])
@@ -429,6 +431,36 @@ fi
         result = self.result()
         self.assertEqual({ids["skip-when-wet"], ids["no-forecast"]}, {m["id"] for m in result["moved"]})
         self.assertEqual(([], []), (result["failed"], result["changed"]))
+
+    def test_a_record_stays_open_when_the_intent_of_its_node_changed(self):
+        self.install(record.PROPOSALS)
+        ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
+        self.at_gate(1)
+        # Of the two records of this group, only the proposal is about the weather service.
+        node = {**self.manifest(ids["weather-service"]), "intent": "Tells the forecast for a place, for a fee."}
+        path = self.project / "graph" / ids["weather-service"] / "node.json"
+        path.write_text(json.dumps(node, indent=2) + "\n", encoding="utf-8")
+        self.decide(1, "approve")
+        self.at_gate(2)
+        self.decide(2, "reject")
+        result = self.result()
+        self.assertEqual([ids["skip-when-wet"]], result["changed"])
+        self.assertEqual([ids["no-forecast"]], [m["id"] for m in result["moved"]])
+        self.settled(ids["skip-when-wet"], "open")
+
+    def test_a_question_somebody_answered_otherwise_is_not_counted_as_moved(self):
+        self.install(record.PROPOSALS)
+        ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
+        self.at_gate(1)
+        subprocess.run([str(self.tmp / "forma"), "record", "--answer", "Skip the day.", str(self.project),
+                        ids["no-forecast"], "answered"], check=True, capture_output=True)
+        self.decide(1, "approve")
+        self.at_gate(2)
+        self.decide(2, "reject")
+        result = self.result()
+        self.assertEqual([ids["no-forecast"]], result["changed"])
+        self.assertEqual([ids["skip-when-wet"]], [m["id"] for m in result["moved"]])
+        self.settled(ids["no-forecast"], "answered", answer="Skip the day.")
 
     def test_a_skill_that_changes_during_the_run_ends_it(self):
         # Three records are one batch, so the change falls between the briefs and the groups. The backlog's eight

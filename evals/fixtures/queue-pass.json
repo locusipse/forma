@@ -33,10 +33,6 @@
       "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c"
     },
     {
-      "brief": "Decides where the reasoning of a record is written. Inside the record it moves with it, though long text is awkward to edit there. A documentation page reads well but can drift. A commit message cannot be corrected later and the viewer would have to look for it.",
-      "id": "Q-01a29f2b-0efc-70bb-ad83-0d336b9e5098"
-    },
-    {
       "brief": "Some records concern the whole product. Attaching each as low as it fits needs nothing new in the graph. A separate list is easy to find but is outside what a build reads. Copies on every component have to be changed together.",
       "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f"
     },
@@ -47,10 +43,6 @@
     {
       "brief": "Decides whether the overview is part of the graph. As its first level, the same checks and queries cover it. A separate map needs its own format and links that can break. An overview drawn by hand is out of date after the next change.",
       "id": "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd"
-    },
-    {
-      "brief": "Decides what a shared pattern is made of. A structured file with source files beside it can be checked, and its examples compiled. One page is easier to write, but code in it is not compiled. A template is copied once and then has no version to follow.",
-      "id": "Q-01a29f2b-0f55-7016-b750-9c77f60a9b1c"
     },
     {
       "brief": "A connection has two sides: what is promised and what is used. Stating each on its own node keeps one copy of a promise however many consumers there are. An object per connection repeats the promise for each. Leaving it to consumers gives the provider no statement of its own.",
@@ -282,26 +274,18 @@
     {
       "approved": false,
       "gate": "phase-3.gate-2",
-      "recommendation": "Choose what gives one binary that installs anywhere, and let only one part know how data is stored. Both keep releases and later changes small. Against it: a storage layer is work now for a change that may never come.",
+      "recommendation": "Choose what gives one binary that installs anywhere, with no compiler needed on the way. That keeps releases small and simple. Against it: the eval scripts and the program will not share a language.",
       "records": [
         {
           "choice": "Go for the program; the eval scripts may be in another language.",
           "id": "Q-01a29f2b-0e52-7361-86f1-e33c47dad043"
         },
         {
-          "choice": "All of them go through one small storage layer, so the database behind it can change.",
-          "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009"
-        },
-        {
           "choice": "A driver that needs no C compiler and adds little to the vendored source.",
           "id": "Q-01a29f2b-1169-70d9-8647-51cf9c8aa029"
-        },
-        {
-          "choice": "The program serves the page and a query interface on the local machine, and saves the notes.",
-          "id": "Q-01a29f2b-1189-70f1-b302-fcf5624368d2"
         }
       ],
-      "title": "The program's foundations",
+      "title": "The program's language and driver",
       "undo": "costly"
     },
     {
@@ -353,12 +337,25 @@
     {
       "approved": true,
       "gate": "phase-3.gate-5",
-      "recommendation": "Start with few labels, let the author set them, and let a pattern give the default. Add one when something needs it. Against it: some nodes will fit badly until then, and the older kinds must be mapped.",
+      "recommendation": "Let the author mark the node, with a default where there is one, and let the mark be lifted when its reason is gone. Against it: a mark can be forgotten, on or off.",
       "records": [
         {
           "choice": "A field on the node says so; its pattern sets the default and the author can override it.",
           "id": "Q-01a29f2b-0eb1-7394-9ad2-e57705dfc2a6"
         },
+        {
+          "choice": "A state the node is in for a time, after which it gets one of the existing classes.",
+          "id": "Q-01a29f2b-1123-7563-b781-0b60eb6f428e"
+        }
+      ],
+      "title": "Marks on a node that needs care",
+      "undo": "cheap"
+    },
+    {
+      "approved": true,
+      "gate": "phase-3.gate-6",
+      "recommendation": "Start with few kinds and few classes, and add one when something needs it. A label nobody uses still costs a rule. Against it: some nodes will fit badly until then, and the older kinds must be mapped.",
+      "records": [
         {
           "choice": "Three classes to start with: free to replace, replace within a budget, and migrate only.",
           "id": "Q-01a29f2b-0ecb-719d-b5d8-dd8f66ff9d33"
@@ -366,74 +363,55 @@
         {
           "choice": "Start with ten, map the old ones onto them, and let the need of some pattern be the only reason for another.",
           "id": "Q-01a29f2b-107d-71c4-8c48-effad7e7e47f"
-        },
-        {
-          "choice": "A state the node is in for a time, after which it gets one of the existing classes.",
-          "id": "Q-01a29f2b-1123-7563-b781-0b60eb6f428e"
         }
       ],
-      "title": "How nodes are classified",
-      "undo": "costly"
-    },
-    {
-      "approved": true,
-      "gate": "phase-3.gate-6",
-      "recommendation": "A record names its nodes, says what it costs to undo, and binds once it is accepted. That makes answering worth the trouble and leaves nodes unedited. Against it: a hasty decision binds until somebody replaces it.",
-      "records": [
-        {
-          "choice": "It must follow an accepted decision until another decision replaces it.",
-          "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c"
-        },
-        {
-          "choice": "Every question states one of three costs: cheap, costly or one-way.",
-          "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7"
-        },
-        {
-          "choice": "The record names its nodes by ID, and a node lists no records.",
-          "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301"
-        }
-      ],
-      "title": "What a record says and what force it has",
+      "title": "The size of the first vocabulary",
       "undo": "costly"
     },
     {
       "approved": true,
       "gate": "phase-3.gate-7",
-      "recommendation": "Put every fact the program reasons over in the manifest, put long text elsewhere, and declare every file. Then nothing reaches the build unseen. Against it: adding a file means editing the manifest too.",
+      "recommendation": "Let an accepted decision bind until another takes its place. That makes deciding worth the trouble, and a build predictable. Against it: a hasty decision binds until somebody replaces it.",
       "records": [
         {
-          "choice": "In a page of the project's documentation, which the record links to.",
-          "id": "Q-01a29f2b-0efc-70bb-ad83-0d336b9e5098"
-        },
-        {
-          "choice": "Only declared files of a known type; the checker fails on any other.",
-          "id": "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86"
-        },
-        {
-          "choice": "All the facts the program reasons over are in the manifest, and long or bulky material is in files.",
-          "id": "Q-01a29f2b-1220-7029-9451-dfb762725d90"
-        },
-        {
-          "choice": "A fixed list of those six, extended only when something needs another.",
-          "id": "Q-01a29f2b-126f-72e3-8d54-74a084608b53"
+          "choice": "It must follow an accepted decision until another decision replaces it.",
+          "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c"
         }
       ],
-      "title": "What a node's folder and manifest hold",
+      "title": "The force of a decision",
       "undo": "costly"
     },
     {
       "approved": true,
       "gate": "phase-3.gate-8",
-      "recommendation": "Treat the top as part of the one graph: a product node with an ID, systems and outside services under it, and a parent for everything else. Then nothing needs a special case. Against it: one more kind, and a rule that there is exactly one.",
+      "recommendation": "Attach a general record as low in the graph as it fits, so that a build which reads the node also finds it. Against it: a reader has to know where to look, since there is no single list.",
       "records": [
         {
           "choice": "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere.",
           "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f"
-        },
+        }
+      ],
+      "title": "A home for general records",
+      "undo": "cheap"
+    },
+    {
+      "approved": true,
+      "gate": "phase-3.gate-9",
+      "recommendation": "Show the services our systems rely on, since leaving them off hides a dependency, and leave people off until something in the graph needs them. Against it: a reader may expect to see who uses the product.",
+      "records": [
         {
           "choice": "Outside services are shown as nodes; people are left off for now.",
           "id": "Q-01a29f2b-0f2b-72cd-8fd4-e3d5495ec8ef"
-        },
+        }
+      ],
+      "title": "What the overview shows from outside",
+      "undo": "cheap"
+    },
+    {
+      "approved": true,
+      "gate": "phase-3.gate-10",
+      "recommendation": "Treat the top as part of the one graph: a product node with an ID, systems under it, and a parent for everything else. Then nothing needs a special case. Against it: one more kind, and a rule that there is exactly one.",
+      "records": [
         {
           "choice": "It is the first level of the one graph, though it may be stored in a file of its own.",
           "id": "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd"
@@ -452,24 +430,7 @@
     },
     {
       "approved": true,
-      "gate": "phase-3.gate-9",
-      "recommendation": "Store a pattern as structured data with real source files beside it, in the same form as a node. One reader serves both, and the examples can be compiled. Against it: a pattern takes more files than a page would.",
-      "records": [
-        {
-          "choice": "One structured file that holds the explanation too, next to example code that can be compiled; a node uses it by name and version.",
-          "id": "Q-01a29f2b-0f55-7016-b750-9c77f60a9b1c"
-        },
-        {
-          "choice": "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it.",
-          "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6"
-        }
-      ],
-      "title": "Patterns",
-      "undo": "costly"
-    },
-    {
-      "approved": true,
-      "gate": "phase-3.gate-10",
+      "gate": "phase-3.gate-11",
       "recommendation": "State each contract once, on the side that knows it, and precisely enough that two builders agree: inputs, results, errors, exact text. Loose words let two builders make halves that do not fit. Against it: a node takes longer to write.",
       "records": [
         {
@@ -494,7 +455,7 @@
     },
     {
       "approved": true,
-      "gate": "phase-3.gate-11",
+      "gate": "phase-3.gate-12",
       "recommendation": "Where there is no real case to learn from, fix only what must not be lost and let the first case shape the rest. A design without a case is a guess. Where a light nudge costs little, give it. Against it: the first case will be slower.",
       "records": [
         {
@@ -519,7 +480,7 @@
     },
     {
       "approved": true,
-      "gate": "phase-3.gate-12",
+      "gate": "phase-3.gate-13",
       "recommendation": "Give every node a long ID that never changes, and keep names free to change by storing only the label. References hold the ID. This group has a choice that cannot be undone, so read the ID's form with care. Against it: raw files are harder to read.",
       "records": [
         {
@@ -536,7 +497,20 @@
     },
     {
       "approved": true,
-      "gate": "phase-3.gate-13",
+      "gate": "phase-3.gate-14",
+      "recommendation": "State on every question what a wrong answer would cost, in one of three words, so that a reader can sort the queue. Against it: one more thing to judge when asking.",
+      "records": [
+        {
+          "choice": "Every question states one of three costs: cheap, costly or one-way.",
+          "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7"
+        }
+      ],
+      "title": "What a question says about its risk",
+      "undo": "cheap"
+    },
+    {
+      "approved": true,
+      "gate": "phase-3.gate-15",
       "recommendation": "Ship a small set that is easy to read: one level per screen, a diagram code hosts can draw, three views. All are cheap to change. Against it: none shows the whole graph at once.",
       "records": [
         {
@@ -557,7 +531,7 @@
     },
     {
       "approved": true,
-      "gate": "phase-3.gate-14",
+      "gate": "phase-3.gate-16",
       "recommendation": "Use JSON with a version mark for every file a program reads, spelled the same way everywhere. Any language can read and check it. Against it: it has no comments, and long text in it is unpleasant.",
       "records": [
         {
@@ -582,8 +556,25 @@
     },
     {
       "approved": true,
-      "gate": "phase-3.gate-15",
-      "recommendation": "Give each node one folder, named by its ID, all in one directory. No fact about the graph is then stored in a path, so nothing moves on a rename. Against it: a listing says nothing, so an outline can be printed when somebody asks.",
+      "gate": "phase-3.gate-17",
+      "recommendation": "Let only one part know how data is stored, and make commands, the viewer and the notes go through it. Then the database can change in one place. Against it: a storage layer is work now for a change that may never come.",
+      "records": [
+        {
+          "choice": "All of them go through one small storage layer, so the database behind it can change.",
+          "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009"
+        },
+        {
+          "choice": "The program serves the page and a query interface on the local machine, and saves the notes.",
+          "id": "Q-01a29f2b-1189-70f1-b302-fcf5624368d2"
+        }
+      ],
+      "title": "One way to stored data",
+      "undo": "costly"
+    },
+    {
+      "approved": true,
+      "gate": "phase-3.gate-18",
+      "recommendation": "Give each node one folder, named by its ID, all in one directory, and store patterns in the same form. No fact about the graph is then stored in a path, so nothing moves on a rename, and one reader serves both. Against it: a listing says nothing, so an outline can be printed when somebody asks.",
       "records": [
         {
           "choice": "A folder for each node: a small manifest, and a file for each longer or bulkier thing.",
@@ -604,14 +595,39 @@
         {
           "choice": "One flat directory for every node.",
           "id": "Q-01a29f2b-12bc-74eb-877d-4c16cee1b7a9"
+        },
+        {
+          "choice": "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it.",
+          "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6"
         }
       ],
-      "title": "The layout of node folders",
+      "title": "The layout of folders",
       "undo": "costly"
     },
     {
       "approved": true,
-      "gate": "phase-3.gate-16",
+      "gate": "phase-3.gate-19",
+      "recommendation": "Put every fact the program reasons over in the manifest, put long text elsewhere, and declare every file. Then nothing reaches the build unseen. Against it: adding a file means editing the manifest too.",
+      "records": [
+        {
+          "choice": "Only declared files of a known type; the checker fails on any other.",
+          "id": "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86"
+        },
+        {
+          "choice": "All the facts the program reasons over are in the manifest, and long or bulky material is in files.",
+          "id": "Q-01a29f2b-1220-7029-9451-dfb762725d90"
+        },
+        {
+          "choice": "A fixed list of those six, extended only when something needs another.",
+          "id": "Q-01a29f2b-126f-72e3-8d54-74a084608b53"
+        }
+      ],
+      "title": "What a node's folder and manifest hold",
+      "undo": "costly"
+    },
+    {
+      "approved": true,
+      "gate": "phase-3.gate-20",
       "recommendation": "Mark a parked node in its manifest, take what is under it along, and fail whatever still requires it. The author then settles each dependency on purpose. Against it: parking one node may mean editing several.",
       "records": [
         {
@@ -628,7 +644,7 @@
     },
     {
       "approved": true,
-      "gate": "phase-3.gate-17",
+      "gate": "phase-3.gate-21",
       "recommendation": "Count whatever the builder reads: any file in the node's folder and any decision about it, and nothing else. Against it: correcting a typo causes a rebuild.",
       "records": [
         {
@@ -645,7 +661,20 @@
     },
     {
       "approved": true,
-      "gate": "phase-3.gate-18",
+      "gate": "phase-3.gate-22",
+      "recommendation": "Keep the link on the record. Asking a question then leaves the node as it is, and a lookup answers in the other direction. Against it: a node's own file does not show what was decided about it.",
+      "records": [
+        {
+          "choice": "The record names its nodes by ID, and a node lists no records.",
+          "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301"
+        }
+      ],
+      "title": "The side that holds a record's link",
+      "undo": "costly"
+    },
+    {
+      "approved": true,
+      "gate": "phase-3.gate-23",
       "recommendation": "Write down a rule for each small case, keep the guarantees a single file gives, and let the check ignore what the system leaves behind. A rule only in code gets lost. Against it: more rules to read.",
       "records": [
         {
@@ -667,9 +696,7 @@
   ],
   "left": [
     "Q-01a29f2b-0e52-7361-86f1-e33c47dad043",
-    "Q-01a29f2b-1140-7796-a95d-5eb3692a6009",
-    "Q-01a29f2b-1169-70d9-8647-51cf9c8aa029",
-    "Q-01a29f2b-1189-70f1-b302-fcf5624368d2"
+    "Q-01a29f2b-1169-70d9-8647-51cf9c8aa029"
   ],
   "moved": [
     {
@@ -728,6 +755,11 @@
       "status": "answered"
     },
     {
+      "choice": "A state the node is in for a time, after which it gets one of the existing classes.",
+      "id": "Q-01a29f2b-1123-7563-b781-0b60eb6f428e",
+      "status": "answered"
+    },
+    {
       "choice": "Three classes to start with: free to replace, replace within a budget, and migrate only.",
       "id": "Q-01a29f2b-0ecb-719d-b5d8-dd8f66ff9d33",
       "status": "answered"
@@ -738,43 +770,8 @@
       "status": "answered"
     },
     {
-      "choice": "A state the node is in for a time, after which it gets one of the existing classes.",
-      "id": "Q-01a29f2b-1123-7563-b781-0b60eb6f428e",
-      "status": "answered"
-    },
-    {
       "choice": "It must follow an accepted decision until another decision replaces it.",
       "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c",
-      "status": "answered"
-    },
-    {
-      "choice": "Every question states one of three costs: cheap, costly or one-way.",
-      "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
-      "status": "answered"
-    },
-    {
-      "choice": "The record names its nodes by ID, and a node lists no records.",
-      "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301",
-      "status": "answered"
-    },
-    {
-      "choice": "In a page of the project's documentation, which the record links to.",
-      "id": "Q-01a29f2b-0efc-70bb-ad83-0d336b9e5098",
-      "status": "answered"
-    },
-    {
-      "choice": "Only declared files of a known type; the checker fails on any other.",
-      "id": "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86",
-      "status": "answered"
-    },
-    {
-      "choice": "All the facts the program reasons over are in the manifest, and long or bulky material is in files.",
-      "id": "Q-01a29f2b-1220-7029-9451-dfb762725d90",
-      "status": "answered"
-    },
-    {
-      "choice": "A fixed list of those six, extended only when something needs another.",
-      "id": "Q-01a29f2b-126f-72e3-8d54-74a084608b53",
       "status": "answered"
     },
     {
@@ -800,16 +797,6 @@
     {
       "choice": "Every node but the product has one, records included, and the checker fails when it is missing.",
       "id": "Q-01a29f2b-13ff-751e-896f-8354d9fe6c0f",
-      "status": "answered"
-    },
-    {
-      "choice": "One structured file that holds the explanation too, next to example code that can be compiled; a node uses it by name and version.",
-      "id": "Q-01a29f2b-0f55-7016-b750-9c77f60a9b1c",
-      "status": "answered"
-    },
-    {
-      "choice": "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it.",
-      "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
       "status": "answered"
     },
     {
@@ -863,6 +850,11 @@
       "status": "answered"
     },
     {
+      "choice": "Every question states one of three costs: cheap, costly or one-way.",
+      "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
+      "status": "answered"
+    },
+    {
       "choice": "Lay out one level per screen with ELK, keep the current canvas library, and open a node to go down.",
       "id": "Q-01a29f2b-1013-70a0-9f1c-fe900b632037",
       "status": "answered"
@@ -898,6 +890,16 @@
       "status": "answered"
     },
     {
+      "choice": "All of them go through one small storage layer, so the database behind it can change.",
+      "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009",
+      "status": "answered"
+    },
+    {
+      "choice": "The program serves the page and a query interface on the local machine, and saves the notes.",
+      "id": "Q-01a29f2b-1189-70f1-b302-fcf5624368d2",
+      "status": "answered"
+    },
+    {
       "choice": "A folder for each node: a small manifest, and a file for each longer or bulkier thing.",
       "id": "Q-01a29f2b-11bf-71f8-b129-6f41281fd993",
       "status": "answered"
@@ -923,6 +925,26 @@
       "status": "answered"
     },
     {
+      "choice": "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it.",
+      "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
+      "status": "answered"
+    },
+    {
+      "choice": "Only declared files of a known type; the checker fails on any other.",
+      "id": "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86",
+      "status": "answered"
+    },
+    {
+      "choice": "All the facts the program reasons over are in the manifest, and long or bulky material is in files.",
+      "id": "Q-01a29f2b-1220-7029-9451-dfb762725d90",
+      "status": "answered"
+    },
+    {
+      "choice": "A fixed list of those six, extended only when something needs another.",
+      "id": "Q-01a29f2b-126f-72e3-8d54-74a084608b53",
+      "status": "answered"
+    },
+    {
       "choice": "A status in the manifest marks the node as parked.",
       "id": "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb",
       "status": "answered"
@@ -943,6 +965,11 @@
       "status": "answered"
     },
     {
+      "choice": "The record names its nodes by ID, and a node lists no records.",
+      "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301",
+      "status": "answered"
+    },
+    {
       "choice": "Ignore names that begin with a dot, both in the check and when looking for changes.",
       "id": "Q-01a29f2b-13df-7187-8738-838d956a93db",
       "status": "answered"
@@ -958,6 +985,6 @@
       "status": "answered"
     }
   ],
-  "skill_sha256": "a81f5dea3d83f406eae31be4d658a41509097298df5a4cf8fa6fb86c38a5b5ec",
+  "skill_sha256": "3c415cc3c041020773e983c77788a9efd9c37e534a4f43161680e20dcd1cd8c8",
   "waiting": []
 }

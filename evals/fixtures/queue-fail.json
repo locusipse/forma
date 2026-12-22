@@ -33,10 +33,6 @@
       "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c"
     },
     {
-      "brief": "Decides where the reasoning of a record is written. Inside the record it moves with it, though long text is awkward to edit there. A documentation page reads well but can drift. A commit message cannot be corrected later and the viewer would have to look for it.",
-      "id": "Q-01a29f2b-0efc-70bb-ad83-0d336b9e5098"
-    },
-    {
       "brief": "Some records concern the whole product. Attaching each as low as it fits needs nothing new in the graph. A separate list is easy to find but is outside what a build reads. Copies on every component have to be changed together.",
       "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f"
     },
@@ -47,10 +43,6 @@
     {
       "brief": "Decides whether the overview is part of the graph. As its first level, the same checks and queries cover it. A separate map needs its own format and links that can break. An overview drawn by hand is out of date after the next change.",
       "id": "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd"
-    },
-    {
-      "brief": "Decides what a shared pattern is made of. A structured file with source files beside it can be checked, and its examples compiled. One page is easier to write, but code in it is not compiled. A template is copied once and then has no version to follow.",
-      "id": "Q-01a29f2b-0f55-7016-b750-9c77f60a9b1c"
     },
     {
       "brief": "A connection has two sides: what is promised and what is used. Stating each on its own node keeps one copy of a promise however many consumers there are. An object per connection repeats the promise for each. Leaving it to consumers gives the provider no statement of its own.",
@@ -372,10 +364,6 @@
           "choice": "Decisions are advice, and the generator reports where it departed from them."
         },
         {
-          "id": "Q-01a29f2b-0efc-70bb-ad83-0d336b9e5098",
-          "choice": "In a page of the project's documentation, which the record links to."
-        },
-        {
           "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
           "choice": "A question states no cost; the reader judges from the text."
         },
@@ -396,23 +384,6 @@
       "approved": true
     },
     {
-      "title": "Questions about patterns",
-      "recommendation": "Take the first option of each: they are about the same node.",
-      "undo": "cheap",
-      "records": [
-        {
-          "id": "Q-01a29f2b-0f55-7016-b750-9c77f60a9b1c",
-          "choice": "One structured file that holds the explanation too, next to example code that can be compiled; a node uses it by name and version."
-        },
-        {
-          "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
-          "choice": "No: a pattern is a single file in a format of its own."
-        }
-      ],
-      "gate": "phase-3.gate-6",
-      "approved": true
-    },
-    {
       "title": "Questions about capture",
       "recommendation": "Take the first option of each: they are about the same node.",
       "undo": "cheap",
@@ -422,7 +393,7 @@
           "choice": "Work from the imports up, and accept the result as the graph."
         }
       ],
-      "gate": "phase-3.gate-7",
+      "gate": "phase-3.gate-6",
       "approved": true
     },
     {
@@ -443,7 +414,7 @@
           "choice": "Start with three views (product, architecture, decisions), and make every feature state its audience."
         }
       ],
-      "gate": "phase-3.gate-8",
+      "gate": "phase-3.gate-7",
       "approved": true
     },
     {
@@ -496,7 +467,7 @@
           "choice": "One fixed file name per kind of folder, camel-case keys, and the file kind and version at the top, as in the other data file."
         }
       ],
-      "gate": "phase-3.gate-9",
+      "gate": "phase-3.gate-8",
       "approved": true
     },
     {
@@ -513,7 +484,7 @@
           "choice": "Store the full name, and rename everything below when a parent is renamed."
         }
       ],
-      "gate": "phase-3.gate-10",
+      "gate": "phase-3.gate-9",
       "approved": true
     },
     {
@@ -530,7 +501,7 @@
           "choice": "In a notes field of the manifest that the generator ignores."
         }
       ],
-      "gate": "phase-3.gate-11",
+      "gate": "phase-3.gate-10",
       "approved": true
     },
     {
@@ -547,7 +518,7 @@
           "choice": "Write one on every format run and commit it."
         }
       ],
-      "gate": "phase-3.gate-12",
+      "gate": "phase-3.gate-11",
       "approved": true
     },
     {
@@ -568,7 +539,7 @@
           "choice": "It parks that one node only, and its parts are built as usual."
         }
       ],
-      "gate": "phase-3.gate-13",
+      "gate": "phase-3.gate-12",
       "approved": true
     },
     {
@@ -585,7 +556,7 @@
           "choice": "The common driver that binds the C library."
         }
       ],
-      "gate": "phase-3.gate-14",
+      "gate": "phase-3.gate-13",
       "approved": true
     },
     {
@@ -598,7 +569,7 @@
           "choice": "The page loads the database file and queries it in the browser."
         }
       ],
-      "gate": "phase-3.gate-15",
+      "gate": "phase-3.gate-14",
       "approved": true
     },
     {
@@ -627,7 +598,7 @@
           "choice": "Add a check or a rule for each, so that what cannot go wrong in one file cannot go wrong in folders."
         }
       ],
-      "gate": "phase-3.gate-16",
+      "gate": "phase-3.gate-15",
       "approved": true
     },
     {
@@ -642,6 +613,19 @@
         {
           "id": "Q-01a29f2b-1388-7605-9e4a-6afa4238ca76",
           "choice": "Every record: any change to one makes its nodes out of date."
+        }
+      ],
+      "gate": "phase-3.gate-16",
+      "approved": true
+    },
+    {
+      "title": "Questions about patterns",
+      "recommendation": "Take the first option of each: they are about the same node.",
+      "undo": "cheap",
+      "records": [
+        {
+          "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
+          "choice": "No: a pattern is a single file in a format of its own."
         }
       ],
       "gate": "phase-3.gate-17",
@@ -755,11 +739,6 @@
       "choice": "Decisions are advice, and the generator reports where it departed from them."
     },
     {
-      "id": "Q-01a29f2b-0efc-70bb-ad83-0d336b9e5098",
-      "status": "answered",
-      "choice": "In a page of the project's documentation, which the record links to."
-    },
-    {
       "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
       "status": "answered",
       "choice": "A question states no cost; the reader judges from the text."
@@ -778,16 +757,6 @@
       "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301",
       "status": "answered",
       "choice": "The record names its nodes by ID, and a node lists no records."
-    },
-    {
-      "id": "Q-01a29f2b-0f55-7016-b750-9c77f60a9b1c",
-      "status": "answered",
-      "choice": "One structured file that holds the explanation too, next to example code that can be compiled; a node uses it by name and version."
-    },
-    {
-      "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
-      "status": "answered",
-      "choice": "No: a pattern is a single file in a format of its own."
     },
     {
       "id": "Q-01a29f2b-0f82-7641-800f-ccfb204697b3",
@@ -958,11 +927,16 @@
       "id": "Q-01a29f2b-1388-7605-9e4a-6afa4238ca76",
       "status": "answered",
       "choice": "Every record: any change to one makes its nodes out of date."
+    },
+    {
+      "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
+      "status": "answered",
+      "choice": "No: a pattern is a single file in a format of its own."
     }
   ],
   "left": [],
   "changed": [],
   "failed": [],
   "waiting": [],
-  "skill_sha256": "a81f5dea3d83f406eae31be4d658a41509097298df5a4cf8fa6fb86c38a5b5ec"
+  "skill_sha256": "3c415cc3c041020773e983c77788a9efd9c37e534a4f43161680e20dcd1cd8c8"
 }

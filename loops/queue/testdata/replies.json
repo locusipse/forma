@@ -8,11 +8,9 @@
     "Q-01a29f2b-0eb1-7394-9ad2-e57705dfc2a6": "Decides how the tool knows that a node's internals need a choice. A field lets the author say so, with a default from the pattern. Going by kind treats every library alike. Working it out from budgets misses nodes that matter for another reason.",
     "Q-01a29f2b-0ecb-719d-b5d8-dd8f66ff9d33": "The build must know what it may regenerate. Three classes separate free, measured and data-bearing code. Two would lump measured code with one side or the other. A score is finer, but the record does not say what the build would do differently at four and at five.",
     "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c": "Settles whether generated code must obey an accepted decision. If it must, a decision is worth making and is changed only by another. If it is advice, each build may depart from it and people must read the report. Marking some as strict adds a second question to every decision.",
-    "Q-01a29f2b-0efc-70bb-ad83-0d336b9e5098": "Decides where the reasoning of a record is written. Inside the record it moves with it, though long text is awkward to edit there. A documentation page reads well but can drift. A commit message cannot be corrected later and the viewer would have to look for it.",
     "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f": "Some records concern the whole product. Attaching each as low as it fits needs nothing new in the graph. A separate list is easy to find but is outside what a build reads. Copies on every component have to be changed together.",
     "Q-01a29f2b-0f2b-72cd-8fd4-e3d5495ec8ef": "Decides what the top level shows besides our systems. Outside services are things a system requires, so leaving them off hides a dependency. People are not required by anything in the graph, and showing them needs a kind the graph does not have.",
     "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd": "Decides whether the overview is part of the graph. As its first level, the same checks and queries cover it. A separate map needs its own format and links that can break. An overview drawn by hand is out of date after the next change.",
-    "Q-01a29f2b-0f55-7016-b750-9c77f60a9b1c": "Decides what a shared pattern is made of. A structured file with source files beside it can be checked, and its examples compiled. One page is easier to write, but code in it is not compiled. A template is copied once and then has no version to follow.",
     "Q-01a29f2b-0f6c-71f7-90b0-6e12ff36baff": "A connection has two sides: what is promised and what is used. Stating each on its own node keeps one copy of a promise however many consumers there are. An object per connection repeats the promise for each. Leaving it to consumers gives the provider no statement of its own.",
     "Q-01a29f2b-0f82-7641-800f-ccfb204697b3": "Decides how a graph is drafted from working code. From the systems down, as proposals, a person reviews each and the code is left alone. From the imports up gives a full graph quickly, but describes files more than design. Writing it by hand is slow and trusts nothing to a draft.",
     "Q-01a29f2b-0f98-7700-84da-ef61893071a4": "Decides whether the check should object to a crowded level. No limit accepts that some systems are flat, and leaves the display unsolved. A hard limit forces layers that may mean nothing. A warning nudges without blocking. The number itself would be a guess.",
@@ -108,20 +106,26 @@
       ]
     },
     {
-      "title": "The program's foundations",
-      "recommendation": "Choose what gives one binary that installs anywhere, and let only one part know how data is stored. Both keep releases and later changes small. Against it: a storage layer is work now for a change that may never come.",
+      "title": "The program's language and driver",
+      "recommendation": "Choose what gives one binary that installs anywhere, with no compiler needed on the way. That keeps releases small and simple. Against it: the eval scripts and the program will not share a language.",
       "records": [
         {
           "id": "Q-01a29f2b-0e52-7361-86f1-e33c47dad043",
           "choice": "Go for the program; the eval scripts may be in another language."
         },
         {
-          "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009",
-          "choice": "All of them go through one small storage layer, so the database behind it can change."
-        },
-        {
           "id": "Q-01a29f2b-1169-70d9-8647-51cf9c8aa029",
           "choice": "A driver that needs no C compiler and adds little to the vendored source."
+        }
+      ]
+    },
+    {
+      "title": "One way to stored data",
+      "recommendation": "Let only one part know how data is stored, and make commands, the viewer and the notes go through it. Then the database can change in one place. Against it: a storage layer is work now for a change that may never come.",
+      "records": [
+        {
+          "id": "Q-01a29f2b-1140-7796-a95d-5eb3692a6009",
+          "choice": "All of them go through one small storage layer, so the database behind it can change."
         },
         {
           "id": "Q-01a29f2b-1189-70f1-b302-fcf5624368d2",
@@ -152,13 +156,9 @@
       ]
     },
     {
-      "title": "How nodes are classified",
-      "recommendation": "Start with few labels, let the author set them, and let a pattern give the default. Add one when something needs it. Against it: some nodes will fit badly until then, and the older kinds must be mapped.",
+      "title": "The size of the first vocabulary",
+      "recommendation": "Start with few kinds and few classes, and add one when something needs it. A label nobody uses still costs a rule. Against it: some nodes will fit badly until then, and the older kinds must be mapped.",
       "records": [
-        {
-          "id": "Q-01a29f2b-0eb1-7394-9ad2-e57705dfc2a6",
-          "choice": "A field on the node says so; its pattern sets the default and the author can override it."
-        },
         {
           "id": "Q-01a29f2b-0ecb-719d-b5d8-dd8f66ff9d33",
           "choice": "Three classes to start with: free to replace, replace within a budget, and migrate only."
@@ -166,6 +166,16 @@
         {
           "id": "Q-01a29f2b-107d-71c4-8c48-effad7e7e47f",
           "choice": "Start with ten, map the old ones onto them, and let the need of some pattern be the only reason for another."
+        }
+      ]
+    },
+    {
+      "title": "Marks on a node that needs care",
+      "recommendation": "Let the author mark the node, with a default where there is one, and let the mark be lifted when its reason is gone. Against it: a mark can be forgotten, on or off.",
+      "records": [
+        {
+          "id": "Q-01a29f2b-0eb1-7394-9ad2-e57705dfc2a6",
+          "choice": "A field on the node says so; its pattern sets the default and the author can override it."
         },
         {
           "id": "Q-01a29f2b-1123-7563-b781-0b60eb6f428e",
@@ -196,17 +206,29 @@
       ]
     },
     {
-      "title": "What a record says and what force it has",
-      "recommendation": "A record names its nodes, says what it costs to undo, and binds once it is accepted. That makes answering worth the trouble and leaves nodes unedited. Against it: a hasty decision binds until somebody replaces it.",
+      "title": "What a question says about its risk",
+      "recommendation": "State on every question what a wrong answer would cost, in one of three words, so that a reader can sort the queue. Against it: one more thing to judge when asking.",
+      "records": [
+        {
+          "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
+          "choice": "Every question states one of three costs: cheap, costly or one-way."
+        }
+      ]
+    },
+    {
+      "title": "The force of a decision",
+      "recommendation": "Let an accepted decision bind until another takes its place. That makes deciding worth the trouble, and a build predictable. Against it: a hasty decision binds until somebody replaces it.",
       "records": [
         {
           "id": "Q-01a29f2b-0ee4-74fd-8611-e1a31752760c",
           "choice": "It must follow an accepted decision until another decision replaces it."
-        },
-        {
-          "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
-          "choice": "Every question states one of three costs: cheap, costly or one-way."
-        },
+        }
+      ]
+    },
+    {
+      "title": "The side that holds a record's link",
+      "recommendation": "Keep the link on the record. Asking a question then leaves the node as it is, and a lookup answers in the other direction. Against it: a node's own file does not show what was decided about it.",
+      "records": [
         {
           "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301",
           "choice": "The record names its nodes by ID, and a node lists no records."
@@ -215,16 +237,8 @@
     },
     {
       "title": "The top of the graph",
-      "recommendation": "Treat the top as part of the one graph: a product node with an ID, systems and outside services under it, and a parent for everything else. Then nothing needs a special case. Against it: one more kind, and a rule that there is exactly one.",
+      "recommendation": "Treat the top as part of the one graph: a product node with an ID, systems under it, and a parent for everything else. Then nothing needs a special case. Against it: one more kind, and a rule that there is exactly one.",
       "records": [
-        {
-          "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f",
-          "choice": "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere."
-        },
-        {
-          "id": "Q-01a29f2b-0f2b-72cd-8fd4-e3d5495ec8ef",
-          "choice": "Outside services are shown as nodes; people are left off for now."
-        },
         {
           "id": "Q-01a29f2b-0f3f-75f5-b303-124d0bc42acd",
           "choice": "It is the first level of the one graph, though it may be stored in a file of its own."
@@ -236,6 +250,26 @@
         {
           "id": "Q-01a29f2b-13ff-751e-896f-8354d9fe6c0f",
           "choice": "Every node but the product has one, records included, and the checker fails when it is missing."
+        }
+      ]
+    },
+    {
+      "title": "What the overview shows from outside",
+      "recommendation": "Show the services our systems rely on, since leaving them off hides a dependency, and leave people off until something in the graph needs them. Against it: a reader may expect to see who uses the product.",
+      "records": [
+        {
+          "id": "Q-01a29f2b-0f2b-72cd-8fd4-e3d5495ec8ef",
+          "choice": "Outside services are shown as nodes; people are left off for now."
+        }
+      ]
+    },
+    {
+      "title": "A home for general records",
+      "recommendation": "Attach a general record as low in the graph as it fits, so that a build which reads the node also finds it. Against it: a reader has to know where to look, since there is no single list.",
+      "records": [
+        {
+          "id": "Q-01a29f2b-0f13-7143-8ed2-a86bbcbb691f",
+          "choice": "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere."
         }
       ]
     },
@@ -280,20 +314,6 @@
       ]
     },
     {
-      "title": "Patterns",
-      "recommendation": "Store a pattern as structured data with real source files beside it, in the same form as a node. One reader serves both, and the examples can be compiled. Against it: a pattern takes more files than a page would.",
-      "records": [
-        {
-          "id": "Q-01a29f2b-0f55-7016-b750-9c77f60a9b1c",
-          "choice": "One structured file that holds the explanation too, next to example code that can be compiled; a node uses it by name and version."
-        },
-        {
-          "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
-          "choice": "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it."
-        }
-      ]
-    },
-    {
       "title": "Identity and names",
       "recommendation": "Give every node a long ID that never changes, and keep names free to change by storing only the label. References hold the ID. This group has a choice that cannot be undone, so read the ID's form with care. Against it: raw files are harder to read.",
       "records": [
@@ -308,8 +328,8 @@
       ]
     },
     {
-      "title": "The layout of node folders",
-      "recommendation": "Give each node one folder, named by its ID, all in one directory. No fact about the graph is then stored in a path, so nothing moves on a rename. Against it: a listing says nothing, so an outline can be printed when somebody asks.",
+      "title": "The layout of folders",
+      "recommendation": "Give each node one folder, named by its ID, all in one directory, and store patterns in the same form. No fact about the graph is then stored in a path, so nothing moves on a rename, and one reader serves both. Against it: a listing says nothing, so an outline can be printed when somebody asks.",
       "records": [
         {
           "id": "Q-01a29f2b-11bf-71f8-b129-6f41281fd993",
@@ -330,6 +350,10 @@
         {
           "id": "Q-01a29f2b-12bc-74eb-877d-4c16cee1b7a9",
           "choice": "One flat directory for every node."
+        },
+        {
+          "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
+          "choice": "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it."
         }
       ]
     },
@@ -337,10 +361,6 @@
       "title": "What a node's folder and manifest hold",
       "recommendation": "Put every fact the program reasons over in the manifest, put long text elsewhere, and declare every file. Then nothing reaches the build unseen. Against it: adding a file means editing the manifest too.",
       "records": [
-        {
-          "id": "Q-01a29f2b-0efc-70bb-ad83-0d336b9e5098",
-          "choice": "In a page of the project's documentation, which the record links to."
-        },
         {
           "id": "Q-01a29f2b-1207-7576-81b9-b3d6a8353f86",
           "choice": "Only declared files of a known type; the checker fails on any other."

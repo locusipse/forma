@@ -26,9 +26,9 @@ PROPOSALS = HERE / "proposals"
 
 # Each case: the bundle, the case's name, the project its records come from and which of them, in queue order.
 CASES = (
-    ("brief", "one-record", BACKLOG, slice(17, 18)),
+    ("brief", "one-record", BACKLOG, slice(15, 16)),
     ("brief", "first-batch", BACKLOG, slice(0, 8)),
-    ("brief", "storage-batch", BACKLOG, slice(37, 45)),
+    ("brief", "storage-batch", BACKLOG, slice(35, 43)),
     ("brief", "proposals", PROPOSALS, slice(None)),
     ("group", "backlog", BACKLOG, slice(None)),
     ("group", "proposals", PROPOSALS, slice(None)),

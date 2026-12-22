@@ -1,5 +1,5 @@
 {
-  "status": "draft",
+  "status": "approved",
   "groups": [
     {
       "title": "Whether the graph takes over from what already exists, and how that comes in",
@@ -36,7 +36,7 @@
       ]
     },
     {
-      "title": "What the program is built on, and the one way to its data",
+      "title": "Which language and driver make the program easy to ship",
       "questions": [
         {
           "name": "program-language",
@@ -45,7 +45,12 @@
         {
           "name": "view-driver",
           "choice": "A driver that needs no C compiler and adds little to the vendored source."
-        },
+        }
+      ]
+    },
+    {
+      "title": "Which single part may touch stored data",
+      "questions": [
         {
           "name": "one-storage-layer",
           "choice": "All of them go through one small storage layer, so the database behind it can change."
@@ -78,19 +83,24 @@
       ]
     },
     {
-      "title": "How a node is sorted: its kind, class, state and flag",
+      "title": "How small a fixed vocabulary to begin with",
       "questions": [
         {
           "name": "starting-kinds",
           "choice": "Start with ten, map the old ones onto them, and let the need of some pattern be the only reason for another."
         },
         {
-          "name": "inside-matters-flag",
-          "choice": "A field on the node says so; its pattern sets the default and the author can override it."
-        },
-        {
           "name": "replaceability-classes",
           "choice": "Three classes to start with: free to replace, replace within a budget, and migrate only."
+        }
+      ]
+    },
+    {
+      "title": "How a node is marked as a special case",
+      "questions": [
+        {
+          "name": "inside-matters-flag",
+          "choice": "A field on the node says so; its pattern sets the default and the author can override it."
         },
         {
           "name": "kept-class-or-state",
@@ -120,16 +130,8 @@
       ]
     },
     {
-      "title": "What a record carries, and what it binds",
+      "title": "Which facts a question or a node states about itself",
       "questions": [
-        {
-          "name": "decision-binds-generator",
-          "choice": "It must follow an accepted decision until another decision replaces it."
-        },
-        {
-          "name": "record-to-node-link",
-          "choice": "The record names its nodes by ID, and a node lists no records."
-        },
         {
           "name": "question-undo-cost",
           "choice": "Every question states one of three costs: cheap, costly or one-way."
@@ -137,6 +139,24 @@
         {
           "name": "origin-field",
           "choice": "An optional field names the source, such as a code symbol at a revision, and drafting from code fills it in."
+        }
+      ]
+    },
+    {
+      "title": "How much force a decision has over a build",
+      "questions": [
+        {
+          "name": "decision-binds-generator",
+          "choice": "It must follow an accepted decision until another decision replaces it."
+        }
+      ]
+    },
+    {
+      "title": "Which side holds the link between a record and a node",
+      "questions": [
+        {
+          "name": "record-to-node-link",
+          "choice": "The record names its nodes by ID, and a node lists no records."
         }
       ]
     },
@@ -154,11 +174,21 @@
         {
           "name": "who-has-parent",
           "choice": "Every node but the product has one, records included, and the checker fails when it is missing."
-        },
+        }
+      ]
+    },
+    {
+      "title": "Which things beyond our own systems are drawn",
+      "questions": [
         {
           "name": "outside-on-top-map",
           "choice": "Outside services are shown as nodes; people are left off for now."
-        },
+        }
+      ]
+    },
+    {
+      "title": "Where a record goes when no one component fits it",
+      "questions": [
         {
           "name": "wide-record-home",
           "choice": "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere."
@@ -204,19 +234,6 @@
       ]
     },
     {
-      "title": "What a pattern is, and how it is stored",
-      "questions": [
-        {
-          "name": "pattern-parts",
-          "choice": "One structured file that holds the explanation too, next to example code that can be compiled; a node uses it by name and version."
-        },
-        {
-          "name": "pattern-same-form",
-          "choice": "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it."
-        }
-      ]
-    },
-    {
       "title": "How a node is identified and named",
       "questions": [
         {
@@ -230,7 +247,7 @@
       ]
     },
     {
-      "title": "How node folders are laid out on disk",
+      "title": "How nodes and patterns are laid out in folders on disk",
       "questions": [
         {
           "name": "node-on-disk",
@@ -251,6 +268,10 @@
         {
           "name": "outline-file",
           "choice": "Write no outline; the lookup database is the index."
+        },
+        {
+          "name": "pattern-same-form",
+          "choice": "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it."
         }
       ]
     },
@@ -260,10 +281,6 @@
         {
           "name": "manifest-scope",
           "choice": "All the facts the program reasons over are in the manifest, and long or bulky material is in files."
-        },
-        {
-          "name": "record-text-place",
-          "choice": "Inside the record itself, as a block of text; a Markdown page is generated from it."
         },
         {
           "name": "folder-contents",
