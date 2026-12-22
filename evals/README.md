@@ -377,8 +377,9 @@ looking at runs over the first set has to be tried on questions it has not seen.
 **So keep the two apart: whoever changes how the skill groups should not read the
 second set before the change is made.** In its key each group states the one
 `principle` its answers follow from, and `apart` lists pairs that share a subject
-and must not share a group. Its `status` is `draft`, because the maintainer has
-not approved it, and the grader says so in an `INFO` line.
+and must not share a group. The maintainer approved its answers and groups
+(`status` is `approved`). For a key with any other status the grader says in an
+`INFO` line that it is not approved.
 
 ### The grader
 

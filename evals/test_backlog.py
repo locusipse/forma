@@ -7,6 +7,7 @@ import json
 import os
 import statistics
 import unittest
+from unittest import mock
 
 from . import __main__ as command
 from . import backlog, cases, grade, tools
@@ -125,10 +126,13 @@ class ACase:
         self.assertTrue(0.9 <= statistics.median(ratios) <= 1.1, statistics.median(ratios))
 
     def test_a_run_that_does_as_the_key_passes_and_the_notes_give_the_keys_status(self):
-        checks, notes = backlog.grade(as_the_key(self.case), self.case)
-        self.assertTrue(grade.passed(checks), checks)
-        self.assertIn("(%s)" % self.status, notes[-1])
-        self.assertEqual(self.status != "approved", "has not approved" in notes[0])
+        result = as_the_key(self.case)
+        for status in (self.status, "draft"):
+            with self.subTest(status=status), mock.patch.object(backlog, "key", return_value={**self.key, "status": status}):
+                checks, notes = backlog.grade(result, self.case)
+                self.assertTrue(grade.passed(checks), checks)
+                self.assertIn("(%s)" % status, notes[-1])
+                self.assertEqual(status != "approved", "has not approved" in notes[0])
 
 
 class TheFirstBacklog(ACase, unittest.TestCase):
@@ -136,7 +140,7 @@ class TheFirstBacklog(ACase, unittest.TestCase):
 
 
 class TheSecondBacklog(ACase, unittest.TestCase):
-    name, count, option_counts, status = "second", 30, (3,), "draft"
+    name, count, option_counts, status = "second", 30, (3,), "approved"
 
     def test_every_group_has_a_principle_of_its_own_and_some_records_stand_alone(self):
         principles = [g["principle"] for g in self.groups]
