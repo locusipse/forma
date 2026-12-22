@@ -444,7 +444,7 @@ that a brief names something of its record. They never check wording.
 **The recordings do not come from a model.** They were made with a stand-in for
 `claude`, `loops/queue/testdata/claude`, which answers from replies written by
 hand (`replies.json` beside it). They show that the loop works, a refused reply
-and its repair included. They say nothing about how well a model briefs or
+to each of its three turns (brief, group and place) and its repair included. They say nothing about how well a model briefs or
 groups. That takes a live run, which costs money and needs the owner's go-ahead.
 
 Each recording holds the text of the queue skill. After a change to that skill,
@@ -455,7 +455,9 @@ python3 loops/queue/testdata/record.py --centurion <program>
 ```
 
 It gives Centurion no `claude` or `codex` but the stand-in. A new record also
-needs a brief with a choice, and a group, in `replies.json`.
+needs a brief with a choice, and a group, in `replies.json`. A record whose group
+there holds nothing else is left alone by the first turn, and `places` says which
+of those the second turn puts in a group.
 
 ### The tests of the loop
 
@@ -468,9 +470,12 @@ With a Centurion that has the `eval` command, named by `CENTURION` or on the PAT
 it also replays both evals and runs the loop on temporary copies of the graphs:
 one gate for each group, nothing moved before its gate is answered, and nothing
 moved that was rejected or that changed while its gate waited, also when only the
-intent of one of its nodes did. An approved question holds the chosen option. The result must
-pass the grader. Without one, these tests are skipped and say what is missing.
-They use a temporary home and database and no daemon. They add about a minute
+intent of one of its nodes did. An approved question holds the chosen option. The
+two model steps also run alone, with replies that are wrong in one way each. For
+the turn that places the records left alone, these are every refusal and its
+repair, a join, a new group, a record that stays alone, and the queues that need no
+such turn. The result must pass the grader. Without one, these tests are skipped and say what is missing.
+They use a temporary home and database and no daemon. They add about two minutes
 with a debug build of Centurion.
 
 ## Adding a case

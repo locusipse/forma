@@ -10,6 +10,11 @@ names. A record with no saved reply is left out, so the loop refuses the reply.
 `refused_first` makes the first reply bad: it changes the brief or the choice of
 a record, or it has a record in the first group again, or in none. The reply
 after a refusal is the good one.
+
+`places` answers the turn that places the records left alone. A join names its
+group by title, or by number for a group that may not exist. `refused_first` can
+hold such an answer too. Of either, what names only records of another graph is
+left out, so one file serves both graphs.
 """
 import json
 import os
@@ -35,6 +40,17 @@ def task_of(prompt):
     return found
 
 
+def places(task, saved, reply):
+    """A saved reply for the records left alone, as far as it is about this task's graph."""
+    here = {r["id"] for r in task["records"]} | {r["id"] for g in task["groups"] for r in g["records"]}
+    number = {g["title"]: g["group"] for g in task["groups"]}
+
+    def ours(ident):
+        return ident in here or ident not in saved["briefs"]
+    return {"joins": [{**j, "group": number.get(j["group"], j["group"])} for j in reply["joins"] if ours(j["record"])],
+            "groups": [g for g in reply["groups"] if any(map(ours, g["records"]))]}
+
+
 def answer(task, retried):
     with open(os.path.join(HERE, "replies.json"), encoding="utf-8") as f:
         saved = json.load(f)
@@ -42,6 +58,9 @@ def answer(task, retried):
     bad = {} if retried else saved["refused_first"][task["task"]]
     if task["task"] == "brief":
         return {"briefs": [{"id": i, **saved["briefs"][i], **bad.get(i, {})} for i in asked if i in saved["briefs"]]}
+    if task["task"] == "place":
+        first = places(task, saved, bad) if bad else {}
+        return first if any(first.values()) else places(task, saved, saved["places"])
     groups = []
     for group in saved["groups"]:
         records = [i for i in group["records"] if i in asked and i not in bad.get("leave_out", [])]
