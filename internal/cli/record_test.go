@@ -205,6 +205,30 @@ func TestRecordMovesOnce(t *testing.T) {
 	}
 }
 
+// A caller that read a record moves it only while it is still that record.
+func TestRecordIfHash(t *testing.T) {
+	dir := recordProject(t)
+	code, out, errw := run("query", dir, "record", "engine.table-allocator")
+	if code != ExitOK {
+		t.Fatal(errw)
+	}
+	var read struct{ Records []struct{ Hash string } }
+	if err := json.Unmarshal([]byte(out), &read); err != nil {
+		t.Fatal(err)
+	}
+	before := graphBytes(t, dir)
+	if code, _, errw := run("record", "--if-hash", strings.Repeat("0", 64), dir, "engine.table-allocator", "answered"); code != ExitProblems ||
+		!strings.Contains(errw, "changed since it was read") {
+		t.Errorf("another hash: exit %d %s", code, errw)
+	}
+	if !reflect.DeepEqual(before, graphBytes(t, dir)) {
+		t.Error("the refused move changed the graph")
+	}
+	if code, _, errw := run("record", "--if-hash", read.Records[0].Hash, dir, "engine.table-allocator", "answered"); code != ExitOK {
+		t.Errorf("the hash it has: exit %d %s", code, errw)
+	}
+}
+
 func TestRecordUsage(t *testing.T) {
 	dir := recordProject(t)
 	for _, args := range [][]string{{"record"}, {"record", "engine.table-allocator"}, {"record", dir, "a", "b", "c"}} {

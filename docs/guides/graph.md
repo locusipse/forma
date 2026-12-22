@@ -632,6 +632,7 @@ their bytes) and the version of its own tables.
 | Table | One row for |
 |---|---|
 | `nodes` | A node: full and short ID, kind, dotted name, parent, system, file, line, intent, audience, class, state, flagged, pattern and its version, status and undo of a record, and the time in its ID |
+| `records` | A decision, proposal or question: its options, its recommendation and the hash of its folder |
 | `edges` | A `requires` (with its `uses`), `about`, `supersedes`, `superseded-by` or `cites` line, per target |
 | `exposes` | A name a node exposes, with its promises, budgets, `takes`, `gives` and `fails` |
 | `evals` | An `accept`, `invariant`, `promise`, `budget` or `contract` |
@@ -1219,7 +1220,7 @@ are always present:
 }
 ```
 
-### `forma record [dir] <ref> <status> [--by <ref>]`
+### `forma record [--by <ref>] [--if-hash <hash>] [dir] <ref> <status>`
 
 Moves a record to another status by rewriting its `status` in its
 `node.json`. `ref` is a name or an ID ending, as `forma id` takes. The moves are
@@ -1255,6 +1256,11 @@ is refused with the `uncited-supersede` errors and nothing changes.
 $ forma record engine.table-allocator answered
 engine.table-allocator: open -> answered (graph/Q-01a27f55-3574-7406-b795-240fc5787d24/node.json)
 ```
+
+With `--if-hash` the record is moved only while its folder has that hash, the one
+`forma query record` gave when the record was read. Otherwise the command exits 1
+and changes nothing, so a program does not settle a record that changed after a
+person saw it.
 
 ### `forma record --since <commit> [--json] [dir]`
 

@@ -450,6 +450,24 @@ func TestQueryEvals(t *testing.T) {
 	}
 }
 
+// Two programs may find the view out of date at the same time.
+func TestBuildViewsAtOnce(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ViewFile)
+	done := make(chan error)
+	const builds = 8
+	for range builds {
+		go func() { done <- BuildView(path, Snapshot{Hash: "h"}) }()
+	}
+	for range builds {
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}
+	if left, _ := filepath.Glob(path + ".building*"); len(left) != 0 || !Current(path, "h") {
+		t.Errorf("files left %v, or no current view", left)
+	}
+}
+
 func TestQueryQueue(t *testing.T) {
 	v := exampleView(t)
 	m := ask(t, v, "queue")

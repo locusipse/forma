@@ -21,8 +21,9 @@ var recordMoves = arch.RecordMoves
 // that names its successor. It does not commit. With --since it moves
 // nothing: it lists the records whose status changed since a commit.
 func runRecord(args []string, out, errw io.Writer) int {
-	fs := newFlags("record", "[dir] <ref> <status>\n   or: forma record --since <commit> [--json] [dir]", errw)
+	fs := newFlags("record", "[--if-hash <hash>] [dir] <ref> <status>\n   or: forma record --since <commit> [--json] [dir]", errw)
 	by := fs.String("by", "", "for a decision moved to superseded: the decision that replaces it, which the manifest then names")
+	ifHash := fs.String("if-hash", "", "move the record only while its folder has this hash, which forma query record gives")
 	since := fs.String("since", "", "list the records that changed status since this commit, as git holds the graph there; moves nothing, takes no <ref> <status>")
 	asJSON := fs.Bool("json", false, "with --since: write the rows as JSON")
 	pos, code, ok := parse(fs, args)
@@ -30,8 +31,8 @@ func runRecord(args []string, out, errw io.Writer) int {
 		return code
 	}
 	if *since != "" {
-		if *by != "" || len(pos) > 1 {
-			fmt.Fprintln(errw, "forma: --since lists records and moves none: it takes no <ref> <status> and no --by")
+		if *by != "" || *ifHash != "" || len(pos) > 1 {
+			fmt.Fprintln(errw, "forma: --since lists records and moves none: it takes no <ref> <status>, no --by and no --if-hash")
 			fs.Usage()
 			return ExitUsage
 		}
@@ -60,11 +61,13 @@ func runRecord(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	return moveRecord(dir, ref, status, *by, out, errw)
+	return moveRecord(dir, ref, status, *by, *ifHash, out, errw)
 }
 
-// moveRecord moves the record ref of the graph in dir to status.
-func moveRecord(dir, ref, status, by string, out, errw io.Writer) int {
+// moveRecord moves the record ref of the graph in dir to status. With a hash
+// it refuses a record whose folder has another: it is not the one the caller
+// read.
+func moveRecord(dir, ref, status, by, ifHash string, out, errw io.Writer) int {
 	g, problems, err := arch.Load(dir)
 	if err != nil {
 		return fail(errw, err)
@@ -90,6 +93,16 @@ func moveRecord(dir, ref, status, by string, out, errw io.Writer) int {
 	if !isRecord {
 		fmt.Fprintf(errw, "forma: %s is a %s, not a record: only a decision, a proposal or a question has a status\n", n.Path, n.Kind)
 		return ExitProblems
+	}
+	if ifHash != "" {
+		now, err := n.Hash()
+		if err != nil {
+			return fail(errw, err)
+		}
+		if now != ifHash {
+			fmt.Fprintf(errw, "forma: %s changed since it was read: its hash is %s, not %s\n", n.Path, now, ifHash)
+			return ExitProblems
+		}
 	}
 	old := n.Manifest.Status
 	if !contains(moves[old], status) {
