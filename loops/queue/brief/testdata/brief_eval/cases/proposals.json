@@ -1,0 +1,96 @@
+{
+  "name": "proposals",
+  "expect": {
+    "facts": {
+      "PROP-01a29f2b-154a-740e-8d24-49c81c1091fe": [
+        "forecast",
+        "rain"
+      ],
+      "PROP-01a29f2b-155e-70c4-9da0-d5b06181ec71": [
+        "photo",
+        "camera"
+      ],
+      "Q-01a29f2b-156c-777f-9328-5f30da93ce3c": [
+        "forecast"
+      ]
+    }
+  },
+  "input": {
+    "records": [
+      {
+        "id": "PROP-01a29f2b-154a-740e-8d24-49c81c1091fe",
+        "short": "PROP-1c1091fe",
+        "kind": "proposal",
+        "name": "controller.skip-when-wet",
+        "status": "open",
+        "text": "Do not water outdoor plants on a day with rain in the forecast.\nThe controller would ask the weather service each morning.",
+        "options": [
+          "Accept the proposal.",
+          "Reject the proposal."
+        ],
+        "about": [
+          {
+            "id": "SYS-01a29f2b-150d-75c0-a640-11c5b2b6dc7f",
+            "name": "controller",
+            "kind": "system",
+            "intent": "Opens and closes the valves when a plant is due."
+          },
+          {
+            "id": "OUT-01a29f2b-1536-7246-888f-7d32f4c9c61f",
+            "name": "weather-service",
+            "kind": "outside",
+            "intent": "Tells the forecast for a place."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:10.570Z",
+        "hash": "4c41a2cb79161abec75e89e2abcebfb18bda84217796f13052ff36c7e4453650"
+      },
+      {
+        "id": "PROP-01a29f2b-155e-70c4-9da0-d5b06181ec71",
+        "short": "PROP-6181ec71",
+        "kind": "proposal",
+        "name": "controller.water-by-photo",
+        "status": "open",
+        "text": "Judge from a photo whether a plant is dry, in place of the schedule.\nIt needs a camera on each plant, and nothing reads photos today.",
+        "options": [
+          "Accept the proposal.",
+          "Reject the proposal."
+        ],
+        "about": [
+          {
+            "id": "LIB-01a29f2b-1524-76c3-866f-2605f10036bc",
+            "name": "controller.timer",
+            "kind": "library",
+            "intent": "Says which plants are due."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:10.590Z",
+        "hash": "d5d540d90e5945657039837c5fffb842113550e4cef447dfd7091a473fc5bdf9"
+      },
+      {
+        "id": "Q-01a29f2b-156c-777f-9328-5f30da93ce3c",
+        "short": "Q-da93ce3c",
+        "kind": "question",
+        "name": "controller.no-forecast",
+        "status": "open",
+        "undo": "cheap",
+        "text": "The weather service does not always answer. What does the controller do on a\nmorning with no forecast?",
+        "options": [
+          "Water as the schedule says.",
+          "Skip the day."
+        ],
+        "recommend": "Skip the day.",
+        "about": [
+          {
+            "id": "SYS-01a29f2b-150d-75c0-a640-11c5b2b6dc7f",
+            "name": "controller",
+            "kind": "system",
+            "intent": "Opens and closes the valves when a plant is due."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:10.604Z",
+        "hash": "c4413008583af2f5d3afb9f666f5485cbb08f976479d2c79c66d90956c641c9d"
+      }
+    ]
+  }
+}

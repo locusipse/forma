@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0e38-75ad-aecb-9bf3183a3e35",
+  "kind": "question",
+  "name": "replace-or-amend",
+  "parent": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "status": "open",
+  "about": [
+    "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa"
+  ],
+  "options": [
+    "The old map stays the source, and the graph is an addition to it.",
+    "The graph replaces the old map as the one source, and the old design is kept as history.",
+    "Both are kept as sources, and a check compares them."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb",
+  "kind": "question",
+  "name": "parking-a-node",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0da1-710c-9755-209feffaef36",
+    "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5"
+  ],
+  "options": [
+    "Move the folder to a second directory for parked nodes.",
+    "A status in the manifest marks the node as parked.",
+    "Delete it, and take it back from version control when it is wanted."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

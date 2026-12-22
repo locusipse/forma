@@ -1,0 +1,41 @@
+{
+  "name": "one-record",
+  "expect": {
+    "facts": {
+      "Q-01a29f2b-0fc8-7317-8298-688cb99e0f51": [
+        "eight",
+        "six",
+        "hash",
+        "uuid"
+      ]
+    }
+  },
+  "input": {
+    "records": [
+      {
+        "id": "Q-01a29f2b-0fc8-7317-8298-688cb99e0f51",
+        "short": "Q-b99e0f51",
+        "kind": "question",
+        "name": "program.id-scheme",
+        "status": "open",
+        "undo": "one-way",
+        "text": "Each node needs an ID that never changes and that two people working apart\ncannot both mint. People also type these IDs, so the full form is too long for\ndaily use. References everywhere in the graph and outside it will hold them.",
+        "options": [
+          "A short random code of six characters.",
+          "A hash of the node's first content, cut to eight characters.",
+          "A time-ordered UUID with the node's type in front, and its last eight characters as the short form."
+        ],
+        "about": [
+          {
+            "id": "LIB-01a29f2b-0d52-7392-a19c-9860affde889",
+            "name": "program.identity",
+            "kind": "library",
+            "intent": "Mints the ID of a node and finds a node from a name or from part of an ID."
+          }
+        ],
+        "minted_at": "2026-12-22T19:12:09.160Z",
+        "hash": "0e85440832183c4747647406d12d13804e733466d1acf596407f6c6eed1f213e"
+      }
+    ]
+  }
+}

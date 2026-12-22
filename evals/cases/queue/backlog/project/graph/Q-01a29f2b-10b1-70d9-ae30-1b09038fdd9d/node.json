@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-10b1-70d9-ae30-1b09038fdd9d",
+  "kind": "question",
+  "name": "exact-text-in-graph",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43"
+  ],
+  "options": [
+    "Let the builder choose the words, and test only the meaning.",
+    "Keep such text in the tests, not in the graph.",
+    "Store the exact text and the public names in the graph, with the node responsible for them, and compare them byte for byte."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

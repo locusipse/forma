@@ -2,13 +2,18 @@
 
 Evals of the plugin's six graph skills, `author`, `gap-check`, `steer`,
 `architect`, `capture` and `shape-check`, and of its six shapes, `baseline`, `checks-first`, `interview`, `lightweight`,
-`regenerative` and `spec-kit` ([skills](../plugins/forma/skills/)). Python
+`regenerative` and `spec-kit` ([skills](../plugins/forma/skills/)). The seventh
+graph skill, `queue`, is run by a [loop](../loops/README.md) and has evals of its own kind
+([below](#the-queue-loop)). Python
 standard library and `unittest` only. The graders never call a model. For a
 graph skill they run the `forma` program on the folders a trial left and read
 the report the skill wrote; for a shape they read the Markdown documents it
 wrote ([the shape graders](#the-shape-graders)).
 
 ## Two layers
+
+These are the layers of every skill but `queue`, which `evals live` does not
+run.
 
 | Layer | Runs | Needs | Command |
 |---|---|---|---|
@@ -22,9 +27,10 @@ Both run from the repository root. The graders use the `forma` program in
 
 | Test | Checks |
 |---|---|
-| [test_skills.py](test_skills.py) | Each skill's frontmatter (name, a description that says when to use it and differs from the shape skills), that it names `forma fmt`, `forma lint`, `forma impact` and `forma record`, links the shared loop and format, and that the `json` block it shows for its report has the keys its grader reads. For `architect`, `capture` and `shape-check` it also checks that every line of the skill a grader relies on is still there (`GRADER_LINES`: the stop and finding names, the report keys, the rules such as "edit only the nodes the cursor visited"), that the hub threshold the skill states is the program's, and that the pattern folder the skill and the format reference show (a `pattern.json` and the files it lists) passes `forma lint` |
+| [test_skills.py](test_skills.py) | Each skill's frontmatter (name, a description that says when to use it and differs from the shape skills), that it names `forma fmt`, `forma lint`, `forma impact` and `forma record`, links the shared loop and format, that its `questions.json` is well formed and the skill names each question in it, and that the `json` block it shows for its report has the keys its grader reads. The skill `queue` is checked too, but for the steps that need an edit. For `architect`, `capture`, `shape-check` and `queue` it also checks that every line of the skill a grader relies on is still there (`GRADER_LINES`: the stop and finding names, the report keys, the rules such as "edit only the nodes the cursor visited"), that the hub threshold the skill states is the program's, and that the pattern folder the skill and the format reference show (a `pattern.json` and the files it lists) passes `forma lint` |
 | [test_cases.py](test_cases.py) | Every case loads, every starting graph lints, the planted mechanical gaps are exactly the gaps `forma query gaps` lists on the starting graph, the planted rubric nodes exist, and the nodes a steer case names are in its graph. For the new skills: the planted stops of an architect case are in its graph (the flagged node is flagged, the one gap is the edge with no contract), the rows `forma query shape` lists on a shape-check case are exactly the planted ones, the planted findings name nodes the graph has, and a capture case's input files exist and its expected `from` texts hold its revision |
 | [test_grade.py](test_grade.py) | The graders on the saved trials in [fixtures/](fixtures/), a passing and a failing one for each of `author`, `gap-check` and `steer`, a passing one for each case of `architect` (one), `capture` (three) and `shape-check` (one), and on copies of the passing ones changed one way at a time: a missing accept line, a gap left out, a stale impact report, a status moved by hand, and others; for `architect` a stop not raised, a question with no recommendation, one option or the wrong node, or a node edited that was not visited; for `capture` a draft with no `from`, a `from` with no revision, a pattern whose example file is missing, or a node edited that the case does not allow; for `shape-check` a node folder changed by a byte, a row dropped, reworded or reordered, a finding with no Steer request, or a finding about a node the graph lacks |
+| [test_backlog.py](test_backlog.py) | The queue loop's case, key and grader ([below](#the-queue-loop)) |
 | [test_shapes.py](test_shapes.py) | The shape graders: that they follow the templates (a section or file added to a template is required of the documents, the untouched templates fail), the saved trials in [fixtures/](fixtures/), a passing and a failing one for each shape, the lightweight example in [examples/](../examples/workspace-status/v1/spec.md), and copies of the passing ones changed one way at a time |
 | [test_live.py](test_live.py) | The live runner without a model: that it refuses without `--live`, an `--out` inside this checkout or inside any git checkout, or a plan over `--max-calls`; the telemetry it sets; the commands and prompts it builds, for the shapes too, the Claude Code allow list (no unrestricted Bash) and Codex's sandbox settings; the file comparison; and a whole run with a stand-in for the host that copies a saved trial, graded, and one that writes outside its folder, which fails |
 
@@ -336,6 +342,103 @@ python3 -m evals live --live --host codex --skill shape-check --case bookshop-pl
 ```
 
 `--dry-run` in place of `--live` prints the plan without a model call.
+
+## The queue loop
+
+The [queue loop](../loops/README.md) runs the `queue` skill in Centurion, so
+neither `evals live` nor a trial folder fits it. It has three kinds of check, and
+none calls a model:
+
+| Check | Where | Needs Centurion |
+|---|---|---|
+| Did a run group the right decisions together? | [backlog.py](backlog.py), `python3 -m evals queue <result.json>` | No |
+| Does each bundle give a well-formed answer? | `loops/queue/brief/brief_eval.lua` and `loops/queue/group/group_eval.lua` | Yes |
+| Does the loop stop where it must, and use the plugin's skill as it is? | [tests/test_loops.py](../tests/test_loops.py) | For the whole runs |
+
+### The backlog and its key
+
+[cases/queue/backlog/](cases/queue/backlog/) holds a graph of a made-up tool
+that keeps an architecture graph, with 60 open questions about it. Each has its
+background, two to four options and an `undo`. None has a
+`recommend`, which would give the answer away.
+
+[key.json](cases/queue/backlog/key.json) puts every question in one group and
+names an option for each. The groups were
+drafted for this eval, by asking which questions one answer could settle
+together, and the maintainer approved them (`status` is `approved`). They do not
+record a grouping made when the questions were decided.
+
+### The grader
+
+```sh
+python3 -m evals queue result.json
+```
+
+The file is the JSON the run completed with: the `result` that `centurion --json
+run show <run>` prints. The command exits 1 when a check fails.
+
+| Check | Passes when |
+|---|---|
+| `well_formed` | Every field has the type the loop gives it |
+| `briefs` | Every record the run took has one brief that is not empty, and there are no others |
+| `grouped_once`, `group_sizes` | Each of those records is in exactly one group, and a group has 1 to 12 |
+| `recommended` | Every group has a title and a recommendation |
+| `undo` | A group states the cost of its most expensive record |
+| `choices` | Each choice is one of its record's options, word for word |
+| `settled` | Every record is in exactly one of `moved`, `left`, `changed`, `failed` and `waiting`, as its group's answer allows |
+| `precision` | Of the pairs of records the run put together, at least 0.8 are together in the key |
+| `recall` | Of the pairs together in the key, at least 0.8 are together in the run |
+
+The two thresholds are in the case's `case.json`. How many choices are the
+key's is printed as `INFO` and never fails a result, since a person may well
+decide otherwise. The grader does not judge what a brief or a recommendation
+says. [fixtures/](fixtures/) has a passing result, `queue-pass.json`, which is a
+whole run answered by the stand-in below, and a failing one, `queue-fail.json`,
+which groups the questions by the node they are about.
+
+### The evals of the two bundles
+
+`centurion eval` runs them against recorded turns, from `loops/`:
+
+```sh
+centurion --daemon never eval --out <a new folder> ./...
+```
+
+Their cases hold rows of `forma query record` for the backlog and for a small
+graph with two proposals, `loops/queue/testdata/proposals/`. The scorers check
+structure, and that a brief names something of its record; they never check wording.
+
+**The recordings do not come from a model.** They were made with a stand-in for
+`claude`, `loops/queue/testdata/claude`, which answers from replies written by
+hand (`replies.json` beside it). They show that the loop works, a refused reply
+and its repair included. They say nothing about how well a model briefs or
+groups. That takes a live run, which costs money and needs the owner's go-ahead.
+
+Each recording holds the text of the queue skill. After a change to that skill,
+to one of the two bundles or to a graph, remake the cases and the recordings:
+
+```sh
+python3 loops/queue/testdata/record.py --centurion <program>
+```
+
+It gives Centurion no `claude` or `codex` but the stand-in. A new record also
+needs a brief and a group in `replies.json`.
+
+### The tests of the loop
+
+`tests/test_loops.py` runs in `make test`. Without Centurion it checks that no file
+under `loops/` holds a copy of a skill that differs from the plugin's, the
+`system` of each recording included, and that the evals' cases are what `forma`
+gives for their graphs.
+
+With a Centurion that has the `eval` command, named by `CENTURION` or on the PATH,
+it also replays both evals and runs the loop on temporary copies of the graphs:
+one gate for each group, nothing moved before its gate is answered, and nothing
+moved that was rejected or that changed, itself or in the intent of a node it is
+about, while its gate waited. An approved question holds the chosen option. The result must
+pass the grader. Without one, these tests are skipped and say what is missing.
+They use a temporary home and database and no daemon. They add about a minute
+with a debug build of Centurion.
 
 ## Adding a case
 

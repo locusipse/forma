@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0e9a-73c9-9599-dca47fed7017",
+  "kind": "question",
+  "name": "evidence-home",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0dad-7707-88fc-edc64ce67b1e",
+    "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5"
+  ],
+  "options": [
+    "Verdict and bulk are both committed with the node.",
+    "Both stay outside version control, and the node holds a link.",
+    "The verdict is kept with the node; the bulk stays outside version control and is named by its content hash."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

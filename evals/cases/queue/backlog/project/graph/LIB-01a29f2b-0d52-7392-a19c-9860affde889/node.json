@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a29f2b-0d52-7392-a19c-9860affde889",
+  "kind": "library",
+  "name": "identity",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "intent": "Mints the ID of a node and finds a node from a name or from part of an ID.",
+  "exposes": [
+    {
+      "names": [
+        "find-node"
+      ],
+      "promise": "A part of an ID that fits two nodes is refused, not guessed."
+    }
+  ],
+  "files": []
+}

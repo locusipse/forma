@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1388-7605-9e4a-6afa4238ca76",
+  "kind": "question",
+  "name": "stale-by-record",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0db1-706b-9481-af54449784e4",
+    "LIB-01a29f2b-0d88-75dc-91ec-cd42502d1157"
+  ],
+  "options": [
+    "Every record: any change to one makes its nodes out of date.",
+    "Only decisions: adding, changing or replacing one makes its nodes out of date.",
+    "No record: a node is out of date only when its folder changes."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

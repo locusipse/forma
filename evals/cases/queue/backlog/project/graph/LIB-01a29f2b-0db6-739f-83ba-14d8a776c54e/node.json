@@ -1,0 +1,36 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a29f2b-0db6-739f-83ba-14d8a776c54e",
+  "kind": "library",
+  "name": "projections",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "intent": "Writes documents and diagrams from the graph.",
+  "requires": [
+    {
+      "node": "LIB-01a29f2b-0d8e-764d-b1a7-1b5d70cfdb84",
+      "uses": [
+        {
+          "name": "look-up"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a29f2b-0d83-7778-9342-c8d138aaab12",
+      "uses": [
+        {
+          "name": "pattern-of"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "write-document"
+      ],
+      "promise": "The same graph gives the same document."
+    }
+  ],
+  "files": []
+}

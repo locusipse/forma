@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a29f2b-0dad-7707-88fc-edc64ce67b1e",
+  "kind": "library",
+  "name": "eval-data",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "intent": "Writes the graph's checks as data for a runner, and reads the results back.",
+  "requires": [
+    {
+      "node": "LIB-01a29f2b-0d8e-764d-b1a7-1b5d70cfdb84",
+      "uses": [
+        {
+          "name": "look-up"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "write-checks"
+      ],
+      "promise": "Every promise and invariant in the graph is in the file once."
+    }
+  ],
+  "files": []
+}

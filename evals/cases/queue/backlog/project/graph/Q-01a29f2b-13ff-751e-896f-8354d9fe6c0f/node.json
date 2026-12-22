@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-13ff-751e-896f-8354d9fe6c0f",
+  "kind": "question",
+  "name": "who-has-parent",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43",
+    "LIB-01a29f2b-0d88-75dc-91ec-cd42502d1157"
+  ],
+  "options": [
+    "Every node but the product has one, records included, and the checker fails when it is missing.",
+    "Only components have one; systems and records stand alone.",
+    "It is optional, and a node without one is shown at the top."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

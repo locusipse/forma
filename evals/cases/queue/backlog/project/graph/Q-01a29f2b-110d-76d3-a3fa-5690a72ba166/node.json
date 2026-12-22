@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-110d-76d3-a3fa-5690a72ba166",
+  "kind": "question",
+  "name": "eval-data-format",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0dad-7707-88fc-edc64ce67b1e"
+  ],
+  "options": [
+    "YAML.",
+    "A SQLite file.",
+    "JSON."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

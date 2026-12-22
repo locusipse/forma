@@ -1,0 +1,13 @@
+{
+  "forma": "questions",
+  "version": 1,
+  "skill": "queue",
+  "questions": [
+    {
+      "id": "decide-group",
+      "gate": "approval",
+      "asks": "Do you approve the recommendation for this group of records?",
+      "when": "The records that wait on the author are briefed and grouped. Asked once for each group."
+    }
+  ]
+}

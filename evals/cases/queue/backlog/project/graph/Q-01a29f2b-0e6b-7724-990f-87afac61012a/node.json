@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0e6b-7724-990f-87afac61012a",
+  "kind": "question",
+  "name": "eval-runner",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0dad-7707-88fc-edc64ce67b1e",
+    "OUT-01a29f2b-0d42-7144-8c81-9fdd9ce87e62"
+  ],
+  "options": [
+    "A program outside the tool runs them: the tool hands it the checks as data, reads the results back, and itself checks only structure.",
+    "The tool runs every check itself and keeps the results.",
+    "Each project writes its own scripts, and the tool stores no results."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

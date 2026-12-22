@@ -1,0 +1,23 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a29f2b-0de2-76cf-a6a9-26c7ff1da818",
+  "kind": "library",
+  "name": "canvas",
+  "parent": "SYS-01a29f2b-0d20-70fe-b24b-4168d74da7e8",
+  "intent": "Draws the nodes and edges and lets a reader open them.",
+  "requires": [
+    {
+      "node": "SVC-01a29f2b-0dc5-77a7-80d2-6c01987b485b",
+      "uses": [
+        {
+          "name": "page-data"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "Every node on the screen can be opened."
+  ],
+  "files": []
+}

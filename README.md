@@ -15,21 +15,22 @@ not run or track the work a spec describes.
 Forma has a second way in: an architecture graph, written as one folder
 with a JSON manifest for each node in a project's `graph/` folder, states its systems, components and features, and
 a `forma` program in Go checks it, draws views of it and generates specs and
-a build plan from it. The program never calls a model. Six more skills in
-the plugin write, change and review the graph for you. See the
+a build plan from it. The program never calls a model. Seven more skills in
+the plugin write, change and review the graph for you, and a
+[queue loop](loops/README.md) for Centurion drives one of them. See the
 [architecture graph guide](docs/guides/graph.md).
 
 ## Status
 
-Status (2026-12-18): version 0.5.0 ships six shapes as Markdown skills, with
-amendment and regeneration of finished versions, and six skills for the
+Status (2026-12-22): version 0.6.0 ships six shapes as Markdown skills, with
+amendment and regeneration of finished versions, and seven skills for the
 architecture graph (below), which edit its node folders (`node.json` manifests
 and the files they list). The graph skills and the shapes have model-free evals in
 `make test`; the live layer, which calls models, runs only with `--live`
 ([how](evals/README.md#the-live-layer)). `make test` checks package
 integrity and that each shape skill's links reach its templates and the
 authoring protocol, and that each graph skill (`author`, `gap-check`, `steer`,
-`architect`, `capture`, `shape-check`) links the graph loop and format references; it does not check the links inside the artifacts a shape writes. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),
+`architect`, `capture`, `shape-check`, `queue`) links the graph loop and format references and the questions it may stop on; it does not check the links inside the artifacts a shape writes. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),
 Codex CLI 0.174.0 loaded the installed plugin and authored a finished
 specification, and Claude Code 2.1.346 did the same on 2026-12-14. The
 repository is private; the documented installation is from a local checkout.
@@ -67,12 +68,14 @@ if the spec belongs in an established project.
 ### The graph skills
 
 The architecture graph has its own skills. They need the `forma` program on
-the PATH (`make build` writes `bin/forma`). Each but one edits the files in
+the PATH (`make build` writes `bin/forma`). Each but two edits the files in
 `graph/` in place, gives new nodes their IDs with `forma fmt`, runs `forma lint`,
 and reports `forma impact` against a copy of the graph it started from, so you
 read the result as an ordinary diff and accept, correct or reject it. The
-exception, `shape-check`, edits nothing and returns a report. None commits, and
-a record's status moves only with `forma record`.
+exceptions are `shape-check`, which edits nothing and returns a report, and
+`queue`, which only moves the status of records you decided. None commits, and
+a record's status moves only with `forma record`. Each skill lists the questions
+it may stop on in a `questions.json` beside it.
 
 | Skill | Use it to |
 |---|---|
@@ -82,9 +85,10 @@ a record's status moves only with `forma record`.
 | `architect` | Walk the graph with you, one node at a time, from the gaps `forma query gaps` lists: it reads only that node's `forma query` slice, argues a position at a node that holds too much, an edge with no contract or a flagged node, draws on the decisions you accepted, and drafts what you agree. With no one to answer, it records each stop as a question with its options, a recommendation and an `undo` |
 | `capture` | Turn a saved run or code worth keeping into a decision, a data model or a signature in the graph, or into a [pattern folder](docs/guides/graph.md#patterns) you name, each with `from` naming the run, or the code symbol and its revision |
 | `shape-check` | Review the whole graph without reading code and edit nothing: the rows of `forma query shape` (`orphan`, `unlanded`, `cross-system`, `hub`) as the program gave them, then judged findings (`layering`, `duplicate`, `misplaced`, `lopsided`), each with a request to give `steer` |
+| `queue` | Decide the open questions and proposals: a brief for each, grouped by the kind of decision, each group with a recommendation and what it costs to undo, for you to approve or reject. The [queue loop](loops/README.md) does the same with no one at the prompt until a group is ready |
 
 In Claude Code they are `/forma:author`, `/forma:gap-check`, `/forma:steer`,
-`/forma:architect`, `/forma:capture` and `/forma:shape-check`. In Codex,
+`/forma:architect`, `/forma:capture`, `/forma:shape-check` and `/forma:queue`. In Codex,
 select the skill by name. [evals/](evals/README.md) holds their cases and graders.
 
 To amend a finished spec, name its version and the change. To try another
@@ -101,7 +105,8 @@ operations produce a new version and preserve requirement IDs.
 | [Shopping-list example](examples/shopping-list/README.md) | A worked example across versions |
 | [The architecture graph](docs/guides/graph.md) | The `forma` program: the graph's files and every command |
 | [Lending desk graph](examples/graph/lending-desk/) | The worked example the commands' tests use |
-| [Skill evals](evals/README.md) | The cases, graders and live runner of the six graph skills and of the six shapes |
+| [Loops](loops/README.md) | The queue loop for Centurion: what it does, how to install and run it |
+| [Skill evals](evals/README.md) | The cases, graders and live runner of the graph skills and of the six shapes, and the evals of the queue loop |
 
 The [Planar license notice](licenses/planar.txt) accompanies the adapted
 Baseline method.

@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a29f2b-0e1e-7663-9718-eeb0519b584f",
+  "kind": "feature",
+  "name": "read-a-graph",
+  "parent": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "intent": "A reader opens a system and sees its parts and what they promise.",
+  "audience": "product",
+  "requires": [
+    {
+      "node": "SYS-01a29f2b-0d20-70fe-b24b-4168d74da7e8",
+      "uses": [
+        {
+          "name": "open-node"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "open-a-system",
+      "given": [
+        "a graph with one system of three components"
+      ],
+      "when": [
+        "the reader opens the system"
+      ],
+      "then": [
+        "the three components are on the screen"
+      ]
+    }
+  ],
+  "files": []
+}

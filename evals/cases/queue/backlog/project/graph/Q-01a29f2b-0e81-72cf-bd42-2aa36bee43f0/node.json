@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0e81-72cf-bd42-2aa36bee43f0",
+  "kind": "question",
+  "name": "variant-race-runner",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0dad-7707-88fc-edc64ce67b1e",
+    "OUT-01a29f2b-0d42-7144-8c81-9fdd9ce87e62"
+  ],
+  "options": [
+    "The tool builds and times the versions itself.",
+    "The tool states the race, an outside runner builds and times the versions, and the outcome comes back to the node.",
+    "An engineer runs the race by hand and writes down the winner."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

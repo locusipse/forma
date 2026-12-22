@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1123-7563-b781-0b60eb6f428e",
+  "kind": "question",
+  "name": "kept-class-or-state",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43",
+    "LIB-01a29f2b-0e01-73bf-9305-1ff7704dc864"
+  ],
+  "options": [
+    "One more class beside the others, which the node keeps.",
+    "A state the node is in for a time, after which it gets one of the existing classes.",
+    "Neither; a note tells the builder to leave the code alone."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43",
+  "kind": "data-model",
+  "name": "vocabulary",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "intent": "The kinds of node there are, and the fields and connections each may have.",
+  "exposes": [
+    {
+      "names": [
+        "node-kinds"
+      ],
+      "promise": "Every kind has one meaning, written in one place."
+    }
+  ],
+  "files": []
+}

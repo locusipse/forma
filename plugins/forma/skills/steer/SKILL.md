@@ -13,6 +13,10 @@ edit touches. It changes the graph only; it does not write the code.
 
 Make the base first: the graph as it was before the change.
 
+It may stop on two questions, which [questions.json](questions.json) declares:
+`parked-node`, when the change needs a node that is parked, and `accept-edits`,
+when it hands back the diff.
+
 ## Make the change
 
 1. Read the request, then the graph. Find the smallest set of nodes the change

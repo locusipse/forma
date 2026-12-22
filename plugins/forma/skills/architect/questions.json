@@ -1,0 +1,31 @@
+{
+  "forma": "questions",
+  "version": 1,
+  "skill": "architect",
+  "questions": [
+    {
+      "id": "too-much",
+      "gate": "question",
+      "asks": "This node holds several jobs. Should it be split, and along which line?",
+      "when": "A node owns or exposes things that change for different reasons."
+    },
+    {
+      "id": "no-contract",
+      "gate": "question",
+      "asks": "What does this node use of the one it requires?",
+      "when": "A requires has no uses, or a uses names something the required node does not expose."
+    },
+    {
+      "id": "flagged",
+      "gate": "question",
+      "asks": "What does the flag on this node protect, and which eval protects it?",
+      "when": "The node's manifest has flagged set to true."
+    },
+    {
+      "id": "accept-edits",
+      "gate": "approval",
+      "asks": "Do you accept these edits to the graph, correct them or reject them?",
+      "when": "The edits are made, the graph lints and the impact is measured."
+    }
+  ]
+}

@@ -1,0 +1,360 @@
+{
+  "status": "approved",
+  "groups": [
+    {
+      "title": "Whether the graph takes over from what already exists, and how that comes in",
+      "questions": [
+        {
+          "name": "replace-or-amend",
+          "choice": "The graph replaces the old map as the one source, and the old design is kept as history."
+        },
+        {
+          "name": "extract-from-code",
+          "choice": "Work from the systems down, deliver every node as a proposal, and leave its code alone until its checks pass against it."
+        },
+        {
+          "name": "existing-graph-move",
+          "choice": "Ship a converter, use it on the graphs there are, and then delete it."
+        }
+      ]
+    },
+    {
+      "title": "Who runs and judges the work the graph describes",
+      "questions": [
+        {
+          "name": "eval-runner",
+          "choice": "A program outside the tool runs them: the tool hands it the checks as data, reads the results back, and itself checks only structure."
+        },
+        {
+          "name": "variant-race-runner",
+          "choice": "The tool states the race, an outside runner builds and times the versions, and the outcome comes back to the node."
+        },
+        {
+          "name": "build-judging",
+          "choice": "Something other than the builder compares every result with what the graph says, and the builder files its own choices as proposals to decide."
+        }
+      ]
+    },
+    {
+      "title": "Which language and driver make the program easy to ship",
+      "questions": [
+        {
+          "name": "program-language",
+          "choice": "Go for the program; the eval scripts may be in another language."
+        },
+        {
+          "name": "view-driver",
+          "choice": "A driver that needs no C compiler and adds little to the vendored source."
+        }
+      ]
+    },
+    {
+      "title": "Which single part may touch stored data",
+      "questions": [
+        {
+          "name": "one-storage-layer",
+          "choice": "All of them go through one small storage layer, so the database behind it can change."
+        },
+        {
+          "name": "viewer-data-path",
+          "choice": "The program serves the page and a query interface on the local machine, and saves the notes."
+        }
+      ]
+    },
+    {
+      "title": "What is kept outside the node because it is not design",
+      "questions": [
+        {
+          "name": "evidence-home",
+          "choice": "The verdict is kept with the node; the bulk stays outside version control and is named by its content hash."
+        },
+        {
+          "name": "notes-store",
+          "choice": "A database of its own, keyed by node ID and not committed, read and exported through the program."
+        },
+        {
+          "name": "comment-home",
+          "choice": "In the notes database, in a table keyed by the node's ID."
+        },
+        {
+          "name": "code-placement",
+          "choice": "A separate file maps each node to its path and language, and the nodes hold no paths."
+        }
+      ]
+    },
+    {
+      "title": "How small a fixed vocabulary to begin with",
+      "questions": [
+        {
+          "name": "starting-kinds",
+          "choice": "Start with ten, map the old ones onto them, and let the need of some pattern be the only reason for another."
+        },
+        {
+          "name": "replaceability-classes",
+          "choice": "Three classes to start with: free to replace, replace within a budget, and migrate only."
+        }
+      ]
+    },
+    {
+      "title": "How a node is marked as a special case",
+      "questions": [
+        {
+          "name": "inside-matters-flag",
+          "choice": "A field on the node says so; its pattern sets the default and the author can override it."
+        },
+        {
+          "name": "kept-class-or-state",
+          "choice": "A state the node is in for a time, after which it gets one of the existing classes."
+        }
+      ]
+    },
+    {
+      "title": "How exactly a contract is stated, and on which side",
+      "questions": [
+        {
+          "name": "edge-contract-form",
+          "choice": "No object for the connection: promises are written on the provider, and the consumer lists what it relies on."
+        },
+        {
+          "name": "operation-signatures",
+          "choice": "State each operation's inputs, result and errors, in a few types that belong to no language."
+        },
+        {
+          "name": "shared-promise-terms",
+          "choice": "One entry lists all its terms, with the promise written once."
+        },
+        {
+          "name": "exact-text-in-graph",
+          "choice": "Store the exact text and the public names in the graph, with the node responsible for them, and compare them byte for byte."
+        }
+      ]
+    },
+    {
+      "title": "Which facts a question or a node states about itself",
+      "questions": [
+        {
+          "name": "question-undo-cost",
+          "choice": "Every question states one of three costs: cheap, costly or one-way."
+        },
+        {
+          "name": "origin-field",
+          "choice": "An optional field names the source, such as a code symbol at a revision, and drafting from code fills it in."
+        }
+      ]
+    },
+    {
+      "title": "How much force a decision has over a build",
+      "questions": [
+        {
+          "name": "decision-binds-generator",
+          "choice": "It must follow an accepted decision until another decision replaces it."
+        }
+      ]
+    },
+    {
+      "title": "Which side holds the link between a record and a node",
+      "questions": [
+        {
+          "name": "record-to-node-link",
+          "choice": "The record names its nodes by ID, and a node lists no records."
+        }
+      ]
+    },
+    {
+      "title": "What the top of the graph is, and what hangs from it",
+      "questions": [
+        {
+          "name": "top-map-separate",
+          "choice": "It is the first level of the one graph, though it may be stored in a file of its own."
+        },
+        {
+          "name": "top-as-node",
+          "choice": "Make the product a node of its own kind, exactly one per graph, with the systems under it."
+        },
+        {
+          "name": "who-has-parent",
+          "choice": "Every node but the product has one, records included, and the checker fails when it is missing."
+        }
+      ]
+    },
+    {
+      "title": "Which things beyond our own systems are drawn",
+      "questions": [
+        {
+          "name": "outside-on-top-map",
+          "choice": "Outside services are shown as nodes; people are left off for now."
+        }
+      ]
+    },
+    {
+      "title": "Where a record goes when no one component fits it",
+      "questions": [
+        {
+          "name": "wide-record-home",
+          "choice": "Each is attached as low in the graph as its whole subject fits; the product page is generated and stored nowhere."
+        }
+      ]
+    },
+    {
+      "title": "Whether to settle the detail now or wait for a first real case",
+      "questions": [
+        {
+          "name": "level-size-limit",
+          "choice": "Set no limit, and leave the display of a crowded level until a large system needs it."
+        },
+        {
+          "name": "promotion-rules",
+          "choice": "Fix three rules now (its links, its ID and its records are kept) and design the steps at the first real move."
+        },
+        {
+          "name": "migrate-only-change",
+          "choice": "Fix the rules now (a change adds a migration, a written one is never edited, each is tried on realistic data) and leave the steps for the first real case."
+        },
+        {
+          "name": "standalone-records-tool",
+          "choice": "Not now; look again when a project with no graph wants one."
+        }
+      ]
+    },
+    {
+      "title": "What a reader sees first",
+      "questions": [
+        {
+          "name": "viewer-layout",
+          "choice": "Lay out one level per screen with ELK, keep the current canvas library, and open a node to go down."
+        },
+        {
+          "name": "diagram-language",
+          "choice": "Mermaid for now, since code hosts draw it; another renderer can be added later."
+        },
+        {
+          "name": "first-quick-views",
+          "choice": "Start with three views (product, architecture, decisions), and make every feature state its audience."
+        }
+      ]
+    },
+    {
+      "title": "How a node is identified and named",
+      "questions": [
+        {
+          "name": "id-scheme",
+          "choice": "A time-ordered UUID with the node's type in front, and its last eight characters as the short form."
+        },
+        {
+          "name": "name-form",
+          "choice": "Store only the node's own label, unique beside its siblings, work out the full name, and refer by ID in files."
+        }
+      ]
+    },
+    {
+      "title": "How nodes and patterns are laid out in folders on disk",
+      "questions": [
+        {
+          "name": "node-on-disk",
+          "choice": "A folder for each node: a small manifest, and a file for each longer or bulkier thing."
+        },
+        {
+          "name": "nested-folders",
+          "choice": "No nesting on disk: the parent is a field, and other nodes refer to a node only by ID."
+        },
+        {
+          "name": "folder-name",
+          "choice": "The node's ID and nothing else."
+        },
+        {
+          "name": "group-by-system",
+          "choice": "One flat directory for every node."
+        },
+        {
+          "name": "outline-file",
+          "choice": "Write no outline; the lookup database is the index."
+        },
+        {
+          "name": "pattern-same-form",
+          "choice": "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it."
+        }
+      ]
+    },
+    {
+      "title": "What goes in a node's manifest and what in files beside it",
+      "questions": [
+        {
+          "name": "manifest-scope",
+          "choice": "All the facts the program reasons over are in the manifest, and long or bulky material is in files."
+        },
+        {
+          "name": "folder-contents",
+          "choice": "Only declared files of a known type; the checker fails on any other."
+        },
+        {
+          "name": "file-types-list",
+          "choice": "A fixed list of those six, extended only when something needs another."
+        },
+        {
+          "name": "hidden-files",
+          "choice": "Ignore names that begin with a dot, both in the check and when looking for changes."
+        }
+      ]
+    },
+    {
+      "title": "Which format and spelling the machine-read files take",
+      "questions": [
+        {
+          "name": "manifest-format",
+          "choice": "JSON, with a published and versioned schema."
+        },
+        {
+          "name": "manifest-spelling",
+          "choice": "One fixed file name per kind of folder, camel-case keys, and the file kind and version at the top, as in the other data file."
+        },
+        {
+          "name": "eval-data-format",
+          "choice": "JSON."
+        },
+        {
+          "name": "placement-file-format",
+          "choice": "Keep it as one separate file with the same content, written as JSON."
+        }
+      ]
+    },
+    {
+      "title": "What parking a node means",
+      "questions": [
+        {
+          "name": "parking-a-node",
+          "choice": "A status in the manifest marks the node as parked."
+        },
+        {
+          "name": "parking-reach",
+          "choice": "It parks everything under the node too, and an active node that requires a parked one fails the check."
+        }
+      ]
+    },
+    {
+      "title": "Which changes make a node out of date",
+      "questions": [
+        {
+          "name": "file-change-staleness",
+          "choice": "Any change in the folder counts."
+        },
+        {
+          "name": "stale-by-record",
+          "choice": "Only decisions: adding, changing or replacing one makes its nodes out of date."
+        }
+      ]
+    },
+    {
+      "title": "Whether the small rules the new storage needs are written down",
+      "questions": [
+        {
+          "name": "follow-on-rules",
+          "choice": "Keep what the builder picks, and write each one into the rules."
+        },
+        {
+          "name": "carry-over-checks",
+          "choice": "Add a check or a rule for each, so that what cannot go wrong in one file cannot go wrong in folders."
+        }
+      ]
+    }
+  ]
+}

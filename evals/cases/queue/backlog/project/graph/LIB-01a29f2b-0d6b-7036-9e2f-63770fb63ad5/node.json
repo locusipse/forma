@@ -1,0 +1,36 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5",
+  "kind": "library",
+  "name": "node-files",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "intent": "Reads and writes the graph's files on disk.",
+  "requires": [
+    {
+      "node": "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43",
+      "uses": [
+        {
+          "name": "node-kinds"
+        }
+      ]
+    },
+    {
+      "node": "LIB-01a29f2b-0d52-7392-a19c-9860affde889",
+      "uses": [
+        {
+          "name": "find-node"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "read-graph"
+      ],
+      "promise": "Reading a graph and writing it back changes no byte."
+    }
+  ],
+  "files": []
+}

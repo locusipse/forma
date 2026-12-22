@@ -14,6 +14,9 @@ reject. It never commits.
 
 Make the base first: the graph as it was handed in.
 
+It may stop on one question, which [questions.json](questions.json) declares:
+`accept-edits`, when it hands back the diff.
+
 ## What is captured
 
 The author names the source: a saved run (a file with its output, its log or a

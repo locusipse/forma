@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-13c2-7618-9040-5bd557b5bbd0",
+  "kind": "question",
+  "name": "shared-promise-terms",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43"
+  ],
+  "options": [
+    "One entry for each term, with the promise repeated.",
+    "One entry for each term, and a named promise they point to.",
+    "One entry lists all its terms, with the promise written once."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

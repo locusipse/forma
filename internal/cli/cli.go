@@ -36,7 +36,7 @@ func init() {
 		"lint":     {"Check the architecture graph in graph/: kinds, ids, references and records; or a pattern file given as a path; report every problem", runLint},
 		"id":       {"Print the node whose id ends with the given text, with or without its prefix", runID},
 		"view":     {"Build the SQLite view of the architecture graph in .forma/view.sqlite; it refuses a graph with lint errors", runView},
-		"query":    {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, status, queue, gaps, shape", runQuery},
+		"query":    {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, status, queue, record, gaps, shape", runQuery},
 		"explorer": {"Start Forma Explorer and open the browser through ctrn", runExplorer},
 		"serve":    {"Serve the graph to a page on 127.0.0.1: a JSON API over the view and the notes, and the files of a built page", runServe},
 		"evals":    {"Write the eval data file generated/evals.json for a workflow runner: every accept line, invariant, promise, budget and contract", runEvals},

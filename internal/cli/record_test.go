@@ -205,6 +205,123 @@ func TestRecordMovesOnce(t *testing.T) {
 	}
 }
 
+// A caller that read a record moves it only while the record, and the nodes
+// it is about, are what they were.
+func TestRecordIfHash(t *testing.T) {
+	dir := recordProject(t)
+	hash := func() string {
+		code, out, errw := run("query", dir, "record", "engine.table-allocator")
+		if code != ExitOK {
+			t.Fatal(errw)
+		}
+		var read struct {
+			Records []struct {
+				Hash  string
+				About []struct{ ID, Intent string }
+			}
+		}
+		if err := json.Unmarshal([]byte(out), &read); err != nil {
+			t.Fatal(err)
+		}
+		return read.Records[0].Hash
+	}
+	first := hash()
+	refused := func(what string) {
+		t.Helper()
+		before := graphBytes(t, dir)
+		if code, _, errw := run("record", "--if-hash", first, dir, "engine.table-allocator", "answered"); code != ExitProblems ||
+			!strings.Contains(errw, "changed since it was read") {
+			t.Errorf("%s: exit %d %s", what, code, errw)
+		}
+		if !reflect.DeepEqual(before, graphBytes(t, dir)) {
+			t.Errorf("%s: the refused move changed the graph", what)
+		}
+	}
+	changeIntent(t, dir, "engine.table-allocator")
+	refused("a node it is about has another intent")
+	if code, _, errw := run("record", "--if-hash", hash(), dir, "engine.table-allocator", "answered"); code != ExitOK {
+		t.Errorf("the hash it has: exit %d %s", code, errw)
+	}
+	refused("the record was settled")
+}
+
+// changeIntent rewrites the intent of the first node a record is about.
+func changeIntent(t *testing.T, dir, record string) {
+	t.Helper()
+	_, out, _ := run("query", dir, "record", record)
+	var read struct {
+		Records []struct{ About []struct{ ID string } }
+	}
+	if err := json.Unmarshal([]byte(out), &read); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(dir, "graph", read.Records[0].About[0].ID, "node.json")
+	src, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := manifestKeys(t, string(src))
+	m["intent"] = "Something else."
+	next, _ := json.MarshalIndent(m, "", "  ")
+	if err := os.WriteFile(file, next, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// An answer is kept on the question, word for word, and nothing else moves.
+func TestRecordAnswer(t *testing.T) {
+	dir := recordProject(t)
+	_, out, _ := run("query", dir, "record", "engine.table-allocator")
+	var read struct {
+		Records []struct {
+			ID      string
+			Options []string
+			Answer  string
+		}
+	}
+	if err := json.Unmarshal([]byte(out), &read); err != nil {
+		t.Fatal(err)
+	}
+	q := read.Records[0]
+	before := graphBytes(t, dir)
+	for _, c := range [][]string{
+		{"--answer", "Neither.", dir, q.ID, "answered"},
+		{"--answer", "Yes.", "--by", "pooled-storage", dir, "engine.pooled-storage", "superseded"},
+	} {
+		if code, _, _ := run(append([]string{"record"}, c...)...); code != ExitProblems {
+			t.Errorf("%v: exit %d", c, code)
+		}
+	}
+	if !reflect.DeepEqual(before, graphBytes(t, dir)) {
+		t.Error("a refused answer changed the graph")
+	}
+	if code, _, errw := run("record", "--answer", q.Options[0], dir, q.ID, "answered"); code != ExitOK {
+		t.Fatalf("exit %d %s", code, errw)
+	}
+	file := q.ID + "/node.json"
+	was, is := manifestKeys(t, before[file]), manifestKeys(t, graphBytes(t, dir)[file])
+	was["status"], was["answer"] = "answered", q.Options[0]
+	if !reflect.DeepEqual(was, is) {
+		t.Errorf("the manifest is %v, want %v", is, was)
+	}
+	// an answer written by hand is held to the same rules
+	for what, edit := range map[string]func(map[string]any){
+		"an open question":   func(m map[string]any) { m["status"] = "open" },
+		"not of its options": func(m map[string]any) { m["answer"] = "Neither." },
+	} {
+		m := manifestKeys(t, graphBytes(t, dir)[file])
+		edit(m)
+		next, _ := json.Marshal(m)
+		bad := testutil.Copy(t, dir)
+		if err := os.WriteFile(filepath.Join(bad, "graph", file), next, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if code, _, _ := run("lint", bad); code != ExitProblems {
+			t.Errorf("%s with an answer lints: exit %d", what, code)
+		}
+	}
+}
+
 func TestRecordUsage(t *testing.T) {
 	dir := recordProject(t)
 	for _, args := range [][]string{{"record"}, {"record", "engine.table-allocator"}, {"record", dir, "a", "b", "c"}} {

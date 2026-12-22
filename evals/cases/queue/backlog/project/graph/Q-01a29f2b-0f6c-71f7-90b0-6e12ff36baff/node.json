@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0f6c-71f7-90b0-6e12ff36baff",
+  "kind": "question",
+  "name": "edge-contract-form",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43"
+  ],
+  "options": [
+    "A contract object on each connection holds both sides.",
+    "No object for the connection: promises are written on the provider, and the consumer lists what it relies on.",
+    "Only the consumer states what it expects, and the provider must meet all of it."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

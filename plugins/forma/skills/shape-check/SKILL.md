@@ -19,6 +19,8 @@ measure against) or `forma record` (no status moves). Leave every file of
 `graph/` as it was, byte for byte. The query keeps a view in `.forma/` beside
 `graph/`; leave it out of any commit.
 
+It stops on no question, so [questions.json](questions.json) declares none.
+
 ## The rows
 
 1. `forma lint` must have no errors. If it has, report them and stop: a graph

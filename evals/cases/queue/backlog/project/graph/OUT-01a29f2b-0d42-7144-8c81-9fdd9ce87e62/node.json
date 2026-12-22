@@ -1,0 +1,10 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "OUT-01a29f2b-0d42-7144-8c81-9fdd9ce87e62",
+  "kind": "outside",
+  "name": "workflow-runner",
+  "parent": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "intent": "Runs builds, checks and measurements, and writes their results to a file.",
+  "files": []
+}

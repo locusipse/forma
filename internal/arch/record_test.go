@@ -19,7 +19,7 @@ func TestSetStatus(t *testing.T) {
 		{"a value with an escape", `{"status":"open"}`, "a\"b", "", `{"status":"a\"b"}`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			got, err := SetStatus([]byte(c.in), c.status, c.successor)
+			got, err := SetStatus([]byte(c.in), c.status, c.successor, "")
 			if err != nil || string(got) != c.want {
 				t.Errorf("got %q (%v), want %q", got, err, c.want)
 			}
@@ -30,7 +30,7 @@ func TestSetStatus(t *testing.T) {
 		if name == "no change" {
 			status = "open"
 		}
-		if _, err := SetStatus([]byte(in), status, ""); err == nil {
+		if _, err := SetStatus([]byte(in), status, "", ""); err == nil {
 			t.Errorf("%s: no error", name)
 		}
 	}

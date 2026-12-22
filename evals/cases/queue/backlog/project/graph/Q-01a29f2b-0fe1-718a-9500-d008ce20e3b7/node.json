@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-0fe1-718a-9500-d008ce20e3b7",
+  "kind": "question",
+  "name": "question-undo-cost",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0d88-75dc-91ec-cd42502d1157"
+  ],
+  "options": [
+    "A question states no cost; the reader judges from the text.",
+    "Every question states one of three costs: cheap, costly or one-way.",
+    "The cost is optional free text for the questions where it matters."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

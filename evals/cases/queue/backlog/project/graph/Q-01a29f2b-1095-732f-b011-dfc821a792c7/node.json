@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1095-732f-b011-dfc821a792c7",
+  "kind": "question",
+  "name": "operation-signatures",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43"
+  ],
+  "options": [
+    "Keep the promise in words, and let the builder of the provider choose.",
+    "State each operation's inputs, result and errors, in a few types that belong to no language.",
+    "Write each signature in the syntax of the project's language."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

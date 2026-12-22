@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-141b-7601-a58f-08172bc12bc5",
+  "kind": "question",
+  "name": "parking-reach",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0da1-710c-9755-209feffaef36",
+    "LIB-01a29f2b-0da8-7751-a157-c4a74e4174a3"
+  ],
+  "options": [
+    "It parks that one node only, and its parts are built as usual.",
+    "It parks everything under it and everything that requires it.",
+    "It parks everything under the node too, and an active node that requires a parked one fails the check."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

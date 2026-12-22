@@ -1,7 +1,7 @@
 {
   "name": "forma",
-  "version": "0.5.0",
-  "description": "Author and review versioned Markdown specifications in six shapes, and author, check, steer, architect, capture and review the shape of an architecture graph.",
+  "version": "0.6.0",
+  "description": "Author and review versioned Markdown specifications in six shapes, and author, check, steer, architect, capture and review the shape of an architecture graph, and decide its open questions.",
   "author": {
     "name": "locusipse"
   },

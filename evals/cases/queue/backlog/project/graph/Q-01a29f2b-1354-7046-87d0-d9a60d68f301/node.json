@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1354-7046-87d0-d9a60d68f301",
+  "kind": "question",
+  "name": "record-to-node-link",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0d88-75dc-91ec-cd42502d1157"
+  ],
+  "options": [
+    "The record names its nodes by ID, and a node lists no records.",
+    "The node lists its records.",
+    "Both sides store the link, and the checker compares them."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

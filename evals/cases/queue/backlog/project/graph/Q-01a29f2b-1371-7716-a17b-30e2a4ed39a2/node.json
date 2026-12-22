@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1371-7716-a17b-30e2a4ed39a2",
+  "kind": "question",
+  "name": "top-as-node",
+  "parent": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "status": "open",
+  "about": [
+    "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+    "DM-01a29f2b-0d57-7097-8c57-68962d8e9b43"
+  ],
+  "options": [
+    "Keep a loose background file at the top, and give systems no parent.",
+    "Treat the first system as the top.",
+    "Make the product a node of its own kind, exactly one per graph, with the systems under it."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

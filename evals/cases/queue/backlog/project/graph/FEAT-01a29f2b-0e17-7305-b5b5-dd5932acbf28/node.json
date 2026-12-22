@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a29f2b-0e17-7305-b5b5-dd5932acbf28",
+  "kind": "feature",
+  "name": "check-a-graph",
+  "parent": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "intent": "An engineer finds out what is wrong in the graph before a build does.",
+  "audience": "product",
+  "requires": [
+    {
+      "node": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+      "uses": [
+        {
+          "name": "answer-query"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "missing-node",
+      "given": [
+        "a node that requires an ID no node has"
+      ],
+      "when": [
+        "the engineer checks the graph"
+      ],
+      "then": [
+        "the check fails and names the node's file"
+      ]
+    }
+  ],
+  "files": []
+}

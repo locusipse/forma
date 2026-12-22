@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "kind": "product",
+  "name": "graph-keeper",
+  "files": [
+    {
+      "path": "background.md",
+      "type": "prose"
+    }
+  ]
+}

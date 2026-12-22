@@ -1,0 +1,1 @@
+{"forma": "node", "version": 1,"id": "OUT-01a29f2b-1536-7246-888f-7d32f4c9c61f", "kind": "outside", "name": "weather-service", "parent": "PROD-01a29f2b-14f9-7082-af27-6b6554fda063", "intent": "Tells the forecast for a place.", "files": []}

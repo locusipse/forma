@@ -1,0 +1,11 @@
+{
+  "skill": "queue",
+  "name": "backlog",
+  "project": "project",
+  "key": "key.json",
+  "about": "The backlog of a long design session on a made-up tool that keeps an architecture graph: 60 open questions, none with a recommendation, since one would give the answer away. The key says which of them one answer could settle together.",
+  "expect": {
+    "min_precision": 0.8,
+    "min_recall": 0.8
+  }
+}

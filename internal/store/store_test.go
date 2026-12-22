@@ -148,6 +148,7 @@ var exampleQueries = [][]string{
 	{"evals", "lending.loans"}, {"evals", "lending.borrow-a-book"}, {"evals", "catalog.search"}, {"evals", "mailer"},
 	{"evals", "lending.desk"}, {"status"}, {"status", "lending.loans"}, {"status", "catalog.search"}, {"status", "mailer"},
 	{"queue"}, {"queue", "lending"}, {"queue", "catalog"},
+	{"record"}, {"record", "use-sqlite"},
 	{"gaps"}, {"shape"},
 }
 
@@ -449,6 +450,24 @@ func TestQueryEvals(t *testing.T) {
 	}
 }
 
+// Two programs may find the view out of date at the same time.
+func TestBuildViewsAtOnce(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ViewFile)
+	done := make(chan error)
+	const builds = 8
+	for range builds {
+		go func() { done <- BuildView(path, Snapshot{Hash: "h"}) }()
+	}
+	for range builds {
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}
+	if left, _ := filepath.Glob(path + ".building*"); len(left) != 0 || !Current(path, "h") {
+		t.Errorf("files left %v, or no current view", left)
+	}
+}
+
 func TestQueryQueue(t *testing.T) {
 	v := exampleView(t)
 	m := ask(t, v, "queue")
@@ -490,6 +509,57 @@ func TestQueryQueueOrder(t *testing.T) {
 	defer v.Close()
 	wantList(t, "queue", names(ask(t, v, "queue"), "queue"), []string{"older-question", "middle-proposal", "newer-proposal"})
 	wantList(t, "queue of core", names(ask(t, v, "queue", "core"), "queue"), []string{"older-question", "middle-proposal", "newer-proposal"})
+}
+
+// A record is answered with all a person needs to decide on it, and its hash
+// changes with its folder and with nothing else.
+func TestQueryRecord(t *testing.T) {
+	dir := t.TempDir()
+	graph := func(option string) {
+		testutil.WriteGraph(t, dir,
+			testutil.Node{Name: "core", Kind: "system", Props: map[string]any{"intent": "Keeps the books."}},
+			testutil.Node{Name: "rounding", Kind: "question", ID: "Q-01a27f50-0000-7000-8000-000000000002", Props: map[string]any{
+				"status": "open", "about": []any{"@core"}, "undo": "costly", "options": []any{option, "Down."}, "recommend": "Down."}},
+			testutil.Node{Name: "refunds", Kind: "proposal", ID: "PROP-01a27f40-0000-7000-8000-000000000001", Props: map[string]any{
+				"status": "open", "about": []any{"@core"}}},
+			testutil.Node{Name: "settled", Kind: "question", ID: "Q-01a27f30-0000-7000-8000-000000000003", Props: map[string]any{
+				"status": "answered", "about": []any{"@core"}, "undo": "cheap", "options": []any{"Yes."}}})
+	}
+	read := func(args ...string) []any {
+		path := filepath.Join(t.TempDir(), ViewFile)
+		buildFrom(t, dir, path)
+		v, err := OpenView(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer v.Close()
+		if _, err := v.Query("record", "core"); !errors.Is(err, ErrWrongKind) {
+			t.Errorf("the record of a system: %v", err)
+		}
+		return ask(t, v, "record", args...)["records"].([]any)
+	}
+	graph("Up.")
+	open := read()
+	if len(open) != 2 {
+		t.Fatalf("%d open records, want 2: %v", len(open), open)
+	}
+	proposal, question := open[0].(map[string]any), open[1].(map[string]any)
+	if proposal["name"] != "refunds" || len(proposal["options"].([]any)) != 2 || proposal["undo"] != nil {
+		t.Errorf("proposal: %v", proposal)
+	}
+	about := question["about"].([]any)[0].(map[string]any)
+	if question["recommend"] != "Down." || question["undo"] != "costly" || question["options"].([]any)[0] != "Up." ||
+		about["name"] != "core" || about["intent"] != "Keeps the books." {
+		t.Errorf("question: %v", question)
+	}
+	if one := read("settled"); len(one) != 1 || one[0].(map[string]any)["status"] != "answered" {
+		t.Errorf("one settled record: %v", one)
+	}
+	graph("Up, always.")
+	after := read()
+	if after[0].(map[string]any)["hash"] != proposal["hash"] || after[1].(map[string]any)["hash"] == question["hash"] {
+		t.Errorf("hashes before %v and after %v", open, after)
+	}
 }
 
 func TestQueryGaps(t *testing.T) {

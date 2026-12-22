@@ -15,6 +15,10 @@ two of them agree into edits. It does not walk the graph alone and decide.
 Make the base first: the graph as it was handed in. Every edit is measured
 against it.
 
+The questions it may stop on are declared in [questions.json](questions.json):
+the three stops below, `too-much`, `no-contract` and `flagged`, and
+`accept-edits`, when it hands back the diff.
+
 ## The cursor
 
 The cursor sits on one node. Everything the skill reads about the graph comes

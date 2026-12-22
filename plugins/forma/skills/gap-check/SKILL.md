@@ -14,6 +14,9 @@ add features nobody asked for.
 Make the base first: the graph as it was handed in. Every edit this skill makes
 is measured against it.
 
+It may stop on one question, which [questions.json](questions.json) declares:
+`accept-edits`, when it hands back the diff.
+
 ## Find the gaps
 
 1. **Mechanical gaps.** Run `forma lint` (it must have no errors; if it has,

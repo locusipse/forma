@@ -78,6 +78,13 @@ CREATE TABLE results (
 	detail   TEXT NOT NULL,
 	measured TEXT NOT NULL
 );
+CREATE TABLE records (
+	id        TEXT PRIMARY KEY,
+	options   TEXT NOT NULL,
+	recommend TEXT NOT NULL,
+	answer    TEXT NOT NULL,
+	hash      TEXT NOT NULL
+);
 CREATE TABLE gaps (
 	ord  INTEGER PRIMARY KEY,
 	file TEXT NOT NULL,
@@ -97,8 +104,9 @@ CREATE TABLE shape (
 `
 
 // BuildView writes the view of a snapshot to path, replacing any file there.
-// It writes a new file beside path and renames it into place, so a reader
-// sees the old view or the new, never half of one.
+// It writes a new file of its own beside path and renames it into place, so a
+// reader sees the old view or the new, never half of one, and two builds at
+// once do not write to one file.
 func BuildView(path string, s Snapshot) error { return BuildViewWith(path, s, nil) }
 
 // BuildViewWith is BuildView with the results of a runner loaded into the
@@ -109,9 +117,15 @@ func BuildViewWith(path string, s Snapshot, r *Results) (err error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("create %s: %w", dir, err)
 	}
-	tmp := path + ".building"
-	os.Remove(tmp)
+	f, err := os.CreateTemp(dir, filepath.Base(path)+".building-*")
+	if err != nil {
+		return fmt.Errorf("build the view: %w", err)
+	}
+	tmp := f.Name()
 	defer os.Remove(tmp)
+	if err := errors.Join(f.Chmod(0o644), f.Close()); err != nil {
+		return fmt.Errorf("build the view: %w", err)
+	}
 	db, err := openDB(tmp)
 	if err != nil {
 		return err
@@ -183,6 +197,11 @@ func fill(db *sql.DB, s Snapshot, r *Results) error {
 			n.Status, n.Undo, n.MintedMS)
 		if err != nil {
 			return fmt.Errorf("node %s: %w", n.Name, err)
+		}
+	}
+	for _, r := range s.Records {
+		if _, err := tx.Exec(`INSERT INTO records VALUES (?,?,?,?,?)`, r.ID, js(list(r.Options)), r.Recommend, r.Answer, r.Hash); err != nil {
+			return fmt.Errorf("record %s: %w", r.ID, err)
 		}
 	}
 	for _, e := range s.Edges {

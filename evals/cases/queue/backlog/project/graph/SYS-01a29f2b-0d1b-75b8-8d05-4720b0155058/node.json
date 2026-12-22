@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "kind": "system",
+  "name": "program",
+  "parent": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "intent": "The command-line program that stores the graph, checks it and builds what is generated from it.",
+  "exposes": [
+    {
+      "names": [
+        "answer-query"
+      ],
+      "promise": "A query answers from the graph as it is on disk now."
+    },
+    {
+      "names": [
+        "save-note"
+      ],
+      "promise": "Saving a note changes no node."
+    }
+  ],
+  "files": []
+}

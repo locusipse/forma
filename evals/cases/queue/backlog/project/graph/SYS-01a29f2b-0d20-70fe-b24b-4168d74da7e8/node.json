@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a29f2b-0d20-70fe-b24b-4168d74da7e8",
+  "kind": "system",
+  "name": "viewer",
+  "parent": "PROD-01a29f2b-0cef-7005-976b-d5d360dcadaa",
+  "intent": "The browser page that shows the graph and takes notes on it.",
+  "exposes": [
+    {
+      "names": [
+        "open-node"
+      ],
+      "promise": "What is on the screen is what the graph holds."
+    }
+  ],
+  "files": []
+}

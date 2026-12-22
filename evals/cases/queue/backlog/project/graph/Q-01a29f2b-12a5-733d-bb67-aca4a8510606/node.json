@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-12a5-733d-bb67-aca4a8510606",
+  "kind": "question",
+  "name": "outline-file",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0db6-739f-83ba-14d8a776c54e",
+    "LIB-01a29f2b-0d6b-7036-9e2f-63770fb63ad5"
+  ],
+  "options": [
+    "Write one on every format run and commit it.",
+    "Write no outline; the lookup database is the index.",
+    "Write one on request, uncommitted."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

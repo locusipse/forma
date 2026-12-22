@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1189-70f1-b302-fcf5624368d2",
+  "kind": "question",
+  "name": "viewer-data-path",
+  "parent": "SYS-01a29f2b-0d20-70fe-b24b-4168d74da7e8",
+  "status": "open",
+  "about": [
+    "SVC-01a29f2b-0dc5-77a7-80d2-6c01987b485b",
+    "LIB-01a29f2b-0d8e-764d-b1a7-1b5d70cfdb84"
+  ],
+  "options": [
+    "The page loads the database file and queries it in the browser.",
+    "The program serves the page and a query interface on the local machine, and saves the notes.",
+    "The program exports a static page with the data in it, with no notes."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

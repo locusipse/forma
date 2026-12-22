@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-1063-72eb-a260-8ab864983bb2",
+  "kind": "question",
+  "name": "standalone-records-tool",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0d88-75dc-91ec-cd42502d1157"
+  ],
+  "options": [
+    "Yes, split it off now, while the code is small.",
+    "Not now; look again when a project with no graph wants one.",
+    "Yes, but as a mode of this tool that hides the graph."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

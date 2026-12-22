@@ -2,8 +2,8 @@
 
 A case is a folder evals/cases/<skill>/<name>/ with a case.json:
 
-    skill     author, gap-check, steer, architect, capture, shape-check or one
-              of the six shapes
+    skill     author, gap-check, steer, architect, capture, shape-check, one
+              of the six shapes, or queue, whose case is for the queue loop
     name      the folder's name
     input     author and the shapes: the file holding the dictated
               description or brief
@@ -18,9 +18,11 @@ A case is a folder evals/cases/<skill>/<name>/ with a case.json:
     revision  capture: the revision the code is at, which the prompt gives
     folder    capture: the folder the prompt names for a pattern folder
     about     what is planted, in words
+    key       queue: the file that holds the groups a run's grouping is
+              compared with
     answers   interview: the engineer's answers, [{"ask", "answer"}], which
               the live prompt gives the skill in place of the engineer
-    expect    what the grader requires (see grade.py and shapes.py)
+    expect    what the grader requires (see grade.py, shapes.py and backlog.py)
 """
 import json
 import os
@@ -32,6 +34,8 @@ CASES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cases")
 GRAPH_SKILLS = ("author", "gap-check", "steer", "architect", "capture", "shape-check")
 SHAPES = ("baseline", "checks-first", "interview", "lightweight", "regenerative", "spec-kit")
 SKILLS = GRAPH_SKILLS + SHAPES
+# Run by a loop and not by `evals live`, so they are apart from SKILLS.
+LOOP_SKILLS = ("queue",)
 
 
 class Case:

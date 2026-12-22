@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a29f2b-12ea-7407-8896-c7d67e576ce6",
+  "kind": "question",
+  "name": "pattern-same-form",
+  "parent": "SYS-01a29f2b-0d1b-75b8-8d05-4720b0155058",
+  "status": "open",
+  "about": [
+    "LIB-01a29f2b-0d83-7778-9342-c8d138aaab12"
+  ],
+  "options": [
+    "No: a pattern is a single file in a format of its own.",
+    "Yes: a pattern is also a folder with a manifest, its prose and its examples beside it.",
+    "No: a pattern becomes a plain Markdown page."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

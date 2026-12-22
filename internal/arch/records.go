@@ -5,6 +5,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 
 	"github.com/locusipse/forma/internal/diag"
@@ -73,8 +74,8 @@ func (n *Node) Prose() (string, error) {
 
 // records checks the rules of the record templates that the schema cannot
 // state, which need the other nodes: a decision is replaced by a decision, a
-// record has at most one prose file, and a record that cites a decision that
-// is superseded says so.
+// record has at most one prose file, an answer is one of the question's
+// options, and a record that cites a decision that is superseded says so.
 func (g *Graph) records() []diag.Problem {
 	var problems []diag.Problem
 	decision := func(n *Node, field, self, id string) {
@@ -95,6 +96,10 @@ func (g *Graph) records() []diag.Problem {
 		m := n.Manifest
 		decision(n, "supersedes", "a decision cannot supersede itself", m.Supersedes)
 		decision(n, "supersededBy", "a decision cannot be superseded by itself", m.SupersededBy)
+		if m.Answer != "" && !slices.Contains(m.Options, m.Answer) {
+			problems = append(problems, fileErr(n.File(), "answer", "record-template",
+				"%q is not one of the question's options", m.Answer))
+		}
 		prose := 0
 		for i, f := range m.Files {
 			if f.Type != "prose" {
