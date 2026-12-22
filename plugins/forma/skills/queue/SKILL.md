@@ -1,6 +1,6 @@
 ---
 name: queue
-description: Use Forma Queue to work through the open questions and proposals of an architecture graph: it writes a brief for each, groups the ones that ask for the same kind of decision, and recommends an answer for each group that you approve or reject.
+description: Use Forma Queue to work through the open questions and proposals of an architecture graph. It writes a brief for each, groups the ones that ask for the same kind of decision, and recommends an answer for each group that you approve or reject.
 ---
 
 # Queue
