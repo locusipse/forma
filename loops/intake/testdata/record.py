@@ -69,7 +69,7 @@ def eval_case(name, source, moment):
             refused, earlier = answer["why"], json.dumps(intake.change_of(first))
     ids = {n["name"]: n["id"] for n in given["nodes"]}
     expect = {k: v for k, v in case.expect.items() if k not in ("asks", "answer")}
-    expect.update({k: [ids[n] for n in expect.get(k, [])] for k in ("systems", "removes", "answers")})
+    expect.update({k: [ids[n] for n in expect.get(k, [])] for k in ("systems", "removes", "answers", "replaces")})
     if moment == "first" and "asks" in case.expect:
         expect = {"asks": case.expect["asks"]}
     return {"name": name, "expect": expect, "input": {

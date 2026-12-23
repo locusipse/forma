@@ -74,7 +74,9 @@ class Grader(unittest.TestCase):
         self.fails("proposed", "no-place", lambda r: r["statements"][0].update(words="two hours at most"))
 
     def test_a_decision_that_no_line_states(self):
-        self.fails("proposed", "open-choice", lambda r: r["statements"].pop(0))
+        def unstated(reply):
+            reply["statements"] = [s for s in reply["statements"] if (s["node"], s["part"]) != ("@no-until-it-begins", "node")]
+        self.fails("proposed", "two-systems", unstated)
 
     def test_a_change_that_does_not_lint(self):
         self.fails("proposed", "no-place", lambda r: r["edits"].append(
@@ -106,12 +108,41 @@ class Grader(unittest.TestCase):
         def decide(reply):
             for edit in reply["edits"]:
                 manifest = json.loads(edit["manifest"])
-                if manifest["kind"] == "question":
+                if manifest.get("kind") == "question":
                     edit["manifest"] = json.dumps({**{k: v for k, v in manifest.items() if k not in ("options", "undo")}, "kind": "decision"})
             reply["statements"] = [s for s in reply["statements"] if not s["part"].startswith("options")]
         self.fails("left_open", "open-choice", decide, why="no question comes from lines 2 to 3")
         self.fails("left_open", "open-choice", decide, why="a decision comes from lines 2 to 3")
         self.fails("decided", "open-choice", decide)
+
+    def test_a_rule_that_is_made_a_decision(self):
+        for name, line, words in (("open-choice", 1, "we open at six on weekdays"), ("no-place", 3, "nobody books a machine for more than two hours"),
+                                  ("new-system", 4, "keeps none of its own")):
+            def decide(reply):
+                with intake.Copy(cases.load("intake", name)) as project:
+                    given = intake.read(project, cases.load("intake", name).data["drop"])["nodes"]
+                    ids = {json.loads(n["manifest"])["kind"]: n["id"] for n in given}
+                reply["edits"].append({"op": "add", "node": "@rule", "text": "It is so.", "manifest": json.dumps(
+                    {"kind": "decision", "name": "rule", "parent": ids["system"], "about": [ids["service"]]})})
+                reply["statements"].append({"node": "@rule", "part": "node", "first": line, "last": line, "words": words})
+            with self.subTest(name):
+                self.fails("decided", name, decide, why="rule settles no open question and replaces no decision")
+                self.fails("decided", name, decide, why="rule is decided and the drop does not decide it")
+
+    def test_a_decision_from_the_right_line_that_settles_nothing(self):
+        def loose(reply):
+            for edit in reply["edits"]:
+                manifest = json.loads(edit["manifest"])
+                if "supersedes" in manifest:  # to cite an accepted decision is not to replace it
+                    manifest["cites"] = [{"ref": manifest.pop("supersedes")}]
+                    edit["manifest"] = json.dumps(manifest)
+        self.fails("decided", "contradiction", loose, answered=True, why="song-of-the-day settles no open question and replaces no decision")
+        self.fails("answers", "contradiction", loose, answered=True, why="air.once-a-day is not settled or replaced")
+
+    def test_a_rule_that_is_left_out(self):
+        def drop_it(reply):
+            reply["statements"] = [s for s in reply["statements"] if s["last"] != 1]
+        self.fails("places", "open-choice", drop_it, why="line 1 is not used")
 
     def test_a_decision_that_does_not_name_the_question_it_settles(self):
         def silent(reply):
@@ -119,18 +150,6 @@ class Grader(unittest.TestCase):
                 if "cites" in edit["manifest"]:
                     edit["manifest"] = json.dumps({k: v for k, v in json.loads(edit["manifest"]).items() if k != "cites"})
         self.fails("answers", "two-systems", silent)
-
-    def test_a_decision_that_is_replaced(self):
-        def replace(reply):
-            for edit in reply["edits"]:
-                manifest = json.loads(edit["manifest"])
-                if "cites" in manifest:
-                    manifest["supersedes"] = manifest.pop("cites")[0]["ref"]
-                    edit["manifest"] = json.dumps(manifest)
-        reply = good("contradiction", True)
-        replace(reply)
-        checks, _ = intake.grade(reply, cases.load("intake", "contradiction"), True)
-        self.assertEqual([], [c for c in checks if not c["ok"]])
 
     def moved(self, change=None, touched=(), **report):
         """What is wrong with the moves of a made-up change, whose graph after it `change` has edited."""

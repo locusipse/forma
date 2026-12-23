@@ -24,11 +24,14 @@ check does. The checks:
     places           the change is about the systems the case expects, adds at
                      least the kinds it expects, removes the nodes it expects
                      and no other, and leaves no expected line out
-    decided          each choice the drop makes is a decision, and no decision
-                     comes from other lines
+    decided          each choice the case lists is a decision, and no decision
+                     comes from other lines. Each settles a question that was
+                     open or replaces a decision: a rule that does neither
+                     goes on the node it describes
     left_open        each choice the drop leaves open is a question, and no
                      decision comes from its lines
-    answers          the open questions the change settles are the case's
+    answers          the open questions the change settles and the decisions it
+                     replaces are the case's
 
 The checks after `proposed` are left out when that fails. None reads wording:
 whether an intent is well put, or a part that is called inferred is a sensible
@@ -250,15 +253,22 @@ def grade(reply, case, answered=False):
     def stated(nodes, span, *parts):
         return any(overlap(i, span) for i in items if i["node"] in nodes and (not parts or i["part"] in parts))
 
+    def settles(decision):
+        replaced = was.get(decision.get("supersedes"), {})
+        asked = [was.get(c["ref"], {}) for c in decision.get("cites", [])]
+        return (replaced.get("kind"), replaced.get("status")) == ("decision", "accepted") or any(
+            (q.get("kind"), q.get("status")) == ("question", "open") for q in asked)
+
     choices = expect.get("decided", [])
     add("decided", ["no decision comes from lines %d to %d" % tuple(s) for s in choices if not stated(of("decision"), s, "node")]
         + ["%s is decided and the drop does not decide it" % now[n]["name"] for n in sorted(of("decision"))
-           if not any(stated({n}, s, "node") for s in choices)])
+           if not any(stated({n}, s, "node") for s in choices)]
+        + ["%s settles no open question and replaces no decision" % now[n]["name"] for n in sorted(of("decision")) if not settles(now[n])])
     add("left_open", ["no question comes from lines %d to %d" % tuple(s) for s in expect.get("left_open", []) if not stated(of("question"), s)]
         + ["a decision comes from lines %d to %d, which leave it open" % tuple(s) for s in expect.get("left_open", [])
            if stated(of("decision"), s)])
-    settles = answer["report"].get("answers", [])
-    add("answers", ["%s is not the question it settles" % n for n in sorted(set(settles) ^ set(expect.get("answers", [])))])
+    add("answers", ["%s is %s" % (n, "settled or replaced, and should not be" if n in answer["report"].get(key, []) else "not settled or replaced")
+                    for key in ("answers", "replaces") for n in sorted(set(answer["report"].get(key, [])) ^ set(expect.get(key, [])))])
 
     count = sum(i["mark"] == "stated" for i in items)
     return checks, ["parts: %d stated in the drop, %d inferred" % (count, len(items) - count)]

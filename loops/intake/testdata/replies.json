@@ -441,17 +441,14 @@
         "undo": "cheap",
         "edits": [
           {
-            "op": "add",
-            "node": "@open-at-six",
+            "op": "change",
+            "node": "=lanes.plan",
             "manifest": {
-              "kind": "decision",
-              "name": "open-at-six",
-              "parent": "=lanes",
-              "about": [
-                "=lanes.plan"
+              "invariants": [
+                "In the evening two lanes are for the club.",
+                "On weekdays the first hour is from six."
               ]
-            },
-            "text": "The pool opens at six on weekdays."
+            }
           },
           {
             "op": "add",
@@ -474,18 +471,11 @@
         ],
         "statements": [
           {
-            "node": "@open-at-six",
-            "part": "node",
+            "node": "=lanes.plan",
+            "part": "invariants[1]",
             "first": 1,
             "last": 1,
             "words": "we open at six on weekdays, i am sure about that one"
-          },
-          {
-            "node": "@open-at-six",
-            "part": "text",
-            "first": 1,
-            "last": 1,
-            "words": "we open at six on weekdays"
           },
           {
             "node": "@lanes-at-six",
@@ -537,11 +527,7 @@
               "about": [
                 "=air.playlist"
               ],
-              "cites": [
-                {
-                  "ref": "=air.once-a-day"
-                }
-              ]
+              "supersedes": "=air.once-a-day"
             },
             "text": "The most wanted song may come at the start of every hour. Every other song is still played once a day at most."
           },

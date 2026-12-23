@@ -26,7 +26,8 @@
     "unplaced": [
       7
     ],
-    "removes": []
+    "removes": [],
+    "replaces": []
   },
   "input": {
     "drop": {

@@ -71,8 +71,12 @@ class Eval(WithCenturion):
         def kinds(saved):
             saved["sunday"]["refused"]["edits"].append({"op": "remove", "node": "=machines.book-an-hour"})
 
+        def rule(saved):
+            saved["sunday"]["refused"]["edits"].append({"op": "add", "node": "@rule", "text": "It is so.", "manifest": {
+                "kind": "decision", "name": "rule", "parent": "=machines", "about": ["=machines.rota"]}})
+
         def change(saved):
-            for fault in (words, lines, choices, asks, kinds):
+            for fault in (words, lines, choices, asks, kinds, rule):
                 fault(saved["drops"])
         root = self.checkout()
         # The replies to the case `contradiction-answered` are as they were, so it says what the others are measured by.
@@ -80,7 +84,7 @@ class Eval(WithCenturion):
         report = json.loads((self.tmp / "out/report.json").read_text(encoding="utf-8"))
         missed = {c["name"]: {s["name"] for s in c["scores"] if not s["met"]} for e in report["evals"] for c in e["cases"]}
         for case, scorer in (("two-systems", "words"), ("new-system", "lines"), ("open-choice", "choices"),
-                             ("contradiction", "asks_or_edits"), ("no-place", "kinds")):
+                             ("contradiction", "asks_or_edits"), ("no-place", "kinds"), ("no-place", "choices")):
             self.assertIn(scorer, missed[case])
         self.assertEqual(set(), missed["contradiction-answered"])
 
@@ -242,6 +246,7 @@ class Loop(Runs):
         self.say("approve", "approval-1")
         self.assertEqual(["accepted"], [c["status"] for c in self.done()["change_sets"]])
         self.assertIn("song-of-the-day", self.ids())
+        self.assertEqual("superseded", self.manifest(self.ids()["once-a-day"])["status"])
         self.lints()
 
     def test_a_question_with_no_answer_leaves_the_drop_as_it_is(self):

@@ -3,7 +3,7 @@
 -- the same drop with the author's answer. `no-place` is drafted again after `forma propose` refused its first edits.
 --
 -- The scorers check structure and facts: which systems and lines a draft is about, that a choice is a decision or a question
--- as the drop has it, that a statement's words are in its lines. None checks wording. The program has the last word on the
+-- as the drop has it and a rule is neither, that a statement's words are in its lines. None checks wording. The program has the last word on the
 -- edits, and evals/test_intake.py puts every recorded reply through it.
 --
 -- THE RECORDINGS ARE NOT A MODEL'S. testdata/draft_eval/recordings.jsonl was made with `centurion eval --live --update`
@@ -87,6 +87,22 @@ local function used_lines(output)
     end
   end
   return used
+end
+
+-- Whether a decision settles a question that was open or replaces a decision. A rule that does neither belongs on a node.
+local function settles(case, decision)
+  local cited = {}
+  for _, cite in ipairs(decision.cites or {}) do
+    cited[cite.ref] = true
+  end
+  for _, node in ipairs(case.input.nodes) do
+    local kind = json.decode(node.manifest).kind
+    if kind == "question" and node.status == "open" and cited[node.id]
+      or kind == "decision" and node.status == "accepted" and decision.supersedes == node.id then
+      return true
+    end
+  end
+  return false
 end
 
 return {
@@ -189,6 +205,12 @@ return {
       return next(removed) == nil, "removes no other"
     end,
     choices = function(case, output)
+      for _, edit in ipairs(output.edits) do
+        local added = edit.op == "add" and json.decode(edit.manifest) or {}
+        if added.kind == "decision" and not settles(case, added) then
+          return false, edit.node .. " is a decision that settles no open question and replaces no decision"
+        end
+      end
       for _, span in ipairs(case.expect.decided or {}) do
         if not stated(case, output, "decision", span, "node") then
           return false, "no decision comes from line " .. span[1]

@@ -28,7 +28,9 @@ A case is a folder evals/cases/<skill>/<name>/ with a case.json:
     expect    what the grader requires (see grade.py, shapes.py, backlog.py
               and intake.py). Intake: `asks` is the question the drop must get
               and `answer` what the author says to it; `systems`, `adds`,
-              `removes` and `answers` are what the change is about; `decided`
+              `removes`, `answers` and `replaces` are what the change is
+              about, the last two being the questions it settles and the
+              decisions it replaces; `decided`
               and `left_open` are the lines of each choice, [first, last];
               `placed` and `unplaced` are lines with and without a place
 """

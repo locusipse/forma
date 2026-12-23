@@ -5,15 +5,8 @@
       "SYS-01a2a32c-0cdb-74d0-bb67-bf32b0f9ccf2"
     ],
     "adds": {
-      "decision": 1,
       "question": 1
     },
-    "decided": [
-      [
-        1,
-        1
-      ]
-    ],
     "left_open": [
       [
         2,
@@ -27,7 +20,8 @@
     ],
     "unplaced": [],
     "removes": [],
-    "answers": []
+    "answers": [],
+    "replaces": []
   },
   "input": {
     "drop": {
