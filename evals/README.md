@@ -420,14 +420,21 @@ run show <run>` prints. The command exits 1 when a check fails.
 | `settled` | Every record is in exactly one of `moved`, `left`, `changed`, `failed`, `waiting` and `oversized`, as its group's answer allows |
 | `choices_kept` | Each choice in a group is the one its record's brief has |
 | `follows` | Every decision a brief says it follows applies to its record: it is accepted, not parked, and about a node the record is about or one above it |
-| `answers` | At least 0.80 of the choices are the key's; for `decisions`, at least 0.90 of those a decision settles |
+| `answers` | For `second`, at least 0.80 of the choices are the key's; for `decisions`, at least 0.90 of those a decision settles. `backlog` has no such limit |
 | `approvals` | There are at most 0.50 as many groups as grouped records: 30 for 60. `decisions` has no such limit |
 
-The last two limits are in the case's `case.json`. **For the two backlogs both
+The last two limits are in the case's `case.json`. **Those of the two backlogs
 are first guesses that the maintainer has not confirmed, and they were set after
 seeing live runs.** So a live run that passes them is weak evidence, until the
 limits are confirmed and new runs are graded against them. The limit of
 `decisions` was set before any run.
+
+The first set, `backlog`, has no limit on its answers. Its graph holds no
+decisions, and some of its answers rest on a preference that no question states.
+A run that has only the questions cannot know such a preference, so a miss does
+not show that it chose badly. An `INFO` line still says how many answers are the
+key's, and which are not. The case says so with `"min_answers": null`. A case
+that leaves the field out is an error, and a test lists the limits of every set.
 
 The grouping is compared with the key's in `INFO` lines, which fail nothing:
 `precision` is the share of the pairs grouped together that are together in the
@@ -450,8 +457,8 @@ does.
 [fixtures/](fixtures/) has a passing result, `queue-pass.json`, which is a whole
 run answered by the stand-in below, and a failing one, `queue-fail.json`. That
 one takes the first option of every question and asks for each question alone, so
-it fails `answers` and `approvals`. It also leaves out a brief, calls every group
-cheap to undo, and changes one choice after its brief.
+it fails `approvals`, and few of its answers are the key's. It also leaves out a
+brief, calls every group cheap to undo, and changes one choice after its brief.
 
 ### The evals of the two bundles
 

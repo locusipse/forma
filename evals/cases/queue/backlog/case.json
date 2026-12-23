@@ -5,7 +5,7 @@
   "key": "key.json",
   "about": "The backlog of a long design session on a made-up tool that keeps an architecture graph: 60 open questions, none with a recommendation, since one would give the answer away. The key has an answer for each, and one way to group them.",
   "expect": {
-    "min_answers": 0.8,
+    "min_answers": null,
     "max_approvals": 0.5
   }
 }
