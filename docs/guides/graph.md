@@ -74,7 +74,9 @@ have `"status": "parked"` (code `parked-product`); `parked` is the status of
 other nodes.
 
 A manifest lists its other files as `{"path", "type"}`, with a type of
-`prose`, `example`, `exact-text`, `verdict`, `diagram` or `migration`. The
+`prose`, `example`, `exact-text`, `verdict`, `diagram` or `migration`, or in a
+proposal `change` and `report`
+([change sets](#forma-propose---base-folder---from-drop---undo-cost-dir-changed)). The
 check reports each problem with the manifest's file and the path of the
 field, such as `requires[0].node`, and fails a folder where:
 
@@ -91,6 +93,7 @@ field, such as `requires[0].node`, and fails a folder where:
 | `folder` | The folder has no manifest, or is not named by the node's ID |
 | `parked-product` | The product node has `"status": "parked"` |
 | `edited-drop` | The text of a drop is not the text that was dropped |
+| `bad-change` | The change set of a proposal cannot be read, or touches a drop, another proposal or a file outside the graph |
 
 ### Records, status and staleness
 
@@ -102,7 +105,7 @@ is the scope it was written in. The schema holds the template of each kind:
 | Kind | Status | Needs |
 |---|---|---|
 | `decision` | `accepted` or `superseded` | `about`; `supersededBy` when superseded, and not otherwise. May have `supersedes` |
-| `proposal` | `open`, `accepted` or `rejected` | `about` |
+| `proposal` | `open`, `accepted` or `rejected` | `about`. May have `undo`, a change set, and once rejected `notes` |
 | `question` | `open` or `answered` | `about`, `options` (at least one), `undo` (`cheap`, `costly` or `one-way`). May have one `recommend`, a string, and once answered an `answer`, one of the `options` word for word |
 
 A fourth kind of record, the `drop`, is material and nothing to decide
@@ -644,7 +647,7 @@ their bytes) and the version of its own tables.
 | `results` | The status a runner reported for an eval |
 | `gaps` | A warning of `forma lint` |
 | `shape` | A finding about the shape of the whole graph: an orphan, an unlanded feature, a cross-system requirement or a hub |
-| `meta` | The graph hash, the hash of the graph without its drops, the schema version, and the graph hash and runner of the loaded results |
+| `meta` | The graph hash, the hash of the graph without its drops and proposals, the schema version, and the graph hash and runner of the loaded results |
 
 A node's *parent* is the node its `parent` field names; the product has none.
 Its *system* is the system it is under; a node under the product only, such as
@@ -681,7 +684,7 @@ gives the same bytes.
 | `evals <ending>` | The checks of one node in manifest order, its contracts last: ID, kind, text, subject, `under` of a budget, the given, when and then of an accept (or the provider and what it exposes, of a contract), file, line, `status`, `stale` and the runner's `result` (its `detail` and a budget's `measured`) when it gave any |
 | `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`, and `stale_fail`: how many of the stale results had status `fail` (they are counted in `stale` too, so `stale_fail` is not added to the `total`; a stale result is neither `pass` nor `fail`, so a node with only stale results is not `fail`). With no ending, every node, in graph order, as `nodes` |
 | `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
-| `record [ending]` | One decision, proposal or question as a person decides on it: its text, its `options` (a proposal's are to accept or reject it), its `recommend`, `answer` and `undo`, the nodes it is about with their intents, and a `hash` of its folder, of those nodes' names, kinds and intents and of the decisions that bind it, which tells whether any of it changed since it was read. An open question or proposal also has `decisions`, the IDs of the accepted decisions about a node it is about or about a node above one; the answer holds each of them once, with its text, as `decisions`. With no ending, every open question and open proposal, oldest first, as `records` |
+| `record [ending]` | One decision, proposal or question as a person decides on it: its text, its `options` (a proposal's are to accept or reject it), its `recommend`, `answer` and `undo`, the nodes it is about with their intents, and a `hash` of its folder, of those nodes' names, kinds and intents and of the decisions that bind it, which tells whether any of it changed since it was read. An open question or proposal also has `decisions`, the IDs of the accepted decisions about a node it is about or about a node above one; the answer holds each of them once, with its text, as `decisions`. With no ending, every open question and every open proposal that holds no change set, oldest first, as `records`. A proposal with a change set has it as `change`, and a rejected one its `notes` |
 | `inbox` | Every drop with its `status`, how many `lines` it has and when it was dropped (`minted_at`), oldest first. `node <drop>` gives its text |
 | `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
 | `shape` | The whole graph's shape as rows, in the same format as `gaps` under the key `shape`: the codes `orphan`, `unlanded`, `cross-system` and `hub` (see below) |
@@ -968,7 +971,7 @@ file is generated: a runner reads it and nobody edits it.
 {
   "forma": "evals",
   "version": 1,
-  "graph": "<hash of the graph files, drops left out>",
+  "graph": "<hash of the graph files, drops and proposals left out>",
   "evals": [
     {
       "id": "<node ID>:accept:1",
@@ -1039,7 +1042,7 @@ A runner may add fields of its own; Forma ignores them.
   (`[unknown-eval]`) and ignored. When every ID is unknown, nothing is loaded
   and the program exits 1.
 - **A file of another graph** (its `graph` is not the hash of the graph files
-  now, drops left out) loads, a warning says so, and each of its results is `stale` in
+  now, drops and proposals left out) loads, a warning says so, and each of its results is `stale` in
   `evals` and counted as `stale`, not as its status, in `status` and `node`.
   A stale result never makes a node pass, and one whose status was `fail` is
   also counted in `stale_fail`, so a failure is not lost when the graph
@@ -1127,7 +1130,7 @@ indented by two spaces and ends in a newline:
 {
   "forma": "plan",
   "version": 1,
-  "graph": "<hash of the graph files, drops left out>",
+  "graph": "<hash of the graph files, drops and proposals left out>",
   "waves": [
     [
       {
@@ -1260,11 +1263,58 @@ notes: new (graph/DROP-01a2a0c1-5b0e-7c11-9d52-6f0f4be1a7c3)
 ```
 
 A drop is `new`, `processed` or `set-aside`. `forma query inbox` lists them all, and
-`forma record <drop> set-aside` puts one away. No command makes one `processed` yet.
+`forma record <drop> set-aside` puts one away. `forma propose --from <drop>`
+makes one `processed`.
 A drop makes nothing stale: no unit, no result of a runner and no build plan
 changes. The page of `forma serve` does not show it.
 
-### `forma record [--by <ref>] [--answer <option>] [--if-hash <hash>] [dir] <ref> <status>`
+### `forma propose [--base <folder>] [--from <drop>] [--undo <cost>] [dir] <changed>`
+
+Keeps a changed copy of the graph as a proposal, for a person to accept or send
+back. `<changed>` is a folder with the copy. `--base` is the graph the copy was
+made from, and without it the project's graph as it is.
+
+```
+$ cp -R graph /tmp/work/graph      # then edit /tmp/work/graph
+$ forma propose --name zero-vectors --undo cheap /tmp/work
+zero-vectors: open (graph/PROP-01a2a4d0-77a1-7e02-9b1c-2f5d0c9be114)
+to undo: cheap
+nodes added (0)
+...
+$ forma record zero-vectors accepted
+```
+
+The proposal is a node under the product, about the nodes the change touches,
+and holds:
+
+| File | Type | What it is |
+|---|---|---|
+| `text.md` | `prose` | What `--text <file>` says of the change. Optional |
+| `change.diff` | `change` | The difference, in the form `git diff --full-index` writes |
+| `report.json` | `report` | The warnings of `forma lint` and the report of `forma impact` for the changed copy |
+
+It adds that one node, and with `--from` marks the drop processed. It changes
+nothing else, and a proposal makes nothing stale. The same change proposed twice
+gives the one proposal. `--json` writes what it holds.
+
+It refuses a copy that has lint errors or no change, one that edits a drop or
+another proposal, and one that moves a status, which only `forma record` and the
+author do. `--from` takes a drop that is `new`.
+
+**Accept it** with `forma record <proposal> accepted`: all of the change is
+applied, or none. Each file must be as it was in the base, and the result must
+have no lint error. Edits elsewhere in the graph do not matter. The command
+prints what the change touched. If it is cut off, run it again.
+
+**Send it back** with `forma record --notes "<why>" <proposal> rejected`. The
+proposal stays, with its change and the notes.
+
+`forma query record <proposal>` gives the change set as `change`: its files, its
+report and whether it still `applies`. With no name, `forma query record` leaves
+such proposals out, because each is judged by its own difference; `forma query
+queue` lists them.
+
+### `forma record [--by <ref>] [--answer <option>] [--notes <text>] [--if-hash <hash>] [dir] <ref> <status>`
 
 Moves a record to another status by rewriting its `status` in its
 `node.json`. `ref` is a name or an ID ending, as `forma id` takes. The moves are
@@ -1273,7 +1323,7 @@ the only ones the program makes, and any other is refused:
 | Kind | Moves |
 |---|---|
 | `question` | `open` to `answered` |
-| `proposal` | `open` to `accepted` or `rejected` |
+| `proposal` | `open` to `accepted`, which applies the change set it holds, or `rejected` |
 | `decision` | `accepted` to `superseded` |
 | `drop` | `new` to `set-aside`, and back |
 
@@ -1287,8 +1337,8 @@ cite the decision say so with `"superseded": true` on the cite, or the move is
 refused and nothing changes.
 
 Every other byte of the file stays as it was: the status is the one value
-rewritten, in quotes, beside the `supersededBy` or `answer` that `--by` or
-`--answer` adds. After the write the program reads the
+rewritten, in quotes, beside the `supersededBy`, `answer` or `notes` that `--by`,
+`--answer` or `--notes` adds. After the write the program reads the
 graph again, and if the move left it with errors it puts the old file back and
 says so. It does not commit: the person commits.
 

@@ -717,6 +717,8 @@ type recordAnswer struct {
 	Answer    string      `json:"answer,omitempty"`
 	About     []aboutNode `json:"about"`
 	Decisions []string    `json:"decisions,omitempty"`
+	Notes     string      `json:"notes,omitempty"`
+	Change    *ChangeRow  `json:"change,omitempty"`
 	MintedAt  string      `json:"minted_at"`
 	Hash      string      `json:"hash"`
 }
@@ -737,9 +739,11 @@ var proposalOptions = []string{"Accept the proposal.", "Reject the proposal."}
 // record answers with a record as a person decides on it: its text, its
 // options, the nodes it is about and the decisions that bind its answer. With
 // no ending it lists every open question and open proposal, in the order of the
-// queue. A decision that binds several records is given once.
+// queue, but for a proposal that holds a change set: that is judged by its
+// difference and what it touches, one at a time. A decision that binds several
+// records is given once.
 func (v *sqliteView) record(args []string) (any, error) {
-	where, param := `n.kind IN ('question', 'proposal') AND n.status = 'open' AND ? = ''`, ""
+	where, param := `n.kind IN ('question', 'proposal') AND n.status = 'open' AND r.change = 'null' AND ? = ''`, ""
 	if len(args) == 1 {
 		ref, err := v.resolve(args[0])
 		if err != nil {
@@ -748,7 +752,7 @@ func (v *sqliteView) record(args []string) (any, error) {
 		where, param = `n.id = ?`, ref.ID
 	}
 	rows, err := v.db.Query(`SELECT n.id, n.short, n.kind, n.name, n.status, n.undo, n.text, n.minted_ms,
-		r.options, r.recommend, r.answer, r.decisions, r.hash FROM nodes n JOIN records r ON r.id = n.id WHERE `+where+`
+		r.options, r.recommend, r.answer, r.decisions, r.hash, r.notes, r.change FROM nodes n JOIN records r ON r.id = n.id WHERE `+where+`
 		ORDER BY n.minted_ms, substr(n.id, instr(n.id, '-') + 1), n.id`, param)
 	if err != nil {
 		return nil, err
@@ -757,9 +761,9 @@ func (v *sqliteView) record(args []string) (any, error) {
 	for rows.Next() {
 		var a recordAnswer
 		var minted int64
-		var options, decisions string
+		var options, decisions, change string
 		if err := rows.Scan(&a.ID, &a.Short, &a.Kind, &a.Name, &a.Status, &a.Undo, &a.Text, &minted,
-			&options, &a.Recommend, &a.Answer, &decisions, &a.Hash); err != nil {
+			&options, &a.Recommend, &a.Answer, &decisions, &a.Hash, &a.Notes, &change); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -768,6 +772,10 @@ func (v *sqliteView) record(args []string) (any, error) {
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(decisions), &a.Decisions); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(change), &a.Change); err != nil {
 			rows.Close()
 			return nil, err
 		}

@@ -29,7 +29,7 @@ func buildFrom(t *testing.T, dir, view string) Snapshot {
 // reported, the others pass, fail and skip in turn, and a budget has a
 // measured value. It is of the graph the snapshot was derived from.
 func sampleResults(s Snapshot) *Results {
-	r := &Results{Forma: ResultsKind, Version: FormatVersion, Graph: s.Hash, Runner: "test runner", Results: []Result{}}
+	r := &Results{Forma: ResultsKind, Version: FormatVersion, Graph: s.Built, Runner: "test runner", Results: []Result{}}
 	for i, e := range s.Evals {
 		x := Result{ID: e.ID}
 		switch i % 4 {

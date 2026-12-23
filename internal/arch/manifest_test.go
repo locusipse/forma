@@ -511,7 +511,10 @@ func TestManifestSchemaKindsMatchTheProgram(t *testing.T) {
 }
 
 func TestManifestSchemaFileTypesAreTheClosedList(t *testing.T) {
-	for _, src := range [][]byte{schema.Node, schema.Pattern} {
+	for _, c := range []struct {
+		src  []byte
+		want []string
+	}{{schema.Node, FileTypes}, {schema.Pattern, FileTypes[:len(FileTypes)-2]}} {
 		var sch struct {
 			Defs struct {
 				File struct {
@@ -523,11 +526,11 @@ func TestManifestSchemaFileTypesAreTheClosedList(t *testing.T) {
 				} `json:"file"`
 			} `json:"$defs"`
 		}
-		if err := json.Unmarshal(src, &sch); err != nil {
+		if err := json.Unmarshal(c.src, &sch); err != nil {
 			t.Fatal(err)
 		}
-		if strings.Join(sch.Defs.File.Properties.Type.Enum, " ") != strings.Join(FileTypes, " ") {
-			t.Errorf("file types in the schema %v, in the program %v", sch.Defs.File.Properties.Type.Enum, FileTypes)
+		if strings.Join(sch.Defs.File.Properties.Type.Enum, " ") != strings.Join(c.want, " ") {
+			t.Errorf("file types in the schema %v, in the program %v", sch.Defs.File.Properties.Type.Enum, c.want)
 		}
 	}
 }

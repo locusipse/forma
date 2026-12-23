@@ -184,6 +184,11 @@
       "pattern": "^[0-9a-f]{64}$",
       "description": "the SHA-256 of a drop's text"
     },
+    "notes": {
+      "type": "string",
+      "minLength": 1,
+      "description": "why a person sent a proposal back"
+    },
     "files": {
       "type": "array",
       "items": {
@@ -695,7 +700,6 @@
           "options": false,
           "recommend": false,
           "answer": false,
-          "undo": false,
           "about": {
             "minItems": 1
           }
@@ -921,6 +925,57 @@
       "then": {
         "properties": {
           "sha256": false
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is any but proposal",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "product",
+              "feature",
+              "system",
+              "service",
+              "library",
+              "data-model",
+              "command-line",
+              "outside",
+              "decision",
+              "question",
+              "drop"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "notes": false
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "status is open or accepted",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "open",
+              "accepted"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "notes": false
         }
       }
     }
@@ -1206,7 +1261,9 @@
             "exact-text",
             "verdict",
             "diagram",
-            "migration"
+            "migration",
+            "change",
+            "report"
           ]
         }
       }

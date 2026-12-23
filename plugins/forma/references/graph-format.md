@@ -16,7 +16,8 @@ edit: it is the authority.
   removed ID first so `forma lint` stays clean.
 - Every other file in a node's folder is listed in its manifest's `files`, as
   `{"path": "text.md", "type": "prose"}`. The types are `prose`, `example`,
-  `exact-text`, `verdict`, `diagram` and `migration`. An unlisted file, a
+  `exact-text`, `verdict`, `diagram` and `migration`, and `change` and
+  `report`, which `forma propose` writes in a proposal. An unlisted file, a
   listed file that is missing and a type outside the list are lint errors.
   Names that start with a dot are ignored.
 - There is one node of kind `product`, with no parent. Every system and
@@ -142,7 +143,7 @@ string), `answer` (on an answered question, the option chosen, word for word), `
 |---|---|
 | `question` | `status` `open` or `answered`, `options` (lint needs at least one; write two or more, the choices the engineer weighs), `undo` of `cheap`, `costly` or `one-way`, at most one `recommend`, and `about` |
 | `decision` | `status` `accepted` or `superseded` and at least one `about`; a superseded one has `supersededBy` (an ID) |
-| `proposal` | `status` `open`, `accepted` or `rejected`, and `about` |
+| `proposal` | `status` `open`, `accepted` or `rejected`, and `about`. `forma propose` writes one that holds a change; never write or edit that change by hand |
 
 A record cites another with `cites`: `[{"ref": "<ID>", "superseded": true}]`;
 `superseded` is true only when the cited decision is superseded. Write a new

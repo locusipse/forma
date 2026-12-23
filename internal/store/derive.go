@@ -18,7 +18,7 @@ type Snapshot struct {
 	// It is derived from manifests and needs no persistent view tables.
 	Diagrams map[string]DiagramRow
 	Hash     string // of the graph folder it was derived from
-	Built    string // of the same folder without its drops: what results and plans are of
+	Built    string // of the same folder without its drops and proposals: what results and plans are of
 	Nodes    []NodeRow
 	Records  []RecordRow
 	Edges    []EdgeRow
@@ -60,6 +60,18 @@ type RecordRow struct {
 	Answer    string
 	Decisions []string
 	Hash      string
+	Notes     string     // of a proposal that was sent back
+	Change    *ChangeRow // of a proposal that holds a change set
+}
+
+// A ChangeRow is the change set a proposal holds: the files it changes, relative
+// to the graph folder, whether it can still be applied to them and, if not, why,
+// and the report that was made with it.
+type ChangeRow struct {
+	Files   []string        `json:"files"`
+	Applies bool            `json:"applies"`
+	Why     string          `json:"why,omitempty"`
+	Report  json.RawMessage `json:"report"`
 }
 
 // An EdgeRow is one reference from a node to another. Rel is requires,
@@ -149,7 +161,10 @@ func Derive(g *arch.Graph, problems []diag.Problem, hash string) (Snapshot, erro
 		}
 		snap.Nodes = append(snap.Nodes, row)
 		if n.IsRecord() && n.Kind != arch.DropKind {
-			row := RecordRow{ID: n.ID, Options: n.Manifest.Options, Recommend: n.Manifest.Recommend, Answer: n.Manifest.Answer, Hash: hashes[n.ID]}
+			row := RecordRow{ID: n.ID, Options: n.Manifest.Options, Recommend: n.Manifest.Recommend, Answer: n.Manifest.Answer, Hash: hashes[n.ID], Notes: n.Manifest.Notes}
+			if row.Change, err = changeRow(g, n); err != nil {
+				return Snapshot{}, err
+			}
 			for _, d := range g.DecisionsFor(n) {
 				row.Decisions = append(row.Decisions, d.ID)
 			}
@@ -392,3 +407,25 @@ type ContractDetail struct {
 // beside them, and no name that starts with a dot. Two folders with the same
 // files have the same hash wherever they are.
 func GraphHash(dir string) (string, error) { return arch.HashTree(dir) }
+
+// changeRow describes the change set of a proposal, or gives nil for a record
+// that holds none.
+func changeRow(g *arch.Graph, n *arch.Node) (*ChangeRow, error) {
+	files, err := n.Change()
+	if err != nil || len(files) == 0 {
+		return nil, err
+	}
+	row := &ChangeRow{}
+	for _, f := range files {
+		row.Files = append(row.Files, f.Path)
+	}
+	if row.Report, err = n.ChangeReport(); err != nil {
+		return nil, err
+	}
+	if err := arch.CanApply(g.Dir, files); err != nil {
+		row.Why = err.Error()
+	} else {
+		row.Applies = true
+	}
+	return row, nil
+}

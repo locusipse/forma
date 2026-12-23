@@ -17,7 +17,7 @@ import (
 
 const (
 	dropPrefix = "DROP"
-	dropFile   = "text.md"
+	textFile   = "text.md" // the prose of a record the program writes
 )
 
 // ErrDrop is why a text or a name cannot be a drop.
@@ -100,13 +100,7 @@ func StartWithDrop(root, product, name, from string, text []byte) (dir, id, name
 // person can always put something in the inbox. The folder appears whole or not
 // at all.
 func (g *Graph) AddDrop(name, from string, text []byte) (id, named string, err error) {
-	var product *Node
-	for _, n := range g.Nodes {
-		if n.Kind == ProductKind {
-			product = n
-			break
-		}
-	}
+	product := g.root()
 	switch {
 	case product == nil:
 		return "", "", fmt.Errorf("the graph has no readable product node for a drop to be under: %w", ErrDrop)
@@ -133,34 +127,42 @@ func (g *Graph) AddDrop(name, from string, text []byte) (id, named string, err e
 			name = fmt.Sprintf("%s-%d", base, i)
 		}
 	}
-	manifest, err := json.MarshalIndent(dropManifest{
+	m := dropManifest{
 		Forma: "node", Version: 1, ID: id, Kind: DropKind, Name: name, Parent: product.ID, Status: StatusNew,
-		SHA256: textSum(text), Files: []ManifestFile{{Path: dropFile, Type: "prose"}},
-	}, "", "  ")
-	if err != nil {
-		return "", "", err
+		SHA256: textSum(text), Files: []ManifestFile{{Path: textFile, Type: "prose"}},
 	}
-	// a name that starts with a dot is not read as a node
-	draft, err := os.MkdirTemp(g.Dir, ".drop-*")
-	if err != nil {
-		return "", "", fmt.Errorf("write the drop: %w", err)
-	}
-	defer os.RemoveAll(draft)
-	for _, f := range []struct {
-		name string
-		data []byte
-	}{{dropFile, text}, {NodeManifestFile, append(manifest, '\n')}} {
-		if err := os.WriteFile(filepath.Join(draft, f.name), f.data, 0o644); err != nil {
-			return "", "", fmt.Errorf("write the drop: %w", err)
-		}
-	}
-	if err := os.Chmod(draft, 0o755); err != nil {
-		return "", "", fmt.Errorf("write the drop: %w", err)
-	}
-	if err := os.Rename(draft, filepath.Join(g.Dir, id)); err != nil {
+	if err := g.addFolder(id, m, []folderFile{{textFile, text}}); err != nil {
 		return "", "", fmt.Errorf("write the drop: %w", err)
 	}
 	return id, name, nil
+}
+
+type folderFile struct {
+	name string
+	data []byte
+}
+
+// addFolder writes a new node's folder, whole or not at all.
+func (g *Graph) addFolder(id string, manifest any, files []folderFile) error {
+	m, err := json.MarshalIndent(manifest, "", "  ")
+	if err != nil {
+		return err
+	}
+	// a name that starts with a dot is not read as a node
+	draft, err := os.MkdirTemp(g.Dir, ".new-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(draft)
+	for _, f := range append(files, folderFile{NodeManifestFile, append(m, '\n')}) {
+		if err := os.WriteFile(filepath.Join(draft, f.name), f.data, 0o644); err != nil {
+			return err
+		}
+	}
+	if err := os.Chmod(draft, 0o755); err != nil {
+		return err
+	}
+	return os.Rename(draft, filepath.Join(g.Dir, id))
 }
 
 // nameFromFile makes a node's name of a file's: without its extension, with a

@@ -81,8 +81,8 @@ func (n *Node) Prose() (string, error) {
 // records checks the rules of the record templates that the schema cannot
 // state, which need the other nodes: a decision is replaced by a decision, a
 // record has at most one prose file, an answer is one of the question's
-// options, a record that cites a decision that is superseded says so, and a
-// drop holds the text it was given.
+// options, a record that cites a decision that is superseded says so, a drop
+// holds the text it was given, and only a proposal holds a change.
 func (g *Graph) records() []diag.Problem {
 	var problems []diag.Problem
 	decision := func(n *Node, field, self, id string) {
@@ -97,6 +97,7 @@ func (g *Graph) records() []diag.Problem {
 		}
 	}
 	for _, n := range g.Nodes {
+		problems = append(problems, changeProblems(n)...)
 		if !n.IsRecord() {
 			continue
 		}

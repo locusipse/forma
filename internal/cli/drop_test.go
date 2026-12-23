@@ -119,7 +119,7 @@ func TestDropRefusals(t *testing.T) {
 	if !reflect.DeepEqual(before, graphBytes(t, dir)) {
 		t.Error("a refused drop changed the graph")
 	}
-	if left, _ := filepath.Glob(filepath.Join(dir, "graph", ".drop-*")); len(left) > 0 {
+	if left, _ := filepath.Glob(filepath.Join(dir, "graph", ".new-*")); len(left) > 0 {
 		t.Errorf("left behind: %v", left)
 	}
 }

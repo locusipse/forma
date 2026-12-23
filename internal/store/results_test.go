@@ -45,7 +45,7 @@ func TestCheck6StatusFollowsResults(t *testing.T) {
 	}
 
 	pick := func(s Snapshot) *Results {
-		r := &Results{Forma: ResultsKind, Version: FormatVersion, Graph: s.Hash, Runner: "r", Results: []Result{}}
+		r := &Results{Forma: ResultsKind, Version: FormatVersion, Graph: s.Built, Runner: "r", Results: []Result{}}
 		for _, e := range s.Evals {
 			switch {
 			case strings.HasPrefix(e.Node, "SVC-") && e.Kind == "invariant":
@@ -110,7 +110,7 @@ func TestCheck6StatusFollowsResults(t *testing.T) {
 // A node is pass when every one of its evals passed.
 func TestStatusPassWhenEveryEvalPasses(t *testing.T) {
 	v, _ := resultsView(t, func(s Snapshot) *Results {
-		r := &Results{Forma: ResultsKind, Version: FormatVersion, Graph: s.Hash, Results: []Result{}}
+		r := &Results{Forma: ResultsKind, Version: FormatVersion, Graph: s.Built, Results: []Result{}}
 		for _, e := range s.Evals {
 			r.Results = append(r.Results, Result{ID: e.ID, Status: StatusPass})
 		}
@@ -128,7 +128,7 @@ func TestStatusPassWhenEveryEvalPasses(t *testing.T) {
 	}
 	// a skip is not a pass
 	v, _ = resultsView(t, func(s Snapshot) *Results {
-		r := &Results{Forma: ResultsKind, Version: FormatVersion, Graph: s.Hash, Results: []Result{}}
+		r := &Results{Forma: ResultsKind, Version: FormatVersion, Graph: s.Built, Results: []Result{}}
 		for _, e := range s.Evals {
 			st := StatusPass
 			if e.Kind == "invariant" {

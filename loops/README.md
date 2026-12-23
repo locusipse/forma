@@ -31,8 +31,9 @@ The loop decides nothing. No record changes status before the gate of its
 group is approved. A record is not moved if it, the intent of a node it is about
 or a decision that binds it changed after it was briefed: `forma record --if-hash` checks that and
 moves the record in one command. A
-record that `forma` could not move is reported, and the run goes on. Accepting
-a proposal changes its status only.
+record that `forma` could not move is reported, and the run goes on. A
+proposal that holds a change set is left out: it is judged by its own difference,
+with `forma record`.
 
 An answered question holds the option chosen in its `answer`. Generated specs do
 not show it: a choice a builder must follow needs a decision record.
