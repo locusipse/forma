@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a070-49ea-722e-b5ce-9a5da0521862",
+  "kind": "service",
+  "name": "pitches",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "intent": "Keeps which pitch each guest is on.",
+  "exposes": [
+    {
+      "names": [
+        "run-pitches"
+      ],
+      "promise": "Keeps which pitch each guest is on."
+    }
+  ],
+  "files": []
+}

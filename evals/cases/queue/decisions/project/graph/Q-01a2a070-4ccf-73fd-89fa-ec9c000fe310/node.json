@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4ccf-73fd-89fa-ec9c000fe310",
+  "kind": "question",
+  "name": "water-will-be-off",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-4a3e-74b4-be97-9e7ab7a646cb"
+  ],
+  "options": [
+    "From a message to each guest's phone, sent this evening.",
+    "From us, as we meet them on our round.",
+    "From the page with news of the site."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

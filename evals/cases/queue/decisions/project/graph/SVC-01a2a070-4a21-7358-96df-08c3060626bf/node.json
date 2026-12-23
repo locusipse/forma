@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a070-4a21-7358-96df-08c3060626bf",
+  "kind": "service",
+  "name": "power",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "intent": "Feeds electricity to the pitches.",
+  "exposes": [
+    {
+      "names": [
+        "run-power"
+      ],
+      "promise": "Feeds electricity to the pitches."
+    }
+  ],
+  "files": []
+}

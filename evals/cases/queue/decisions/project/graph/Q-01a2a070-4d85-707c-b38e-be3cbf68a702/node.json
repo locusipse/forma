@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4d85-707c-b38e-be3cbf68a702",
+  "kind": "question",
+  "name": "one-free-shelf",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-4a7b-75f4-88c6-a7088748c7ec"
+  ],
+  "options": [
+    "Cheese and jam from the farms along the road to the site, for as long as there is some.",
+    "Tent pegs, toothbrushes and cables.",
+    "Postcards and mugs with a picture of the site."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

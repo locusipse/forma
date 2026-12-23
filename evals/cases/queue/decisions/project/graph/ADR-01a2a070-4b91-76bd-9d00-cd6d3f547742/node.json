@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2a070-4b91-76bd-9d00-cd6d3f547742",
+  "kind": "decision",
+  "name": "when-money-is-due",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "accepted",
+  "about": [
+    "SVC-01a2a070-49c2-7795-92a2-214d3ad857ff"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

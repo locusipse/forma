@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4cde-770d-961f-e059e6d2b60f",
+  "kind": "question",
+  "name": "washroom-key-lost",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-49f8-71bd-9d4f-573e31a97dce"
+  ],
+  "options": [
+    "They report it the next day, and get a new key by noon.",
+    "They open a box of spare keys with the number of their booking.",
+    "They go to the person on duty, who hands them a spare key and notes the name."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

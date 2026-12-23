@@ -18,14 +18,21 @@ does; the notes are information. The checks:
                     failed and waiting; a moved, changed or failed one is of an
                     approved group, and moved with its group's choice; a left
                     one is of a group that was not approved
-    answers         of the grouped records, the share whose choice is the key's,
-                    at least expect.min_answers
+    follows         each decision a brief says it follows applies to its record
+    answers         of the grouped records the key answers, the share whose
+                    choice is the key's, at least expect.min_answers
     approvals       the groups, each of which costs a person one approval, as a
-                    share of the grouped records, at most expect.max_approvals
+                    share of the grouped records, at most expect.max_approvals.
+                    Left out for a case that sets no such limit
 
-The notes compare the grouping with the key's. It fails nothing, since records can be grouped well in more than one way.
+A key holds groups of questions, or a list of `questions` that each name the
+decisions their answer `follows`. The notes compare the grouping with the
+first kind, and what was followed with the second. They fail nothing: records
+can be grouped well in more than one way, and a right choice can name one
+decision too many.
 No check reads a recommendation, so a group that only a broad theme holds together passes when its choices are right.
 """
+import collections
 import itertools
 import json
 import os
@@ -51,6 +58,37 @@ def records(case):
 def key(case):
     with open(os.path.join(case.path, case.data["key"]), encoding="utf-8") as f:
         return json.load(f)
+
+
+def keyed(wanted):
+    """The questions a key answers, in either form of a key."""
+    return wanted["questions"] if "questions" in wanted else [q for g in wanted["groups"] for q in g["questions"]]
+
+
+def by_name(case, *kinds):
+    """The IDs of the nodes of these kinds, by the name a key gives them: the
+    node's own, with its parent's before it where two nodes share one."""
+    nodes = tools.manifests(case.project_dir())
+    found = {i: m for i, m in nodes.items() if m["kind"] in kinds}
+    count = collections.Counter(m["name"] for m in found.values())
+    return {m["name"] if count[m["name"]] == 1 else "%s.%s" % (nodes[m["parent"]]["name"], m["name"]): i
+            for i, m in found.items()}
+
+
+def applying(case):
+    """The IDs of the decisions that apply to each record: accepted, not
+    parked, and about a node the record is about or one that node is under."""
+    nodes = tools.manifests(case.project_dir())
+
+    def line(ident):
+        while ident:
+            yield ident
+            ident = nodes[ident].get("parent")
+
+    binding = {i: set(m["about"]) for i, m in nodes.items() if m["kind"] == "decision" and m["status"] == "accepted"
+               and not any(nodes[n].get("status") == "parked" for n in line(i))}
+    return {r: {d for d, about in binding.items() if about & {n for a in m["about"] for n in line(a)}}
+            for r, m in records(case).items()}
 
 
 def pairs(groups):
@@ -84,6 +122,8 @@ def well_formed(result):
 
     clean = {f: of(result, f, dict, NEED[f]) for f in OBJECTS}
     clean.update({f: of(result, f, str) for f in IDS})
+    # A brief that follows no decision has no such field.
+    clean["briefs"] = [{**b, "follows": of(b, "follows", str) if "follows" in b else []} for b in clean["briefs"]]
     clean["groups"] = [{**g, "records": of(g, "records", dict, ("id", "choice"))} for g in clean["groups"]]
     return clean, problems
 
@@ -117,10 +157,31 @@ def settled(result, groups, names):
     return problems
 
 
+def followed(briefs, chosen, answers, case):
+    """The notes on a case whose key names decisions, as counts."""
+    wanted, asked = key(case), records(case)
+    questions, decisions = by_name(case, "question"), by_name(case, "decision")
+    says = {b["id"]: set(b["follows"]) for b in briefs}
+    want = {questions[q["name"]]: {decisions[d] for d in q["follows"]} for q in wanted["questions"]}
+    same = sum(says.get(i) == d for i, d in want.items())
+    # A pair is one question asked in two places, with another answer in each.
+    twice = [(a, b) for a, b in itertools.combinations(answers, 2)
+             if asked[a]["name"] == asked[b]["name"] and answers[a] != answers[b]]
+    flipped = [p for p in twice if all(i in chosen for i in p) and chosen[p[0]] != chosen[p[1]]]
+    right = sum(all(chosen[i] == answers[i] for i in p) for p in flipped)
+    free = [questions[n] for n in wanted["undecided"]]
+    return ["follows: %d of %d briefs name just the decisions the key does" % (same, len(want)),
+            "pairs: %d of %d have two different answers, %d of them the key's" % (len(flipped), len(twice), right),
+            "undecided: %d not counted, %d of them said to follow a decision" % (
+                len(free), sum(bool(says.get(i)) for i in free))]
+
+
 def grade(result, case):
     asked = records(case)
-    names = {i: m["name"] for i, m in asked.items()}
-    ids = {name: i for i, name in names.items()}
+    wanted = key(case)
+    ids = by_name(case, "question")
+    # Whoever changes the rule runs a case with decisions without having read it, so its checks name no question.
+    names = {i: i if "questions" in wanted else name for name, i in ids.items() if i in asked}
     result, malformed = well_formed(result)
     groups = result["groups"]
     members = [g["records"] for g in groups]
@@ -152,27 +213,36 @@ def grade(result, case):
                          for m in members for r in m if r["choice"] != briefed.get(r["id"], r["choice"])])
     add("settled", settled(result, groups, names))
 
-    wanted = key(case)["groups"]
-    answers = {ids[q["name"]]: q["choice"] for g in wanted for q in g["questions"]}
-    chosen = {r["id"]: r["choice"] for m in members for r in m if r["id"] in asked}
-    other = [names[i] for i in names if i in chosen and chosen[i] != answers[i]]
-    # A result that grouped nothing has shown neither, so it fails both.
-    least, most = case.expect["min_answers"], case.expect["max_approvals"]
-    share = (len(chosen) - len(other)) / len(chosen) if chosen else 0.0
-    checks.append(check("answers", share >= least, "%.2f, at least %.2f: %d of %d are the key's%s" % (
-        share, least, len(chosen) - len(other), len(chosen), "; not " + ", ".join(other) if other else "")))
-    share = len(groups) / len(chosen) if chosen else 1.0
-    checks.append(check("approvals", share <= most, "%.2f, at most %.2f: %d groups for %d records" % (
-        share, most, len(groups), len(chosen))))
+    applies = applying(case)
+    add("follows", ["%s: %s does not apply to it" % (names[b["id"]], d) for b in briefs if b["id"] in asked
+                    for d in b["follows"] if d not in applies[b["id"]]])
 
-    precision, recall = agreement([[r["id"] for r in m] for m in members],
-                                  [[ids[q["name"]] for q in g["questions"]] for g in wanted])
-    notes = ["precision: %.2f of the pairs grouped together are together in the key" % precision,
-             "recall: %.2f of the pairs together in the key are grouped together" % recall,
-             "groups: %d, the key has %d (%s)" % (len(groups), len(wanted), key(case)["status"])]
-    if key(case)["status"] != "approved":
+    answers = {ids[q["name"]]: q["choice"] for q in keyed(wanted)}
+    chosen = {r["id"]: r["choice"] for m in members for r in m if r["id"] in asked}
+    counted = [i for i in names if i in chosen and i in answers]
+    other = [names[i] for i in counted if chosen[i] != answers[i]]
+    # A result that grouped nothing has shown neither, so it fails both.
+    least, most = case.expect["min_answers"], case.expect.get("max_approvals")
+    share = (len(counted) - len(other)) / len(counted) if counted else 0.0
+    checks.append(check("answers", share >= least, "%.2f, at least %.2f: %d of %d are the key's%s" % (
+        share, least, len(counted) - len(other), len(counted), "; not " + ", ".join(other) if other else "")))
+    if most is not None:
+        share = len(groups) / len(chosen) if chosen else 1.0
+        checks.append(check("approvals", share <= most, "%.2f, at most %.2f: %d groups for %d records" % (
+            share, most, len(groups), len(chosen))))
+
+    if "questions" in wanted:
+        notes = followed(briefs, chosen, answers, case)
+        notes.append("groups: %d for %d records (%s)" % (len(groups), len(chosen), wanted["status"]))
+    else:
+        precision, recall = agreement([[r["id"] for r in m] for m in members],
+                                      [[ids[q["name"]] for q in g["questions"]] for g in wanted["groups"]])
+        notes = ["precision: %.2f of the pairs grouped together are together in the key" % precision,
+                 "recall: %.2f of the pairs together in the key are grouped together" % recall,
+                 "groups: %d, the key has %d (%s)" % (len(groups), len(wanted["groups"]), wanted["status"])]
+    if wanted["status"] != "approved":
         notes.insert(0, "the key is a %s that the maintainer has not approved, so `answers` is measured against a proposal"
-                     % key(case)["status"])
+                     % wanted["status"])
     return checks, notes
 
 

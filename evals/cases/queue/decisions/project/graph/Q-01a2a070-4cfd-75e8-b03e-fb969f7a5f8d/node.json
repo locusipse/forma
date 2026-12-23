@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4cfd-75e8-b03e-fb969f7a5f8d",
+  "kind": "question",
+  "name": "time-of-payment",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-49cf-7485-83d3-e6e26ddf95d4"
+  ],
+  "options": [
+    "Half when they book, and the other half when they leave.",
+    "When they leave, for each night that they were here.",
+    "When they book, for all of the nights."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

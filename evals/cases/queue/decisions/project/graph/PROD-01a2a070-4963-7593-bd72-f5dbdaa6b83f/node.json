@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a2a070-4963-7593-bd72-f5dbdaa6b83f",
+  "kind": "product",
+  "name": "two-sites",
+  "files": [
+    {
+      "path": "background.md",
+      "type": "prose"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a070-4a7b-75f4-88c6-a7088748c7ec",
+  "kind": "service",
+  "name": "shop",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "intent": "Stocks and sells what is on the shelves of the site's shop.",
+  "exposes": [
+    {
+      "names": [
+        "run-shop"
+      ],
+      "promise": "Stocks and sells what is on the shelves of the site's shop."
+    }
+  ],
+  "files": []
+}

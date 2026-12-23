@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2a070-4b64-7577-8be1-4a736ee6fe46",
+  "kind": "decision",
+  "name": "evenings-and-nights",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "accepted",
+  "about": [
+    "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

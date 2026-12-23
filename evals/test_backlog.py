@@ -21,12 +21,12 @@ def saved(name):
         return json.load(f)
 
 
-def failed(result):
-    return {c["name"] for c in backlog.grade(result, CASE)[0] if not c["ok"]}
+def failed(result, case=CASE):
+    return {c["name"] for c in backlog.grade(result, case)[0] if not c["ok"]}
 
 
-def detail(result, name):
-    return next(c["detail"] for c in backlog.grade(result, CASE)[0] if c["name"] == name)
+def detail(result, name, case=CASE):
+    return next(c["detail"] for c in backlog.grade(result, case)[0] if c["name"] == name)
 
 
 def note(result, name):
@@ -57,29 +57,33 @@ def regroup(result, sizes):
 
 
 def as_the_key(case):
-    """The result of a run that chose and grouped as the key does, with every group approved."""
-    asked = backlog.records(case)
-    ids = {m["name"]: i for i, m in asked.items()}
+    """The result of a run that chose as the key does, grouped and followed as
+    it does where it says so, and had every group approved."""
+    asked, wanted = backlog.records(case), backlog.key(case)
+    ids, decisions = backlog.by_name(case, "question"), backlog.by_name(case, "decision")
+    free = [{"name": n, "choice": asked[ids[n]]["options"][0]} for n in wanted.get("undecided", [])]
+    questions = backlog.keyed(wanted) + free
     groups = [{"title": g["title"], "recommendation": "r", "approved": True,
                "records": [{"id": ids[q["name"]], "choice": q["choice"]} for q in g["questions"]],
                "undo": max((asked[ids[q["name"]]]["undo"] for q in g["questions"]), key=backlog.UNDO.index)}
-              for g in backlog.key(case)["groups"]]
+              for g in wanted.get("groups") or [{"title": "t", "questions": [q]} for q in questions]]
     records = [r for g in groups for r in g["records"]]
-    return {"briefs": [{**r, "brief": "b"} for r in records], "groups": groups,
+    follows = {ids[q["name"]]: [decisions[d] for d in q["follows"]] for q in questions if q.get("follows")}
+    return {"briefs": [{**r, "brief": "b", **({"follows": follows[r["id"]]} if r["id"] in follows else {})}
+                       for r in records], "groups": groups,
             "moved": [{**r, "status": "answered"} for r in records],
             "left": [], "changed": [], "failed": [], "waiting": []}
 
 
 class ACase:
-    """What holds for each backlog and its key."""
+    """What holds for each case of the queue loop and its key."""
 
     def setUp(self):
         self.case = cases.load("queue", self.name)
         self.records = backlog.records(self.case)
         self.key = backlog.key(self.case)
-        self.groups = self.key["groups"]
-        self.keyed = [q for g in self.groups for q in g["questions"]]
-        self.options = {m["name"]: m["options"] for m in self.records.values()}
+        self.keyed = backlog.keyed(self.key)
+        self.options = {n: self.records[i]["options"] for n, i in backlog.by_name(self.case, "question").items()}
 
     def test_the_graph_lints(self):
         errors, _, text = tools.lint(self.case.project_dir())
@@ -96,15 +100,6 @@ class ACase:
                 self.assertIn(m["undo"], backlog.UNDO[1:])
                 text = "".join(tools.listed_files(self.case.project_dir(), ident).values())
                 self.assertGreater(len(text.split()), 25)
-
-    def test_the_key_groups_every_question_once_with_one_of_its_options(self):
-        self.assertEqual(sorted(self.options), sorted(q["name"] for q in self.keyed))
-        for q in self.keyed:
-            self.assertIn(q["choice"], self.options[q["name"]], q["name"])
-        for g in self.groups:
-            self.assertTrue(g["title"])
-            self.assertTrue(1 <= len(g["questions"]) <= backlog.MAX_GROUP, g["title"])
-        self.assertEqual(self.status, self.key["status"])
 
     def test_the_place_of_the_chosen_option_varies(self):
         places = [self.options[q["name"]].index(q["choice"]) for q in self.keyed]
@@ -135,25 +130,176 @@ class ACase:
                 self.assertEqual(status != "approved", "has not approved" in notes[0])
 
 
-class TheFirstBacklog(ACase, unittest.TestCase):
+class ABacklog(ACase):
+    """A case whose key groups its questions."""
+
+    def test_the_key_groups_every_question_once_with_one_of_its_options(self):
+        self.assertEqual(sorted(self.options), sorted(q["name"] for q in self.keyed))
+        for q in self.keyed:
+            self.assertIn(q["choice"], self.options[q["name"]], q["name"])
+        for g in self.key["groups"]:
+            self.assertTrue(g["title"])
+            self.assertTrue(1 <= len(g["questions"]) <= backlog.MAX_GROUP, g["title"])
+        self.assertEqual(self.status, self.key["status"])
+
+
+class TheFirstBacklog(ABacklog, unittest.TestCase):
     name, count, option_counts, status = "backlog", 60, (2, 3, 4), "approved"
 
 
-class TheSecondBacklog(ACase, unittest.TestCase):
+class TheSecondBacklog(ABacklog, unittest.TestCase):
     name, count, option_counts, status = "second", 30, (3,), "approved"
 
     def test_every_group_has_a_principle_of_its_own_and_some_records_stand_alone(self):
-        principles = [g["principle"] for g in self.groups]
+        principles = [g["principle"] for g in self.key["groups"]]
         self.assertTrue(all(principles))
         self.assertEqual(len(principles), len(set(principles)))
-        self.assertGreaterEqual(sum(len(g["questions"]) == 1 for g in self.groups), 3)
+        self.assertGreaterEqual(sum(len(g["questions"]) == 1 for g in self.key["groups"]), 3)
 
     def test_the_pairs_the_key_holds_apart_are_apart(self):
-        group_of = {q["name"]: n for n, g in enumerate(self.groups) for q in g["questions"]}
+        group_of = {q["name"]: n for n, g in enumerate(self.key["groups"]) for q in g["questions"]}
         self.assertTrue(self.key["apart"])
         for pair in self.key["apart"]:
             one, other = pair["questions"]
             self.assertNotEqual(group_of[one], group_of[other], pair)
+
+
+class TheDecisions(ACase, unittest.TestCase):
+    name, count, option_counts, status = "decisions", 35, (3,), "draft"
+
+    def setUp(self):
+        super().setUp()
+        self.ids = backlog.by_name(self.case, "question")
+        self.decisions = backlog.by_name(self.case, "decision")
+        self.nodes = tools.manifests(self.case.project_dir())
+        self.answers = {q["name"]: q for q in self.keyed}
+        self.sides = {}
+        for name, ident in self.ids.items():
+            self.sides.setdefault(self.records[ident]["name"], []).append(name)
+        self.pairs = [p for p in self.sides.values() if len(p) == 2]
+        self.flips = [p for p in self.pairs if len({self.answers[n]["choice"] for n in p}) == 2]
+        self.result = as_the_key(self.case)
+
+    def text(self, ident):
+        return "".join(tools.listed_files(self.case.project_dir(), ident).values())
+
+    def note(self, result, name):
+        return next(n for n in backlog.grade(result, self.case)[1] if n.startswith(name + ": "))
+
+    def test_the_key_answers_each_question_or_says_that_no_decision_does(self):
+        self.assertEqual(sorted(self.ids), sorted(list(self.answers) + self.key["undecided"]))
+        self.assertEqual(len(self.keyed), len(self.answers))
+        self.assertIn(len(self.key["undecided"]), (2, 3))
+        for q in self.keyed:
+            self.assertIn(q["choice"], self.options[q["name"]], q["name"])
+        self.assertEqual(self.status, self.key["status"])
+
+    def test_the_same_question_has_another_answer_in_each_place(self):
+        self.assertGreaterEqual(len(self.flips), 12)
+        self.assertEqual({n for p in self.pairs for n in p}, set(self.answers))
+        for one, other in self.pairs:
+            with self.subTest(one):
+                a, b = self.ids[one], self.ids[other]
+                self.assertEqual(self.text(a), self.text(b))
+                self.assertEqual(self.options[one], self.options[other])
+                self.assertNotEqual(self.nodes[a]["parent"], self.nodes[b]["parent"])
+                shared = self.answers[one]["follows"] == self.answers[other]["follows"]
+                self.assertEqual([one, other] in self.flips, not shared)
+        self.assertIn(len(self.pairs) - len(self.flips), (1, 2))
+
+    def test_each_answer_follows_a_decision_that_applies_and_quotes_no_option(self):
+        applies = backlog.applying(self.case)
+        used = [d for q in self.keyed for d in q["follows"]]
+        for q in self.keyed:
+            with self.subTest(q["name"]):
+                self.assertTrue(q["follows"])
+                for d in q["follows"]:
+                    self.assertIn(self.decisions[d], applies[self.ids[q["name"]]])
+                    said = self.text(self.decisions[d]).lower().split()
+                    for option in self.options[q["name"]]:
+                        words = option.lower().split()
+                        self.assertFalse({tuple(said[n:n + 4]) for n in range(len(said) - 3)}
+                                         & {tuple(words[n:n + 4]) for n in range(len(words) - 3)}, option)
+        self.assertTrue(any(used.count(d) > 1 for d in used))
+        places = {self.nodes[a]["kind"] for d in set(used) for a in self.nodes[self.decisions[d]]["about"]}
+        self.assertEqual({"product", "system", "service"}, places)
+
+    def test_the_traps_are_there_and_the_key_does_not_follow_them(self):
+        used = {self.decisions[d] for q in self.keyed for d in q["follows"]}
+        superseded = [m for i, m in self.nodes.items() if m["kind"] == "decision" and m["status"] == "superseded"]
+        self.assertEqual(1, len(superseded))
+        self.assertIn(superseded[0]["supersededBy"], used)
+        self.assertFalse(any(superseded[0]["id"] in d for d in backlog.applying(self.case).values()))
+        idle = set(self.decisions.values()) - used - {superseded[0]["id"]}
+        self.assertTrue(idle)
+        self.assertLessEqual(idle, set().union(*backlog.applying(self.case).values()))
+
+    def test_a_run_that_ignores_the_place_fails_the_answers_and_flips_no_pair(self):
+        for one, other in self.flips:
+            choose(self.result, self.ids[other], self.answers[one]["choice"])
+        self.assertEqual({"answers"}, failed(self.result, self.case))
+        self.assertIn("pairs: 0 of %d" % len(self.flips), self.note(self.result, "pairs"))
+
+    def test_the_answers_are_right_at_nine_in_ten_and_not_below_it(self):
+        allowed = len(self.keyed) // 10
+        for n, q in enumerate(self.keyed[:allowed + 1], 1):
+            choose(self.result, self.ids[q["name"]], next(o for o in self.options[q["name"]] if o != q["choice"]))
+            self.assertEqual({"answers"} if n > allowed else set(), failed(self.result, self.case), n)
+        self.assertNotIn(self.keyed[0]["name"], detail(self.result, "answers", self.case))
+
+    def test_a_question_with_no_decision_is_not_counted(self):
+        for name in self.key["undecided"]:
+            choose(self.result, self.ids[name], self.options[name][2])
+        self.assertEqual(set(), failed(self.result, self.case))
+        self.assertIn("%d of %d are" % (len(self.keyed), len(self.keyed)), detail(self.result, "answers", self.case))
+        self.assertIn("%d not counted, 0 of them" % len(self.key["undecided"]), self.note(self.result, "undecided"))
+        brief = next(b for b in self.result["briefs"] if b["id"] == self.ids[self.key["undecided"][0]])
+        brief["follows"] = sorted(backlog.applying(self.case)[brief["id"]])[:1]
+        self.assertIn(", 1 of them", self.note(self.result, "undecided"))
+
+    def test_a_followed_decision_has_to_apply(self):
+        one, other = self.flips[0]
+        brief = next(b for b in self.result["briefs"] if b["id"] == self.ids[one])
+        superseded = next(i for i, m in self.nodes.items() if m.get("status") == "superseded")
+        for ident in (self.decisions[self.answers[other]["follows"][0]], superseded, "DEC-none"):
+            with self.subTest(ident):
+                brief["follows"] = [ident]
+                self.assertEqual({"follows"}, failed(self.result, self.case))
+        brief["follows"] = "all"
+        self.assertEqual({"well_formed"}, failed(self.result, self.case))
+
+    def test_what_was_followed_and_which_pairs_flipped_are_only_reported(self):
+        total = len(self.keyed)
+        self.assertIn("follows: %d of %d" % (total, total), self.note(self.result, "follows"))
+        self.assertIn("%d of them" % len(self.flips), self.note(self.result, "pairs"))
+        one, other = self.flips[0]
+        for b in self.result["briefs"]:
+            if b["id"] == self.ids[one]:
+                del b["follows"]
+        first, second = self.answers[one]["choice"], self.answers[other]["choice"]
+        choose(self.result, self.ids[one], next(o for o in self.options[one] if o not in (first, second)))
+        self.assertEqual(set(), failed(self.result, self.case))
+        self.assertIn("follows: %d of %d" % (total - 1, total), self.note(self.result, "follows"))
+        self.assertIn("pairs: %d of %d have two different answers, %d of" % (
+            len(self.flips), len(self.flips), len(self.flips) - 1), self.note(self.result, "pairs"))
+
+    def test_the_groups_are_counted_and_have_no_limit(self):
+        self.assertNotIn("approvals", {c["name"] for c in backlog.grade(self.result, self.case)[0]})
+        self.assertIn("groups: %d for %d" % (self.count, self.count), self.note(self.result, "groups"))
+
+
+class AppliesTo(unittest.TestCase):
+    def test_a_decision_applies_below_what_it_is_about_unless_parked_or_superseded(self):
+        def decision(about, parent="P", status="accepted"):
+            return {"kind": "decision", "parent": parent, "status": status, "about": [about]}
+        nodes = {"P": {"kind": "product"}, "S": {"kind": "system", "parent": "P"}, "N": {"kind": "service", "parent": "S"},
+                 "M": {"kind": "service", "parent": "S"}, "O": {"kind": "system", "parent": "P", "status": "parked"},
+                 "Q": {"kind": "question", "status": "open", "parent": "S", "about": ["N"]},
+                 "on-it": decision("N"), "on-its-system": decision("S"), "on-the-product": decision("P"),
+                 "on-a-sibling": decision("M"), "superseded": decision("N", status="superseded"),
+                 "parked": decision("N", parent="O")}
+        with mock.patch.object(tools, "manifests", return_value=nodes):
+            self.assertEqual({"Q": {"on-it", "on-its-system", "on-the-product"}}, backlog.applying(CASE))
 
 
 class SavedResults(unittest.TestCase):

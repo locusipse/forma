@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4db6-750c-b963-355d6e4e4b2e",
+  "kind": "question",
+  "name": "day-for-mowing",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-49ea-722e-b5ce-9a5da0521862"
+  ],
+  "options": [
+    "On Tuesday.",
+    "On Wednesday.",
+    "On whichever day is dry."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

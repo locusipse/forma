@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4c1b-7740-b538-211384f6b26a",
+  "kind": "question",
+  "name": "dearer-from-spring",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-4a30-73c3-92e6-c2b4a074dc49"
+  ],
+  "options": [
+    "It is on the page with the prices, from today on, below the price of this year.",
+    "Each of last year's guests gets a letter in autumn.",
+    "We mention it to those who are here, on the day they leave."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

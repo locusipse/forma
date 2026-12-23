@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "kind": "system",
+  "name": "pine-site",
+  "parent": "PROD-01a2a070-4963-7593-bd72-f5dbdaa6b83f",
+  "intent": "Runs the campsite in the wood: its gate, its pitches, its washrooms and its shop.",
+  "exposes": [
+    {
+      "names": [
+        "stay"
+      ],
+      "promise": "A guest with a booking has a pitch for the night."
+    }
+  ],
+  "files": []
+}

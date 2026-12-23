@@ -1,0 +1,43 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a2a070-4a89-7230-a5a4-9ee039a5fc08",
+  "kind": "feature",
+  "name": "spend-a-night",
+  "parent": "PROD-01a2a070-4963-7593-bd72-f5dbdaa6b83f",
+  "intent": "A guest spends a night at one of the two sites.",
+  "audience": "product",
+  "requires": [
+    {
+      "node": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+      "uses": [
+        {
+          "name": "stay"
+        }
+      ]
+    },
+    {
+      "node": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+      "uses": [
+        {
+          "name": "stay"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "one-night",
+      "given": [
+        "a guest with a booking for tonight"
+      ],
+      "when": [
+        "the guest comes to the site"
+      ],
+      "then": [
+        "the guest has a pitch until the morning"
+      ]
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4c9b-75de-9f63-22950a48fa19",
+  "kind": "question",
+  "name": "lights-for-a-party",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-4a4c-71f4-b060-5a345724fc77"
+  ],
+  "options": [
+    "Candles in the ring of stones that we laid, where the parties are held.",
+    "Candles on their own table, in jars of thick glass.",
+    "Lamps with a battery, wherever they like."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

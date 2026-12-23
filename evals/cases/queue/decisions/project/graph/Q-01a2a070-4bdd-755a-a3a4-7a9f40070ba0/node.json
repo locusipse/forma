@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4bdd-755a-a3a4-7a9f40070ba0",
+  "kind": "question",
+  "name": "bread-in-the-shop",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-4a6b-76d1-a09c-d5d512ee52e8"
+  ],
+  "options": [
+    "None, as the baker's own shop is near.",
+    "The baker's, until it is gone for the day.",
+    "The wholesaler's, with enough of it on the shelf for ten days."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

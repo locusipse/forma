@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4d2e-7748-8c88-7313843f1347",
+  "kind": "question",
+  "name": "tap-that-drips",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-49f8-71bd-9d4f-573e31a97dce"
+  ],
+  "options": [
+    "One of us takes it apart, and puts in a new washer.",
+    "We order a new tap, and put it in when it comes.",
+    "We call the plumber in the town, who knows this kind of tap."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

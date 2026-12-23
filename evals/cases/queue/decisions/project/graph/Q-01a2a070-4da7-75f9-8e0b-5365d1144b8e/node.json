@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4da7-75f9-8e0b-5365d1144b8e",
+  "kind": "question",
+  "name": "which-pitch",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-49dc-719a-93ab-7b5f1187cb24"
+  ],
+  "options": [
+    "The guest picks one from a map of the site, on which the free ones are marked.",
+    "The program gives it the one that has rested longest.",
+    "The program gives it the free one with the lowest number."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

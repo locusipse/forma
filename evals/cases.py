@@ -18,8 +18,9 @@ A case is a folder evals/cases/<skill>/<name>/ with a case.json:
     revision  capture: the revision the code is at, which the prompt gives
     folder    capture: the folder the prompt names for a pattern folder
     about     what is planted, in words
-    key       queue: the file that holds the groups a run's grouping is
-              compared with
+    key       queue: the file that holds the answers a run's choices are
+              compared with, and either the groups or the decisions they
+              follow (see backlog.py)
     answers   interview: the engineer's answers, [{"ask", "answer"}], which
               the live prompt gives the skill in place of the engineer
     expect    what the grader requires (see grade.py, shapes.py and backlog.py)
