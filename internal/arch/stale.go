@@ -18,13 +18,13 @@ import (
 // wherever they are.
 func HashTree(dir string) (string, error) { return hashTree(dir, nil) }
 
-// BuiltHash is the hash of a graph folder without its drops, which nothing is
-// built from: a new drop leaves the results of a runner and the plan current.
-// For a graph with no drop it is the HashTree of the folder.
+// BuiltHash is the hash of a graph folder without its drops and proposals, which
+// nothing is built from: a new one leaves the results of a runner and the plan
+// current. For a graph with neither it is the HashTree of the folder.
 func BuiltHash(graphDir string) (string, error) {
 	return hashTree(graphDir, func(rel string) bool {
 		prefix, _, ok := ParseID(rel)
-		return ok && prefix == dropPrefix
+		return ok && (prefix == dropPrefix || prefix == proposalPrefix)
 	})
 }
 

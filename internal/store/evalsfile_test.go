@@ -31,7 +31,7 @@ func TestEvalsFileHoldsEveryEvalOnce(t *testing.T) {
 	if err := json.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
 	}
-	if doc.Forma != "evals" || doc.Version != 1 || doc.Graph != snap.Hash || len(doc.Evals) != len(snap.Evals) {
+	if doc.Forma != "evals" || doc.Version != 1 || doc.Graph != snap.Built || len(doc.Evals) != len(snap.Evals) {
 		t.Fatalf("%s %d %s %d", doc.Forma, doc.Version, doc.Graph, len(doc.Evals))
 	}
 	for i, e := range doc.Evals {

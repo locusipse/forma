@@ -22,9 +22,10 @@ var recordMoves = arch.RecordMoves
 // answer. It does not commit. With --since it moves
 // nothing: it lists the records whose status changed since a commit.
 func runRecord(args []string, out, errw io.Writer) int {
-	fs := newFlags("record", "[--answer <option>] [--if-hash <hash>] [dir] <ref> <status>\n   or: forma record --since <commit> [--json] [dir]", errw)
+	fs := newFlags("record", "[--answer <option>] [--notes <text>] [--if-hash <hash>] [dir] <ref> <status>\n   or: forma record --since <commit> [--json] [dir]", errw)
 	by := fs.String("by", "", "for a decision moved to superseded: the decision that replaces it, which the manifest then names")
 	answer := fs.String("answer", "", "for a question moved to answered: the option chosen, word for word, which the manifest then holds")
+	notes := fs.String("notes", "", "for a proposal moved to rejected: why it is sent back, which the manifest then holds")
 	ifHash := fs.String("if-hash", "", "move the record only while it has this hash, which forma query record gives")
 	since := fs.String("since", "", "list the records that changed status since this commit, as git holds the graph there; moves nothing, takes no <ref> <status>")
 	asJSON := fs.Bool("json", false, "with --since: write the rows as JSON")
@@ -33,8 +34,8 @@ func runRecord(args []string, out, errw io.Writer) int {
 		return code
 	}
 	if *since != "" {
-		if *by != "" || *answer != "" || *ifHash != "" || len(pos) > 1 {
-			fmt.Fprintln(errw, "forma: --since lists records and moves none: it takes no <ref> <status>, no --by, no --answer and no --if-hash")
+		if *by != "" || *answer != "" || *notes != "" || *ifHash != "" || len(pos) > 1 {
+			fmt.Fprintln(errw, "forma: --since lists records and moves none: it takes no <ref> <status>, no --by, no --answer, no --notes and no --if-hash")
 			fs.Usage()
 			return ExitUsage
 		}
@@ -63,18 +64,22 @@ func runRecord(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	return moveRecord(dir, ref, status, *by, *answer, *ifHash, out, errw)
+	return moveRecord(dir, ref, status, *by, *answer, *notes, *ifHash, out, errw)
 }
 
 // moveRecord moves the record ref of the graph in dir to status. With a hash
 // it refuses a record that has another: it, a node it is about or a decision
-// that binds its answer is not what the caller read.
-func moveRecord(dir, ref, status, by, answer, ifHash string, out, errw io.Writer) int {
+// that binds its answer is not what the caller read. Accepting a proposal that
+// holds a change set applies it (see acceptChange).
+func moveRecord(dir, ref, status, by, answer, notes, ifHash string, out, errw io.Writer) int {
 	g, problems, err := arch.Load(dir)
 	if err != nil {
 		return fail(errw, err)
 	}
-	if hasErrors(problems) {
+	n, err := g.Resolve(ref)
+	// a change that was cut off can leave errors that applying the rest mends
+	applies := err == nil && n.HasChange() && n.Manifest.Status == arch.StatusOpen && status == arch.StatusAccepted
+	if hasErrors(problems) && !applies {
 		refused := &lintErrors{problems: problems}
 		for _, p := range problems {
 			if p.Severity == diag.Error {
@@ -86,7 +91,6 @@ func moveRecord(dir, ref, status, by, answer, ifHash string, out, errw io.Writer
 		refused.report(errw, "no record is changed")
 		return ExitProblems
 	}
-	n, err := g.Resolve(ref)
 	if err != nil {
 		fmt.Fprintf(errw, "forma: %v\n", err)
 		return ExitProblems
@@ -146,14 +150,22 @@ func moveRecord(dir, ref, status, by, answer, ifHash string, out, errw io.Writer
 		return ExitProblems
 	}
 
+	if notes != "" && (n.Kind != "proposal" || status != arch.StatusRejected) {
+		fmt.Fprintf(errw, "forma: --notes is for a proposal moved to rejected, and %s is a %s moved to %s\n", n.Path, n.Kind, status)
+		return ExitProblems
+	}
+
 	file := n.File()
 	src, err := os.ReadFile(file)
 	if err != nil {
 		return fail(errw, err)
 	}
-	next, err := arch.SetStatus(src, status, successor, answer)
+	next, err := arch.SetStatus(src, status, successor, answer, notes)
 	if err != nil {
 		return fail(errw, fmt.Errorf("%s: %w", file, err))
+	}
+	if applies {
+		return acceptChange(g, n, next, out, errw)
 	}
 	if err := atomicfile.Write(file, next); err != nil {
 		return fail(errw, err)

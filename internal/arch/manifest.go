@@ -29,8 +29,9 @@ const (
 	PatternManifestFile = "pattern.json"
 )
 
-// FileTypes is the closed list of types a manifest gives its files.
-var FileTypes = []string{"prose", "example", "exact-text", "verdict", "diagram", "migration"}
+// FileTypes is the closed list of types a manifest gives its files. The last two
+// are for a proposal alone, which holds a change and its report.
+var FileTypes = []string{"prose", "example", "exact-text", "verdict", "diagram", "migration", changeType, reportType}
 
 // A Manifest is the content of a node.json.
 type Manifest struct {
@@ -68,6 +69,7 @@ type Manifest struct {
 	Answer       string   `json:"answer"`
 	Undo         string   `json:"undo"`
 	SHA256       string   `json:"sha256"`
+	Notes        string   `json:"notes"`
 
 	Files []ManifestFile `json:"files"`
 
