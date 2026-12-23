@@ -685,7 +685,7 @@ gives the same bytes.
 | `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`, and `stale_fail`: how many of the stale results had status `fail` (they are counted in `stale` too, so `stale_fail` is not added to the `total`; a stale result is neither `pass` nor `fail`, so a node with only stale results is not `fail`). With no ending, every node, in graph order, as `nodes` |
 | `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
 | `record [ending]` | One decision, proposal or question as a person decides on it: its text, its `options` (a proposal's are to accept or reject it), its `recommend`, `answer` and `undo`, the nodes it is about with their intents, and a `hash` of its folder, of those nodes' names, kinds and intents and of the decisions that bind it, which tells whether any of it changed since it was read. An open question or proposal also has `decisions`, the IDs of the accepted decisions about a node it is about or about a node above one; the answer holds each of them once, with its text, as `decisions`. With no ending, every open question and every open proposal that holds no change set, oldest first, as `records`. A proposal with a change set has it as `change`, and a rejected one its `notes` |
-| `inbox` | Every drop with its `status`, how many `lines` it has and when it was dropped (`minted_at`), oldest first. `node <drop>` gives its text |
+| `inbox` | Every drop with its `status`, how many `lines` it has and when it was dropped (`minted_at`), oldest first, and the lines a change set made from edits did not use (`unplaced`). `node <drop>` gives its text |
 | `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
 | `shape` | The whole graph's shape as rows, in the same format as `gaps` under the key `shape`: the codes `orphan`, `unlanded`, `cross-system` and `hub` (see below) |
 
@@ -1264,7 +1264,7 @@ notes: new (graph/DROP-01a2a0c1-5b0e-7c11-9d52-6f0f4be1a7c3)
 
 A drop is `new`, `processed` or `set-aside`. `forma query inbox` lists them all, and
 `forma record <drop> set-aside` puts one away. `forma propose --from <drop>`
-makes one `processed`.
+makes one `processed`, and sending that proposal back makes it `new` again.
 A drop makes nothing stale: no unit, no result of a runner and no build plan
 changes. The page of `forma serve` does not show it.
 
@@ -1307,12 +1307,65 @@ have no lint error. Edits elsewhere in the graph do not matter. The command
 prints what the change touched. If it is cut off, run it again.
 
 **Send it back** with `forma record --notes "<why>" <proposal> rejected`. The
-proposal stays, with its change and the notes.
+proposal stays, with its change and the notes, and the drop it was made from is
+`new` again.
 
 `forma query record <proposal>` gives the change set as `change`: its files, its
 report and whether it still `applies`. With no name, `forma query record` leaves
 such proposals out, because each is judged by its own difference; `forma query
 queue` lists them.
+
+### `forma intake [dir] <drop>`
+
+Prints, as JSON, what a model needs to work a drop into the graph with no tool of
+its own: the drop's `lines`, numbered from 1; every node but the drops and the
+proposals, with its `manifest` as text; the change sets from this drop that were
+sent back, with their notes (`sent_back`); and `graph`, the hash of those nodes.
+It changes nothing.
+
+### `forma propose --edits <file | -> --from <drop> [--json] [dir]`
+
+Makes edits in a copy of the graph and keeps the result as a proposal, in one
+command. The file is JSON:
+
+```json
+{
+  "graph": "<the hash forma intake gave>",
+  "name": "take-back-a-move",
+  "text": "Players can take back the last move.",
+  "undo": "cheap",
+  "edits": [
+    {"op": "add", "node": "@take-back", "manifest": {"kind": "feature", "name": "take-back"}, "text": "Prose."},
+    {"op": "change", "node": "<ID>", "manifest": {"intent": "A new intent."}},
+    {"op": "remove", "node": "<ID>"}
+  ],
+  "statements": [
+    {"node": "@take-back", "part": "intent", "first": 1, "last": 2, "words": "take back the last move"}
+  ]
+}
+```
+
+A new node is named by a label that starts with `@`, which stands for its ID in
+every manifest. The program writes `forma`, `version`, `id`, `status` and
+`files`. A change gives whole values for the keys it changes, and `null` takes a
+key away. `manifest` may also be the JSON as text.
+
+The proposal's report lists every part of a node that the change adds, edits or
+takes away (`items`): the node itself, a key, or an entry of a list. Each is
+marked:
+
+- `stated`, when a statement names it, with the lines of the drop and their
+  words, which the program looks for in those lines;
+- `inferred` otherwise.
+
+The marks are in the report and not in the nodes. Lines of the drop that no
+statement names are listed on it as `unplaced`.
+
+It refuses what `forma propose` refuses, words that are not in their lines, a
+statement about a part that did not change, and a new decision that no passage
+states. It also refuses when the graph is no longer the one the edits were made
+for. With `--json` a refusal is `{"refused": "edits" | "graph-changed", "why": "..."}`.
+The same edits given again answer with the proposal they made.
 
 ### `forma record [--by <ref>] [--answer <option>] [--notes <text>] [--if-hash <hash>] [dir] <ref> <status>`
 
@@ -1325,7 +1378,7 @@ the only ones the program makes, and any other is refused:
 | `question` | `open` to `answered` |
 | `proposal` | `open` to `accepted`, which applies the change set it holds, or `rejected` |
 | `decision` | `accepted` to `superseded` |
-| `drop` | `new` to `set-aside`, and back |
+| `drop` | `new` to `set-aside`, and back. Sending back the change set made from it moves it from `processed` to `new` |
 
 It refuses a node that is not a record, a status the record's kind does not
 take from its present status, and a graph with lint errors. A refusal prints

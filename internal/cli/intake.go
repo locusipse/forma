@@ -180,7 +180,9 @@ func drawUp(g *arch.Graph, drop *arch.Node, set editSet) (c markedCopy, refused 
 	var said bytes.Buffer
 	changed, code, ok := openForImpact(c.folder, "the changed graph", &said)
 	if !ok && code == ExitProblems {
-		return refuse("the edits leave the graph with errors:\n" + said.String())
+		// the problems, without the line that says which folder has them
+		problems, _, _ := strings.Cut(said.String(), "\nforma: ")
+		return refuse("the edits leave the graph with errors:\n" + problems)
 	}
 	if !ok {
 		return c, "", errors.New(strings.TrimSpace(said.String()))
