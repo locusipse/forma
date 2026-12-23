@@ -1361,6 +1361,10 @@ marked:
 The marks are in the report and not in the nodes. Lines of the drop that no
 statement names are listed on it as `unplaced`.
 
+A change set moves no status. When a new decision `cites` an open question or
+`supersedes` an accepted decision, the report names it under `answers` or
+`replaces`, and you move that record with `forma record` after accepting.
+
 It refuses what `forma propose` refuses, words that are not in their lines, a
 statement about a part that did not change, and a new decision that no passage
 states. It also refuses when the graph is no longer the one the edits were made

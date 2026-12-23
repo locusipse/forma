@@ -111,6 +111,8 @@ Read the drop as a whole, then place what it says:
   A decision that no line of the drop states is refused.
 - When a decision settles a question that is open, `cites` it. Leave the
   question's status: the author moves it.
+- When the drop says it replaces a decision, the new one `supersedes` it. Leave
+  the old one's status: the author moves that too.
 - Fill in what a node needs to be usable, such as the `accept` of a feature.
   The author is shown which parts the drop did not state.
 - Leave out what has no place in the graph. The program lists the lines that no

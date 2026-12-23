@@ -318,3 +318,32 @@ func TestLintOfUnplacedLines(t *testing.T) {
 		t.Error("a node that is no drop has unplaced lines")
 	}
 }
+
+// A new decision that replaces one leaves both in force, and the proposal says so.
+// A field that is not used may be the empty string.
+func TestProposeEditsSaysWhatItReplacesAndAnswers(t *testing.T) {
+	dir, set := drafted(t)
+	engine := idOf(t, dir, "engine")
+	addNode(t, dir, pooledID, "decision", "one-renderer", "engine", map[string]any{"status": "accepted", "about": []any{"@engine"}}, "One renderer.")
+	addNode(t, dir, "Q-01a27fdb-b6e4-71fe-8370-f0a67aaffb30", "question", "how-many", "engine",
+		map[string]any{"status": "open", "undo": "cheap", "options": []any{"One.", "Two."}, "about": []any{"@engine"}}, "How many?")
+	question := idOf(t, dir, "engine.how-many")
+	set["graph"] = readIntake(t, dir)["graph"]
+	set["edits"] = []any{edit{"op": "add", "node": "@two", "text": "", "manifest": edit{"kind": "decision", "name": "two-renderers", "parent": engine, "about": []any{engine},
+		"supersedes": pooledID, "cites": []any{edit{"ref": question}}}}}
+	set["statements"] = []any{edit{"node": "@two", "part": "node", "first": 4, "last": 4, "words": "a second renderer"}}
+	code, out, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", "--json", dir)
+	var a proposed
+	if err := json.Unmarshal([]byte(out), &a); err != nil || code != ExitOK {
+		t.Fatalf("exit %d %v %s", code, err, errw)
+	}
+	if !reflect.DeepEqual(a.Report.Replaces, []string{"engine.one-renderer"}) || !reflect.DeepEqual(a.Report.Answers, []string{"engine.how-many"}) {
+		t.Errorf("replaces %v, answers %v", a.Report.Replaces, a.Report.Answers)
+	}
+	run("record", dir, "zero", "rejected")
+	set["edits"] = []any{edit{"op": "remove", "node": question, "manifest": "", "text": ""}}
+	set["statements"] = []any{}
+	if code, _, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", dir); code != ExitOK {
+		t.Errorf("a removal with empty fields: %s", errw)
+	}
+}

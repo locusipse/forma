@@ -121,6 +121,10 @@ local function summary_of(drop, made)
   for _, name in ipairs(made.report.answers or {}) do
     head[#head + 1] = "It decides the open question " .. name .. ". Accepting leaves that open: move it with forma record."
   end
+  for _, name in ipairs(made.report.replaces or {}) do
+    head[#head + 1] = "It replaces the decision " .. name .. ". Accepting leaves both in force until you move that one: forma record --by <the new one> "
+      .. name .. " superseded."
+  end
   local foot = {
     "",
     "The whole difference: forma query record " .. made.id,
@@ -144,12 +148,13 @@ local function summary_of(drop, made)
           rows[#rows + 1] = mark == "inferred" and "\nInferred, not in the drop:" or "\nStated in the drop:"
           first = false
         end
-        local row = "- " .. VERB[item.does] .. " " .. item.name .. " " .. item.part .. ": " .. item.value
+        local row = cut("- " .. VERB[item.does] .. " " .. item.name .. " " .. item.part .. ": " .. item.value, MAX_ITEM_BYTES)
         if mark == "stated" then
-          row = row .. "\n  " .. lines_of(item) .. ": \"" .. item.words .. "\""
+          -- Cut on its own, so that a long part never hides the words it is judged by.
+          row = row .. "\n  " .. lines_of(item) .. ": \"" .. cut(item.words, MAX_ITEM_BYTES) .. "\""
           stated = stated + 1
         end
-        rows[#rows + 1] = cut(row, MAX_ITEM_BYTES)
+        rows[#rows + 1] = row
       end
     end
   end
@@ -213,7 +218,13 @@ local function draft(key, read, answers, refused, earlier)
   })
   local status, body = workflow.child_result(key, "draft")
   if status ~= "completed" then
-    return nil, "the draft ended " .. status .. ": " .. tostring(body)
+    local why = tostring(body)
+    if string.sub(why, 1, 1) == "{" then
+      local failure = json.decode(why)
+      cost = cost + (type(failure.cost_usd) == "number" and failure.cost_usd or 0)
+      why = failure.message or why
+    end
+    return nil, "the draft ended " .. status .. ": " .. why
   end
   local done = json.decode(body)
   cost = cost + done.cost_usd

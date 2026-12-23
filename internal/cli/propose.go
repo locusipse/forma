@@ -30,9 +30,10 @@ type changeReport struct {
 	Impact  impact.Report `json:"impact"`
 
 	// Of a change set made from edits:
-	Edits   string      `json:"edits,omitempty"`   // their hash
-	Items   []arch.Item `json:"items,omitempty"`   // every part that differs, stated or inferred
-	Answers []string    `json:"answers,omitempty"` // the open questions its decisions cite
+	Edits    string      `json:"edits,omitempty"`    // their hash
+	Items    []arch.Item `json:"items,omitempty"`    // every part that differs, stated or inferred
+	Answers  []string    `json:"answers,omitempty"`  // the open questions its decisions cite
+	Replaces []string    `json:"replaces,omitempty"` // the accepted decisions its decisions supersede
 }
 
 type lintCounts struct {
@@ -299,7 +300,7 @@ func proposeEdits(root, file, from string, asJSON bool, out, errw io.Writer) int
 	if !ok {
 		return code
 	}
-	report := changeReport{Edits: hash, Items: c.items, Answers: c.answers}
+	report := changeReport{Edits: hash, Items: c.items, Answers: c.answers, Replaces: c.replaces}
 	change := arch.ChangeSet{Name: base.G.FreeName(set.Name), Text: set.Text, Undo: set.Undo}
 	var said bytes.Buffer
 	code = keepChange(dir, base, changed, change, drop.ID, report, c.unplaced, asJSON, out, &said)
@@ -364,6 +365,9 @@ func writeMarks(out io.Writer, a proposed) {
 	}
 	for _, q := range a.Report.Answers {
 		fmt.Fprintf(out, "answers the open question %s\n", q)
+	}
+	for _, d := range a.Report.Replaces {
+		fmt.Fprintf(out, "replaces the decision %s, which holds until forma record moves it\n", d)
 	}
 	for _, s := range a.Unplaced {
 		fmt.Fprintf(out, "not used: lines %d to %d of the drop\n", s.First, s.Last)

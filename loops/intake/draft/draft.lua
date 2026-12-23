@@ -152,6 +152,12 @@ end
 
 local cost = 0
 problem = nil
+
+-- A failure says what the turns before it cost.
+local function give_up(code, message)
+  return workflow.fail(json.encode({ code = code, message = message, cost_usd = cost }))
+end
+
 for _ = 1, 2 do
   local content = {}
   for at, reference in ipairs(references) do
@@ -191,7 +197,7 @@ for _ = 1, 2 do
   elseif reply.outcome == "invalid_output" then
     problem = "it was not the JSON object the task asks for"
   else
-    return wf.fail("turn_" .. reply.outcome, "the model turn did not complete: " .. reply.outcome)
+    return give_up("turn_" .. reply.outcome, "the model turn did not complete: " .. reply.outcome)
   end
 end
-return wf.fail("invalid_draft", "two replies could not be used; the last: " .. problem)
+return give_up("invalid_draft", "two replies could not be used; the last: " .. problem)

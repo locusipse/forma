@@ -754,6 +754,23 @@ func OpenCited(base, changed *Graph) []string {
 	return out
 }
 
+// Replaced lists the accepted decisions that the new decisions of changed
+// supersede. A change set moves no status, so both hold until a person moves the
+// old one.
+func Replaced(base, changed *Graph) []string {
+	var out []string
+	for _, n := range changed.Nodes {
+		if n.Kind != "decision" || base.byID[n.ID] != nil {
+			continue
+		}
+		if d := changed.byID[n.Manifest.Supersedes]; d != nil && d.Manifest.Status == StatusAccepted && !slices.Contains(out, d.Path) {
+			out = append(out, d.Path)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 // SetDropStatus returns a drop's manifest with another status. A processed drop
 // lists the lines that were not used; a new one lists none.
 func SetDropStatus(raw []byte, status string, unplaced []Span) ([]byte, error) {
