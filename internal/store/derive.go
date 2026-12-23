@@ -18,6 +18,7 @@ type Snapshot struct {
 	// It is derived from manifests and needs no persistent view tables.
 	Diagrams map[string]DiagramRow
 	Hash     string // of the graph folder it was derived from
+	Built    string // of the same folder without its drops: what results and plans are of
 	Nodes    []NodeRow
 	Records  []RecordRow
 	Edges    []EdgeRow
@@ -132,6 +133,11 @@ type GapRow struct {
 // kind and the count of that kind in the node.
 func Derive(g *arch.Graph, problems []diag.Problem, hash string) (Snapshot, error) {
 	snap := Snapshot{Hash: hash}
+	built, err := arch.BuiltHash(g.Dir)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	snap.Built = built
 	hashes, err := g.RecordHashes()
 	if err != nil {
 		return Snapshot{}, err
@@ -142,7 +148,7 @@ func Derive(g *arch.Graph, problems []diag.Problem, hash string) (Snapshot, erro
 			return Snapshot{}, err
 		}
 		snap.Nodes = append(snap.Nodes, row)
-		if n.IsRecord() {
+		if n.IsRecord() && n.Kind != arch.DropKind {
 			row := RecordRow{ID: n.ID, Options: n.Manifest.Options, Recommend: n.Manifest.Recommend, Answer: n.Manifest.Answer, Hash: hashes[n.ID]}
 			for _, d := range g.DecisionsFor(n) {
 				row.Decisions = append(row.Decisions, d.ID)

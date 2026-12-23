@@ -16,7 +16,21 @@ import (
 // leaves behind does not change it. A symbolic link counts by its target and
 // is not followed. Two folders with the same files have the same hash
 // wherever they are.
-func HashTree(dir string) (string, error) {
+func HashTree(dir string) (string, error) { return hashTree(dir, nil) }
+
+// BuiltHash is the hash of a graph folder without its drops, which nothing is
+// built from: a new drop leaves the results of a runner and the plan current.
+// For a graph with no drop it is the HashTree of the folder.
+func BuiltHash(graphDir string) (string, error) {
+	return hashTree(graphDir, func(rel string) bool {
+		prefix, _, ok := ParseID(rel)
+		return ok && prefix == dropPrefix
+	})
+}
+
+// hashTree is HashTree without the folders that leaveOut names, by their path
+// relative to dir.
+func hashTree(dir string, leaveOut func(rel string) bool) (string, error) {
 	h := sha256.New()
 	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -34,6 +48,8 @@ func HashTree(dir string) (string, error) {
 		rel, _ := filepath.Rel(dir, p)
 		rel = filepath.ToSlash(rel)
 		switch {
+		case d.IsDir() && leaveOut != nil && leaveOut(rel):
+			return fs.SkipDir
 		case d.IsDir():
 			fmt.Fprintf(h, "d\x00%s\x00", rel)
 		case d.Type()&fs.ModeSymlink != 0:

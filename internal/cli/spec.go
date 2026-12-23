@@ -47,7 +47,7 @@ func unitProject(command string, args []string, what string, errw io.Writer) (p 
 	if err != nil {
 		return p, nil, "", fail(errw, err), false
 	}
-	return p, set, snap.Hash, ExitOK, true
+	return p, set, snap.Built, ExitOK, true
 }
 
 // runUnitSpecs writes the level four spec of every unit of the graph into

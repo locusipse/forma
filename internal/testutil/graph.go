@@ -32,7 +32,7 @@ func (g Graph) ID(name string) string { return g.IDs[name] }
 
 var prefixes = map[string]string{
 	"product": "PROD", "feature": "FEAT", "system": "SYS", "service": "SVC", "library": "LIB", "data-model": "DM",
-	"command-line": "CLI", "outside": "OUT", "decision": "ADR", "proposal": "PROP", "question": "Q",
+	"command-line": "CLI", "outside": "OUT", "decision": "ADR", "proposal": "PROP", "question": "Q", "drop": "DROP",
 }
 
 // WriteGraph writes the nodes as node folders into dir, named by IDs that it

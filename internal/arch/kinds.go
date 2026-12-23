@@ -20,6 +20,10 @@ type kindInfo struct {
 // ProductKind is the kind of the one node at the top of the graph.
 const ProductKind = "product"
 
+// DropKind is the kind of what a person put in the inbox: its text, word for
+// word.
+const DropKind = "drop"
+
 // kinds is the set of node kinds, in the order the docs list them. A kind
 // outside it is an error.
 var kinds = []kindInfo{
@@ -34,6 +38,7 @@ var kinds = []kindInfo{
 	{"decision", "ADR", FamilyRecord},
 	{"proposal", "PROP", FamilyRecord},
 	{"question", "Q", FamilyRecord},
+	{DropKind, "DROP", FamilyRecord},
 }
 
 func kindOf(name string) (kindInfo, bool) {

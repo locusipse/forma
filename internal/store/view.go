@@ -186,7 +186,7 @@ func fill(db *sql.DB, s Snapshot, r *Results) error {
 	if _, err := tx.Exec(viewSchema); err != nil {
 		return err
 	}
-	for _, kv := range [][2]string{{"schema", SchemaVersion}, {"graph_hash", s.Hash}} {
+	for _, kv := range [][2]string{{"schema", SchemaVersion}, {"graph_hash", s.Hash}, {"built_hash", s.Built}} {
 		if _, err := tx.Exec(`INSERT INTO meta VALUES (?, ?)`, kv[0], kv[1]); err != nil {
 			return err
 		}

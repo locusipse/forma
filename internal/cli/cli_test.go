@@ -40,7 +40,7 @@ func TestHelpListsTheGraphCommands(t *testing.T) {
 		}
 	}
 	sort.Strings(got)
-	want := "check diagram evals explorer fmt id impact lint note plan query record render results serve spec view"
+	want := "check diagram drop evals explorer fmt id impact lint note plan query record render results serve spec view"
 	if strings.Join(got, " ") != want {
 		t.Errorf("commands:\n got %s\nwant %s", strings.Join(got, " "), want)
 	}

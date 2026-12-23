@@ -635,6 +635,7 @@ func TestServeQueriesAreTheCommands(t *testing.T) {
 		{"queue", []string{"lending"}, "?ref=lending"},
 		{"record", nil, ""},
 		{"record", []string{"use-sqlite"}, "?ref=use-sqlite"},
+		{"inbox", nil, ""},
 		{"gaps", nil, ""},
 		{"shape", nil, ""},
 	}

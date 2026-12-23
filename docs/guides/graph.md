@@ -90,6 +90,7 @@ field, such as `requires[0].node`, and fails a folder where:
 | `duplicate-file` | A path is listed twice |
 | `folder` | The folder has no manifest, or is not named by the node's ID |
 | `parked-product` | The product node has `"status": "parked"` |
+| `edited-drop` | The text of a drop is not the text that was dropped |
 
 ### Records, status and staleness
 
@@ -103,6 +104,9 @@ is the scope it was written in. The schema holds the template of each kind:
 | `decision` | `accepted` or `superseded` | `about`; `supersededBy` when superseded, and not otherwise. May have `supersedes` |
 | `proposal` | `open`, `accepted` or `rejected` | `about` |
 | `question` | `open` or `answered` | `about`, `options` (at least one), `undo` (`cheap`, `costly` or `one-way`). May have one `recommend`, a string, and once answered an `answer`, one of the `options` word for word |
+
+A fourth kind of record, the `drop`, is material and nothing to decide
+([The inbox](#forma-drop---name-name-dir-file---)).
 
 A decision is replaced by another decision: `supersedes` and `supersededBy`
 name one, never the decision itself. A record cites another in `cites`, each
@@ -218,6 +222,7 @@ Inside a manifest a reference is an ID.
 | `decision` | `ADR` | Why a change was approved |
 | `proposal` | `PROP` | A change not yet approved |
 | `question` | `Q` | A gap that needs the author |
+| `drop` | `DROP` | What a person put in the inbox, word for word |
 
 A kind outside this set is a `schema` error.
 
@@ -639,7 +644,7 @@ their bytes) and the version of its own tables.
 | `results` | The status a runner reported for an eval |
 | `gaps` | A warning of `forma lint` |
 | `shape` | A finding about the shape of the whole graph: an orphan, an unlanded feature, a cross-system requirement or a hub |
-| `meta` | The graph hash, the schema version, and the graph hash and runner of the loaded results |
+| `meta` | The graph hash, the hash of the graph without its drops, the schema version, and the graph hash and runner of the loaded results |
 
 A node's *parent* is the node its `parent` field names; the product has none.
 Its *system* is the system it is under; a node under the product only, such as
@@ -677,6 +682,7 @@ gives the same bytes.
 | `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`, and `stale_fail`: how many of the stale results had status `fail` (they are counted in `stale` too, so `stale_fail` is not added to the `total`; a stale result is neither `pass` nor `fail`, so a node with only stale results is not `fail`). With no ending, every node, in graph order, as `nodes` |
 | `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
 | `record [ending]` | One decision, proposal or question as a person decides on it: its text, its `options` (a proposal's are to accept or reject it), its `recommend`, `answer` and `undo`, the nodes it is about with their intents, and a `hash` of its folder, of those nodes' names, kinds and intents and of the decisions that bind it, which tells whether any of it changed since it was read. An open question or proposal also has `decisions`, the IDs of the accepted decisions about a node it is about or about a node above one; the answer holds each of them once, with its text, as `decisions`. With no ending, every open question and open proposal, oldest first, as `records` |
+| `inbox` | Every drop with its `status`, how many `lines` it has and when it was dropped (`minted_at`), oldest first. `node <drop>` gives its text |
 | `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
 | `shape` | The whole graph's shape as rows, in the same format as `gaps` under the key `shape`: the codes `orphan`, `unlanded`, `cross-system` and `hub` (see below) |
 
@@ -962,7 +968,7 @@ file is generated: a runner reads it and nobody edits it.
 {
   "forma": "evals",
   "version": 1,
-  "graph": "<hash of the graph files>",
+  "graph": "<hash of the graph files, drops left out>",
   "evals": [
     {
       "id": "<node ID>:accept:1",
@@ -1033,7 +1039,7 @@ A runner may add fields of its own; Forma ignores them.
   (`[unknown-eval]`) and ignored. When every ID is unknown, nothing is loaded
   and the program exits 1.
 - **A file of another graph** (its `graph` is not the hash of the graph files
-  now) loads, a warning says so, and each of its results is `stale` in
+  now, drops left out) loads, a warning says so, and each of its results is `stale` in
   `evals` and counted as `stale`, not as its status, in `status` and `node`.
   A stale result never makes a node pass, and one whose status was `fail` is
   also counted in `stale_fail`, so a failure is not lost when the graph
@@ -1121,7 +1127,7 @@ indented by two spaces and ends in a newline:
 {
   "forma": "plan",
   "version": 1,
-  "graph": "<hash of the graph files>",
+  "graph": "<hash of the graph files, drops left out>",
   "waves": [
     [
       {
@@ -1220,6 +1226,33 @@ are always present:
 }
 ```
 
+### `forma drop [--name <name>] [dir] <file | ->`
+
+Puts a text in the project's inbox: a brain dump, a conversation, a file. The
+text is kept byte for byte and is never edited. With `-` it is read from the
+standard input.
+
+```
+$ forma drop night-walk.txt
+night-walk: new (graph/DROP-01a2a0c1-5b0e-7c11-9d52-6f0f4be1a7c3)
+```
+
+A drop is a node of kind `drop` under the product, with the text as its one
+prose file and the text's `sha256` in its manifest. An edited text fails lint
+(`edited-drop`): put it back, or add a new drop. Git can rewrite line endings
+on checkout, which edits the text too; `graph/DROP-*/text.md -text` in
+`.gitattributes` prevents it.
+
+The drop is named after the file, with a number when the name is taken, or with
+`--name`. Text from the standard input is named after the end of its ID.
+A text that is empty or not UTF-8 is refused, and so is a project with no graph:
+write its product node first. Errors elsewhere in the graph do not stop a drop.
+
+A drop is `new`, `processed` or `set-aside`. `forma query inbox` lists them all, and
+`forma record <drop> set-aside` puts one away. No command makes one `processed` yet.
+A drop makes nothing stale: no unit, no result of a runner and no build plan
+changes. The page of `forma serve` does not show it.
+
 ### `forma record [--by <ref>] [--answer <option>] [--if-hash <hash>] [dir] <ref> <status>`
 
 Moves a record to another status by rewriting its `status` in its
@@ -1231,6 +1264,7 @@ the only ones the program makes, and any other is refused:
 | `question` | `open` to `answered` |
 | `proposal` | `open` to `accepted` or `rejected` |
 | `decision` | `accepted` to `superseded` |
+| `drop` | `new` to `set-aside`, and back |
 
 It refuses a node that is not a record, a status the record's kind does not
 take from its present status, and a graph with lint errors. A refusal prints

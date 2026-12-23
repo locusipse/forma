@@ -95,10 +95,10 @@ func runResults(args []string, out, errw io.Writer) int {
 		fmt.Fprintf(errw, "forma: none of the %d results names an eval of this graph, so nothing is loaded; run forma evals again and run those\n", len(unknown))
 		return ExitProblems
 	}
-	stale := results.Graph != snap.Hash
+	stale := results.Graph != snap.Built
 	if stale {
 		fmt.Fprintf(errw, "forma: warning: the results are of graph %s and the graph is now %s, so every result is marked stale; run the new forma evals file\n",
-			short(results.Graph), short(snap.Hash))
+			short(results.Graph), short(snap.Built))
 	}
 	encoded, err := results.Encode()
 	if err != nil {
