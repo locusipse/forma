@@ -81,10 +81,12 @@ func notChanged(file string) string {
 	return ""
 }
 
-// Difference is what turns the graph base into the graph changed, as a change
-// set holds it. It refuses one that is empty, that touches a drop or a proposal,
-// or that moves a status, which only the program and the author do.
-func Difference(base, changed *Graph) ([]byte, error) {
+// Difference is what turns the graph base into the graph settled, as a change
+// set holds it. Settled is changed with the records moved that its new decisions
+// settle, or changed itself. It refuses a change that is empty, that touches a
+// drop or a proposal, or in which changed moves a status, which only the program
+// and the author do.
+func Difference(base, changed, settled *Graph) ([]byte, error) {
 	for _, n := range changed.Nodes {
 		if was := base.byID[n.ID]; was != nil && was.Manifest.Status != n.Manifest.Status {
 			return nil, fmt.Errorf("the status of %s went from %q to %q, and a change set moves no status: %w", n.Path, was.Manifest.Status, n.Manifest.Status, ErrChange)
@@ -94,7 +96,7 @@ func Difference(base, changed *Graph) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	after, err := graphFiles(changed.Dir)
+	after, err := graphFiles(settled.Dir)
 	if err != nil {
 		return nil, err
 	}

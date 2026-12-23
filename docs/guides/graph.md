@@ -1301,6 +1301,15 @@ It refuses a copy that has lint errors or no change, one that edits a drop or
 another proposal, and one that moves a status, which only `forma record` and the
 author do. `--from` takes a drop that is `new`.
 
+**The records a change settles** move with it. When a new decision `cites` an open
+question, the change also marks that question `answered`, with no `answer`. When it
+`supersedes` an accepted decision, the change marks that one `superseded`, and
+`"superseded": true` is written on every cite of it. A record that the same change
+adds stays as it is. Both moves are part of the
+difference, so they happen when you accept it and not before. The report names them
+under `answers` and `replaces`. It refuses when another proposal cites the replaced
+decision and does not say so.
+
 **Accept it** with `forma record <proposal> accepted`: all of the change is
 applied, or none. Each file must be as it was in the base, and the result must
 have no lint error. Edits elsewhere in the graph do not matter. The command
@@ -1360,10 +1369,6 @@ marked:
 
 The marks are in the report and not in the nodes. Lines of the drop that no
 statement names are listed on it as `unplaced`.
-
-A change set moves no status. When a new decision `cites` an open question or
-`supersedes` an accepted decision, the report names it under `answers` or
-`replaces`, and you move that record with `forma record` after accepting.
 
 It refuses what `forma propose` refuses, words that are not in their lines, a
 statement about a part that did not change, and a new decision that no passage

@@ -319,8 +319,8 @@ func TestLintOfUnplacedLines(t *testing.T) {
 	}
 }
 
-// A new decision that replaces one leaves both in force, and the proposal says so.
-// A field that is not used may be the empty string.
+// A new decision that replaces one, or that settles a question, moves it when it is
+// accepted and not before. A field that is not used may be the empty string.
 func TestProposeEditsSaysWhatItReplacesAndAnswers(t *testing.T) {
 	dir, set := drafted(t)
 	engine := idOf(t, dir, "engine")
@@ -340,7 +340,22 @@ func TestProposeEditsSaysWhatItReplacesAndAnswers(t *testing.T) {
 	if !reflect.DeepEqual(a.Report.Replaces, []string{"engine.one-renderer"}) || !reflect.DeepEqual(a.Report.Answers, []string{"engine.how-many"}) {
 		t.Errorf("replaces %v, answers %v", a.Report.Replaces, a.Report.Answers)
 	}
+	status := func(name string) string { return nodeByPath(t, dir, name).Manifest.Status }
+	if one, many := status("engine.one-renderer"), status("engine.how-many"); one != "accepted" || many != "open" {
+		t.Errorf("before it is accepted: %s, %s", one, many)
+	}
+	accepted := testutil.Copy(t, dir)
+	if code, _, errw := run("record", accepted, "zero", "accepted"); code != ExitOK {
+		t.Fatal(errw)
+	}
+	old, asked := nodeByPath(t, accepted, "engine.one-renderer").Manifest, nodeByPath(t, accepted, "engine.how-many").Manifest
+	if old.Status != "superseded" || old.SupersededBy != idOf(t, accepted, "engine.two-renderers") || asked.Status != "answered" || asked.Answer != "" {
+		t.Errorf("accepted: %v %v", old, asked)
+	}
 	run("record", dir, "zero", "rejected")
+	if one, many := status("engine.one-renderer"), status("engine.how-many"); one != "accepted" || many != "open" {
+		t.Errorf("rejected: %s, %s", one, many)
+	}
 	set["edits"] = []any{edit{"op": "remove", "node": question, "manifest": "", "text": ""}}
 	set["statements"] = []any{}
 	if code, _, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", dir); code != ExitOK {

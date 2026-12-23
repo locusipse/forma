@@ -13,6 +13,9 @@
         2
       ]
     ],
+    "replaces": [
+      "ADR-01a2a32c-0eac-745b-8bc2-887dfaaa0e5c"
+    ],
     "placed": [
       2,
       3

@@ -119,11 +119,10 @@ local function summary_of(drop, made)
     head[#head + 1] = "It cannot be accepted as the graph is now: " .. cut(made.why, 1000)
   end
   for _, name in ipairs(made.report.answers or {}) do
-    head[#head + 1] = "It decides the open question " .. name .. ". Accepting leaves that open: move it with forma record."
+    head[#head + 1] = "It decides the open question " .. name .. ". Accepting marks it answered."
   end
   for _, name in ipairs(made.report.replaces or {}) do
-    head[#head + 1] = "It replaces the decision " .. name .. ". Accepting leaves both in force until you move that one: forma record --by <the new one> "
-      .. name .. " superseded."
+    head[#head + 1] = "It replaces the decision " .. name .. ". Accepting marks that one superseded."
   end
   local foot = {
     "",

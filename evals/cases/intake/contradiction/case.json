@@ -3,7 +3,7 @@
   "name": "contradiction",
   "project": "project",
   "drop": "most-wanted",
-  "about": "The drop goes against a decision that was accepted, and does not say that it replaces it.",
+  "about": "The drop goes against a decision that was accepted, and does not say that it replaces it. The answer does.",
   "expect": {
     "asks": {
       "id": "contradiction",
@@ -24,6 +24,9 @@
         2,
         2
       ]
+    ],
+    "replaces": [
+      "air.once-a-day"
     ],
     "placed": [
       2,

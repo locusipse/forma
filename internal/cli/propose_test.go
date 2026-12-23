@@ -361,6 +361,89 @@ func TestProposeRefusals(t *testing.T) {
 	}
 }
 
+// A change made by hand moves the records its new decision settles as one made
+// from edits does: every cite of the replaced decision says so, nothing else in
+// those files changes, and the impact counts the move.
+func TestProposeMovesWhatADecisionSettles(t *testing.T) {
+	dir := gameEngineCopy(t)
+	addNode(t, dir, pooledID, "decision", "pooled", "engine", map[string]any{"status": "accepted", "about": []any{"@engine.ecs.storage"}}, "Pooled.")
+	other, asked := "ADR-01a27fdb-b6e4-71fe-8370-f0a67aaffb31", "Q-01a27fdb-b6e4-71fe-8370-f0a67aaffb30"
+	addNode(t, dir, asked, "question", "how-big", "engine",
+		map[string]any{"status": "open", "undo": "cheap", "options": []any{"Big."}, "about": []any{"@engine"}}, "How big?")
+	addNode(t, dir, other, "decision", "leans-on-it", "engine",
+		map[string]any{"status": "accepted", "about": []any{"@engine"}, "cites": []any{map[string]any{"ref": asked}, map[string]any{"ref": pooledID}}}, "Leans.")
+	before := graphBytes(t, dir)
+	changed := testutil.Copy(t, dir)
+	addNode(t, changed, "ADR-01a27fdb-b6e4-71fe-8370-f0a67aaffb32", "decision", "paged", "engine", map[string]any{"status": "accepted",
+		"about": []any{"@engine.math"}, "supersedes": pooledID, "cites": []any{map[string]any{"ref": pooledID}, map[string]any{"ref": asked}}}, "Paged.")
+	added := "Q-01a27fdb-b6e4-71fe-8370-f0a67aaffb33"
+	addNode(t, changed, added, "question", "page-size", "engine",
+		map[string]any{"status": "open", "undo": "cheap", "options": []any{"Small."}, "about": []any{"@engine"}}, "How small?")
+	editNode(t, changed, "engine.paged", func(m map[string]any) { m["cites"] = append(m["cites"].([]any), map[string]any{"ref": added}) })
+	changedBefore, base := graphBytes(t, changed), testutil.Copy(t, dir)
+
+	code, out, errw := run("propose", "--name", "page", dir, changed)
+	if code != ExitOK || !strings.Contains(out, "replaces the decision engine.pooled,") || !strings.Contains(out, "answers the open question engine.how-big,") {
+		t.Fatalf("exit %d %s%s", code, out, errw)
+	}
+	if !reflect.DeepEqual(design(graphBytes(t, dir)), design(before)) || !reflect.DeepEqual(graphBytes(t, changed), changedBefore) {
+		t.Error("proposing changed the design or the copy it was given")
+	}
+	a, _ := propose(t, "--name", "page", "--base", base, dir, changed)
+	stale := false
+	for _, u := range a.Report.Impact.Units {
+		stale = stale || u.Name == "engine.ecs.storage"
+	}
+	if !stale {
+		t.Errorf("the replaced decision's node is not stale: %v", a.Report.Impact.Units)
+	}
+	if code, _, errw := run("record", dir, "page", "accepted"); code != ExitOK {
+		t.Fatal(errw)
+	}
+	after := graphBytes(t, dir)
+	was, now := before[other+"/node.json"], after[other+"/node.json"]
+	if m := nodeByPath(t, dir, "engine.leans-on-it").Manifest; m.Cites[0].Superseded || !m.Cites[1].Superseded || len(m.Cites) != 2 {
+		t.Errorf("the cites: %+v", m.Cites)
+	}
+	bare := strings.NewReplacer(" ", "", "\n", "")
+	if strings.Replace(bare.Replace(now), `,"superseded":true`, "", 1) != bare.Replace(was) {
+		t.Errorf("more than the cite changed:\n%s\n%s", was, now)
+	}
+	if o, q := nodeByPath(t, dir, "engine.pooled").Manifest.Status, nodeByPath(t, dir, "engine.how-big").Manifest.Status; o != "superseded" || q != "answered" {
+		t.Errorf("%s, %s", o, q)
+	}
+	if s := nodeByPath(t, dir, "engine.page-size").Manifest.Status; s != "open" {
+		t.Errorf("a question the change adds is %s", s)
+	}
+	if code, out, _ := run("lint", dir); code != ExitOK {
+		t.Error(out)
+	}
+}
+
+func TestProposeRefusesAReplacedDecisionThatAProposalCites(t *testing.T) {
+	dir := gameEngineCopy(t)
+	addNode(t, dir, pooledID, "decision", "pooled", "engine", map[string]any{"status": "accepted", "about": []any{"@engine"}}, "Pooled.")
+	cite := func(superseded bool) {
+		editNode(t, dir, "engine.promote-the-ecs", func(m map[string]any) {
+			m["cites"] = []any{map[string]any{"ref": pooledID, "superseded": superseded}}
+		})
+	}
+	for _, says := range []bool{false, true} {
+		cite(says)
+		changed := testutil.Copy(t, dir)
+		addNode(t, changed, "ADR-01a27fdb-b6e4-71fe-8370-f0a67aaffb32", "decision", "paged", "engine",
+			map[string]any{"status": "accepted", "about": []any{"@engine"}, "supersedes": pooledID}, "Paged.")
+		before := graphBytes(t, dir)
+		code, _, errw := run("propose", dir, changed)
+		if says && code != ExitOK {
+			t.Errorf("a cite that says so is refused: %s", errw)
+		}
+		if !says && (code != ExitProblems || !strings.Contains(errw, "write \"superseded\": true on that cite first") || !reflect.DeepEqual(before, graphBytes(t, dir))) {
+			t.Errorf("exit %d %s", code, errw)
+		}
+	}
+}
+
 func TestLintOfAProposalsChange(t *testing.T) {
 	dir, changed := changedEngine(t)
 	a, _ := propose(t, dir, changed)

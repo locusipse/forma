@@ -107,12 +107,15 @@ Read the drop as a whole, then place what it says:
 - Sort it by system. One drop may touch several. Add a system, as Author does,
   only for something that runs or ships and that no system of the graph is.
 - Add to a node that is there before you make a new one.
-- A choice the drop makes is a decision, and one it leaves open is a question.
-  A decision that no line of the drop states is refused.
-- When a decision settles a question that is open, `cites` it. Leave the
-  question's status: the author moves it.
-- When the drop says it replaces a decision, the new one `supersedes` it. Leave
-  the old one's status: the author moves that too.
+- A rule the drop states goes on the node it describes, such as one of its
+  `invariants`. Add a `decision` only when the drop settles a question that is open
+  or replaces a decision. One that no line of the drop states is refused.
+- A choice the drop leaves open is a question.
+- When a decision settles a question that is open, `cites` it, and cite no open
+  question that it does not settle: accepting the change marks it answered.
+- When the drop or an answer says it replaces a decision, the new one
+  `supersedes` it, which takes one ID and not a list. Accepting the change marks
+  the old one superseded.
 - Fill in what a node needs to be usable, such as the `accept` of a feature.
   The author is shown which parts the drop did not state.
 - Leave out what has no place in the graph. The program lists the lines that no
@@ -139,7 +142,8 @@ Read the drop as a whole, then place what it says:
   node is named by a label that starts with `@`, and the label stands for its ID
   wherever a manifest needs one. `manifest` is JSON written as text. For a new
   node it holds every key but `forma`, `version`, `id`, `status` and `files`,
-  which the program writes. For a change it holds only the keys that change, each
+  which the program writes: give no `status`, also not of a new question or
+  decision. For a change it holds only the keys that change, each
   with its whole new value: to add an invariant, give the old ones and the new.
   `null` takes a key away. `text` is the node's prose.
 - **`statements`**: one for each part that the drop states. `part` is a key of

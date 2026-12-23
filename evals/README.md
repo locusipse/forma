@@ -538,15 +538,22 @@ drop, by line number:
 |---|---|---|
 | `two-systems` | Notes from a choir's meeting | Changes in both systems; a decision that settles the question that is open; the line about biscuits unused |
 | `new-system` | A baker wants the round on the driver's phone | A new system with a feature; what happens when nobody is at home is a question |
-| `open-choice` | A pool opens earlier | The hour is a decision, and who has the lanes is a question |
-| `contradiction` | A radio wants one song every hour, and decided once a day | It asks about line 2 before it drafts, and once answered makes a decision |
-| `no-place` | A laundry's notice board | An invariant added and a feature removed; three lines unused |
+| `open-choice` | A pool opens earlier | The hour is a rule on the plan and no decision, and who has the lanes is a question |
+| `contradiction` | A radio wants one song every hour, and decided once a day | It asks about line 2 before it drafts, and once answered makes a decision that replaces the old one |
+| `no-place` | A laundry's notice board | An invariant added and a feature removed, with no decision; three lines unused |
+
+A decision is right only when the drop settles a question that is open or replaces a
+decision. Any other rule belongs on the node it describes, and the grader fails a
+decision made of it.
 
 The grader works on copies. It checks that the program takes the reply, that
 until it is accepted the graph has one more proposal and a processed drop and is
 otherwise as it was, that each part is inferred or stated in words its lines have, that
-the drop lists its unused lines, that the accepted graph lints, and that the systems,
-kinds, decisions and questions are those the case expects. It never checks wording.
+the drop lists its unused lines, and that the accepted graph lints. It checks that each
+open question and decision the report says the change settles has moved once it is
+accepted, with the cites of a replaced decision, and that nothing else outside the
+change did. Last, the systems, kinds, decisions and questions must be those the case
+expects. It never checks wording.
 Whether the words say what the part says is for the person at the gate.
 
 ### The recorded replies
@@ -564,6 +571,14 @@ not have, which the bundle refuses, and one misquotes, which the program refuses
 grade a model's replies takes a live run, which costs money and needs the owner's
 go-ahead.
 
+Three live runs have been made, of the five drops once each on Sonnet, for 0.65, 0.36
+and 0.43 USD. The program refused three of the five first drafts in the first run and
+none in the other two, after the skill's wording changed. The model's version changed
+after the first run too, so the wording may not be the only cause. By the cases as they
+are now, four of the five final drafts pass the grader in each of the first two runs,
+and all five in the third, which was made after the skill said when a rule is also a
+decision.
+
 Each recording holds the text of the `steer` and `author` skills and of the graph
 format. After a change to one of them, to the bundle or to a case, remake the eval's
 cases and the recordings:
@@ -578,7 +593,8 @@ With a Centurion, [tests/test_intake_loop.py](../tests/test_intake_loop.py) repl
 eval and runs the loop on temporary copies of the graphs: a change set approved and
 rejected, notes that reach the next run, a question answered and not, a draft mended
 once and refused twice, a graph that changes under a draft, drops that are too long,
-too many or about nothing, what a failed drop cost, a decision that replaces another,
+too many or about nothing, what a failed drop cost, the records that a
+decision settles and replaces, which move when it is approved and not when it is rejected,
 and a change set too long for its gate. The model step also
 runs alone, with replies that are wrong in one way each. Without a Centurion these are
 skipped, and the no-copies check of `tests/test_loops.py` covers this loop too.
