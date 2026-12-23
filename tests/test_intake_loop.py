@@ -107,20 +107,22 @@ class Loop(Runs):
 
     def start_with(self, drops, replies, afterwards="", records=None, **options):
         """Install the loop for the laundry's project, with these drops in place of its own, oldest first, and with these
-        records about its rota added."""
+        records about its rota added, in which `=name` is the ID of a node before it."""
         source = self.tmp / "source"
         shutil.copytree(Path(cases.load("intake", "no-place").project_dir()) / "graph", source / "graph")
         for folder in source.glob("graph/DROP-*"):
             shutil.rmtree(folder)
-        ids = {m["name"]: i for i, m in tools.manifests(str(source)).items()}
         for name, record in (records or {}).items():
+            ids = {m["name"]: i for i, m in tools.manifests(str(source)).items()}
+            cited = [{**c, "ref": ids[c["ref"][1:]]} for c in record.get("cites", [])]
             folder = source / "graph" / name
             folder.mkdir()
             (folder / "text.md").write_text("Says " + name + ".\n", encoding="utf-8")
             (folder / "node.json").write_text(json.dumps({
-                "forma": "node", "version": 1, "name": name, "parent": ids["machines"], "about": [ids["rota"]], **record,
+                "forma": "node", "version": 1, "name": name, "parent": ids["machines"], "about": [ids["rota"]],
+                **record, **({"cites": cited} if cited else {}),
                 "files": [{"path": "text.md", "type": "prose"}]}), encoding="utf-8")
-        subprocess.run([tools.forma_path(), "fmt", "graph"], cwd=source, check=True, capture_output=True)
+            subprocess.run([tools.forma_path(), "fmt", "graph"], cwd=source, check=True, capture_output=True)
         for name, text in drops:
             subprocess.run([tools.forma_path(), "drop", "--name", name, str(source), "-"], input=text, text=True, check=True,
                            capture_output=True)
@@ -176,8 +178,8 @@ class Loop(Runs):
         self.start("two-systems")
         summary = self.waits("approval-1")
         proposal, ids = self.only_proposed("after-the-meeting"), self.ids()
-        for text in ("Change set copies-and-late-no, from the drop after-the-meeting\n", "Nodes: 2 added, 2 changed, 0 removed.",
-                     "It decides the open question evenings.last-moment.", "Parts: 5 stated in the drop, 5 inferred.",
+        for text in ("Change set copies-and-late-no, from the drop after-the-meeting\n", "Nodes: 2 added, 3 changed, 0 removed.",
+                     "It decides the open question evenings.last-moment. Accepting marks it answered.", "Parts: 5 stated in the drop, 5 inferred.",
                      "  7: somebody please bring biscuits\n", '\n  line 6: "the calendar shows who said no at once"',
                      "forma query record " + proposal):
             self.assertIn(text, summary)
@@ -194,9 +196,9 @@ class Loop(Runs):
         now = self.ids()
         self.assertEqual({"look-before-buying", "no-until-it-begins"}, set(now) - set(ids))
         self.assertEqual({proposal, *(now[n] for n in ("after-the-meeting", "shelf", "calendar", "look-before-buying",
-                                                       "no-until-it-begins"))}, self.changed_nodes())
+                                                       "no-until-it-begins", "last-moment"))}, self.changed_nodes())
         self.assertEqual("accepted", self.manifest(proposal)["status"])
-        self.assertEqual("open", self.manifest(now["last-moment"])["status"])
+        self.assertEqual("answered", self.manifest(now["last-moment"])["status"])
         # The first reply named lines the drop does not have, and the loop asked again.
         (first, _), (again, _) = self.tasks()
         self.assertEqual("Do the task below.", first)
@@ -327,20 +329,29 @@ class Loop(Runs):
                       "supersedes": "=machines.one-at-once", "cites": [{"ref": "=machines.how-many"}]}}],
                   "statements": [{"node": "@new", "part": "node", "first": 1, "last": 1, "words": "two at once is fine"}]}
         records = {"one-at-once": {"kind": "decision", "status": "accepted"},
-                   "how-many": {"kind": "question", "status": "open", "undo": "cheap", "options": ["One.", "Two."]}}
+                   "how-many": {"kind": "question", "status": "open", "undo": "cheap", "options": ["One.", "Two."]},
+                   "one-per-flat": {"kind": "decision", "status": "accepted", "cites": [{"ref": "=one-at-once"}]}}
         self.start_with([("both", "two at once is fine\n")], {"both": {"first": choice}}, records=records)
-        summary = self.waits("approval-1")
-        self.assertIn("\nIt decides the open question machines.how-many. Accepting leaves that open", summary)
-        self.assertIn("\nIt replaces the decision machines.one-at-once. Accepting leaves both in force", summary)
-        self.say("approve", "approval-1")
-        self.assertEqual(["accepted"], [c["status"] for c in self.done()["change_sets"]])
         ids = self.ids()
-        self.assertEqual(["accepted", "accepted", "open"],
-                         [self.manifest(ids[n])["status"] for n in ("two-at-once", "one-at-once", "how-many")])
-        # The command the gate gives does move the old one.
-        told = re.search(r"forma (record --by) <the new one> (\S+ superseded)\.", summary)
-        code, _, err = intake.forma(str(self.project), *told[1].split(), ids["two-at-once"], *told[2].split())
-        self.assertEqual((0, "superseded"), (code, self.manifest(ids["one-at-once"])["status"]), err)
+        old, asked, leans = (ids[n] for n in ("one-at-once", "how-many", "one-per-flat"))
+        was = {i: self.manifest(i) for i in (old, asked, leans)}
+        for key, verb in (("rejected", "reject"), ("approved", "approve")):
+            with self.subTest(verb):
+                summary = self.waits("approval-1", key)
+                self.assertIn("\nIt decides the open question machines.how-many. Accepting marks it answered.\n", summary)
+                self.assertIn("\nIt replaces the decision machines.one-at-once. Accepting marks that one superseded.\n", summary)
+                # Nothing has moved at the gate, nor after the first change set was rejected.
+                self.assertEqual(was, {i: self.manifest(i) for i in was})
+                self.say(verb, "approval-1", *(("--reason", "Not yet.") if verb == "reject" else ()))
+                self.assertEqual([key.replace("approved", "accepted")], [c["status"] for c in self.done(key)["change_sets"]])
+                if verb == "reject":
+                    self.assertEqual(was, {i: self.manifest(i) for i in was})
+        new = self.ids()["two-at-once"]
+        self.assertEqual("accepted", self.manifest(new)["status"])
+        self.assertEqual({
+            old: {**was[old], "status": "superseded", "supersededBy": new},
+            asked: {**was[asked], "status": "answered"},
+            leans: {**was[leans], "cites": [{"ref": old, "superseded": True}]}}, {i: self.manifest(i) for i in was})
         self.lints()
 
     def test_a_long_part_still_shows_the_words_it_is_judged_by(self):
