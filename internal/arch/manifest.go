@@ -67,6 +67,7 @@ type Manifest struct {
 	Recommend    string   `json:"recommend"`
 	Answer       string   `json:"answer"`
 	Undo         string   `json:"undo"`
+	SHA256       string   `json:"sha256"`
 
 	Files []ManifestFile `json:"files"`
 

@@ -35,7 +35,8 @@
         "outside",
         "decision",
         "proposal",
-        "question"
+        "question",
+        "drop"
       ]
     },
     "name": {
@@ -177,6 +178,11 @@
         "costly",
         "one-way"
       ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "the SHA-256 of a drop's text"
     },
     "files": {
       "type": "array",
@@ -828,6 +834,93 @@
               "parked"
             ]
           }
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is drop",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "drop"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "status",
+          "sha256"
+        ],
+        "properties": {
+          "id": {
+            "pattern": "^DROP-",
+            "description": "the ID of a drop starts with DROP-"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "processed",
+              "set-aside"
+            ]
+          },
+          "intent": false,
+          "from": false,
+          "pattern": false,
+          "requires": false,
+          "exposes": false,
+          "owns": false,
+          "invariants": false,
+          "sequences": false,
+          "activity": false,
+          "stateMachine": false,
+          "deployments": false,
+          "accept": false,
+          "entities": false,
+          "audience": false,
+          "class": false,
+          "state": false,
+          "flagged": false,
+          "about": false,
+          "supersedes": false,
+          "supersededBy": false,
+          "cites": false,
+          "options": false,
+          "recommend": false,
+          "answer": false,
+          "undo": false
+        }
+      }
+    },
+    {
+      "if": {
+        "description": "kind is any but drop",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "product",
+              "feature",
+              "system",
+              "service",
+              "library",
+              "data-model",
+              "command-line",
+              "outside",
+              "decision",
+              "proposal",
+              "question"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "sha256": false
         }
       }
     }

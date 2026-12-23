@@ -148,7 +148,7 @@ var exampleQueries = [][]string{
 	{"evals", "lending.loans"}, {"evals", "lending.borrow-a-book"}, {"evals", "catalog.search"}, {"evals", "mailer"},
 	{"evals", "lending.desk"}, {"status"}, {"status", "lending.loans"}, {"status", "catalog.search"}, {"status", "mailer"},
 	{"queue"}, {"queue", "lending"}, {"queue", "catalog"},
-	{"record"}, {"record", "use-sqlite"},
+	{"record"}, {"record", "use-sqlite"}, {"inbox"},
 	{"gaps"}, {"shape"},
 }
 

@@ -499,6 +499,33 @@ func withoutProduct(snap store.Snapshot) store.Snapshot {
 	return out
 }
 
+// withoutDrops leaves the drops, and the edges to them, out of the rows: the
+// page draws the graph, and a drop is material for it and no part of it.
+func withoutDrops(snap store.Snapshot) store.Snapshot {
+	drops := map[string]bool{}
+	for _, n := range snap.Nodes {
+		if n.Kind == arch.DropKind {
+			drops[n.ID] = true
+		}
+	}
+	if len(drops) == 0 {
+		return snap
+	}
+	out := snap
+	out.Nodes, out.Edges = nil, nil
+	for _, n := range snap.Nodes {
+		if !drops[n.ID] {
+			out.Nodes = append(out.Nodes, n)
+		}
+	}
+	for _, e := range snap.Edges {
+		if !drops[e.Dst] {
+			out.Edges = append(out.Edges, e)
+		}
+	}
+	return out
+}
+
 // newGraphView lays the rows of a graph out for a page.
 func newGraphView(snap store.Snapshot, evals map[string]viewEvals) graphView {
 	var product *viewProduct
@@ -508,7 +535,7 @@ func newGraphView(snap store.Snapshot, evals map[string]viewEvals) graphView {
 			break
 		}
 	}
-	snap = withoutProduct(snap)
+	snap = withoutProduct(withoutDrops(snap))
 	parent := map[string]string{}
 	for _, n := range snap.Nodes {
 		parent[n.ID] = n.Parent

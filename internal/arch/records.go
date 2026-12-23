@@ -21,14 +21,19 @@ const (
 	StatusOpen       = "open"
 	StatusAnswered   = "answered"
 	StatusRejected   = "rejected"
+	StatusNew        = "new"
+	StatusProcessed  = "processed"
+	StatusSetAside   = "set-aside"
 )
 
 // RecordMoves are the moves of a record's status that the program makes, by
-// kind and from the status the record has. Any other move is refused.
+// kind and from the status the record has. Any other move is refused. A drop
+// becomes processed when a change set is made from it, not by a move of its own.
 var RecordMoves = map[string]map[string][]string{
 	"question": {StatusOpen: {StatusAnswered}},
 	"proposal": {StatusOpen: {StatusAccepted, StatusRejected}},
 	"decision": {StatusAccepted: {StatusSuperseded}},
+	DropKind:   {StatusNew: {StatusSetAside}, StatusSetAside: {StatusNew}},
 }
 
 // OwnParked reports whether the node's own status is parked. A record is
@@ -51,7 +56,8 @@ func (n *Node) Parked() bool {
 	return false
 }
 
-// IsRecord reports whether the node is a decision, a proposal or a question.
+// IsRecord reports whether the node is a decision, a proposal, a question or a
+// drop.
 func (n *Node) IsRecord() bool { return isRecord(n.Kind) }
 
 // Prose returns the text of the node's prose file, the one file of its
@@ -75,7 +81,8 @@ func (n *Node) Prose() (string, error) {
 // records checks the rules of the record templates that the schema cannot
 // state, which need the other nodes: a decision is replaced by a decision, a
 // record has at most one prose file, an answer is one of the question's
-// options, and a record that cites a decision that is superseded says so.
+// options, a record that cites a decision that is superseded says so, and a
+// drop holds the text it was given.
 func (g *Graph) records() []diag.Problem {
 	var problems []diag.Problem
 	decision := func(n *Node, field, self, id string) {
@@ -109,6 +116,9 @@ func (g *Graph) records() []diag.Problem {
 				problems = append(problems, fileErr(n.File(), fmt.Sprintf("files[%d]", i), "record-template",
 					"a record has at most one prose file, and %q is a second", f.Path))
 			}
+		}
+		if n.Kind == DropKind {
+			problems = append(problems, dropProblems(n)...)
 		}
 		for i, c := range m.Cites {
 			t := g.byID[c.Ref]

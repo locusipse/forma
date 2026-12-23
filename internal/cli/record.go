@@ -93,7 +93,7 @@ func moveRecord(dir, ref, status, by, answer, ifHash string, out, errw io.Writer
 	}
 	moves, isRecord := recordMoves[n.Kind]
 	if !isRecord {
-		fmt.Fprintf(errw, "forma: %s is a %s, not a record: only a decision, a proposal or a question has a status\n", n.Path, n.Kind)
+		fmt.Fprintf(errw, "forma: %s is a %s, not a record: only a decision, a proposal, a question or a drop has a status\n", n.Path, n.Kind)
 		return ExitProblems
 	}
 	if ifHash != "" {

@@ -66,7 +66,7 @@ func NewEvalsDoc(s Snapshot) (EvalsDoc, error) {
 			lands[e.Src] = append(lands[e.Src], e.Dst)
 		}
 	}
-	doc := EvalsDoc{Forma: EvalsKind, Version: FormatVersion, Graph: s.Hash, Evals: []EvalEntry{}}
+	doc := EvalsDoc{Forma: EvalsKind, Version: FormatVersion, Graph: s.Built, Evals: []EvalEntry{}}
 	for _, r := range s.Evals {
 		if parked[r.Node] {
 			continue

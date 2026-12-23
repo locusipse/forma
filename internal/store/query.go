@@ -62,6 +62,8 @@ func (v *sqliteView) Query(name string, args ...string) ([]byte, error) {
 		out, err = v.queue(args)
 	case "record":
 		out, err = v.record(args)
+	case "inbox":
+		out, err = v.inbox()
 	case "gaps":
 		out, err = v.gaps()
 	case "shape":
@@ -429,7 +431,7 @@ func (v *sqliteView) resultsStale() (bool, error) {
 	if err != nil || of == "" {
 		return false, err
 	}
-	now, err := v.Meta("graph_hash")
+	now, err := v.Meta("built_hash")
 	return of != now, err
 }
 
@@ -665,6 +667,39 @@ func (v *sqliteView) queue(args []string) (any, error) {
 	}{system, out}, nil
 }
 
+type inboxDrop struct {
+	Ref
+	Status   string `json:"status"`
+	Lines    int    `json:"lines"`
+	MintedAt string `json:"minted_at"`
+	File     string `json:"file"`
+}
+
+// inbox lists the drops, oldest first by the time in their IDs, whatever their
+// status.
+func (v *sqliteView) inbox() (any, error) {
+	rows, err := v.db.Query(`SELECT id, short, kind, name, status, text, minted_ms, file FROM nodes WHERE kind = ?
+		ORDER BY minted_ms, id`, arch.DropKind)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []inboxDrop{}
+	for rows.Next() {
+		var d inboxDrop
+		var text string
+		var minted int64
+		if err := rows.Scan(&d.ID, &d.Short, &d.Kind, &d.Name, &d.Status, &text, &minted, &d.File); err != nil {
+			return nil, err
+		}
+		d.Lines, d.MintedAt = strings.Count(text, "\n")+1, mintedAt(minted)
+		out = append(out, d)
+	}
+	return struct {
+		Inbox []inboxDrop `json:"inbox"`
+	}{out}, rows.Err()
+}
+
 type aboutNode struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
@@ -747,7 +782,7 @@ func (v *sqliteView) record(args []string) (any, error) {
 	}
 	rows.Close()
 	if len(args) == 1 && len(out) == 0 {
-		return nil, fail(ErrWrongKind, "%q is not a record: only a decision, a proposal or a question is", args[0])
+		return nil, fail(ErrWrongKind, "%q is not a record a person decides on: only a decision, a proposal or a question is", args[0])
 	}
 	for i := range out {
 		if out[i].About, err = v.aboutNodes(out[i].ID); err != nil {
