@@ -21,7 +21,9 @@ does; the notes are information. The checks:
                     one is of a group that was not approved
     follows         each decision a brief says it follows applies to its record
     answers         of the grouped records the key answers, the share whose
-                    choice is the key's, at least expect.min_answers
+                    choice is the key's, at least expect.min_answers. Every
+                    case has that field. Where it is null there is no limit,
+                    and the share is a note
     approvals       the groups, each of which costs a person one approval, as a
                     share of the grouped records, at most expect.max_approvals.
                     Left out for a case that sets no such limit
@@ -222,11 +224,14 @@ def grade(result, case):
     chosen = {r["id"]: r["choice"] for m in members for r in m if r["id"] in asked}
     counted = [i for i in names if i in chosen and i in answers]
     other = [names[i] for i in counted if chosen[i] != answers[i]]
-    # A result that grouped nothing has shown neither, so it fails both.
+    # A result that grouped nothing has shown neither, so it fails each limit the case has. A case without the field
+    # min_answers is an error, so none loses its limit by an oversight.
     least, most = case.expect["min_answers"], case.expect.get("max_approvals")
-    share = (len(counted) - len(other)) / len(counted) if counted else 0.0
-    checks.append(check("answers", share >= least, "%.2f, at least %.2f: %d of %d are the key's%s" % (
-        share, least, len(counted) - len(other), len(counted), "; not " + ", ".join(other) if other else "")))
+    answered = (len(counted) - len(other)) / len(counted) if counted else 0.0
+    matched = "%d of %d are the key's%s" % (
+        len(counted) - len(other), len(counted), "; not " + ", ".join(other) if other else "")
+    if least is not None:
+        checks.append(check("answers", answered >= least, "%.2f, at least %.2f: %s" % (answered, least, matched)))
     if most is not None:
         share = len(groups) / len(chosen) if chosen else 1.0
         checks.append(check("approvals", share <= most, "%.2f, at most %.2f: %d groups for %d records" % (
@@ -241,6 +246,8 @@ def grade(result, case):
         notes = ["precision: %.2f of the pairs grouped together are together in the key" % precision,
                  "recall: %.2f of the pairs together in the key are grouped together" % recall,
                  "groups: %d, the key has %d (%s)" % (len(groups), len(wanted["groups"]), wanted["status"])]
+    if least is None:
+        notes.insert(0, "answers: %.2f (no limit): %s" % (answered, matched))
     if wanted["status"] != "approved":
         notes.insert(0, "the key is a %s that the maintainer has not approved, so `answers` is measured against a proposal"
                      % wanted["status"])

@@ -128,6 +128,7 @@ class ACase:
                 self.assertTrue(grade.passed(checks), checks)
                 self.assertIn("(%s)" % status, notes[-1])
                 self.assertEqual(status != "approved", "has not approved" in notes[0])
+                self.assertEqual(self.case.expect["min_answers"] is None, any(n.startswith("answers: 1.00") for n in notes))
 
 
 class ABacklog(ACase):
@@ -149,6 +150,14 @@ class TheFirstBacklog(ABacklog, unittest.TestCase):
 
 class TheSecondBacklog(ABacklog, unittest.TestCase):
     name, count, option_counts, status = "second", 30, (3,), "approved"
+
+    def test_the_answers_are_the_keys_at_the_limit_and_not_below_it(self):
+        ids = backlog.by_name(self.case, "question")
+        result = as_the_key(self.case)
+        for wrong, q in enumerate(self.keyed[:7], 1):
+            choose(result, ids[q["name"]], next(o for o in self.options[q["name"]] if o != q["choice"]))
+            self.assertIn("%d of 30 are the key's" % (30 - wrong), detail(result, "answers", self.case))
+            self.assertEqual({"answers"} if wrong > 6 else set(), failed(result, self.case))
 
     def test_every_group_has_a_principle_of_its_own_and_some_records_stand_alone(self):
         principles = [g["principle"] for g in self.key["groups"]]
@@ -302,6 +311,20 @@ class AppliesTo(unittest.TestCase):
             self.assertEqual({"Q": {"on-it", "on-its-system", "on-the-product"}}, backlog.applying(CASE))
 
 
+class Limits(unittest.TestCase):
+    def test_which_sets_have_which_limits(self):
+        # A new set, or one that loses a limit, has to be written here too.
+        self.assertEqual({"backlog": (None, 0.5), "second": (0.8, 0.5), "decisions": (0.9, None)},
+                         {c.name: (c.expect["min_answers"], c.expect.get("max_approvals")) for c in cases.all_cases("queue")})
+
+    def test_a_case_that_does_not_say_whether_it_has_an_answers_limit_is_an_error(self):
+        case = cases.load("queue", "backlog")
+        result = as_the_key(case)
+        del case.expect["min_answers"]
+        with self.assertRaisesRegex(KeyError, "min_answers"):
+            backlog.grade(result, case)
+
+
 class SavedResults(unittest.TestCase):
     def test_the_passing_result_passes_and_is_not_the_key(self):
         result = saved("queue-pass")
@@ -309,12 +332,13 @@ class SavedResults(unittest.TestCase):
         self.assertTrue(grade.passed(checks), checks)
         self.assertLess(note(result, "precision"), 1)
         self.assertLess(note(result, "recall"), 1)
-        self.assertIn("58 of 60 are the key's", detail(result, "answers"))
+        self.assertEqual(0.97, note(result, "answers"))
         self.assertIn("23 groups for 60 records", detail(result, "approvals"))
 
     def test_the_first_option_of_each_record_asked_one_at_a_time_fails(self):
         result = saved("queue-fail")
-        self.assertEqual({"briefs", "undo", "choices_kept", "answers", "approvals"}, failed(result))
+        self.assertEqual({"briefs", "undo", "choices_kept", "approvals"}, failed(result))
+        self.assertLess(note(result, "answers"), 0.8)
         self.assertIn("60 groups for 60 records", detail(result, "approvals"))
 
     def test_the_command_says_which_failed(self):
@@ -328,7 +352,7 @@ class SavedResults(unittest.TestCase):
         self.assertRegex(text, r"INFO precision: 0\.\d\d")
         code, text = run("queue-fail")
         self.assertEqual(1, code)
-        self.assertRegex(text, r"FAIL answers +0\.\d\d, at least 0\.80")
+        self.assertRegex(text, r"INFO answers: 0\.\d\d \(no limit\): \d+ of 60 are the key's")
         self.assertRegex(text, r"FAIL approvals +1\.00, at most 0\.50")
 
 
@@ -403,17 +427,14 @@ class OneChange(unittest.TestCase):
         next(b for b in self.result["briefs"] if b["id"] == first["id"])["choice"] = other
         self.assertEqual({"choices_kept"}, failed(self.result))
 
-    def test_the_answers_are_the_keys_at_the_limit_and_not_below_it(self):
-        answers = {q["name"]: q["choice"] for g in backlog.key(CASE)["groups"] for q in g["questions"]}
-        records = backlog.records(CASE)
-        for right, wrong in ((48, set()), (47, {"answers"})):
-            with self.subTest(right=right):
-                result = copy.deepcopy(self.result)
-                for n, (ident, m) in enumerate(records.items()):
-                    answer = answers[m["name"]]
-                    choose(result, ident, answer if n < right else next(o for o in m["options"] if o != answer))
-                self.assertIn("%d of 60 are the key's" % right, detail(result, "answers"))
-                self.assertEqual(wrong, failed(result))
+    def test_the_answers_of_the_first_set_are_counted_and_fail_nothing(self):
+        answers = {q["name"]: q["choice"] for q in backlog.keyed(backlog.key(CASE))}
+        for ident, m in backlog.records(CASE).items():
+            choose(self.result, ident, next(o for o in m["options"] if o != answers[m["name"]]))
+        checks, notes = backlog.grade(self.result, CASE)
+        self.assertTrue(grade.passed(checks), checks)
+        self.assertNotIn("answers", {c["name"] for c in checks})
+        self.assertIn("answers: 0.00 (no limit): 0 of 60 are the key's; not ", notes[0])
 
     def test_the_groups_save_approvals_at_the_limit_and_not_above_it(self):
         self.assertEqual(set(), failed(regroup(self.result, [2] * 30)))
@@ -430,7 +451,9 @@ class OneChange(unittest.TestCase):
         self.assertLess(note(result, "precision"), 0.3)
 
     def test_a_result_that_grouped_nothing_shows_neither(self):
-        self.assertLessEqual({"answers", "approvals"}, failed({**self.result, "groups": []}))
+        self.assertIn("approvals", failed({**self.result, "groups": []}))
+        second = cases.load("queue", "second")
+        self.assertLessEqual({"answers", "approvals"}, failed({**as_the_key(second), "groups": []}, second))
 
     def test_a_group_is_too_large(self):
         self.groups[0]["records"] = [r for g in self.groups for r in g["records"]][:13]
