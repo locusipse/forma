@@ -113,8 +113,9 @@ Read the drop as a whole, then place what it says:
 - A choice the drop leaves open is a question.
 - When a decision settles a question that is open, `cites` it, and cite no open
   question that it does not settle: accepting the change marks it answered.
-- When the drop says it replaces a decision, the new one `supersedes` it, which
-  takes one ID and not a list. Accepting the change marks the old one superseded.
+- When the drop or an answer says it replaces a decision, the new one
+  `supersedes` it, which takes one ID and not a list. Accepting the change marks
+  the old one superseded.
 - Fill in what a node needs to be usable, such as the `accept` of a feature.
   The author is shown which parts the drop did not state.
 - Leave out what has no place in the graph. The program lists the lines that no
