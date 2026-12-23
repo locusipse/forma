@@ -168,6 +168,32 @@ func (g *Graph) RecordsAbout(n *Node) (bound, open []*Node) {
 	return bound, open
 }
 
+// DecisionsFor finds the decisions that bind the answer to a question or a
+// proposal: those that bind a node it is about (see RecordsAbout), each once,
+// in the order they were minted. A decision is not answered, so it has none.
+func (g *Graph) DecisionsFor(r *Node) []*Node {
+	if r.Kind != "question" && r.Kind != "proposal" {
+		return nil
+	}
+	var out []*Node
+	seen := map[*Node]bool{}
+	for _, id := range r.Manifest.About {
+		n := g.byID[id]
+		if n == nil {
+			continue
+		}
+		bound, _ := g.RecordsAbout(n)
+		for _, d := range bound {
+			if !seen[d] {
+				seen[d] = true
+				out = append(out, d)
+			}
+		}
+	}
+	byMinted(out)
+	return out
+}
+
 // SortMinted orders nodes as a graph does: by when each was minted, then by ID.
 func SortMinted(nodes []*Node) { byMinted(nodes) }
 

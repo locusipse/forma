@@ -681,8 +681,18 @@ type recordAnswer struct {
 	Recommend string      `json:"recommend,omitempty"`
 	Answer    string      `json:"answer,omitempty"`
 	About     []aboutNode `json:"about"`
+	Decisions []string    `json:"decisions,omitempty"`
 	MintedAt  string      `json:"minted_at"`
 	Hash      string      `json:"hash"`
+}
+
+// A bindingDecision is an accepted decision that binds the answer to a record.
+type bindingDecision struct {
+	ID     string   `json:"id"`
+	Name   string   `json:"name"`
+	Intent string   `json:"intent,omitempty"`
+	Text   string   `json:"text"`
+	About  []string `json:"about"`
 }
 
 // proposalOptions are the answers a person can give a proposal, which states
@@ -690,8 +700,9 @@ type recordAnswer struct {
 var proposalOptions = []string{"Accept the proposal.", "Reject the proposal."}
 
 // record answers with a record as a person decides on it: its text, its
-// options and the nodes it is about. With no ending it lists every open
-// question and open proposal, in the order of the queue.
+// options, the nodes it is about and the decisions that bind its answer. With
+// no ending it lists every open question and open proposal, in the order of the
+// queue. A decision that binds several records is given once.
 func (v *sqliteView) record(args []string) (any, error) {
 	where, param := `n.kind IN ('question', 'proposal') AND n.status = 'open' AND ? = ''`, ""
 	if len(args) == 1 {
@@ -702,7 +713,7 @@ func (v *sqliteView) record(args []string) (any, error) {
 		where, param = `n.id = ?`, ref.ID
 	}
 	rows, err := v.db.Query(`SELECT n.id, n.short, n.kind, n.name, n.status, n.undo, n.text, n.minted_ms,
-		r.options, r.recommend, r.answer, r.hash FROM nodes n JOIN records r ON r.id = n.id WHERE `+where+`
+		r.options, r.recommend, r.answer, r.decisions, r.hash FROM nodes n JOIN records r ON r.id = n.id WHERE `+where+`
 		ORDER BY n.minted_ms, substr(n.id, instr(n.id, '-') + 1), n.id`, param)
 	if err != nil {
 		return nil, err
@@ -711,13 +722,17 @@ func (v *sqliteView) record(args []string) (any, error) {
 	for rows.Next() {
 		var a recordAnswer
 		var minted int64
-		var options string
+		var options, decisions string
 		if err := rows.Scan(&a.ID, &a.Short, &a.Kind, &a.Name, &a.Status, &a.Undo, &a.Text, &minted,
-			&options, &a.Recommend, &a.Answer, &a.Hash); err != nil {
+			&options, &a.Recommend, &a.Answer, &decisions, &a.Hash); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(options), &a.Options); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(decisions), &a.Decisions); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -739,9 +754,58 @@ func (v *sqliteView) record(args []string) (any, error) {
 			return nil, err
 		}
 	}
+	decisions, err := v.bindingDecisions(out)
+	if err != nil {
+		return nil, err
+	}
 	return struct {
-		Records []recordAnswer `json:"records"`
-	}{out}, nil
+		Records   []recordAnswer    `json:"records"`
+		Decisions []bindingDecision `json:"decisions,omitempty"`
+	}{out, decisions}, nil
+}
+
+// bindingDecisions reads the decisions the records name, each once, oldest first.
+func (v *sqliteView) bindingDecisions(records []recordAnswer) ([]bindingDecision, error) {
+	named := map[string]bool{}
+	for _, r := range records {
+		for _, id := range r.Decisions {
+			named[id] = true
+		}
+	}
+	if len(named) == 0 {
+		return nil, nil
+	}
+	rows, err := v.db.Query(`SELECT id, name, intent, text FROM nodes WHERE kind = 'decision'
+		ORDER BY minted_ms, substr(id, instr(id, '-') + 1), id`)
+	if err != nil {
+		return nil, err
+	}
+	var out []bindingDecision
+	for rows.Next() {
+		var d bindingDecision
+		if err := rows.Scan(&d.ID, &d.Name, &d.Intent, &d.Text); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if named[d.ID] {
+			out = append(out, d)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	for i := range out {
+		nodes, err := v.aboutNodes(out[i].ID)
+		if err != nil {
+			return nil, err
+		}
+		out[i].About = []string{}
+		for _, n := range nodes {
+			out[i].About = append(out[i].About, n.Name)
+		}
+	}
+	return out, nil
 }
 
 func (v *sqliteView) aboutNodes(id string) ([]aboutNode, error) {

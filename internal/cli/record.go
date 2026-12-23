@@ -67,8 +67,8 @@ func runRecord(args []string, out, errw io.Writer) int {
 }
 
 // moveRecord moves the record ref of the graph in dir to status. With a hash
-// it refuses a record that has another: it, or a node it is about, is not what
-// the caller read.
+// it refuses a record that has another: it, a node it is about or a decision
+// that binds its answer is not what the caller read.
 func moveRecord(dir, ref, status, by, answer, ifHash string, out, errw io.Writer) int {
 	g, problems, err := arch.Load(dir)
 	if err != nil {
@@ -102,7 +102,7 @@ func moveRecord(dir, ref, status, by, answer, ifHash string, out, errw io.Writer
 			return fail(errw, err)
 		}
 		if now != ifHash {
-			fmt.Fprintf(errw, "forma: %s, or a node it is about, changed since it was read: its hash is %s, not %s\n", n.Path, now, ifHash)
+			fmt.Fprintf(errw, "forma: %s, a node it is about or a decision that binds it changed since it was read: its hash is %s, not %s\n", n.Path, now, ifHash)
 			return ExitProblems
 		}
 	}
