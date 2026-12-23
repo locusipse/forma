@@ -142,6 +142,15 @@ func (n *Node) HasChange() bool { return n.fileOf(changeType) != "" }
 
 // Change reads the change a proposal holds. It is empty for one that holds none.
 func (n *Node) Change() ([]patch.File, error) {
+	diff, err := n.ChangeBytes()
+	if diff == nil || err != nil {
+		return nil, err
+	}
+	return readChange(diff)
+}
+
+// ChangeBytes reads the change a proposal holds as it is written, or nil.
+func (n *Node) ChangeBytes() ([]byte, error) {
 	file := n.fileOf(changeType)
 	if file == "" {
 		return nil, nil
@@ -150,7 +159,7 @@ func (n *Node) Change() ([]patch.File, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read the change of %s: %w", n.ID, err)
 	}
-	return readChange(diff)
+	return diff, nil
 }
 
 // ChangeReport reads the report a proposal holds beside its change, or nil.

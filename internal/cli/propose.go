@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,6 +28,11 @@ type changeReport struct {
 	Version int           `json:"version"`
 	Lint    lintCounts    `json:"lint"`
 	Impact  impact.Report `json:"impact"`
+
+	// Of a change set made from edits:
+	Edits   string      `json:"edits,omitempty"`   // their hash
+	Items   []arch.Item `json:"items,omitempty"`   // every part that differs, stated or inferred
+	Answers []string    `json:"answers,omitempty"` // the open questions its decisions cite
 }
 
 type lintCounts struct {
@@ -34,14 +42,24 @@ type lintCounts struct {
 
 // A proposed is the answer of forma propose --json.
 type proposed struct {
-	ID      string       `json:"id"`
-	Name    string       `json:"name"`
-	Status  string       `json:"status"`
-	Undo    string       `json:"undo,omitempty"`
-	Files   []string     `json:"files"`
-	Applies bool         `json:"applies"`
-	Why     string       `json:"why,omitempty"`
-	Report  changeReport `json:"report"`
+	ID       string       `json:"id"`
+	Name     string       `json:"name"`
+	Status   string       `json:"status"`
+	Text     string       `json:"text,omitempty"`
+	Undo     string       `json:"undo,omitempty"`
+	Files    []string     `json:"files"`
+	Applies  bool         `json:"applies"`
+	Why      string       `json:"why,omitempty"`
+	Unplaced []arch.Span  `json:"unplaced,omitempty"`
+	Report   changeReport `json:"report"`
+}
+
+// A refusal is the answer of forma propose --edits --json when it proposes
+// nothing. Refused is graph-changed when the graph is not the one the edits were
+// made for, and edits when they can be mended.
+type refusal struct {
+	Refused string `json:"refused"`
+	Why     string `json:"why"`
 }
 
 // runPropose keeps the difference between two copies of a graph in the
@@ -49,18 +67,29 @@ type proposed struct {
 // made from a drop, marks the drop processed. It applies nothing and does not
 // commit.
 func runPropose(args []string, out, errw io.Writer) int {
-	fs := newFlags("propose", "[dir] <changed>", errw)
+	fs := newFlags("propose", "[dir] <changed>\n   or: forma propose --edits <file | -> --from <drop> [--json] [dir]", errw)
 	baseDir := fs.String("base", "", "the graph the changed copy was made from (default: the project's graph as it is)")
 	name := fs.String("name", "", "the proposal's name (default: made from its ID)")
 	textFile := fs.String("text", "", "a Markdown file that says what the change does and why, or - for the standard input")
 	from := fs.String("from", "", "the drop the change was made from, which is marked processed")
 	undo := fs.String("undo", "", "what the change costs to undo: "+strings.Join(arch.Undos, ", "))
+	editsFile := fs.String("edits", "", "in place of <changed>: a JSON file of edits to make in a copy of the graph, or - for the standard input; each part is marked stated or inferred")
 	asJSON := fs.Bool("json", false, "write the answer as JSON")
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
 	}
 	root, changedDir := ".", ""
+	if *editsFile != "" {
+		if len(pos) > 1 || *from == "" || *baseDir != "" || *name != "" || *textFile != "" || *undo != "" {
+			fmt.Fprintln(errw, "forma: --edits takes --from <drop> and at most the project's folder: the name, the text and the cost to undo are in the edits")
+			return ExitUsage
+		}
+		if len(pos) == 1 {
+			root = pos[0]
+		}
+		return proposeEdits(root, *editsFile, *from, *asJSON, out, errw)
+	}
 	switch len(pos) {
 	case 1:
 		changedDir = pos[0]
@@ -100,6 +129,14 @@ func runPropose(args []string, out, errw io.Writer) int {
 	if !ok {
 		return code
 	}
+	change := arch.ChangeSet{Name: *name, Text: string(text), Undo: *undo}
+	return keepChange(dir, base, changed, change, *from, changeReport{}, nil, *asJSON, out, errw)
+}
+
+// keepChange adds the difference between two graphs as an open proposal to the
+// graph in dir, and answers with it. With a drop it marks that processed, with
+// the lines nothing was made from.
+func keepChange(dir string, base, changed impact.Graph, change arch.ChangeSet, from string, report changeReport, unplaced []arch.Span, asJSON bool, out, errw io.Writer) int {
 	refuse := func(err error) int {
 		fmt.Fprintf(errw, "forma: %v\n", err)
 		return ExitProblems
@@ -123,10 +160,10 @@ func runPropose(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	change := arch.ChangeSet{Name: *name, Text: string(text), Undo: *undo, Base: base.G, Changed: changed.G, Diff: diff}
+	change.Base, change.Changed, change.Diff = base.G, changed.G, diff
 	var drop *arch.Node
-	if *from != "" {
-		if drop, err = g.Resolve(*from); err != nil {
+	if from != "" {
+		if drop, err = g.Resolve(from); err != nil {
 			return refuse(fmt.Errorf("--from: %w", err))
 		}
 		if drop.Kind != arch.DropKind {
@@ -134,7 +171,8 @@ func runPropose(args []string, out, errw io.Writer) int {
 		}
 		change.From = drop.ID
 	}
-	report := changeReport{Forma: "change-report", Version: 1, Lint: lintCounts{Warnings: warningsOf(changed.G)}, Impact: rep}
+	report.Forma, report.Version = "change-report", 1
+	report.Lint, report.Impact = lintCounts{Warnings: warningsOf(changed.G)}, rep
 	if change.Report, err = json.MarshalIndent(report, "", "  "); err != nil {
 		return fail(errw, err)
 	}
@@ -147,16 +185,21 @@ func runPropose(args []string, out, errw io.Writer) int {
 		return fail(errw, err)
 	}
 	if drop != nil && drop.Manifest.Status != arch.StatusProcessed {
-		if err := markProcessed(drop); err != nil {
+		if err := markProcessed(drop, unplaced); err != nil {
 			return fail(errw, fmt.Errorf("the proposal %s is added, and its drop is not marked processed: %w; run the command again", id, err))
 		}
 	}
+	return answerProposed(dir, proposed{
+		ID: id, Name: named, Status: arch.StatusOpen, Text: change.Text, Undo: change.Undo, Report: report, Unplaced: unplaced,
+	}, diff, asJSON, out, errw)
+}
 
+// answerProposed says what a proposal holds and whether it can be accepted.
+func answerProposed(dir string, answer proposed, diff []byte, asJSON bool, out, errw io.Writer) int {
 	files, err := patch.Parse(diff)
 	if err != nil {
 		return fail(errw, err)
 	}
-	answer := proposed{ID: id, Name: named, Status: arch.StatusOpen, Undo: *undo, Report: report}
 	for _, f := range files {
 		answer.Files = append(answer.Files, f.Path)
 	}
@@ -169,7 +212,7 @@ func runPropose(args []string, out, errw io.Writer) int {
 	if !answer.Applies {
 		fmt.Fprintf(errw, "forma: warning: it cannot be accepted as the graph is now: %s\n", answer.Why)
 	}
-	if *asJSON {
+	if asJSON {
 		b, err := json.MarshalIndent(answer, "", "  ")
 		if err != nil {
 			return fail(errw, err)
@@ -177,20 +220,162 @@ func runPropose(args []string, out, errw io.Writer) int {
 		fmt.Fprintf(out, "%s\n", b)
 		return ExitOK
 	}
-	fmt.Fprintf(out, "%s: open (%s)\n", named, filepath.Join(dir, id))
-	if *undo != "" {
-		fmt.Fprintf(out, "to undo: %s\n", *undo)
+	fmt.Fprintf(out, "%s: open (%s)\n", answer.Name, filepath.Join(dir, answer.ID))
+	if answer.Undo != "" {
+		fmt.Fprintf(out, "to undo: %s\n", answer.Undo)
 	}
-	writeImpact(out, rep)
+	writeMarks(out, answer)
+	writeImpact(out, answer.Report.Impact)
 	return ExitOK
 }
 
-func markProcessed(drop *arch.Node) error {
+// proposeEdits makes the edits a model gave in a copy of the graph, marks every
+// part of them against the drop and keeps the result as an open proposal. The
+// same edits given again answer with the proposal they made: the IDs of new
+// nodes are minted each time, so the difference alone would not say so.
+func proposeEdits(root, file, from string, asJSON bool, out, errw io.Writer) int {
+	refuse := func(kind, why string) int {
+		if asJSON {
+			b, _ := json.MarshalIndent(refusal{kind, why}, "", "  ")
+			fmt.Fprintf(out, "%s\n", b)
+		}
+		fmt.Fprintf(errw, "forma: %s\n", why)
+		return ExitProblems
+	}
+	var raw []byte
+	var err error
+	if file == "-" {
+		raw, err = io.ReadAll(stdin)
+	} else {
+		raw, err = os.ReadFile(file)
+	}
+	if err != nil {
+		return fail(errw, fmt.Errorf("read the edits: %w", err))
+	}
+	dir, err := arch.Dir(root)
+	if err != nil {
+		return fail(errw, err)
+	}
+	base, code, ok := openForImpact(root, "the project's graph", errw)
+	if !ok {
+		return code
+	}
+	drop, err := base.G.Resolve(from)
+	if err == nil && drop.Kind != arch.DropKind {
+		err = fmt.Errorf("%s is a %s, not a drop", drop.Path, drop.Kind)
+	}
+	if err != nil {
+		fmt.Fprintf(errw, "forma: --from: %v\n", err)
+		return ExitProblems
+	}
+	sum := sha256.Sum256(raw)
+	hash := hex.EncodeToString(sum[:])
+	if n := base.G.OpenChange(drop); n != nil {
+		return proposedBefore(dir, n, drop, hash, asJSON, out, errw)
+	}
+	set, err := readEditSet(raw)
+	if err != nil {
+		return refuse("edits", fmt.Sprintf("the edits cannot be read: %v", err))
+	}
+	if !slices.Contains(arch.Undos, set.Undo) {
+		return refuse("edits", fmt.Sprintf("undo is one of %s, not %q", strings.Join(arch.Undos, ", "), set.Undo))
+	}
+	now, err := arch.BuiltHash(dir)
+	if err != nil {
+		return fail(errw, err)
+	}
+	if set.Graph != now {
+		return refuse("graph-changed", fmt.Sprintf("the graph is not the one the edits were made for: its hash is %s, not %s", now, set.Graph))
+	}
+	c, why, err := drawUp(base.G, drop, set)
+	defer os.RemoveAll(c.folder)
+	if err != nil {
+		return fail(errw, err)
+	}
+	if why != "" {
+		return refuse("edits", why)
+	}
+	changed, code, ok := openForImpact(c.folder, "the changed graph", errw)
+	if !ok {
+		return code
+	}
+	report := changeReport{Edits: hash, Items: c.items, Answers: c.answers}
+	change := arch.ChangeSet{Name: base.G.FreeName(set.Name), Text: set.Text, Undo: set.Undo}
+	var said bytes.Buffer
+	code = keepChange(dir, base, changed, change, drop.ID, report, c.unplaced, asJSON, out, &said)
+	if code == ExitProblems {
+		return refuse("edits", strings.TrimPrefix(strings.TrimSpace(said.String()), "forma: "))
+	}
+	fmt.Fprint(errw, said.String())
+	return code
+}
+
+// proposedBefore answers edits given for a drop that has an open proposal: with
+// that proposal when the same edits made it, and with a refusal otherwise.
+func proposedBefore(dir string, n, drop *arch.Node, hash string, asJSON bool, out, errw io.Writer) int {
+	var report changeReport
+	raw, err := n.ChangeReport()
+	if err == nil {
+		err = json.Unmarshal(raw, &report)
+	}
+	if err != nil {
+		return fail(errw, err)
+	}
+	if report.Edits != hash {
+		fmt.Fprintf(errw, "forma: %s has an open proposal already, %s: accept it or send it back first\n", drop.Path, n.Path)
+		return ExitProblems
+	}
+	diff, err := n.ChangeBytes()
+	if err != nil {
+		return fail(errw, err)
+	}
+	text, err := n.Prose()
+	if err != nil {
+		return fail(errw, err)
+	}
+	unplaced := drop.Manifest.Unplaced
+	if drop.Manifest.Status == arch.StatusNew { // it was cut off before this
+		dropped, err := drop.Prose()
+		if err != nil {
+			return fail(errw, err)
+		}
+		unplaced = arch.Unplaced(dropped, report.Items)
+		if err := markProcessed(drop, unplaced); err != nil {
+			return fail(errw, err)
+		}
+	}
+	return answerProposed(dir, proposed{
+		ID: n.ID, Name: n.Name, Status: n.Manifest.Status, Text: text, Undo: n.Manifest.Undo, Report: report, Unplaced: unplaced,
+	}, diff, asJSON, out, errw)
+}
+
+// writeMarks lists what a change set made from edits adds and edits.
+func writeMarks(out io.Writer, a proposed) {
+	if len(a.Report.Items) == 0 {
+		return
+	}
+	fmt.Fprintf(out, "parts (%d)\n", len(a.Report.Items))
+	for _, it := range a.Report.Items {
+		where := ""
+		if it.Mark == arch.Stated {
+			where = fmt.Sprintf(" (lines %d to %d)", it.First, it.Last)
+		}
+		fmt.Fprintf(out, "  %s%s  %s %s %s: %s\n", it.Mark, where, it.Does, it.Name, it.Part, it.Value)
+	}
+	for _, q := range a.Report.Answers {
+		fmt.Fprintf(out, "answers the open question %s\n", q)
+	}
+	for _, s := range a.Unplaced {
+		fmt.Fprintf(out, "not used: lines %d to %d of the drop\n", s.First, s.Last)
+	}
+}
+
+func markProcessed(drop *arch.Node, unplaced []arch.Span) error {
 	src, err := os.ReadFile(drop.File())
 	if err != nil {
 		return err
 	}
-	next, err := arch.SetStatus(src, arch.StatusProcessed, "", "", "")
+	next, err := arch.SetDropStatus(src, arch.StatusProcessed, unplaced)
 	if err != nil {
 		return err
 	}

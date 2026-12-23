@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "name": "forma-intake",
+  "version": 1,
+  "entry": "intake.lua",
+  "lua_version": "5.5",
+  "engine_version": "lua-5.5-v11",
+  "input_contract": {
+    "schema_version": 1,
+    "additional_properties": false,
+    "required": {}
+  },
+  "authorized_principals": [
+    "local"
+  ],
+  "grants": [
+    {
+      "capability": "process.exec",
+      "limits": {
+        "worktree": "/REPLACE/WITH/PROJECT",
+        "programs": [
+          "/REPLACE/WITH/FORMA/PROGRAM"
+        ],
+        "max_deadline_ms": 60000,
+        "max_output_bytes": 4194304
+      }
+    },
+    {
+      "capability": "turn.call",
+      "limits": {
+        "vendors": [
+          "claude"
+        ],
+        "models": {
+          "claude": [
+            "sonnet"
+          ]
+        },
+        "efforts": {
+          "claude": [
+            "medium"
+          ]
+        },
+        "max_budget_usd": 2,
+        "max_deadline_ms": 600000
+      }
+    },
+    {
+      "capability": "workspace.read",
+      "limits": {
+        "repository": "/REPLACE/WITH/FORMA/CHECKOUT"
+      }
+    },
+    {
+      "capability": "store.put",
+      "limits": {
+        "records": [
+          "gate",
+          "gate_settlement"
+        ]
+      }
+    },
+    {
+      "capability": "store.read",
+      "limits": {
+        "records": [
+          "gate_answer",
+          "steering_note"
+        ]
+      }
+    }
+  ]
+}

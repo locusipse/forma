@@ -10,6 +10,12 @@
       "when": "The requested change would make an active node require a parked one."
     },
     {
+      "id": "contradiction",
+      "gate": "question",
+      "asks": "The request says something the graph, or another part of the request, speaks against. Which holds?",
+      "when": "Two readings lead to different edits, and following one breaks an accepted decision, an invariant or another line of the request."
+    },
+    {
       "id": "accept-edits",
       "gate": "approval",
       "asks": "Do you accept these edits to the graph, correct them or reject them?",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the queue loop into Centurion for one project.
+"""Install a loop into Centurion for one project.
 
 A bundle's grants name absolute paths: the project whose graph the loop reads,
 the forma program it runs and this checkout, whose plugin files it follows.
@@ -7,7 +7,7 @@ The bundles in this folder hold placeholders. This script fills them in, in a
 temporary copy, installs the copies and prints how to start the loop. Its last
 line is the bundle to start. It starts no run and calls no model.
 
-    python3 loops/install.py --project DIR [--forma BIN] [--centurion BIN] [--database FILE]
+    python3 loops/install.py [--loop queue|intake] --project DIR [--forma BIN] [--centurion BIN] [--database FILE]
 """
 
 import argparse
@@ -21,9 +21,9 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-QUEUE = Path(__file__).resolve().parent / "queue"
-# The conductor pins the versions of the two it starts, so they are installed first.
-BUNDLES = ("brief", "group", "queue")
+LOOPS = Path(__file__).resolve().parent
+# A conductor pins the versions of the bundles it starts, so it is installed last.
+BUNDLES = {"queue": ("brief", "group", "queue"), "intake": ("draft", "intake")}
 
 
 def program(given, name):
@@ -42,7 +42,8 @@ def fill(value, paths):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Install the queue loop into Centurion for one project.")
+    parser = argparse.ArgumentParser(description="Install a loop into Centurion for one project.")
+    parser.add_argument("--loop", choices=sorted(BUNDLES), default="queue", help="the loop to install (default: queue)")
     parser.add_argument("--project", required=True, help="the folder that holds graph/")
     parser.add_argument("--forma", help="the forma program (default: the one on the PATH)")
     parser.add_argument("--centurion", help="the centurion program (default: the one on the PATH)")
@@ -70,11 +71,11 @@ def main():
         "/REPLACE/WITH/FORMA/CHECKOUT": str(ROOT),
     }
     with tempfile.TemporaryDirectory(prefix="forma-loops-") as scratch:
-        for name in BUNDLES:
-            manifest = json.loads((QUEUE / name / "bundle.json").read_text())
+        for name in BUNDLES[args.loop]:
+            manifest = json.loads((LOOPS / args.loop / name / "bundle.json").read_text())
             copy = Path(scratch) / name
             copy.mkdir()
-            shutil.copy(QUEUE / name / manifest["entry"], copy)
+            shutil.copy(LOOPS / args.loop / name / manifest["entry"], copy)
             (copy / "bundle.json").write_text(json.dumps(fill(manifest, paths), indent=2) + "\n")
             ran = subprocess.run([*centurion, "bundle", "install", str(copy)], capture_output=True, text=True)
             if ran.returncode:

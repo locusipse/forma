@@ -70,6 +70,7 @@ type Manifest struct {
 	Undo         string   `json:"undo"`
 	SHA256       string   `json:"sha256"`
 	Notes        string   `json:"notes"`
+	Unplaced     []Span   `json:"unplaced"`
 
 	Files []ManifestFile `json:"files"`
 

@@ -167,6 +167,28 @@ func moveRecord(dir, ref, status, by, answer, notes, ifHash string, out, errw io
 	if applies {
 		return acceptChange(g, n, next, out, errw)
 	}
+	// The drop a rejected change set was made from is new again, so that another
+	// can be made from it. It is written first: a command that was cut off leaves
+	// the proposal open, to be rejected again.
+	var again *arch.Node
+	if n.HasChange() && status == arch.StatusRejected {
+		if d := g.ByID(n.Manifest.From); d != nil && d.Kind == arch.DropKind && d.Manifest.Status == arch.StatusProcessed {
+			again = d
+		}
+	}
+	var dropWas []byte
+	if again != nil {
+		if dropWas, err = os.ReadFile(again.File()); err != nil {
+			return fail(errw, err)
+		}
+		dropNow, err := arch.SetDropStatus(dropWas, arch.StatusNew, nil)
+		if err != nil {
+			return fail(errw, fmt.Errorf("%s: %w", again.File(), err))
+		}
+		if err := atomicfile.Write(again.File(), dropNow); err != nil {
+			return fail(errw, err)
+		}
+	}
 	if err := atomicfile.Write(file, next); err != nil {
 		return fail(errw, err)
 	}
@@ -175,6 +197,11 @@ func moveRecord(dir, ref, status, by, answer, notes, ifHash string, out, errw io
 	if _, after, err := arch.Load(dir); err != nil || hasErrors(after) {
 		if werr := atomicfile.Write(file, src); werr != nil {
 			return fail(errw, werr)
+		}
+		if again != nil {
+			if werr := atomicfile.Write(again.File(), dropWas); werr != nil {
+				return fail(errw, werr)
+			}
 		}
 		if err != nil {
 			return fail(errw, err)
@@ -193,6 +220,9 @@ func moveRecord(dir, ref, status, by, answer, notes, ifHash string, out, errw io
 		return ExitProblems
 	}
 	fmt.Fprintf(out, "%s: %s -> %s (%s)\n", n.Path, old, status, file)
+	if again != nil {
+		fmt.Fprintf(out, "%s: processed -> new (%s)\n", again.Path, again.File())
+	}
 	return ExitOK
 }
 

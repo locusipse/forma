@@ -1,0 +1,206 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/locusipse/forma/internal/arch"
+	"github.com/locusipse/forma/internal/atomicfile"
+)
+
+// An intake is what a model needs to draft a change set from a drop with no
+// tool of its own.
+type intake struct {
+	Drop     intakeDrop       `json:"drop"`
+	Graph    string           `json:"graph"` // the hash of the nodes below
+	Nodes    []arch.GraphNode `json:"nodes"`
+	SentBack []sentBack       `json:"sent_back"`
+	Proposed string           `json:"proposed,omitempty"` // the open proposal made from the drop
+}
+
+type intakeDrop struct {
+	ID     string       `json:"id"`
+	Name   string       `json:"name"`
+	Status string       `json:"status"`
+	Lines  []intakeLine `json:"lines"`
+}
+
+type intakeLine struct {
+	Line int    `json:"line"`
+	Text string `json:"text"`
+}
+
+// A sentBack is an earlier change set from the drop that a person rejected.
+type sentBack struct {
+	Name  string `json:"name"`
+	Text  string `json:"text,omitempty"`
+	Notes string `json:"notes,omitempty"`
+}
+
+// runIntake prints a drop, its lines numbered, beside the graph it is to be
+// worked into. It changes nothing.
+func runIntake(args []string, out, errw io.Writer) int {
+	fs := newFlags("intake", "[dir] <drop>", errw)
+	pos, code, ok := parse(fs, args)
+	if !ok {
+		return code
+	}
+	root, ref := ".", ""
+	switch len(pos) {
+	case 1:
+		ref = pos[0]
+	case 2:
+		root, ref = pos[0], pos[1]
+	default:
+		fs.Usage()
+		return ExitUsage
+	}
+	p, err := openGraphProject(root)
+	if err != nil {
+		return fail(errw, err)
+	}
+	g, _, code, ok := p.loadRefusing("the drop is not read", errw)
+	if !ok {
+		return code
+	}
+	n, err := g.Resolve(ref)
+	if err == nil && n.Kind != arch.DropKind {
+		err = fmt.Errorf("%s is a %s, not a drop", n.Path, n.Kind)
+	}
+	if err != nil {
+		fmt.Fprintf(errw, "forma: %v\n", err)
+		return ExitProblems
+	}
+	text, err := n.Prose()
+	if err != nil {
+		return fail(errw, err)
+	}
+	a := intake{Drop: intakeDrop{ID: n.ID, Name: n.Path, Status: n.Manifest.Status}, SentBack: []sentBack{}}
+	for i, l := range arch.DropLines(text) {
+		a.Drop.Lines = append(a.Drop.Lines, intakeLine{i + 1, l})
+	}
+	if a.Graph, err = arch.BuiltHash(g.Dir); err != nil {
+		return fail(errw, err)
+	}
+	if a.Nodes, err = g.Design(); err != nil {
+		return fail(errw, err)
+	}
+	for _, b := range g.SentBack(n) {
+		why, err := b.Prose()
+		if err != nil {
+			return fail(errw, err)
+		}
+		a.SentBack = append(a.SentBack, sentBack{b.Name, why, b.Manifest.Notes})
+	}
+	if open := g.OpenChange(n); open != nil {
+		a.Proposed = open.Path
+	}
+	b, err := json.MarshalIndent(a, "", "  ")
+	if err != nil {
+		return fail(errw, err)
+	}
+	fmt.Fprintf(out, "%s\n", b)
+	return ExitOK
+}
+
+// An editSet is what forma propose --edits reads: a change set as a model gives
+// it.
+type editSet struct {
+	Graph      string           `json:"graph"` // the hash that forma intake gave
+	Name       string           `json:"name"`
+	Text       string           `json:"text"`
+	Undo       string           `json:"undo"`
+	Edits      []arch.Edit      `json:"edits"`
+	Statements []arch.Statement `json:"statements"`
+}
+
+func readEditSet(raw []byte) (editSet, error) {
+	var s editSet
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&s); err != nil {
+		return s, err
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return s, errors.New("there is more than one value")
+	}
+	for i := range s.Edits {
+		// a manifest may be given as JSON text, which a reply schema can hold
+		var text string
+		if m := s.Edits[i].Manifest; string(m) == "null" {
+			s.Edits[i].Manifest = nil
+		} else if json.Unmarshal(m, &text) == nil {
+			s.Edits[i].Manifest = json.RawMessage(strings.TrimSpace(text))
+		}
+	}
+	return s, nil
+}
+
+// A markedCopy is a copy of a graph with a set of edits made to it.
+type markedCopy struct {
+	folder   string
+	items    []arch.Item
+	unplaced []arch.Span
+	answers  []string
+}
+
+// drawUp makes the edits in a copy of the graph and marks them against the
+// drop. A refusal is the second value: it names new nodes by their labels, as
+// the edits do. The caller removes the folder.
+func drawUp(g *arch.Graph, drop *arch.Node, set editSet) (c markedCopy, refused string, err error) {
+	if c.folder, err = os.MkdirTemp("", "forma-edits-*"); err != nil {
+		return c, "", err
+	}
+	dir := filepath.Join(c.folder, "graph")
+	var labels arch.Labels
+	refuse := func(why string) (markedCopy, string, error) {
+		why = strings.ReplaceAll(why, dir+string(filepath.Separator), "")
+		return c, labels.Name(strings.TrimSpace(why)), nil
+	}
+	if err := arch.CopyGraph(g.Dir, dir, atomicfile.Write); err != nil {
+		return c, "", err
+	}
+	copied, _, err := arch.Load(dir)
+	if err != nil {
+		return c, "", err
+	}
+	labels, err = copied.ApplyEdits(set.Edits, atomicfile.Write)
+	if errors.Is(err, arch.ErrChange) {
+		return refuse(err.Error())
+	}
+	if err != nil {
+		return c, "", err
+	}
+	var said bytes.Buffer
+	changed, code, ok := openForImpact(c.folder, "the changed graph", &said)
+	if !ok && code == ExitProblems {
+		return refuse("the edits leave the graph with errors:\n" + said.String())
+	}
+	if !ok {
+		return c, "", errors.New(strings.TrimSpace(said.String()))
+	}
+	text, err := drop.Prose()
+	if err != nil {
+		return c, "", err
+	}
+	c.items, c.unplaced, err = arch.MarkItems(g, changed.G, labels, set.Statements, text)
+	if errors.Is(err, arch.ErrChange) {
+		return refuse(err.Error())
+	}
+	if err != nil {
+		return c, "", err
+	}
+	for _, it := range c.items {
+		if n := changed.G.ByID(it.Node); it.Part == arch.WholeNode && it.Does == arch.OpAdd && n.Kind == "decision" && it.Mark != arch.Stated {
+			return refuse(fmt.Sprintf("%s is a decision that no passage of the drop states: give the passage for its part %q, or make it a question", n.ID, arch.WholeNode))
+		}
+	}
+	c.answers = arch.OpenCited(g, changed.G)
+	return c, "", nil
+}
