@@ -16,6 +16,10 @@ local BATCH = 8
 -- same room holds the records of one brief turn with their decisions.
 local MAX_REQUEST_BYTES = 230000
 local BRIEF_BYTES = 800
+-- A brief turn's reply repeats one option of each record word for word. Centurion refuses a reply over 64 KiB.
+local MAX_REPLY_BYTES = 60000
+local REPLY_BRIEF_BYTES = 1000
+local REPLY_DECISION_BYTES = 50
 local REJECT_PROPOSAL = "Reject the proposal."
 
 local function forma(key, argv)
@@ -96,12 +100,21 @@ local function longest_option(record)
   return longest
 end
 
+-- The most bytes a record can add to a brief turn's reply.
+local function reply_bytes(record)
+  local longest = 0
+  for _, option in ipairs(record.options or {}) do
+    longest = math.max(longest, #json.encode(option))
+  end
+  return longest + REPLY_BRIEF_BYTES + REPLY_DECISION_BYTES * #(record.decisions or {})
+end
+
 -- The oldest records that fit are taken, and the rest wait for another run. A record that fits no turn of its own with
 -- its decisions is left out and reported: it is never briefed without them.
 local taken, waiting, oversized, bytes = {}, {}, {}, 0
 for _, record in ipairs(records) do
   local own = size_of(record) + BRIEF_BYTES + longest_option(record)
-  if own > MAX_REQUEST_BYTES or brief_bytes(record, {}) > MAX_REQUEST_BYTES then
+  if own > MAX_REQUEST_BYTES or brief_bytes(record, {}) > MAX_REQUEST_BYTES or reply_bytes(record) > MAX_REPLY_BYTES then
     oversized[#oversized + 1] = record.id
   else
     bytes = bytes + own
@@ -121,7 +134,7 @@ local CHILD_GRANTS = { "turn.call", "workspace.read" }
 
 wf.phase("Brief")
 local items, by_id = {}, {}
-local batch, held, batch_bytes = {}, {}, 0
+local batch, held, batch_bytes, batch_reply = {}, {}, 0, 0
 local function close_batch()
   local given = {}
   for id in pairs(held) do
@@ -133,14 +146,17 @@ local function close_batch()
   end
   local input = { records = json.array(batch), decisions = json.array(given) }
   items[#items + 1] = { key = "batch-" .. #items + 1, input = json.encode(input) }
-  batch, held, batch_bytes = {}, {}, 0
+  batch, held, batch_bytes, batch_reply = {}, {}, 0, 0
 end
 for _, record in ipairs(records) do
   by_id[record.id] = record
-  if #batch == BATCH or #batch > 0 and batch_bytes + brief_bytes(record, held) > MAX_REQUEST_BYTES then
+  local full = #batch == BATCH or batch_bytes + brief_bytes(record, held) > MAX_REQUEST_BYTES
+    or batch_reply + reply_bytes(record) > MAX_REPLY_BYTES
+  if #batch > 0 and full then
     close_batch()
   end
   batch_bytes = batch_bytes + brief_bytes(record, held)
+  batch_reply = batch_reply + reply_bytes(record)
   batch[#batch + 1] = record
   for _, id in ipairs(record.decisions or {}) do
     held[id] = true
