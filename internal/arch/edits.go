@@ -739,7 +739,9 @@ func (g *Graph) OpenChange(drop *Node) *Node {
 // Settle moves, in the folder of changed, the records that its new decisions
 // settle: an open question that one cites is answered, and an accepted decision
 // that one supersedes is superseded by it, with every cite of it saying so. It
-// returns the names of both. Base is the graph that changed was made from.
+// returns the names of both. Base is the graph that changed was made from, and a
+// record that is not in it stays as the change gives it: a question the change
+// adds is one it leaves open.
 func (changed *Graph) Settle(base *Graph, write func(file string, data []byte) error) (answers, replaces []string, err error) {
 	files := map[string][]byte{}
 	edit := func(n *Node, change func([]byte) ([]byte, error)) error {
@@ -763,7 +765,7 @@ func (changed *Graph) Settle(base *Graph, write func(file string, data []byte) e
 		}
 		for _, c := range n.Manifest.Cites {
 			q := changed.byID[c.Ref]
-			if q == nil || q.Kind != "question" || q.Manifest.Status != StatusOpen || moved[q.ID] {
+			if q == nil || base.byID[q.ID] == nil || q.Kind != "question" || q.Manifest.Status != StatusOpen || moved[q.ID] {
 				continue
 			}
 			moved[q.ID] = true
@@ -773,7 +775,7 @@ func (changed *Graph) Settle(base *Graph, write func(file string, data []byte) e
 			}
 		}
 		old := changed.byID[n.Manifest.Supersedes]
-		if old == nil || old.Kind != "decision" || old.Manifest.Status != StatusAccepted || moved[old.ID] {
+		if old == nil || base.byID[old.ID] == nil || old.Kind != "decision" || old.Manifest.Status != StatusAccepted || moved[old.ID] {
 			continue
 		}
 		moved[old.ID] = true

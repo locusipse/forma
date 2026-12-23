@@ -376,6 +376,10 @@ func TestProposeMovesWhatADecisionSettles(t *testing.T) {
 	changed := testutil.Copy(t, dir)
 	addNode(t, changed, "ADR-01a27fdb-b6e4-71fe-8370-f0a67aaffb32", "decision", "paged", "engine", map[string]any{"status": "accepted",
 		"about": []any{"@engine.math"}, "supersedes": pooledID, "cites": []any{map[string]any{"ref": pooledID}, map[string]any{"ref": asked}}}, "Paged.")
+	added := "Q-01a27fdb-b6e4-71fe-8370-f0a67aaffb33"
+	addNode(t, changed, added, "question", "page-size", "engine",
+		map[string]any{"status": "open", "undo": "cheap", "options": []any{"Small."}, "about": []any{"@engine"}}, "How small?")
+	editNode(t, changed, "engine.paged", func(m map[string]any) { m["cites"] = append(m["cites"].([]any), map[string]any{"ref": added}) })
 	changedBefore, base := graphBytes(t, changed), testutil.Copy(t, dir)
 
 	code, out, errw := run("propose", "--name", "page", dir, changed)
@@ -407,6 +411,9 @@ func TestProposeMovesWhatADecisionSettles(t *testing.T) {
 	}
 	if o, q := nodeByPath(t, dir, "engine.pooled").Manifest.Status, nodeByPath(t, dir, "engine.how-big").Manifest.Status; o != "superseded" || q != "answered" {
 		t.Errorf("%s, %s", o, q)
+	}
+	if s := nodeByPath(t, dir, "engine.page-size").Manifest.Status; s != "open" {
+		t.Errorf("a question the change adds is %s", s)
 	}
 	if code, out, _ := run("lint", dir); code != ExitOK {
 		t.Error(out)

@@ -1304,7 +1304,8 @@ author do. `--from` takes a drop that is `new`.
 **The records a change settles** move with it. When a new decision `cites` an open
 question, the change also marks that question `answered`, with no `answer`. When it
 `supersedes` an accepted decision, the change marks that one `superseded`, and
-`"superseded": true` is written on every cite of it. Both are part of the
+`"superseded": true` is written on every cite of it. A record that the same change
+adds stays as it is. Both moves are part of the
 difference, so they happen when you accept it and not before. The report names them
 under `answers` and `replaces`. It refuses when another proposal cites the replaced
 decision and does not say so.
