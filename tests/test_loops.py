@@ -446,7 +446,8 @@ class Loop(WithCenturion):
         own = sensor["decisions"][-1]
         bad = {"no such decision": (["ADR-none"], "follows ADR-none, which is not one of the record's decisions"),
                "another record's": ([own, other], "follows %s, which is not one of the record's decisions" % other),
-               "twice": ([own, own], "follows %s twice" % own)}
+               "twice": ([own, own], "follows %s twice" % own),
+               "left out": (None, "does not say which decisions it follows")}
         for number, (name, (follows, why)) in enumerate(bad.items()):
             with self.subTest(name):
                 run = self.step("brief", "twice-%d" % number, rows,
@@ -816,33 +817,38 @@ fi
         self.assertTrue(result["left"] and result["waiting"])
         self.assertEqual(many, result["left"] + result["waiting"])
 
-    def test_long_choices_split_the_batches_and_one_no_reply_can_hold_is_left_out(self):
-        # A reply repeats each choice, and Centurion takes none over 65,536 bytes. Seven of these choices are more.
-        first, *many = self.long_records(9, 10000, first=60000)
+    def test_long_choices_split_the_batches_and_one_no_reply_or_gate_can_hold_is_left_out(self):
+        # A reply repeats each choice, and Centurion takes none over 65,536 bytes. Seven of these choices are more. The
+        # first record has a choice that fills a reply. The second has one that fills a gate, and so does the third with
+        # what its asker recommended.
+        long = self.long_records(11, 10000, first=(60000, 14500, 6000))
+        many = long[3:]
         self.at_gate(1)
         batches = [[r["id"] for r in t["records"]] for t in map(self.task_of, self.prompts()) if t["task"] == "brief"]
         self.assertEqual(2, len(batches))
         result = self.reject_all()
-        self.assertEqual([first], result["oversized"])
+        self.assertEqual(long[:3], result["oversized"])
         self.assertEqual(many, result["left"] + result["waiting"])
         self.assertEqual(result["left"], sorted(i for b in batches for i in b))
         self.assertGreater(len(result["left"]) * 10000, 65536)
 
-    def long_records(self, count, length, first=None):
-        """Install a graph with only this many questions, whose options are this long, or for the oldest `first` long.
-        The stand-in chooses a long one for each, and groups them so that a gate can show them. Their IDs."""
+    def long_records(self, count, length, first=()):
+        """Install a graph with only this many questions, whose options are this long. The oldest have the lengths in
+        `first` instead, and a recommendation. The stand-in chooses the other option for each, and groups them so that a
+        gate can show them. Their IDs."""
         self.install(record.PROPOSALS)
         ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
         asked = self.manifest(ids["no-forecast"])
         del asked["recommend"]
         many = ["Q-01a29f2b-156c-777f-9328-%012d" % n for n in range(count)]
-        options = {i: [word + " the plant. " + "x" * (first if first and i == many[0] else length)
-                       for word in ("Water", "Skip")] for i in many}
+        lengths = [*first, *[length] * (count - len(first))]
+        options = {i: [word + " the plant. " + "x" * size for word in ("Water", "Skip")] for i, size in zip(many, lengths)}
         for n, ident in enumerate(many):
             folder = self.project / "graph" / ident
             shutil.copytree(self.project / "graph" / ids["no-forecast"], folder)
             (folder / "node.json").write_text(json.dumps(
-                {**asked, "id": ident, "name": "long-%d" % n, "options": options[ident]}, indent=2), encoding="utf-8")
+                {**asked, "id": ident, "name": "long-%d" % n, "options": options[ident],
+                 **({"recommend": options[ident][1]} if n < len(first) else {})}, indent=2), encoding="utf-8")
         for name in ("skip-when-wet", "no-forecast", "water-by-photo"):
             shutil.rmtree(self.project / "graph" / ids[name])
         self.before = tree(self.project)

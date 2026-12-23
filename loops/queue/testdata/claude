@@ -59,8 +59,9 @@ def answer(task, retried):
     if task["task"] == "brief":
         # A task that gives decisions asks which of them each choice follows.
         follows = {"follows": []} if "decisions" in task else {}
-        return {"briefs": [{"id": i, **follows, **saved["briefs"][i], **bad.get(i, {})}
-                           for i in asked if i in saved["briefs"]]}
+        briefs = [{"id": i, **follows, **saved["briefs"][i], **bad.get(i, {})} for i in asked if i in saved["briefs"]]
+        # A saved null leaves the field out.
+        return {"briefs": [{k: v for k, v in b.items() if v is not None} for b in briefs]}
     if task["task"] == "place":
         first = places(task, saved, bad) if bad else {}
         return first if any(first.values()) else places(task, saved, saved["places"])
