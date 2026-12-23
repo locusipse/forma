@@ -218,8 +218,12 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.apiQuery(w, r, strings.TrimPrefix(name, "/api/query/"))
 	case name == "/api/notes":
 		s.apiNotes(w, r)
+	case name == "/api/inbox":
+		s.apiInbox(w, r)
+	case name == "/api/change":
+		s.apiChange(w, r)
 	case name == "/api" || strings.HasPrefix(name, "/api/"):
-		respondError(w, http.StatusNotFound, "no such route; the routes are /api/graph, /api/query/<name> and /api/notes")
+		respondError(w, http.StatusNotFound, "no such route; the routes are /api/graph, /api/query/<name>, /api/notes, /api/inbox and /api/change")
 	default:
 		s.page(w, r)
 	}
@@ -740,19 +744,7 @@ func (s *server) postNote(w http.ResponseWriter, r *http.Request, g *arch.Graph)
 		Node string `json:"node"`
 		Text string `json:"text"`
 	}
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxNoteBody))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&body); err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			respondError(w, http.StatusRequestEntityTooLarge, "the body is larger than a note may be")
-			return
-		}
-		respondError(w, http.StatusBadRequest, "the body is not {\"node\": <ref>, \"text\": <text>}: "+err.Error())
-		return
-	}
-	if dec.More() {
-		respondError(w, http.StatusBadRequest, "the body is more than one JSON value")
+	if !readBody(w, r, maxNoteBody, "a note", `{"node": <ref>, "text": <text>}`, &body) {
 		return
 	}
 	if body.Node == "" || strings.TrimSpace(body.Text) == "" {

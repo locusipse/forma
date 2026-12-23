@@ -1,0 +1,51 @@
+diff --git a/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/node.json b/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/node.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..ae03ba436157f8fa743db7995e2bc8a9d6b8e216
+--- /dev/null
++++ b/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/node.json
+@@ -0,0 +1,23 @@
++{
++  "forma": "node",
++  "version": 1,
++  "id": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
++  "kind": "question",
++  "name": "borrow-without-a-card",
++  "parent": "SYS-01a27f54-e1b5-77bb-8785-15673a631e39",
++  "status": "open",
++  "about": [
++    "SVC-01a27f54-f150-72c7-b4e4-686007be85e8"
++  ],
++  "options": [
++    "Yes, with another proof of who they are.",
++    "No."
++  ],
++  "undo": "cheap",
++  "files": [
++    {
++      "path": "text.md",
++      "type": "prose"
++    }
++  ]
++}
+diff --git a/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/text.md b/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/text.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..30dce10148178198406b65814caa9b20d10752ee
+--- /dev/null
++++ b/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/text.md
+@@ -0,0 +1 @@
++Can a reader borrow without a card?
+diff --git a/SVC-01a27f54-f150-72c7-b4e4-686007be85e8/node.json b/SVC-01a27f54-f150-72c7-b4e4-686007be85e8/node.json
+index 7e71489a2623effd4eedb4ac959b459c6edce2bb..f383309b37281b4be92313a2880896350a3fbb59 100644
+--- a/SVC-01a27f54-f150-72c7-b4e4-686007be85e8/node.json
++++ b/SVC-01a27f54-f150-72c7-b4e4-686007be85e8/node.json
+@@ -30,7 +30,9 @@
+     }
+   ],
+   "invariants": [
+-    "A copy is on loan to at most one member."
++    "A copy is on loan to at most one member.",
++    "An overdue book is never renewed.",
++    "A renewal keeps the reader."
+   ],
+   "class": "budget",
+   "files": []

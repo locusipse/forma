@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROP-01a2a415-2f1d-7436-9a5e-0ab5ea1b9736",
+  "kind": "proposal",
+  "name": "overdue-books",
+  "parent": "PROD-01a27f54-e1b4-7c16-8ac0-73e3b151f328",
+  "status": "open",
+  "from": "DROP-01a2a415-28e2-76d9-958e-dfbeef768ebc",
+  "about": [
+    "SVC-01a27f54-f150-72c7-b4e4-686007be85e8"
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    },
+    {
+      "path": "change.diff",
+      "type": "change"
+    },
+    {
+      "path": "report.json",
+      "type": "report"
+    }
+  ]
+}
