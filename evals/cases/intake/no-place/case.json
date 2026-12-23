@@ -1,0 +1,25 @@
+{
+  "skill": "intake",
+  "name": "no-place",
+  "project": "project",
+  "drop": "sunday",
+  "about": "Half of the lines are about the house and not about the product.",
+  "expect": {
+    "systems": [
+      "machines"
+    ],
+    "adds": {},
+    "removes": [
+      "machines.paper-list"
+    ],
+    "placed": [
+      3,
+      5
+    ],
+    "unplaced": [
+      1,
+      4,
+      6
+    ]
+  }
+}

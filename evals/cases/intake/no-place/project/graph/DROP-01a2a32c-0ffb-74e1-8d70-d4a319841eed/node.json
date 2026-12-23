@@ -1,0 +1,16 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DROP-01a2a32c-0ffb-74e1-8d70-d4a319841eed",
+  "kind": "drop",
+  "name": "sunday",
+  "parent": "PROD-01a2a32c-0efb-7077-bd2e-6ae42a942a4c",
+  "status": "new",
+  "sha256": "4baddec60ec09dfd0a8a90d2bf7110d4aa4c2be2d2688e38e44ff3e8675a5799",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

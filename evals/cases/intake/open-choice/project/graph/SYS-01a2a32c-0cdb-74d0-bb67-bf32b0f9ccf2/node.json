@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a32c-0cdb-74d0-bb67-bf32b0f9ccf2",
+  "kind": "system",
+  "name": "lanes",
+  "parent": "PROD-01a2a32c-0cbd-75a3-8570-d2d49c56bd47",
+  "intent": "Says who swims where, and when.",
+  "exposes": [
+    {
+      "names": [
+        "find-lane"
+      ],
+      "promise": "A swimmer knows which lane is free."
+    }
+  ],
+  "files": []
+}

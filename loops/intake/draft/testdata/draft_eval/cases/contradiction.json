@@ -1,0 +1,67 @@
+{
+  "name": "contradiction",
+  "expect": {
+    "asks": {
+      "id": "contradiction",
+      "lines": [
+        2,
+        2
+      ]
+    }
+  },
+  "input": {
+    "drop": {
+      "id": "DROP-01a2a32c-0ecf-72e2-af86-dbaba8bd14d0",
+      "name": "most-wanted",
+      "status": "new",
+      "lines": [
+        {
+          "line": 1,
+          "text": "the same song is asked for all week long"
+        },
+        {
+          "line": 2,
+          "text": "so we play the most wanted song at the start of every hour, all day"
+        },
+        {
+          "line": 3,
+          "text": "and say who asked for it"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "id": "PROD-01a2a32c-0e0c-7237-a7a7-5551c5235e29",
+        "name": "radio",
+        "manifest": "{\"kind\":\"product\",\"name\":\"radio\"}",
+        "text": "Radio is a made-up product for a station that a village runs.\n"
+      },
+      {
+        "id": "SYS-01a2a32c-0e35-7614-af39-8d9164070bb0",
+        "name": "air",
+        "manifest": "{\"kind\":\"system\",\"name\":\"air\",\"parent\":\"PROD-01a2a32c-0e0c-7237-a7a7-5551c5235e29\",\"intent\":\"Plays the programme of the day.\",\"exposes\":[{\"names\":[\"on-air\"],\"promise\":\"There is always something to hear.\"}]}"
+      },
+      {
+        "id": "SVC-01a2a32c-0e5f-75ee-a4f0-856b4c6eaad0",
+        "name": "air.playlist",
+        "manifest": "{\"kind\":\"service\",\"name\":\"playlist\",\"parent\":\"SYS-01a2a32c-0e35-7614-af39-8d9164070bb0\",\"intent\":\"Says which song comes next.\",\"exposes\":[{\"names\":[\"next-song\"],\"promise\":\"There is a next song at every moment.\"}],\"invariants\":[\"No song comes twice in a row.\"]}"
+      },
+      {
+        "id": "FEAT-01a2a32c-0e82-74f4-83ea-53a4434999ea",
+        "name": "air.hear-a-song",
+        "manifest": "{\"kind\":\"feature\",\"name\":\"hear-a-song\",\"parent\":\"SYS-01a2a32c-0e35-7614-af39-8d9164070bb0\",\"audience\":\"product\",\"intent\":\"A listener hears the songs of the day.\",\"requires\":[{\"node\":\"SVC-01a2a32c-0e5f-75ee-a4f0-856b4c6eaad0\",\"uses\":[{\"name\":\"next-song\"}]}],\"accept\":[{\"name\":\"one-song\",\"given\":[\"a playlist of ten songs\"],\"when\":[\"a song ends\"],\"then\":[\"another one begins\"]}]}"
+      },
+      {
+        "id": "ADR-01a2a32c-0eac-745b-8bc2-887dfaaa0e5c",
+        "name": "air.once-a-day",
+        "status": "accepted",
+        "manifest": "{\"kind\":\"decision\",\"name\":\"once-a-day\",\"parent\":\"SYS-01a2a32c-0e35-7614-af39-8d9164070bb0\",\"about\":[\"SVC-01a2a32c-0e5f-75ee-a4f0-856b4c6eaad0\"]}",
+        "text": "A song is played at most once a day. Listeners who keep the radio on all day\nasked for it, and they are most of our listeners.\n"
+      }
+    ],
+    "sent_back": [],
+    "answers": [],
+    "refused": "",
+    "earlier": ""
+  }
+}

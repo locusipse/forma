@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a2a32c-0ab4-73f9-947a-66f442fed3b1",
+  "kind": "product",
+  "name": "choir",
+  "files": [
+    {
+      "path": "background.md",
+      "type": "prose"
+    }
+  ]
+}

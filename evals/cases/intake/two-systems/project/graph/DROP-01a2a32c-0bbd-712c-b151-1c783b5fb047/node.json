@@ -1,0 +1,16 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DROP-01a2a32c-0bbd-712c-b151-1c783b5fb047",
+  "kind": "drop",
+  "name": "after-the-meeting",
+  "parent": "PROD-01a2a32c-0ab4-73f9-947a-66f442fed3b1",
+  "status": "new",
+  "sha256": "6a474874ed3ea6c82fffaec3e86fa41efe57a120be7903f8d60ae7afeb933e0e",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

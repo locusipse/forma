@@ -1,0 +1,16 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DROP-01a2a32c-0d4e-77b9-8a10-c3efd128a525",
+  "kind": "drop",
+  "name": "early-swimmers",
+  "parent": "PROD-01a2a32c-0cbd-75a3-8570-d2d49c56bd47",
+  "status": "new",
+  "sha256": "ac0ba2e20213841d7aea0bae882e73167205355da10e09d8cdfb278499f516b6",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

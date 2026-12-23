@@ -1,0 +1,28 @@
+{
+  "skill": "intake",
+  "name": "new-system",
+  "project": "project",
+  "drop": "the-van",
+  "about": "The drop wants something that runs in another place than what is there, and leaves one thing open.",
+  "expect": {
+    "systems": [],
+    "adds": {
+      "system": 1,
+      "feature": 1,
+      "question": 1
+    },
+    "left_open": [
+      [
+        5,
+        5
+      ]
+    ],
+    "placed": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "unplaced": []
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "name": "new-system",
+  "expect": {
+    "systems": [],
+    "adds": {
+      "system": 1,
+      "feature": 1,
+      "question": 1
+    },
+    "left_open": [
+      [
+        5,
+        5
+      ]
+    ],
+    "placed": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "unplaced": [],
+    "removes": [],
+    "answers": []
+  },
+  "input": {
+    "drop": {
+      "id": "DROP-01a2a32c-0c98-74cc-bc1c-fb41d46bad31",
+      "name": "the-van",
+      "status": "new",
+      "lines": [
+        {
+          "line": 1,
+          "text": "the van. today the driver gets the list on paper and by seven half of it is wrong"
+        },
+        {
+          "line": 2,
+          "text": "i want something on the phone for the driver, with the stops in the order he drives"
+        },
+        {
+          "line": 3,
+          "text": "them and what to leave at each. he taps a stop when it is done"
+        },
+        {
+          "line": 4,
+          "text": "it gets the orders from the order book and keeps none of its own"
+        },
+        {
+          "line": 5,
+          "text": "no idea yet what he does when nobody is at home. leave the bread or take it back"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "id": "PROD-01a2a32c-0bfc-763a-b7f7-5413fc8deb56",
+        "name": "bakery",
+        "manifest": "{\"kind\":\"product\",\"name\":\"bakery\"}",
+        "text": "Bakery is a made-up product for a small bakery that bakes to order.\n"
+      },
+      {
+        "id": "SYS-01a2a32c-0c10-7166-8c3d-e7b686e4feb9",
+        "name": "orders",
+        "manifest": "{\"kind\":\"system\",\"name\":\"orders\",\"parent\":\"PROD-01a2a32c-0bfc-763a-b7f7-5413fc8deb56\",\"intent\":\"Takes the orders for bread.\",\"exposes\":[{\"names\":[\"order-bread\"],\"promise\":\"A customer who ordered gets the bread.\"}]}"
+      },
+      {
+        "id": "SVC-01a2a32c-0c34-715e-894d-06857453c6a4",
+        "name": "orders.book",
+        "manifest": "{\"kind\":\"service\",\"name\":\"book\",\"parent\":\"SYS-01a2a32c-0c10-7166-8c3d-e7b686e4feb9\",\"intent\":\"Keeps who ordered what for which day.\",\"exposes\":[{\"names\":[\"orders-of-a-day\"],\"promise\":\"Every order for the day is there, with its address.\"}],\"invariants\":[\"An order is for one day.\"]}"
+      },
+      {
+        "id": "FEAT-01a2a32c-0c7c-77d5-a14e-9f7af231354b",
+        "name": "orders.order-bread",
+        "manifest": "{\"kind\":\"feature\",\"name\":\"order-bread\",\"parent\":\"SYS-01a2a32c-0c10-7166-8c3d-e7b686e4feb9\",\"audience\":\"product\",\"intent\":\"A customer orders bread for a day.\",\"requires\":[{\"node\":\"SVC-01a2a32c-0c34-715e-894d-06857453c6a4\",\"uses\":[{\"name\":\"orders-of-a-day\"}]}],\"accept\":[{\"name\":\"one-loaf\",\"given\":[\"an empty book\"],\"when\":[\"a customer orders a loaf for Friday\"],\"then\":[\"the orders of Friday hold the loaf\"]}]}"
+      }
+    ],
+    "sent_back": [],
+    "answers": [],
+    "refused": "",
+    "earlier": ""
+  }
+}

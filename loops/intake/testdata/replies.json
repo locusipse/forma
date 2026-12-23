@@ -1,0 +1,661 @@
+{
+  "drops": {
+    "after-the-meeting": {
+      "first": {
+        "name": "copies-and-late-no",
+        "text": "The shelf says how many copies of a piece are out and who has them. A singer may say no until a rehearsal begins, and the calendar shows it at once.",
+        "undo": "cheap",
+        "edits": [
+          {
+            "op": "change",
+            "node": "=music.shelf",
+            "manifest": {
+              "exposes": [
+                {
+                  "names": [
+                    "count-copies"
+                  ],
+                  "promise": "The count is the number of copies the choir owns."
+                },
+                {
+                  "names": [
+                    "copies-out"
+                  ],
+                  "promise": "Says how many copies of a piece are out, and who has them."
+                }
+              ]
+            }
+          },
+          {
+            "op": "add",
+            "node": "@look-before-buying",
+            "manifest": {
+              "kind": "feature",
+              "name": "look-before-buying",
+              "parent": "=music",
+              "audience": "product",
+              "intent": "Whoever orders copies sees first how many are out, and with whom.",
+              "requires": [
+                {
+                  "node": "=music.shelf",
+                  "uses": [
+                    {
+                      "name": "copies-out"
+                    }
+                  ]
+                }
+              ],
+              "accept": [
+                {
+                  "name": "two-out",
+                  "given": [
+                    "a piece with ten copies, two of them out"
+                  ],
+                  "when": [
+                    "somebody looks at the piece before ordering"
+                  ],
+                  "then": [
+                    "they see that two are out, and who has them"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "op": "change",
+            "node": "=evenings.calendar",
+            "manifest": {
+              "invariants": [
+                "No two rehearsals are on one evening.",
+                "A singer who said no is shown at once."
+              ]
+            }
+          },
+          {
+            "op": "add",
+            "node": "@no-until-it-begins",
+            "manifest": {
+              "kind": "decision",
+              "name": "no-until-it-begins",
+              "parent": "=evenings",
+              "about": [
+                "=evenings.calendar"
+              ],
+              "cites": [
+                {
+                  "ref": "=evenings.last-moment"
+                }
+              ]
+            },
+            "text": "A singer can say no to a rehearsal until it begins, because some of them have children."
+          }
+        ],
+        "statements": [
+          {
+            "node": "=music.shelf",
+            "part": "exposes[1]",
+            "first": 2,
+            "last": 3,
+            "words": "how many copies of a piece are out, and who has them"
+          },
+          {
+            "node": "@look-before-buying",
+            "part": "node",
+            "first": 3,
+            "last": 3,
+            "words": "before anybody orders more"
+          },
+          {
+            "node": "=evenings.calendar",
+            "part": "invariants[1]",
+            "first": 8,
+            "last": 8,
+            "words": "the calendar shows who said no at once"
+          },
+          {
+            "node": "@no-until-it-begins",
+            "part": "node",
+            "first": 5,
+            "last": 5,
+            "words": "right up to the moment it begins is fine, that is settled"
+          },
+          {
+            "node": "@no-until-it-begins",
+            "part": "text",
+            "first": 5,
+            "last": 6,
+            "words": "right up to the moment it begins is fine, that is settled, people have children"
+          }
+        ]
+      },
+      "repair": {
+        "name": "copies-and-late-no",
+        "text": "The shelf says how many copies of a piece are out and who has them. A singer may say no until a rehearsal begins, and the calendar shows it at once.",
+        "undo": "cheap",
+        "edits": [
+          {
+            "op": "change",
+            "node": "=music.shelf",
+            "manifest": {
+              "exposes": [
+                {
+                  "names": [
+                    "count-copies"
+                  ],
+                  "promise": "The count is the number of copies the choir owns."
+                },
+                {
+                  "names": [
+                    "copies-out"
+                  ],
+                  "promise": "Says how many copies of a piece are out, and who has them."
+                }
+              ]
+            }
+          },
+          {
+            "op": "add",
+            "node": "@look-before-buying",
+            "manifest": {
+              "kind": "feature",
+              "name": "look-before-buying",
+              "parent": "=music",
+              "audience": "product",
+              "intent": "Whoever orders copies sees first how many are out, and with whom.",
+              "requires": [
+                {
+                  "node": "=music.shelf",
+                  "uses": [
+                    {
+                      "name": "copies-out"
+                    }
+                  ]
+                }
+              ],
+              "accept": [
+                {
+                  "name": "two-out",
+                  "given": [
+                    "a piece with ten copies, two of them out"
+                  ],
+                  "when": [
+                    "somebody looks at the piece before ordering"
+                  ],
+                  "then": [
+                    "they see that two are out, and who has them"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "op": "change",
+            "node": "=evenings.calendar",
+            "manifest": {
+              "invariants": [
+                "No two rehearsals are on one evening.",
+                "A singer who said no is shown at once."
+              ]
+            }
+          },
+          {
+            "op": "add",
+            "node": "@no-until-it-begins",
+            "manifest": {
+              "kind": "decision",
+              "name": "no-until-it-begins",
+              "parent": "=evenings",
+              "about": [
+                "=evenings.calendar"
+              ],
+              "cites": [
+                {
+                  "ref": "=evenings.last-moment"
+                }
+              ]
+            },
+            "text": "A singer can say no to a rehearsal until it begins, because some of them have children."
+          }
+        ],
+        "statements": [
+          {
+            "node": "=music.shelf",
+            "part": "exposes[1]",
+            "first": 2,
+            "last": 3,
+            "words": "how many copies of a piece are out, and who has them"
+          },
+          {
+            "node": "@look-before-buying",
+            "part": "node",
+            "first": 3,
+            "last": 3,
+            "words": "before anybody orders more"
+          },
+          {
+            "node": "=evenings.calendar",
+            "part": "invariants[1]",
+            "first": 6,
+            "last": 6,
+            "words": "the calendar shows who said no at once"
+          },
+          {
+            "node": "@no-until-it-begins",
+            "part": "node",
+            "first": 5,
+            "last": 5,
+            "words": "right up to the moment it begins is fine, that is settled"
+          },
+          {
+            "node": "@no-until-it-begins",
+            "part": "text",
+            "first": 5,
+            "last": 6,
+            "words": "right up to the moment it begins is fine, that is settled, people have children"
+          }
+        ]
+      }
+    },
+    "the-van": {
+      "first": {
+        "name": "the-round",
+        "text": "Adds a system for the driver: the stops of the day in order, each with what to leave there.",
+        "undo": "costly",
+        "edits": [
+          {
+            "op": "add",
+            "node": "@round",
+            "manifest": {
+              "kind": "system",
+              "name": "round",
+              "parent": "=bakery",
+              "intent": "Leads the driver from stop to stop, on a phone.",
+              "exposes": [
+                {
+                  "names": [
+                    "drive-round"
+                  ],
+                  "promise": "The driver knows the next stop at every moment."
+                }
+              ]
+            }
+          },
+          {
+            "op": "add",
+            "node": "@stops",
+            "manifest": {
+              "kind": "service",
+              "name": "stops",
+              "parent": "@round",
+              "intent": "Keeps the stops of the day, in the order they are driven.",
+              "exposes": [
+                {
+                  "names": [
+                    "next-stop"
+                  ],
+                  "promise": "Gives the next stop and what to leave there."
+                },
+                {
+                  "names": [
+                    "mark-done"
+                  ],
+                  "promise": "A stop that is done is not shown again."
+                }
+              ],
+              "requires": [
+                {
+                  "node": "=orders.book",
+                  "uses": [
+                    {
+                      "name": "orders-of-a-day"
+                    }
+                  ]
+                }
+              ],
+              "invariants": [
+                "It keeps no orders of its own."
+              ]
+            }
+          },
+          {
+            "op": "add",
+            "node": "@drive",
+            "manifest": {
+              "kind": "feature",
+              "name": "work-through-the-stops",
+              "parent": "@round",
+              "audience": "product",
+              "intent": "The driver sees each stop in turn and marks it as done.",
+              "requires": [
+                {
+                  "node": "@stops",
+                  "uses": [
+                    {
+                      "name": "next-stop"
+                    },
+                    {
+                      "name": "mark-done"
+                    }
+                  ]
+                }
+              ],
+              "accept": [
+                {
+                  "name": "second-stop",
+                  "given": [
+                    "a round of two stops"
+                  ],
+                  "when": [
+                    "the driver marks the first as done"
+                  ],
+                  "then": [
+                    "the second is shown, with what to leave there"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "op": "add",
+            "node": "@nobody-home",
+            "manifest": {
+              "kind": "question",
+              "name": "nobody-at-home",
+              "parent": "@round",
+              "about": [
+                "@stops"
+              ],
+              "options": [
+                "He leaves the bread at the door.",
+                "He takes the bread back."
+              ],
+              "undo": "cheap"
+            },
+            "text": "What does the driver do when nobody is at home?"
+          }
+        ],
+        "statements": [
+          {
+            "node": "@round",
+            "part": "node",
+            "first": 2,
+            "last": 2,
+            "words": "something on the phone for the driver"
+          },
+          {
+            "node": "@stops",
+            "part": "exposes[0]",
+            "first": 2,
+            "last": 3,
+            "words": "the stops in the order he drives them and what to leave at each"
+          },
+          {
+            "node": "@stops",
+            "part": "exposes[1]",
+            "first": 3,
+            "last": 3,
+            "words": "he taps a stop when it is done"
+          },
+          {
+            "node": "@stops",
+            "part": "invariants[0]",
+            "first": 4,
+            "last": 4,
+            "words": "keeps none of its own"
+          },
+          {
+            "node": "@stops",
+            "part": "requires[0]",
+            "first": 4,
+            "last": 4,
+            "words": "it gets the orders from the order book"
+          },
+          {
+            "node": "@drive",
+            "part": "node",
+            "first": 2,
+            "last": 3,
+            "words": "with the stops in the order he drives them"
+          },
+          {
+            "node": "@nobody-home",
+            "part": "node",
+            "first": 5,
+            "last": 5,
+            "words": "no idea yet what he does when nobody is at home"
+          },
+          {
+            "node": "@nobody-home",
+            "part": "options",
+            "first": 5,
+            "last": 5,
+            "words": "leave the bread or take it back"
+          }
+        ]
+      }
+    },
+    "early-swimmers": {
+      "first": {
+        "name": "open-at-six",
+        "text": "The pool opens at six on weekdays. Who has the lanes at that hour stays open.",
+        "undo": "cheap",
+        "edits": [
+          {
+            "op": "add",
+            "node": "@open-at-six",
+            "manifest": {
+              "kind": "decision",
+              "name": "open-at-six",
+              "parent": "=lanes",
+              "about": [
+                "=lanes.plan"
+              ]
+            },
+            "text": "The pool opens at six on weekdays."
+          },
+          {
+            "op": "add",
+            "node": "@lanes-at-six",
+            "manifest": {
+              "kind": "question",
+              "name": "lanes-at-six",
+              "parent": "=lanes",
+              "about": [
+                "=lanes.plan"
+              ],
+              "options": [
+                "All eight lanes are for anybody.",
+                "Two lanes are kept for the club."
+              ],
+              "undo": "cheap"
+            },
+            "text": "Who has the lanes between six and the usual hour of opening?"
+          }
+        ],
+        "statements": [
+          {
+            "node": "@open-at-six",
+            "part": "node",
+            "first": 1,
+            "last": 1,
+            "words": "we open at six on weekdays, i am sure about that one"
+          },
+          {
+            "node": "@open-at-six",
+            "part": "text",
+            "first": 1,
+            "last": 1,
+            "words": "we open at six on weekdays"
+          },
+          {
+            "node": "@lanes-at-six",
+            "part": "node",
+            "first": 2,
+            "last": 2,
+            "words": "what i am not sure about is the lanes at that hour"
+          },
+          {
+            "node": "@lanes-at-six",
+            "part": "options[0]",
+            "first": 2,
+            "last": 2,
+            "words": "all eight are for anybody"
+          },
+          {
+            "node": "@lanes-at-six",
+            "part": "options[1]",
+            "first": 3,
+            "last": 3,
+            "words": "we keep two for the club, as in the evening"
+          }
+        ]
+      }
+    },
+    "most-wanted": {
+      "first": {
+        "asks": [
+          {
+            "id": "contradiction",
+            "question": "A song is played at most once a day: that was decided. The drop has one song every hour. Does the drop replace the decision, or is the hourly song the only exception to it?",
+            "first": 2,
+            "last": 2
+          }
+        ]
+      },
+      "answered": {
+        "name": "song-of-the-day",
+        "text": "The most wanted song opens every hour. Every other song stays at once a day.",
+        "undo": "cheap",
+        "edits": [
+          {
+            "op": "add",
+            "node": "@song-of-the-day",
+            "manifest": {
+              "kind": "decision",
+              "name": "song-of-the-day",
+              "parent": "=air",
+              "about": [
+                "=air.playlist"
+              ],
+              "cites": [
+                {
+                  "ref": "=air.once-a-day"
+                }
+              ]
+            },
+            "text": "The most wanted song may come at the start of every hour. Every other song is still played once a day at most."
+          },
+          {
+            "op": "change",
+            "node": "=air.playlist",
+            "manifest": {
+              "invariants": [
+                "No song comes twice in a row.",
+                "Who asked for the most wanted song is said when it is played."
+              ]
+            }
+          }
+        ],
+        "statements": [
+          {
+            "node": "@song-of-the-day",
+            "part": "node",
+            "first": 2,
+            "last": 2,
+            "words": "we play the most wanted song at the start of every hour"
+          },
+          {
+            "node": "=air.playlist",
+            "part": "invariants[1]",
+            "first": 3,
+            "last": 3,
+            "words": "say who asked for it"
+          },
+          {
+            "node": "@song-of-the-day",
+            "part": "text",
+            "first": 1,
+            "last": 2,
+            "words": "asked for all week long so we play the most wanted song at the start of every hour, all day"
+          }
+        ]
+      }
+    },
+    "sunday": {
+      "first": {
+        "name": "two-hours-and-no-paper",
+        "text": "Nobody books more than two hours in a row, and the paper by the door goes.",
+        "undo": "cheap",
+        "edits": [
+          {
+            "op": "change",
+            "node": "=machines.rota",
+            "manifest": {
+              "invariants": [
+                "A machine has one booking at a time.",
+                "Nobody has more than two hours in a row."
+              ]
+            }
+          },
+          {
+            "op": "remove",
+            "node": "=machines.paper-list"
+          }
+        ],
+        "statements": [
+          {
+            "node": "=machines.rota",
+            "part": "invariants[1]",
+            "first": 3,
+            "last": 3,
+            "words": "nobody books a machine for over two hours"
+          },
+          {
+            "node": "=machines.paper-list",
+            "part": "node",
+            "first": 5,
+            "last": 5,
+            "words": "the paper by the door can go"
+          }
+        ]
+      },
+      "refused": {
+        "name": "two-hours-and-no-paper",
+        "text": "Nobody books more than two hours in a row, and the paper by the door goes.",
+        "undo": "cheap",
+        "edits": [
+          {
+            "op": "change",
+            "node": "=machines.rota",
+            "manifest": {
+              "invariants": [
+                "A machine has one booking at a time.",
+                "Nobody has more than two hours in a row."
+              ]
+            }
+          },
+          {
+            "op": "remove",
+            "node": "=machines.paper-list"
+          }
+        ],
+        "statements": [
+          {
+            "node": "=machines.rota",
+            "part": "invariants[1]",
+            "first": 3,
+            "last": 3,
+            "words": "nobody books a machine for more than two hours in a row"
+          },
+          {
+            "node": "=machines.paper-list",
+            "part": "node",
+            "first": 5,
+            "last": 5,
+            "words": "the paper by the door can go"
+          }
+        ]
+      }
+    }
+  }
+}

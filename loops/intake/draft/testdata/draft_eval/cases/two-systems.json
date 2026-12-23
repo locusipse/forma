@@ -1,0 +1,112 @@
+{
+  "name": "two-systems",
+  "expect": {
+    "systems": [
+      "SYS-01a2a32c-0ae7-761a-a716-3c285347a7f4",
+      "SYS-01a2a32c-0b21-76d1-8a41-972a80966a52"
+    ],
+    "adds": {
+      "decision": 1
+    },
+    "decided": [
+      [
+        5,
+        6
+      ]
+    ],
+    "answers": [
+      "Q-01a2a32c-0b99-7547-82ee-b7b8cd08090f"
+    ],
+    "placed": [
+      2,
+      3,
+      5,
+      6
+    ],
+    "unplaced": [
+      7
+    ],
+    "removes": []
+  },
+  "input": {
+    "drop": {
+      "id": "DROP-01a2a32c-0bbd-712c-b151-1c783b5fb047",
+      "name": "after-the-meeting",
+      "status": "new",
+      "lines": [
+        {
+          "line": 1,
+          "text": "ok two things from tonight before i forget them"
+        },
+        {
+          "line": 2,
+          "text": "we keep on buying copies we already have. so the shelf should say how many copies"
+        },
+        {
+          "line": 3,
+          "text": "of a piece are out, and who has them, before anybody orders more"
+        },
+        {
+          "line": 4,
+          "text": ""
+        },
+        {
+          "line": 5,
+          "text": "and saying no to a rehearsal: right up to the moment it begins is fine, that is settled,"
+        },
+        {
+          "line": 6,
+          "text": "people have children. and the calendar shows who said no at once, not the next day"
+        },
+        {
+          "line": 7,
+          "text": "somebody please bring biscuits"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "id": "PROD-01a2a32c-0ab4-73f9-947a-66f442fed3b1",
+        "name": "choir",
+        "manifest": "{\"kind\":\"product\",\"name\":\"choir\"}",
+        "text": "Choir is a made-up product for a choir of forty singers. It looks after their\nsheet music and plans their rehearsals.\n"
+      },
+      {
+        "id": "SYS-01a2a32c-0ae7-761a-a716-3c285347a7f4",
+        "name": "music",
+        "manifest": "{\"kind\":\"system\",\"name\":\"music\",\"parent\":\"PROD-01a2a32c-0ab4-73f9-947a-66f442fed3b1\",\"intent\":\"Looks after the sheet music.\",\"exposes\":[{\"names\":[\"lend-copy\"],\"promise\":\"A singer goes home with a copy of the piece.\"}]}"
+      },
+      {
+        "id": "SYS-01a2a32c-0b21-76d1-8a41-972a80966a52",
+        "name": "evenings",
+        "manifest": "{\"kind\":\"system\",\"name\":\"evenings\",\"parent\":\"PROD-01a2a32c-0ab4-73f9-947a-66f442fed3b1\",\"intent\":\"Plans the rehearsals.\",\"exposes\":[{\"names\":[\"next-evening\"],\"promise\":\"Every singer can see when the next rehearsal is.\"}]}"
+      },
+      {
+        "id": "SVC-01a2a32c-0b45-74d0-99b0-7ff283f71701",
+        "name": "music.shelf",
+        "manifest": "{\"kind\":\"service\",\"name\":\"shelf\",\"parent\":\"SYS-01a2a32c-0ae7-761a-a716-3c285347a7f4\",\"intent\":\"Knows each piece, and how many copies of it there are.\",\"exposes\":[{\"names\":[\"count-copies\"],\"promise\":\"The count is the number of copies the choir owns.\"}]}"
+      },
+      {
+        "id": "SVC-01a2a32c-0b62-75d0-a908-cb7d1e628988",
+        "name": "evenings.calendar",
+        "manifest": "{\"kind\":\"service\",\"name\":\"calendar\",\"parent\":\"SYS-01a2a32c-0b21-76d1-8a41-972a80966a52\",\"intent\":\"Keeps the evenings and who sings on each.\",\"exposes\":[{\"names\":[\"say-no\"],\"promise\":\"A singer who says no is not waited for.\"}],\"invariants\":[\"No two rehearsals are on one evening.\"]}"
+      },
+      {
+        "id": "FEAT-01a2a32c-0b74-7536-ac86-567d1b2c45df",
+        "name": "evenings.stay-at-home",
+        "manifest": "{\"kind\":\"feature\",\"name\":\"stay-at-home\",\"parent\":\"SYS-01a2a32c-0b21-76d1-8a41-972a80966a52\",\"audience\":\"product\",\"intent\":\"A singer says that they will not come.\",\"requires\":[{\"node\":\"SVC-01a2a32c-0b62-75d0-a908-cb7d1e628988\",\"uses\":[{\"name\":\"say-no\"}]}],\"accept\":[{\"name\":\"one-no\",\"given\":[\"a rehearsal on Thursday\"],\"when\":[\"a singer says no to it\"],\"then\":[\"the singer is not on the list for Thursday\"]}]}"
+      },
+      {
+        "id": "Q-01a2a32c-0b99-7547-82ee-b7b8cd08090f",
+        "name": "evenings.last-moment",
+        "status": "open",
+        "manifest": "{\"kind\":\"question\",\"name\":\"last-moment\",\"parent\":\"SYS-01a2a32c-0b21-76d1-8a41-972a80966a52\",\"undo\":\"cheap\",\"about\":[\"SVC-01a2a32c-0b62-75d0-a908-cb7d1e628988\"],\"options\":[\"Until the evening before.\",\"Until the rehearsal begins.\"]}",
+        "text": "How late can a singer still say no to a rehearsal?\n"
+      }
+    ],
+    "sent_back": [],
+    "answers": [],
+    "refused": "",
+    "earlier": ""
+  }
+}

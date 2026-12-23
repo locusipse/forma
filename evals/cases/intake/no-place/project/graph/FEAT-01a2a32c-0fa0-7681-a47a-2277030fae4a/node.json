@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a2a32c-0fa0-7681-a47a-2277030fae4a",
+  "kind": "feature",
+  "name": "paper-list",
+  "parent": "SYS-01a2a32c-0f16-75be-b9b5-ab146a6b5fd0",
+  "audience": "product",
+  "intent": "The bookings of the day hang on paper by the door.",
+  "requires": [
+    {
+      "node": "SVC-01a2a32c-0f30-731c-a52f-5cad928a5beb",
+      "uses": [
+        {
+          "name": "book-hour"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "on-paper",
+      "given": [
+        "three bookings for today"
+      ],
+      "when": [
+        "the day begins"
+      ],
+      "then": [
+        "the paper by the door shows the three"
+      ]
+    }
+  ],
+  "files": []
+}

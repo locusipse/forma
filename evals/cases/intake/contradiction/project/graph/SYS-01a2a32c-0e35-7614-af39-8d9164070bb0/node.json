@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a32c-0e35-7614-af39-8d9164070bb0",
+  "kind": "system",
+  "name": "air",
+  "parent": "PROD-01a2a32c-0e0c-7237-a7a7-5551c5235e29",
+  "intent": "Plays the programme of the day.",
+  "exposes": [
+    {
+      "names": [
+        "on-air"
+      ],
+      "promise": "There is always something to hear."
+    }
+  ],
+  "files": []
+}

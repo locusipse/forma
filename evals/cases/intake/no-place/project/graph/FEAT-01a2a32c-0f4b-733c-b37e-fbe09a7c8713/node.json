@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a2a32c-0f4b-733c-b37e-fbe09a7c8713",
+  "kind": "feature",
+  "name": "book-an-hour",
+  "parent": "SYS-01a2a32c-0f16-75be-b9b5-ab146a6b5fd0",
+  "audience": "product",
+  "intent": "A neighbour books a machine for an hour.",
+  "requires": [
+    {
+      "node": "SVC-01a2a32c-0f30-731c-a52f-5cad928a5beb",
+      "uses": [
+        {
+          "name": "book-hour"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "one-hour",
+      "given": [
+        "a machine that is free at ten"
+      ],
+      "when": [
+        "a neighbour books it for ten"
+      ],
+      "then": [
+        "the rota shows it as taken at ten"
+      ]
+    }
+  ],
+  "files": []
+}

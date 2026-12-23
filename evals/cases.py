@@ -3,7 +3,8 @@
 A case is a folder evals/cases/<skill>/<name>/ with a case.json:
 
     skill     author, gap-check, steer, architect, capture, shape-check, one
-              of the six shapes, or queue, whose case is for the queue loop
+              of the six shapes, or queue or intake, whose case is for the
+              loop of that name
     name      the folder's name
     input     author and the shapes: the file holding the dictated
               description or brief
@@ -17,13 +18,19 @@ A case is a folder evals/cases/<skill>/<name>/ with a case.json:
               project's inputs/ folder (a saved run, a file of code)
     revision  capture: the revision the code is at, which the prompt gives
     folder    capture: the folder the prompt names for a pattern folder
+    drop      intake: the name of the drop in the graph that is worked
     about     what is planted, in words
     key       queue: the file that holds the answers a run's choices are
               compared with, and either the groups or the decisions they
               follow (see backlog.py)
     answers   interview: the engineer's answers, [{"ask", "answer"}], which
               the live prompt gives the skill in place of the engineer
-    expect    what the grader requires (see grade.py, shapes.py and backlog.py)
+    expect    what the grader requires (see grade.py, shapes.py, backlog.py
+              and intake.py). Intake: `asks` is the question the drop must get
+              and `answer` what the author says to it; `systems`, `adds`,
+              `removes` and `answers` are what the change is about; `decided`
+              and `left_open` are the lines of each choice, [first, last];
+              `placed` and `unplaced` are lines with and without a place
 """
 import json
 import os
@@ -36,7 +43,7 @@ GRAPH_SKILLS = ("author", "gap-check", "steer", "architect", "capture", "shape-c
 SHAPES = ("baseline", "checks-first", "interview", "lightweight", "regenerative", "spec-kit")
 SKILLS = GRAPH_SKILLS + SHAPES
 # Run by a loop and not by `evals live`, so they are apart from SKILLS.
-LOOP_SKILLS = ("queue",)
+LOOP_SKILLS = ("queue", "intake")
 
 
 class Case:

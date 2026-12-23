@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a32c-0b45-74d0-99b0-7ff283f71701",
+  "kind": "service",
+  "name": "shelf",
+  "parent": "SYS-01a2a32c-0ae7-761a-a716-3c285347a7f4",
+  "intent": "Knows each piece, and how many copies of it there are.",
+  "exposes": [
+    {
+      "names": [
+        "count-copies"
+      ],
+      "promise": "The count is the number of copies the choir owns."
+    }
+  ],
+  "files": []
+}

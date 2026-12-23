@@ -1,0 +1,21 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a32c-0f30-731c-a52f-5cad928a5beb",
+  "kind": "service",
+  "name": "rota",
+  "parent": "SYS-01a2a32c-0f16-75be-b9b5-ab146a6b5fd0",
+  "intent": "Keeps which machine is booked for which hour.",
+  "exposes": [
+    {
+      "names": [
+        "book-hour"
+      ],
+      "promise": "An hour is booked once."
+    }
+  ],
+  "invariants": [
+    "A machine has one booking at a time."
+  ],
+  "files": []
+}

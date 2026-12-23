@@ -1,0 +1,21 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a32c-0d03-7047-84d1-7bc86385e739",
+  "kind": "service",
+  "name": "plan",
+  "parent": "SYS-01a2a32c-0cdb-74d0-bb67-bf32b0f9ccf2",
+  "intent": "Keeps which lanes are for whom at each hour.",
+  "exposes": [
+    {
+      "names": [
+        "lanes-at"
+      ],
+      "promise": "The plan has an answer for every hour the pool is open."
+    }
+  ],
+  "invariants": [
+    "In the evening two lanes are for the club."
+  ],
+  "files": []
+}

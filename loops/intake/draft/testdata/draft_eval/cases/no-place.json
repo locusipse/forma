@@ -1,0 +1,87 @@
+{
+  "name": "no-place",
+  "expect": {
+    "systems": [
+      "SYS-01a2a32c-0f16-75be-b9b5-ab146a6b5fd0"
+    ],
+    "adds": {},
+    "removes": [
+      "FEAT-01a2a32c-0fa0-7681-a47a-2277030fae4a"
+    ],
+    "placed": [
+      3,
+      5
+    ],
+    "unplaced": [
+      1,
+      4,
+      6
+    ],
+    "answers": []
+  },
+  "input": {
+    "drop": {
+      "id": "DROP-01a2a32c-0ffb-74e1-8d70-d4a319841eed",
+      "name": "sunday",
+      "status": "new",
+      "lines": [
+        {
+          "line": 1,
+          "text": "first, thanks to whoever mended the door, it shuts again"
+        },
+        {
+          "line": 2,
+          "text": ""
+        },
+        {
+          "line": 3,
+          "text": "the rota: nobody books a machine for more than two hours in a row. one was taken all sunday"
+        },
+        {
+          "line": 4,
+          "text": "lunch in the yard is on friday at one"
+        },
+        {
+          "line": 5,
+          "text": "and the paper by the door can go, nobody reads it"
+        },
+        {
+          "line": 6,
+          "text": "it may rain on friday"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "id": "PROD-01a2a32c-0efb-7077-bd2e-6ae42a942a4c",
+        "name": "laundry",
+        "manifest": "{\"kind\":\"product\",\"name\":\"laundry\"}",
+        "text": "Laundry is a made-up product for the laundry room of a house with twelve flats.\n"
+      },
+      {
+        "id": "SYS-01a2a32c-0f16-75be-b9b5-ab146a6b5fd0",
+        "name": "machines",
+        "manifest": "{\"kind\":\"system\",\"name\":\"machines\",\"parent\":\"PROD-01a2a32c-0efb-7077-bd2e-6ae42a942a4c\",\"intent\":\"Says who washes when.\",\"exposes\":[{\"names\":[\"book-machine\"],\"promise\":\"A machine that is booked is free when its hour comes.\"}]}"
+      },
+      {
+        "id": "SVC-01a2a32c-0f30-731c-a52f-5cad928a5beb",
+        "name": "machines.rota",
+        "manifest": "{\"kind\":\"service\",\"name\":\"rota\",\"parent\":\"SYS-01a2a32c-0f16-75be-b9b5-ab146a6b5fd0\",\"intent\":\"Keeps which machine is booked for which hour.\",\"exposes\":[{\"names\":[\"book-hour\"],\"promise\":\"An hour is booked once.\"}],\"invariants\":[\"A machine has one booking at a time.\"]}"
+      },
+      {
+        "id": "FEAT-01a2a32c-0f4b-733c-b37e-fbe09a7c8713",
+        "name": "machines.book-an-hour",
+        "manifest": "{\"kind\":\"feature\",\"name\":\"book-an-hour\",\"parent\":\"SYS-01a2a32c-0f16-75be-b9b5-ab146a6b5fd0\",\"audience\":\"product\",\"intent\":\"A neighbour books a machine for an hour.\",\"requires\":[{\"node\":\"SVC-01a2a32c-0f30-731c-a52f-5cad928a5beb\",\"uses\":[{\"name\":\"book-hour\"}]}],\"accept\":[{\"name\":\"one-hour\",\"given\":[\"a machine that is free at ten\"],\"when\":[\"a neighbour books it for ten\"],\"then\":[\"the rota shows it as taken at ten\"]}]}"
+      },
+      {
+        "id": "FEAT-01a2a32c-0fa0-7681-a47a-2277030fae4a",
+        "name": "machines.paper-list",
+        "manifest": "{\"kind\":\"feature\",\"name\":\"paper-list\",\"parent\":\"SYS-01a2a32c-0f16-75be-b9b5-ab146a6b5fd0\",\"audience\":\"product\",\"intent\":\"The bookings of the day hang on paper by the door.\",\"requires\":[{\"node\":\"SVC-01a2a32c-0f30-731c-a52f-5cad928a5beb\",\"uses\":[{\"name\":\"book-hour\"}]}],\"accept\":[{\"name\":\"on-paper\",\"given\":[\"three bookings for today\"],\"when\":[\"the day begins\"],\"then\":[\"the paper by the door shows the three\"]}]}"
+      }
+    ],
+    "sent_back": [],
+    "answers": [],
+    "refused": "statement 1, of SVC-01a2a32c-0f30-731c-a52f-5cad928a5beb invariants[1]: the words \"nobody books a machine for over two hours\" are not in lines 3 to 3 of the drop: copy them as they are: it is not proposed",
+    "earlier": "{\"name\": \"two-hours-and-no-paper\", \"text\": \"Nobody books more than two hours in a row, and the paper by the door goes.\", \"undo\": \"cheap\", \"edits\": [{\"op\": \"change\", \"node\": \"SVC-01a2a32c-0f30-731c-a52f-5cad928a5beb\", \"manifest\": \"{\\\"invariants\\\": [\\\"A machine has one booking at a time.\\\", \\\"Nobody has more than two hours in a row.\\\"]}\"}, {\"op\": \"remove\", \"node\": \"FEAT-01a2a32c-0fa0-7681-a47a-2277030fae4a\"}], \"statements\": [{\"node\": \"SVC-01a2a32c-0f30-731c-a52f-5cad928a5beb\", \"part\": \"invariants[1]\", \"first\": 3, \"last\": 3, \"words\": \"nobody books a machine for over two hours\"}, {\"node\": \"FEAT-01a2a32c-0fa0-7681-a47a-2277030fae4a\", \"part\": \"node\", \"first\": 5, \"last\": 5, \"words\": \"the paper by the door can go\"}]}"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a2a32c-0b74-7536-ac86-567d1b2c45df",
+  "kind": "feature",
+  "name": "stay-at-home",
+  "parent": "SYS-01a2a32c-0b21-76d1-8a41-972a80966a52",
+  "audience": "product",
+  "intent": "A singer says that they will not come.",
+  "requires": [
+    {
+      "node": "SVC-01a2a32c-0b62-75d0-a908-cb7d1e628988",
+      "uses": [
+        {
+          "name": "say-no"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "one-no",
+      "given": [
+        "a rehearsal on Thursday"
+      ],
+      "when": [
+        "a singer says no to it"
+      ],
+      "then": [
+        "the singer is not on the list for Thursday"
+      ]
+    }
+  ],
+  "files": []
+}

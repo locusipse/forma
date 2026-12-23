@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2a32c-0eac-745b-8bc2-887dfaaa0e5c",
+  "kind": "decision",
+  "name": "once-a-day",
+  "parent": "SYS-01a2a32c-0e35-7614-af39-8d9164070bb0",
+  "status": "accepted",
+  "about": [
+    "SVC-01a2a32c-0e5f-75ee-a4f0-856b4c6eaad0"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

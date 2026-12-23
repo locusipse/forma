@@ -1,0 +1,16 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DROP-01a2a32c-0ecf-72e2-af86-dbaba8bd14d0",
+  "kind": "drop",
+  "name": "most-wanted",
+  "parent": "PROD-01a2a32c-0e0c-7237-a7a7-5551c5235e29",
+  "status": "new",
+  "sha256": "57e851223281c2ac742c94ee02e15dbc6805cc4324b61ba50b3137d78254b731",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "skill": "intake",
+  "name": "open-choice",
+  "project": "project",
+  "drop": "early-swimmers",
+  "about": "One thing is settled and another is left open, and both choices for it are in the drop.",
+  "expect": {
+    "systems": [
+      "lanes"
+    ],
+    "adds": {
+      "decision": 1,
+      "question": 1
+    },
+    "decided": [
+      [
+        1,
+        1
+      ]
+    ],
+    "left_open": [
+      [
+        2,
+        3
+      ]
+    ],
+    "placed": [
+      1,
+      2,
+      3
+    ],
+    "unplaced": []
+  }
+}

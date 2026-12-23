@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a32c-0ae7-761a-a716-3c285347a7f4",
+  "kind": "system",
+  "name": "music",
+  "parent": "PROD-01a2a32c-0ab4-73f9-947a-66f442fed3b1",
+  "intent": "Looks after the sheet music.",
+  "exposes": [
+    {
+      "names": [
+        "lend-copy"
+      ],
+      "promise": "A singer goes home with a copy of the piece."
+    }
+  ],
+  "files": []
+}

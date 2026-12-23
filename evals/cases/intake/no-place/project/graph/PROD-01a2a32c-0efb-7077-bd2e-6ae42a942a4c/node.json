@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a2a32c-0efb-7077-bd2e-6ae42a942a4c",
+  "kind": "product",
+  "name": "laundry",
+  "files": [
+    {
+      "path": "background.md",
+      "type": "prose"
+    }
+  ]
+}
