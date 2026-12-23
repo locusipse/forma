@@ -167,5 +167,6 @@ What to know:
   <drop> set-aside`.
 - A long change set does not fit a gate. The gate says how much it left out and
   names the command that shows the whole.
-- No live run has been made yet: it was built and tested on recorded replies
-  written by hand.
+- When a decision in the change set settles an open question or replaces a
+  decision, the gate names it. Approving also marks that question `answered` or that
+  decision `superseded`.

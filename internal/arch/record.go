@@ -39,6 +39,47 @@ func SetStatus(raw []byte, status, successor, answer, notes string) ([]byte, err
 	return out, nil
 }
 
+// citeSuperseded returns the manifest with "superseded": true on each of its
+// cites of the record id. Every other byte stays.
+func citeSuperseded(raw []byte, id string) ([]byte, error) {
+	list, _, err := members(raw)
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range list {
+		if m.key != "cites" {
+			continue
+		}
+		dec := json.NewDecoder(bytes.NewReader(raw[m.start:m.end]))
+		if _, err := dec.Token(); err != nil {
+			return nil, err
+		}
+		var out []byte
+		done := m.start
+		for dec.More() {
+			var cite json.RawMessage
+			if err := dec.Decode(&cite); err != nil {
+				return nil, err
+			}
+			end := m.start + int(dec.InputOffset())
+			var c Cite
+			if err := json.Unmarshal(cite, &c); err != nil {
+				return nil, err
+			}
+			next := []byte(cite)
+			if c.Ref == id {
+				if next, err = setRaw(next, "superseded", []byte("true"), "ref"); err != nil {
+					return nil, err
+				}
+			}
+			out = append(append(out, raw[done:end-len(cite)]...), next...)
+			done = end
+		}
+		return append(append(append([]byte{}, raw[:m.start]...), out...), raw[done:]...), nil
+	}
+	return raw, nil
+}
+
 // A member is one key of the top-level object of a manifest, with where its
 // value stands in the bytes.
 type member struct {

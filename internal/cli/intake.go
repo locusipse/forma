@@ -151,8 +151,6 @@ type markedCopy struct {
 	folder   string
 	items    []arch.Item
 	unplaced []arch.Span
-	answers  []string
-	replaces []string
 }
 
 // drawUp makes the edits in a copy of the graph and marks them against the
@@ -208,6 +206,5 @@ func drawUp(g *arch.Graph, drop *arch.Node, set editSet) (c markedCopy, refused 
 			return refuse(fmt.Sprintf("%s is a decision that no passage of the drop states: give the passage for its part %q, or make it a question", n.ID, arch.WholeNode))
 		}
 	}
-	c.answers, c.replaces = arch.OpenCited(g, changed.G), arch.Replaced(g, changed.G)
 	return c, "", nil
 }

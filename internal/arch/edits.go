@@ -736,39 +736,71 @@ func (g *Graph) OpenChange(drop *Node) *Node {
 	return nil
 }
 
-// OpenCited lists the open questions that the decisions of changed cite and
-// those of base do not: what a change answers. Only a person moves them.
-func OpenCited(base, changed *Graph) []string {
-	var out []string
+// Settle moves, in the folder of changed, the records that its new decisions
+// settle: an open question that one cites is answered, and an accepted decision
+// that one supersedes is superseded by it, with every cite of it saying so. It
+// returns the names of both. Base is the graph that changed was made from.
+func (changed *Graph) Settle(base *Graph, write func(file string, data []byte) error) (answers, replaces []string, err error) {
+	files := map[string][]byte{}
+	edit := func(n *Node, change func([]byte) ([]byte, error)) error {
+		raw, ok := files[n.File()]
+		if !ok {
+			if raw, err = os.ReadFile(n.File()); err != nil {
+				return err
+			}
+		}
+		next, err := change(raw)
+		if err != nil {
+			return fmt.Errorf("%s: %w", n.File(), err)
+		}
+		files[n.File()] = next
+		return nil
+	}
+	moved := map[string]bool{}
 	for _, n := range changed.Nodes {
 		if n.Kind != "decision" || base.byID[n.ID] != nil {
 			continue
 		}
 		for _, c := range n.Manifest.Cites {
-			if q := changed.byID[c.Ref]; q != nil && q.Kind == "question" && q.Manifest.Status == StatusOpen && !slices.Contains(out, q.Path) {
-				out = append(out, q.Path)
+			q := changed.byID[c.Ref]
+			if q == nil || q.Kind != "question" || q.Manifest.Status != StatusOpen || moved[q.ID] {
+				continue
+			}
+			moved[q.ID] = true
+			answers = append(answers, q.Path)
+			if err := edit(q, func(raw []byte) ([]byte, error) { return SetStatus(raw, StatusAnswered, "", "", "") }); err != nil {
+				return nil, nil, err
+			}
+		}
+		old := changed.byID[n.Manifest.Supersedes]
+		if old == nil || old.Kind != "decision" || old.Manifest.Status != StatusAccepted || moved[old.ID] {
+			continue
+		}
+		moved[old.ID] = true
+		replaces = append(replaces, old.Path)
+		if err := edit(old, func(raw []byte) ([]byte, error) { return SetStatus(raw, StatusSuperseded, n.ID, "", "") }); err != nil {
+			return nil, nil, err
+		}
+		for _, by := range changed.Nodes {
+			if !slices.ContainsFunc(by.Manifest.Cites, func(c Cite) bool { return c.Ref == old.ID && !c.Superseded }) {
+				continue
+			}
+			if by.Kind == "proposal" {
+				return nil, nil, fmt.Errorf("the proposal %s cites %s, which the change replaces: write \"superseded\": true on that cite first: %w", by.Path, old.Path, ErrChange)
+			}
+			if err := edit(by, func(raw []byte) ([]byte, error) { return citeSuperseded(raw, old.ID) }); err != nil {
+				return nil, nil, err
 			}
 		}
 	}
-	sort.Strings(out)
-	return out
-}
-
-// Replaced lists the accepted decisions that the new decisions of changed
-// supersede. A change set moves no status, so both hold until a person moves the
-// old one.
-func Replaced(base, changed *Graph) []string {
-	var out []string
-	for _, n := range changed.Nodes {
-		if n.Kind != "decision" || base.byID[n.ID] != nil {
-			continue
-		}
-		if d := changed.byID[n.Manifest.Supersedes]; d != nil && d.Manifest.Status == StatusAccepted && !slices.Contains(out, d.Path) {
-			out = append(out, d.Path)
+	for file, raw := range files {
+		if err := write(file, raw); err != nil {
+			return nil, nil, err
 		}
 	}
-	sort.Strings(out)
-	return out
+	sort.Strings(answers)
+	sort.Strings(replaces)
+	return answers, replaces, nil
 }
 
 // SetDropStatus returns a drop's manifest with another status. A processed drop

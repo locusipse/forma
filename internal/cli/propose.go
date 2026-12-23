@@ -29,11 +29,13 @@ type changeReport struct {
 	Lint    lintCounts    `json:"lint"`
 	Impact  impact.Report `json:"impact"`
 
+	// The records that accepting it moves, because its new decisions settle them:
+	Answers  []string `json:"answers,omitempty"`  // the open questions they cite
+	Replaces []string `json:"replaces,omitempty"` // the accepted decisions they supersede
+
 	// Of a change set made from edits:
-	Edits    string      `json:"edits,omitempty"`    // their hash
-	Items    []arch.Item `json:"items,omitempty"`    // every part that differs, stated or inferred
-	Answers  []string    `json:"answers,omitempty"`  // the open questions its decisions cite
-	Replaces []string    `json:"replaces,omitempty"` // the accepted decisions its decisions supersede
+	Edits string      `json:"edits,omitempty"` // their hash
+	Items []arch.Item `json:"items,omitempty"` // every part the edits touch, stated or inferred
 }
 
 type lintCounts struct {
@@ -142,14 +144,22 @@ func keepChange(dir string, base, changed impact.Graph, change arch.ChangeSet, f
 		fmt.Fprintf(errw, "forma: %v\n", err)
 		return ExitProblems
 	}
-	diff, err := arch.Difference(base.G, changed.G)
+	settled, folder, err := settle(base, changed, &report)
+	defer os.RemoveAll(folder)
 	if errors.Is(err, arch.ErrChange) {
 		return refuse(err)
 	}
 	if err != nil {
 		return fail(errw, err)
 	}
-	rep, err := impact.Compare(base, changed)
+	diff, err := arch.Difference(base.G, changed.G, settled.G)
+	if errors.Is(err, arch.ErrChange) {
+		return refuse(err)
+	}
+	if err != nil {
+		return fail(errw, err)
+	}
+	rep, err := impact.Compare(base, settled)
 	var clash *units.CaseError
 	if errors.As(err, &clash) {
 		return refuse(fmt.Errorf("%w: it is not proposed", clash))
@@ -161,7 +171,7 @@ func keepChange(dir string, base, changed impact.Graph, change arch.ChangeSet, f
 	if err != nil {
 		return fail(errw, err)
 	}
-	change.Base, change.Changed, change.Diff = base.G, changed.G, diff
+	change.Base, change.Changed, change.Diff = base.G, settled.G, diff
 	var drop *arch.Node
 	if from != "" {
 		if drop, err = g.Resolve(from); err != nil {
@@ -173,7 +183,7 @@ func keepChange(dir string, base, changed impact.Graph, change arch.ChangeSet, f
 		change.From = drop.ID
 	}
 	report.Forma, report.Version = "change-report", 1
-	report.Lint, report.Impact = lintCounts{Warnings: warningsOf(changed.G)}, rep
+	report.Lint, report.Impact = lintCounts{Warnings: warningsOf(settled.G)}, rep
 	if change.Report, err = json.MarshalIndent(report, "", "  "); err != nil {
 		return fail(errw, err)
 	}
@@ -193,6 +203,33 @@ func keepChange(dir string, base, changed impact.Graph, change arch.ChangeSet, f
 	return answerProposed(dir, proposed{
 		ID: id, Name: named, Status: arch.StatusOpen, Text: change.Text, Undo: change.Undo, Report: report, Unplaced: unplaced,
 	}, diff, asJSON, out, errw)
+}
+
+// settle gives the changed graph with the records moved that its new decisions
+// settle, and names them in the report. That is a copy in folder, which the
+// caller removes, or the changed graph itself when there are none.
+func settle(base, changed impact.Graph, report *changeReport) (settled impact.Graph, folder string, err error) {
+	if folder, err = os.MkdirTemp("", "forma-settled-*"); err != nil {
+		return changed, "", err
+	}
+	dir := filepath.Join(folder, "graph")
+	if err = arch.CopyGraph(changed.G.Dir, dir, atomicfile.Write); err != nil {
+		return changed, folder, err
+	}
+	g, _, err := arch.Load(dir)
+	if err != nil {
+		return changed, folder, err
+	}
+	report.Answers, report.Replaces, err = g.Settle(base.G, atomicfile.Write)
+	if err != nil || len(report.Answers)+len(report.Replaces) == 0 {
+		return changed, folder, err
+	}
+	var said bytes.Buffer
+	settled, _, ok := openForImpact(folder, "the changed graph", &said)
+	if !ok {
+		return changed, folder, errors.New(strings.TrimSpace(said.String()))
+	}
+	return settled, folder, nil
 }
 
 // answerProposed says what a proposal holds and whether it can be accepted.
@@ -300,7 +337,7 @@ func proposeEdits(root, file, from string, asJSON bool, out, errw io.Writer) int
 	if !ok {
 		return code
 	}
-	report := changeReport{Edits: hash, Items: c.items, Answers: c.answers, Replaces: c.replaces}
+	report := changeReport{Edits: hash, Items: c.items}
 	change := arch.ChangeSet{Name: base.G.FreeName(set.Name), Text: set.Text, Undo: set.Undo}
 	var said bytes.Buffer
 	code = keepChange(dir, base, changed, change, drop.ID, report, c.unplaced, asJSON, out, &said)
@@ -350,12 +387,12 @@ func proposedBefore(dir string, n, drop *arch.Node, hash string, asJSON bool, ou
 	}, diff, asJSON, out, errw)
 }
 
-// writeMarks lists what a change set made from edits adds and edits.
+// writeMarks lists the parts of a change set made from edits, and the records
+// that accepting any change set moves.
 func writeMarks(out io.Writer, a proposed) {
-	if len(a.Report.Items) == 0 {
-		return
+	if len(a.Report.Items) > 0 {
+		fmt.Fprintf(out, "parts (%d)\n", len(a.Report.Items))
 	}
-	fmt.Fprintf(out, "parts (%d)\n", len(a.Report.Items))
 	for _, it := range a.Report.Items {
 		where := ""
 		if it.Mark == arch.Stated {
@@ -364,10 +401,10 @@ func writeMarks(out io.Writer, a proposed) {
 		fmt.Fprintf(out, "  %s%s  %s %s %s: %s\n", it.Mark, where, it.Does, it.Name, it.Part, it.Value)
 	}
 	for _, q := range a.Report.Answers {
-		fmt.Fprintf(out, "answers the open question %s\n", q)
+		fmt.Fprintf(out, "answers the open question %s, which accepting moves to answered\n", q)
 	}
 	for _, d := range a.Report.Replaces {
-		fmt.Fprintf(out, "replaces the decision %s, which holds until forma record moves it\n", d)
+		fmt.Fprintf(out, "replaces the decision %s, which accepting moves to superseded\n", d)
 	}
 	for _, s := range a.Unplaced {
 		fmt.Fprintf(out, "not used: lines %d to %d of the drop\n", s.First, s.Last)
