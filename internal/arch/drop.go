@@ -40,6 +40,59 @@ type dropManifest struct {
 	Files   []ManifestFile `json:"files"`
 }
 
+// A productManifest is the manifest of a product node that has only its name.
+type productManifest struct {
+	Forma   string         `json:"forma"`
+	Version int            `json:"version"`
+	ID      string         `json:"id"`
+	Kind    string         `json:"kind"`
+	Name    string         `json:"name"`
+	Files   []ManifestFile `json:"files"`
+}
+
+// StartWithDrop makes the graph of a project that has none: root/graph, with a
+// product node named product and the text as its first drop (see AddDrop). The
+// folder appears whole or not at all. It returns the graph folder with the
+// drop's ID and name.
+func StartWithDrop(root, product, name, from string, text []byte) (dir, id, named string, err error) {
+	if !nodeName.MatchString(product) {
+		return "", "", "", fmt.Errorf("%q cannot be the product's name, which has no dot, no control character and no space at either end: %w", product, ErrDrop)
+	}
+	draft, err := os.MkdirTemp(root, ".graph-*")
+	if err != nil {
+		return "", "", "", fmt.Errorf("write the graph: %w", err)
+	}
+	defer os.RemoveAll(draft)
+	prod, _ := Mint(ProductKind)
+	manifest, err := json.MarshalIndent(productManifest{
+		Forma: "node", Version: 1, ID: prod, Kind: ProductKind, Name: product, Files: []ManifestFile{},
+	}, "", "  ")
+	if err != nil {
+		return "", "", "", err
+	}
+	if err := os.Mkdir(filepath.Join(draft, prod), 0o755); err != nil {
+		return "", "", "", fmt.Errorf("write the graph: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(draft, prod, NodeManifestFile), append(manifest, '\n'), 0o644); err != nil {
+		return "", "", "", fmt.Errorf("write the graph: %w", err)
+	}
+	g, _, err := Load(draft)
+	if err != nil {
+		return "", "", "", err
+	}
+	if id, named, err = g.AddDrop(name, from, text); err != nil {
+		return "", "", "", err
+	}
+	if err := os.Chmod(draft, 0o755); err != nil {
+		return "", "", "", fmt.Errorf("write the graph: %w", err)
+	}
+	dir = filepath.Join(root, "graph")
+	if err := os.Rename(draft, dir); err != nil {
+		return "", "", "", fmt.Errorf("write the graph: %w", err)
+	}
+	return dir, id, named, nil
+}
+
 // AddDrop writes a new drop under the product, holding text byte for byte, and
 // returns its ID and its name. With an empty name it is named after from, a
 // file's name, and with neither after its ID; a name taken from a file gets a

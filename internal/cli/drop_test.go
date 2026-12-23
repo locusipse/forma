@@ -222,3 +222,75 @@ func TestDropMakesNothingStale(t *testing.T) {
 		t.Errorf("impact: exit %d %s%s", code, out, errw)
 	}
 }
+
+// The first drop of a project with no graph makes one, from the product's name.
+func TestDropStartsAGraph(t *testing.T) {
+	dir := t.TempDir()
+	file := writeText(t, "notes.txt", "a shelf\r\nfor films\n")
+	code, out, errw := run("drop", "--product", "Media Vault", dir, file)
+	if code != ExitOK || !strings.HasPrefix(out, "Media Vault: started (") || !strings.Contains(out, "\nnotes: new (") {
+		t.Fatalf("exit %d %q %s", code, out, errw)
+	}
+	n := nodeByPath(t, dir, "notes")
+	if n.Parent.Kind != arch.ProductKind || n.Parent.Name != "Media Vault" {
+		t.Errorf("the drop is under %+v", n.Parent.Manifest)
+	}
+	files := graphBytes(t, dir)
+	if len(files) != 3 || files[n.ID+"/text.md"] != "a shelf\r\nfor films\n" {
+		t.Errorf("the graph: %q", files)
+	}
+	if code, out, errw := run("lint", dir); code != ExitOK {
+		t.Errorf("lint: exit %d %s%s", code, out, errw)
+	}
+	// fmt has nothing to change in what the program wrote
+	if code, _, errw := run("fmt", dir); code != ExitOK || !reflect.DeepEqual(files, graphBytes(t, dir)) {
+		t.Errorf("fmt: exit %d %s", code, errw)
+	}
+	dropped(t, dir, file)
+	if got := inbox(t, dir); len(got) != 2 {
+		t.Errorf("the inbox: %v", got)
+	}
+}
+
+func TestDropStartsNoGraph(t *testing.T) {
+	ok := writeText(t, "ok.md", "x\n")
+	for name, c := range map[string]struct {
+		product, file string
+		setup         func(dir string) error
+		code          int
+		says          string
+	}{
+		"no product's name": {"", ok, nil, ExitUsage, "--product <name>"},
+		"a name with a dot": {"media.vault", ok, nil, ExitProblems, "cannot be the product's name"},
+		"an empty text":     {"Media Vault", writeText(t, "a.md", "\n"), nil, ExitProblems, "empty"},
+		"no such file":      {"Media Vault", filepath.Join(t.TempDir(), "none.md"), nil, ExitUsage, "none.md"},
+		"a graph folder with something else in it": {"Media Vault", ok, func(dir string) error {
+			return os.MkdirAll(filepath.Join(dir, "graph", "notes"), 0o755)
+		}, ExitProblems, "leave it out"},
+		"a folder of .kdl files": {"Media Vault", ok, func(dir string) error {
+			return os.WriteFile(filepath.Join(dir, "a.kdl"), nil, 0o644)
+		}, ExitUsage, ".kdl"},
+	} {
+		dir := t.TempDir()
+		if c.setup != nil {
+			if err := c.setup(dir); err != nil {
+				t.Fatal(err)
+			}
+		}
+		before, _ := os.ReadDir(dir)
+		if code, _, errw := run("drop", "--product", c.product, dir, c.file); code != c.code || !strings.Contains(errw, c.says) {
+			t.Errorf("%s: exit %d %q", name, code, errw)
+		}
+		if after, _ := os.ReadDir(dir); len(after) != len(before) {
+			t.Errorf("%s: left behind %v", name, after)
+		}
+	}
+	dir := gameEngineCopy(t)
+	before := graphBytes(t, dir)
+	if code, _, errw := run("drop", "--product", "Other", dir, ok); code != ExitProblems || !strings.Contains(errw, "leave it out") {
+		t.Errorf("a project with a graph: exit %d %q", code, errw)
+	}
+	if !reflect.DeepEqual(before, graphBytes(t, dir)) {
+		t.Error("a refused drop changed the graph")
+	}
+}

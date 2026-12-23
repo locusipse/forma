@@ -1,6 +1,7 @@
 package arch
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -52,6 +53,9 @@ func IsGraphFolder(dir string) bool {
 	return false
 }
 
+// ErrNoGraph is a folder that is there and holds no graph.
+var ErrNoGraph = errors.New("no graph")
+
 // Dir finds the graph folder of a project: path/graph, or path itself when
 // it is a graph folder.
 func Dir(path string) (string, error) {
@@ -68,7 +72,7 @@ func Dir(path string) (string, error) {
 	if n := kdlFiles(path); n > 0 {
 		return "", fmt.Errorf("no graph in %s: it holds %d .kdl %s, which forma does not read", path, n, plural(n, "file", "files"))
 	}
-	return "", fmt.Errorf("no graph in %s: expected a graph/ folder or a folder of node folders", path)
+	return "", fmt.Errorf("%w in %s: expected a graph/ folder or a folder of node folders", ErrNoGraph, path)
 }
 
 // kdlFiles counts the .kdl files directly in a folder, not those whose name
