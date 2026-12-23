@@ -1226,7 +1226,7 @@ are always present:
 }
 ```
 
-### `forma drop [--name <name>] [dir] <file | ->`
+### `forma drop [--name <name>] [--product <name>] [dir] <file | ->`
 
 Puts a text in the project's inbox: a brain dump, a conversation, a file. The
 text is kept byte for byte and is never edited. With `-` it is read from the
@@ -1245,8 +1245,19 @@ on checkout, which edits the text too; `graph/DROP-*/text.md -text` in
 
 The drop is named after the file, with a number when the name is taken, or with
 `--name`. Text from the standard input is named after the end of its ID.
-A text that is empty or not UTF-8 is refused, and so is a project with no graph:
-write its product node first. Errors elsewhere in the graph do not stop a drop.
+A text that is empty or not UTF-8 is refused. Errors elsewhere in the graph do
+not stop a drop.
+
+A project with no graph starts with its first drop: `--product` gives the
+product's name, and the program makes `graph/` with a product node of that name
+and the drop. Without `--product` it refuses, and with it a project that has a
+`graph/` folder is refused.
+
+```
+$ forma drop --product "Media Vault" notes.txt
+Media Vault: started (graph)
+notes: new (graph/DROP-01a2a0c1-5b0e-7c11-9d52-6f0f4be1a7c3)
+```
 
 A drop is `new`, `processed` or `set-aside`. `forma query inbox` lists them all, and
 `forma record <drop> set-aside` puts one away. No command makes one `processed` yet.
