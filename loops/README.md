@@ -87,7 +87,7 @@ deadline that counts the time spent at a gate, and only the first allows a day.
 
 - One model turn groups the whole queue, so a run takes the oldest records that
   fit in it, between 100 and 200 of ordinary length, and lists the rest as `waiting`. A
-  group has at most 12. A record too long for one turn with its decisions is left
+  group has at most 12. A record too long for one turn or one gate with its decisions is left
   out and listed as `oversized`.
 - Nothing checks that a choice obeys the decision it names, or that a decision it
   ignored did not apply. The gate shows the names for you to judge.

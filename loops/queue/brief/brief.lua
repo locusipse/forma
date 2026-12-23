@@ -120,6 +120,9 @@ local function read_briefs(reply)
     elseif not is_option(known[item.id], item.choice) then
       return nil, "the choice for " .. item.id .. " is not one of its options, word for word"
     end
+    if #decisions > 0 and item.follows == nil then
+      return nil, "the choice for " .. item.id .. " does not say which decisions it follows: give an empty list for none"
+    end
     local wrong = wrong_follows(known[item.id], item.follows)
     if wrong ~= nil then
       return nil, wrong

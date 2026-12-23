@@ -20,6 +20,9 @@ local BRIEF_BYTES = 800
 local MAX_REPLY_BYTES = 60000
 local REPLY_BRIEF_BYTES = 1000
 local REPLY_DECISION_BYTES = 50
+-- A gate holds 15,000 bytes of a group's records and text. This is what one record may take of it, so that a record
+-- alone always fits with its title and recommendation.
+local MAX_GATE_RECORD_BYTES = 12500
 local REJECT_PROPOSAL = "Reject the proposal."
 
 local function forma(key, argv)
@@ -109,15 +112,34 @@ local function reply_bytes(record)
   return longest + REPLY_BRIEF_BYTES + REPLY_DECISION_BYTES * #(record.decisions or {})
 end
 
--- The oldest records that fit are taken, and the rest wait for another run. A record that fits no turn of its own with
--- its decisions is left out and reported: it is never briefed without them.
+-- The most bytes a record can take of its gate's text, with its brief at its longest.
+local function gate_bytes(record)
+  local longest = 0
+  for _, option in ipairs(record.options or {}) do
+    longest = math.max(longest, #option)
+  end
+  local bytes = #record.name + BRIEF_BYTES + longest + #(record.recommend or "")
+  for _, id in ipairs(record.decisions or {}) do
+    bytes = bytes + #decisions[id].row.name + 100
+  end
+  return bytes
+end
+
+local function fits_alone(record)
+  return size_of(record) + BRIEF_BYTES + longest_option(record) <= MAX_REQUEST_BYTES
+    and brief_bytes(record, {}) <= MAX_REQUEST_BYTES
+    and reply_bytes(record) <= MAX_REPLY_BYTES
+    and gate_bytes(record) <= MAX_GATE_RECORD_BYTES
+end
+
+-- The oldest records that fit are taken, and the rest wait for another run. A record that fits no turn or no gate of its own
+-- with its decisions is left out and reported: it is never briefed without them.
 local taken, waiting, oversized, bytes = {}, {}, {}, 0
 for _, record in ipairs(records) do
-  local own = size_of(record) + BRIEF_BYTES + longest_option(record)
-  if own > MAX_REQUEST_BYTES or brief_bytes(record, {}) > MAX_REQUEST_BYTES or reply_bytes(record) > MAX_REPLY_BYTES then
+  if not fits_alone(record) then
     oversized[#oversized + 1] = record.id
   else
-    bytes = bytes + own
+    bytes = bytes + size_of(record) + BRIEF_BYTES + longest_option(record)
     if bytes <= MAX_REQUEST_BYTES then
       taken[#taken + 1] = record
     else
@@ -127,7 +149,7 @@ for _, record in ipairs(records) do
 end
 records = taken
 if #records == 0 then
-  return wf.fail("record_too_long", "no record fits one model turn with its decisions; the oldest is " .. oversized[1])
+  return wf.fail("record_too_long", "no record fits one model turn and one gate with its decisions; the oldest is " .. oversized[1])
 end
 
 local CHILD_GRANTS = { "turn.call", "workspace.read" }
