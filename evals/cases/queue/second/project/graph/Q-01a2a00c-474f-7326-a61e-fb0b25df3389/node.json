@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-474f-7326-a61e-fb0b25df3389",
+  "kind": "question",
+  "name": "address-for-a-lost-thing",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-453b-77b6-a858-4e69aaed9657",
+    "DM-01a2a00c-4425-757d-9998-fa6fea31ff44"
+  ],
+  "options": [
+    "It is deleted each January, with those of the year before.",
+    "It is kept, in case the same person loses something else.",
+    "It is deleted when the thing is sent, or is no longer looked for."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a2a00c-451e-772b-aa7a-04a900ab1993",
+  "kind": "data-model",
+  "name": "crossing-log",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "intent": "What was known on each crossing, and when. After an accident an inspector reads it to learn what the crew knew at that moment.",
+  "exposes": [
+    {
+      "names": [
+        "log-entry"
+      ],
+      "promise": "Each entry has its time and who wrote it."
+    }
+  ],
+  "files": []
+}

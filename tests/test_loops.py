@@ -79,6 +79,13 @@ class OneSetOfSkills(unittest.TestCase):
             recordings = record.testdata(bundle) / "recordings.jsonl"
             self.assertTrue(recordings.read_text(encoding="utf-8").strip(), bundle)
 
+    def test_the_recordings_hold_every_turn_and_a_repair_of_each(self):
+        turns = [json.loads(line)["input"]["messages"][0]["content"] for bundle in ("brief", "group")
+                 for line in (record.testdata(bundle) / "recordings.jsonl").read_text(encoding="utf-8").splitlines()]
+        asked = {(json.loads(task["text"])["task"], "An earlier reply could not be used" in said["text"])
+                 for said, task in turns}
+        self.assertEqual({(task, again) for task in ("brief", "group", "place") for again in (False, True)}, asked)
+
     def changed(self, change):
         with tempfile.TemporaryDirectory(prefix="forma-loops-") as tmp:
             shutil.copytree(LOOPS, Path(tmp) / "loops")
@@ -166,7 +173,13 @@ class WithCenturion(unittest.TestCase):
         if change:
             change(saved)
         (folder / "replies.json").write_text(json.dumps(saved), encoding="utf-8")
+        # Each prompt is kept, so a test can tell what a turn was asked and why it was asked again.
+        reads = "    prompt = sys.stdin.read()\n"
         text = record.FAKE.read_text(encoding="utf-8")
+        self.assertEqual(1, text.count(reads))
+        text = text.replace(reads, reads + "    with open(HERE + '/prompts.jsonl', 'a') as f:\n"
+                                           "        f.write(json.dumps(prompt) + '\\n')\n")
+        (folder / "prompts.jsonl").unlink(missing_ok=True)
         ending = "    sys.exit(main())\n"
         self.assertTrue(text.endswith(ending))
         path = folder / "claude"
@@ -295,7 +308,14 @@ class Loop(WithCenturion):
         case = cases.load("queue", "backlog")
         self.install(Path(case.project_dir()))
         ids = {m["name"]: i for i, m in backlog.records(case).items()}
-        saved = json.loads((LOOPS / "queue/testdata/replies.json").read_text(encoding="utf-8"))["groups"]
+        saved = json.loads((LOOPS / "queue/testdata/replies.json").read_text(encoding="utf-8"))
+        # What the second turn does to the groups of the first: here it joins a record to one and makes another.
+        joins, made = saved["places"]["joins"], saved["places"]["groups"]
+        self.assertTrue(joins and made)
+        placed = {j["record"] for j in joins} | {i for g in made for i in g["records"]}
+        saved = made + [{**g, "records": [i for i in g["records"] if i not in placed]
+                         + [j["record"] for j in joins if j["group"] == g["title"]]} for g in saved["groups"]]
+        saved = [g for g in saved if g["records"]]
         # The gates come in the order of the groups' oldest records, and an ID sorts by when it was minted.
         groups = sorted((g for g in saved if g["records"][0] in ids.values()), key=lambda g: min(g["records"]))
         rejected, edited, expected = 2, 3, set()
@@ -353,7 +373,8 @@ class Loop(WithCenturion):
         self.settled(ids["no-forecast"], "answered", answer="Water as the schedule says.")
         self.settled(ids["water-by-photo"], "rejected")
         self.assertEqual(["cheap", "unstated"], [g["undo"] for g in result["groups"]])
-        # The stand-in's first replies were refused: a choice that is no option, and a record in two groups.
+        # The stand-in's first replies were refused: a choice that is no option, a record in two groups, and a join to a
+        # group that does not exist.
         saved = json.loads((record.HERE / "replies.json").read_text(encoding="utf-8"))["briefs"]
         self.assertEqual([{"id": i, **saved[i]} for i in sorted(saved) if i in ids.values()],
                          sorted(result["briefs"], key=lambda b: b["id"]))
@@ -446,6 +467,120 @@ class Loop(WithCenturion):
         run = self.go_on()
         self.assertEqual("failed", run["status"], run)
         self.assertIn("it leaves out " + ident, json.dumps(run))
+        self.assertEqual([], json.loads(self.centurion("gate", "list", run["id"]).stdout)["gates"])
+        self.assertEqual(set(), self.changed_nodes())
+
+    def group_rows(self, count):
+        """Rows of the backlog with a brief and a choice, each cheap to undo, and their IDs."""
+        case = json.loads((record.testdata("group") / "cases/backlog.json").read_text(encoding="utf-8"))
+        rows = [{**r, "undo": "cheap"} for r in case["input"]["records"][:count]]
+        return rows, [r["id"] for r in rows]
+
+    def prompts(self):
+        return [json.loads(line) for line in (self.tmp / "stand-in/prompts.jsonl").read_text(encoding="utf-8").splitlines()]
+
+    def test_the_records_left_alone_are_placed(self):
+        self.install(record.PROPOSALS)
+        rows, ids = self.group_rows(7)
+        rows[0]["undo"], rows[5]["undo"] = "one-way", "costly"
+        first = [{"title": "Shared", "recommendation": "Because.", "records": [ids[1], ids[3]]},
+                 *({"title": "Alone %d" % n, "recommendation": "Why %d." % n, "records": [ids[n]]} for n in (0, 2, 4, 5, 6))]
+        places = {"joins": [{"record": ids[0], "group": 1}],
+                  "groups": [{"title": "New", "recommendation": "Both.", "records": [ids[6], ids[5]]}]}
+        run = self.step("group", "placed", rows, lambda saved: saved.update(
+            groups=first, places=places, refused_first={"group": {}, "place": {}}))
+        self.assertEqual("completed", run["status"], run)
+
+        def group(title, recommendation, undo, *members):
+            return {"title": title, "recommendation": recommendation, "undo": undo,
+                    "records": [{"id": ids[n], "choice": rows[n]["choice"]} for n in members]}
+        # A dearer record makes its group dearer, and the oldest record decides the order.
+        self.assertEqual([group("Shared", "Because.", "one-way", 0, 1, 3), group("Alone 2", "Why 2.", "cheap", 2),
+                          group("Alone 4", "Why 4.", "cheap", 4), group("New", "Both.", "costly", 5, 6)],
+                         run["result"]["groups"])
+        # The stand-in says 0.001 for each turn.
+        self.assertAlmostEqual(0.002, run["result"]["cost_usd"])
+        _, prompt = self.prompts()
+        task = json.loads(prompt[prompt.index('{"'):prompt.rindex("}") + 1])
+        self.assertEqual("place", task["task"])
+        self.assertEqual([{"group": 1, "title": "Shared", "recommendation": "Because.", "records": [
+            {"id": ids[n], "name": rows[n]["name"], "choice": rows[n]["choice"]} for n in (1, 3)]}], task["groups"])
+        self.assertEqual([ids[n] for n in (0, 2, 4, 5, 6)], [r["id"] for r in task["records"]])
+        for asked in task["records"]:
+            row = next(r for r in rows if r["id"] == asked["id"])
+            self.assertEqual({k: row[k] for k in ("text", "options", "brief", "choice", "undo")},
+                             {k: asked[k] for k in ("text", "options", "brief", "choice", "undo")})
+
+    def test_records_are_placed_only_when_one_is_alone_beside_another_group(self):
+        self.install(record.PROPOSALS)
+        rows, ids = self.group_rows(4)
+        for name, groups, turns in (("one group", [ids], 1), ("one record", [ids[:1]], 1),
+                                    ("none alone", [ids[:2], ids[2:]], 1), ("all alone", [[i] for i in ids], 2)):
+            with self.subTest(name):
+                run = self.step("group", name.replace(" ", "-"), rows[:sum(map(len, groups))], lambda saved: saved.update(
+                    groups=[{"title": "t", "recommendation": "r", "records": g} for g in groups],
+                    places={"joins": [], "groups": []}, refused_first={"group": {}, "place": {}}))
+                self.assertEqual("completed", run["status"], run)
+                self.assertEqual(groups, [[r["id"] for r in g["records"]] for g in run["result"]["groups"]])
+                self.assertEqual(turns, len(self.prompts()))
+                self.assertAlmostEqual(turns * 0.001, run["result"]["cost_usd"])
+
+    def test_a_bad_placing_is_refused_and_repaired(self):
+        self.install(record.PROPOSALS)
+        rows, ids = self.group_rows(27)
+
+        def join(n, group=1):
+            return {"record": ids[n], "group": group}
+
+        def new(*members, title="New", recommendation="Both."):
+            return {"title": title, "recommendation": recommendation, "records": [ids[n] for n in members]}
+        # Records 0 to 11 are one group, 12 and 13 another whose text nearly fills a gate, and the others are alone.
+        held = sum(len((r["name"] + r["brief"] + r["choice"]).encode()) + 100 for r in rows[12:14])
+        first = [new(*range(12), title="Full"), new(12, 13, title="Long", recommendation="x" * (15000 - held - len("Long"))),
+                 *(new(n, title="Alone %d" % n) for n in range(14, 27))]
+        bad = {
+            "no such record": ([{"record": "Q-none", "group": 1}], [], "Q-none is not one of the records left alone"),
+            "join of a grouped record": ([join(0, 2)], [], ids[0] + " is not one of the records left alone"),
+            "new group of a grouped record": ([], [new(14, 0)], ids[0] + " is not one of the records left alone"),
+            "joined twice": ([join(14), join(14, 2)], [], ids[14] + " is in more than one place"),
+            "joined and grouped": ([join(14)], [new(14, 15)], ids[14] + " is in more than one place"),
+            "twice in one group": ([], [new(14, 14)], ids[14] + " is in more than one place"),
+            "in two new groups": ([], [new(14, 15), new(15, 16)], ids[15] + " is in more than one place"),
+            "group 0": ([join(14, 0)], [], "there is no group 0 for " + ids[14]),
+            "group 3": ([join(14, 3)], [], "there is no group 3 for " + ids[14]),
+            "new group of one": ([], [new(14)], "has fewer than 2 records"),
+            "new group of 13": ([], [new(*range(14, 27))], "would have 13 records, more than 12"),
+            "no title": ([], [new(14, 15, title="")], "new group 1 has no title or no recommendation"),
+            "no recommendation": ([], [new(14, 15, recommendation="")], "new group 1 has no title or no recommendation"),
+            "13th record joins": ([join(14)], [], 'the group "Full" would have 13 records, more than 12'),
+            "gate overfilled by a join": ([join(14, 2)], [], 'the group "Long" would be too long to show at one gate'),
+            "new group too long": ([], [new(14, 15, recommendation="x" * 15000)],
+                                   'the group "New" would be too long to show at one gate'),
+        }
+        good = {"joins": [], "groups": [new(14, 15)]}
+        for number, (name, (joins, groups, why)) in enumerate(bad.items()):
+            with self.subTest(name):
+                run = self.step("group", "once-%d" % number, rows, lambda saved: saved.update(
+                    groups=first, places=good, refused_first={"group": {}, "place": {"joins": joins, "groups": groups}}))
+                self.assertEqual("completed", run["status"], run)
+                self.assertEqual([ids[:12], ids[12:14], ids[14:16], *([i] for i in ids[16:])],
+                                 [[r["id"] for r in g["records"]] for g in run["result"]["groups"]])
+                prompts = self.prompts()
+                self.assertEqual(3, len(prompts))
+                self.assertIn(why, prompts[-1][:prompts[-1].index('{"')])
+                self.assertAlmostEqual(0.003, run["result"]["cost_usd"])
+        run = self.step("group", "twice", rows, lambda saved: saved.update(
+            groups=first, places={"joins": [join(14, 3)], "groups": []}, refused_first={"group": {}, "place": {}}))
+        self.refused_twice(run, "there is no group 3 for " + ids[14])
+        self.assertEqual("invalid_places", run["error"]["code"])
+
+    def test_a_placing_that_is_refused_twice_ends_the_run_before_any_gate(self):
+        self.install(record.PROPOSALS)
+        self.env["CENTURION_CLAUDE"] = str(self.stand_in(
+            lambda saved: saved.update(places=saved["refused_first"]["place"])))
+        run = self.go_on()
+        self.assertEqual("failed", run["status"], run)
+        self.assertIn("there is no group 2", json.dumps(run))
         self.assertEqual([], json.loads(self.centurion("gate", "list", run["id"]).stdout)["gates"])
         self.assertEqual(set(), self.changed_nodes())
 
@@ -579,6 +714,7 @@ fi
             saved["briefs"] = {i: {"brief": "b" * 700, "choice": options[0]} for i in many}
             saved["groups"] = [{"title": i, "recommendation": "Because.", "records": many[n:n + 2]}
                                for n, i in enumerate(many) if n % 2 == 0]
+            saved["places"] = saved["refused_first"]["place"] = {"joins": [], "groups": []}
         self.env["CENTURION_CLAUDE"] = str(self.stand_in(reply))
         self.at_gate(1)
         self.assertIn(": %s\n" % many[0], self.gate(1)["summary"])

@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-46a4-72f6-ab05-0c484d89d930",
+  "kind": "question",
+  "name": "number-for-alerts",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "DM-01a2a00c-4425-757d-9998-fa6fea31ff44",
+    "LIB-01a2a00c-4553-771f-9930-7e97974d4755"
+  ],
+  "options": [
+    "Until the person answers a message with the word stop.",
+    "Until that crossing has landed.",
+    "Until two years have passed without a booking."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

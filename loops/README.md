@@ -14,7 +14,9 @@ them for one person to decide:
 2. It writes a brief for each record and chooses one of its options, eight
    records to a model turn.
 3. It groups the records that one principle answers, each group
-   with a recommendation and what it costs to undo.
+   with a recommendation and what it costs to undo. A second turn takes the
+   records left alone and puts each where a group's principle answers it, or
+   leaves it alone.
 4. It stops at one gate for each group, one after another. The gate shows the
    recommendation, and each record with its brief and its recommended option.
 5. When you approve a group, `forma record` moves each of its records: a
@@ -38,7 +40,7 @@ not show it: a choice a builder must follow needs a decision record.
 |---|---|
 | [queue/queue/](queue/queue/) | The conductor: reads the queue, starts the other two, asks at the gates and moves the records |
 | [queue/brief/](queue/brief/) | Writes the briefs of one batch and chooses an option for each record, in one model turn |
-| [queue/group/](queue/group/) | Groups the briefed records without changing a choice, in one model turn |
+| [queue/group/](queue/group/) | Groups the briefed records without changing a choice, in one model turn, and places the records left alone in a second |
 | [install.py](install.py) | Fills in the grants for one project and installs the three bundles |
 
 `brief` and `group` read the plugin's
@@ -51,7 +53,7 @@ stops on, and that it needs an approval, come from the skill's
 Lua checks each reply and never repairs it: every record is in exactly one
 group, a choice is one of the record's options word for word, and what a group
 costs to undo is worked out from its records. A reply that fails gets one more
-turn, told what was wrong. A second failure ends the run before any gate.
+turn, told what was wrong. A second failure of the same turn ends the run before any gate.
 
 ### Run it
 

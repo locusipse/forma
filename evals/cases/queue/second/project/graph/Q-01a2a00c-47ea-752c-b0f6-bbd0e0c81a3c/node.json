@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-47ea-752c-b0f6-bbd0e0c81a3c",
+  "kind": "question",
+  "name": "pay-on-the-ramp",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-44a7-76a0-8a15-437d5129839b",
+    "OUT-01a2a00c-4408-762f-a6fa-a5e633bf96bc"
+  ],
+  "options": [
+    "The device takes the card once the card company has answered, and not before that.",
+    "The device takes the card, and sends the payment when it next has a connection.",
+    "They buy a ticket on their own phone, from a sign with the web address."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

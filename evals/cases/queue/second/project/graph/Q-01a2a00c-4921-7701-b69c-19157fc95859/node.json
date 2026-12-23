@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-4921-7701-b69c-19157fc95859",
+  "kind": "question",
+  "name": "one-more-walks-off",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "DM-01a2a00c-451e-772b-aa7a-04a900ab1993",
+    "LIB-01a2a00c-44db-7334-ac4b-347df19c7109"
+  ],
+  "options": [
+    "That 84 were counted at the start, and 85 at the end.",
+    "That 85 were on board, as the crew is sure.",
+    "That 84 were on board, marked as unsure."
+  ],
+  "undo": "one-way",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

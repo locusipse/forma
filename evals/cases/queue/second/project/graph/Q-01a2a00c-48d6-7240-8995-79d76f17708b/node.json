@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-48d6-7240-8995-79d76f17708b",
+  "kind": "question",
+  "name": "what-a-ticket-is-checked-against",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-44a7-76a0-8a15-437d5129839b"
+  ],
+  "options": [
+    "The list it fetched last, and the signature for tickets sold since then.",
+    "The booking system, which it asks at each scan, so that the answer is never old.",
+    "The booking system, with a call to the office when it gives no answer."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

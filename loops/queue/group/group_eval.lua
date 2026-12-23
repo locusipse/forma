@@ -1,8 +1,9 @@
 -- The eval of the group bundle, on the whole backlog of evals/cases/queue/backlog/ and on the small graph with proposals in
 -- loops/queue/testdata/proposals/. The cases hold the rows of `forma query record`, each with a brief and a choice.
 --
--- The scorers check structure: every record in one group, the group sizes, the choices as they were given, and what each
--- group costs to undo. None checks whether a group's sentence leads to the choices of its records: the person at its gate
+-- The scorers check structure: every record in one group, the group sizes, the order, the choices as they were given, and
+-- what each group costs to undo. They see the groups after the second turn, which places the records left alone. None
+-- checks whether a group's sentence leads to the choices of its records: the person at its gate
 -- does.
 --
 -- THE RECORDINGS ARE NOT A MODEL'S. testdata/group_eval/recordings.jsonl was made with `centurion eval --live --update`
@@ -60,6 +61,27 @@ return {
         end
       end
       return true, #output.groups .. " groups"
+    end,
+    oldest_first = function(case, output)
+      local place = {}
+      for at, record in ipairs(case.input.records) do
+        place[record.id] = at
+      end
+      local group_before = 0
+      for _, group in ipairs(output.groups) do
+        local before = 0
+        for _, member in ipairs(group.records) do
+          if place[member.id] < before then
+            return false, member.id .. " comes after a newer record of its group"
+          end
+          before = place[member.id]
+        end
+        if place[group.records[1].id] < group_before then
+          return false, group.title .. " comes after a group whose oldest record is newer"
+        end
+        group_before = place[group.records[1].id]
+      end
+      return true
     end,
     stated = function(_, output)
       for at, group in ipairs(output.groups) do

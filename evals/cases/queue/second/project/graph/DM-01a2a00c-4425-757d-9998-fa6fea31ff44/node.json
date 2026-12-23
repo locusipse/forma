@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DM-01a2a00c-4425-757d-9998-fa6fea31ff44",
+  "kind": "data-model",
+  "name": "passenger-details",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "intent": "What a passenger tells us for one purpose: a name, a phone number, a plate. Every person in the office can read it.",
+  "exposes": [
+    {
+      "names": [
+        "details-of"
+      ],
+      "promise": "A detail is held once, with what it was given for."
+    }
+  ],
+  "files": []
+}

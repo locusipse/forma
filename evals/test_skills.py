@@ -227,6 +227,9 @@ GRADER_LINES = {
         "word for word", "It decides nothing", "`brief`", "`group`", '{"briefs": [{"id": "...", "brief": "...", "choice": "..."}]}',
         '{"groups": [{"title": "...", "recommendation": "...", "records": ["<id>", ...]}]}',
         "Grouping changes none of them",
+        '`place`', '{"joins": [{"record": "<id>", "group": 1}], "groups": [{"title": "...", "recommendation": "...", "records": ["<id>", ...]}]}',
+        "Go through every group before you answer", "whose title and recommendation stay as they are",
+        "A record that passes neither stays alone", "Placing changes no choice", "new ones of two or more",
     ],
     "shape-check": [
         "edits nothing", "byte for byte", "forma query shape", "exactly as the program gave them",

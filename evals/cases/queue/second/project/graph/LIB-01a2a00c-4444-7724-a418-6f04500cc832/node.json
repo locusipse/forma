@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a2a00c-4444-7724-a418-6f04500cc832",
+  "kind": "library",
+  "name": "places",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "intent": "Shares out the places on a crossing. The island has no hospital, no secondary school and one shop, which is supplied by this boat alone.",
+  "requires": [
+    {
+      "node": "DM-01a2a00c-4425-757d-9998-fa6fea31ff44",
+      "uses": [
+        {
+          "name": "details-of"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "share-place"
+      ],
+      "promise": "No place is sold twice."
+    }
+  ],
+  "files": []
+}

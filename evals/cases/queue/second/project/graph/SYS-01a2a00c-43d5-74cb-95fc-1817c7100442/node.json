@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a00c-43d5-74cb-95fc-1817c7100442",
+  "kind": "system",
+  "name": "notices",
+  "parent": "PROD-01a2a00c-436b-719f-95b0-726aabdb9c24",
+  "intent": "Tells passengers what has changed about their crossing.",
+  "exposes": [
+    {
+      "names": [
+        "tell"
+      ],
+      "promise": "A change reaches everyone it touches."
+    }
+  ],
+  "files": []
+}

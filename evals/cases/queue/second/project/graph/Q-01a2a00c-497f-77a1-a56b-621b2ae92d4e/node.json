@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-497f-77a1-a56b-621b2ae92d4e",
+  "kind": "question",
+  "name": "first-words-of-a-message",
+  "parent": "SYS-01a2a00c-43d5-74cb-95fc-1817c7100442",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4553-771f-9930-7e97974d4755"
+  ],
+  "options": [
+    "The number of the booking, and the new time after it.",
+    "The reason, so that the new time makes sense.",
+    "The new time, and after it the reason."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

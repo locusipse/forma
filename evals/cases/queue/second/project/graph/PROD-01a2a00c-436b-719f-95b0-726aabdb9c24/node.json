@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a2a00c-436b-719f-95b0-726aabdb9c24",
+  "kind": "product",
+  "name": "skerry-ferry",
+  "files": [
+    {
+      "path": "background.md",
+      "type": "prose"
+    }
+  ]
+}

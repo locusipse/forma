@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a2a00c-453b-77b6-a858-4e69aaed9657",
+  "kind": "library",
+  "name": "lost-things",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "intent": "Finds the owners of things left on board and sends the things back.",
+  "requires": [
+    {
+      "node": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+      "uses": [
+        {
+          "name": "sell-crossing"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "find-owner"
+      ],
+      "promise": "A thing is given to one person."
+    }
+  ],
+  "files": []
+}

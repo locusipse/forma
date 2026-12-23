@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a2a00c-44be-756a-a495-2376041f2524",
+  "kind": "library",
+  "name": "loading",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "intent": "Draws a plan of where each vehicle stands on the deck, from the lengths given at booking.",
+  "requires": [
+    {
+      "node": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+      "uses": [
+        {
+          "name": "sell-crossing"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "deck-plan"
+      ],
+      "promise": "The plan has room for every booked vehicle."
+    }
+  ],
+  "files": []
+}

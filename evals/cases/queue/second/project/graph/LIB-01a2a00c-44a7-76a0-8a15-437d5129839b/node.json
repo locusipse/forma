@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a2a00c-44a7-76a0-8a15-437d5129839b",
+  "kind": "library",
+  "name": "gate",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "intent": "Checks people in as they walk on, on a device that one crew member holds.",
+  "requires": [
+    {
+      "node": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+      "uses": [
+        {
+          "name": "sell-crossing"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "check-in"
+      ],
+      "promise": "A ticket is checked in once."
+    }
+  ],
+  "files": []
+}

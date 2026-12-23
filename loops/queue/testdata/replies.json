@@ -428,11 +428,24 @@
       ]
     },
     {
-      "title": "Parking a node",
-      "recommendation": "Mark a parked node in its manifest, take what is under it along, and fail whatever still requires it. The author then settles each dependency on purpose. Against it: parking one node may mean editing several.",
+      "title": "How a node is parked",
+      "recommendation": "Mark it in its manifest, so that nothing moves. Against it: the folder still turns up in a listing.",
       "records": [
-        "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb",
+        "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb"
+      ]
+    },
+    {
+      "title": "How far parking reaches",
+      "recommendation": "Take what is under the node along, and fail what requires it. Against it: parking one node may mean editing several.",
+      "records": [
         "Q-01a29f2b-141b-7601-a58f-08172bc12bc5"
+      ]
+    },
+    {
+      "title": "Hidden files in a folder",
+      "recommendation": "Ignore what the system leaves behind. Against it: a file somebody hid on purpose is ignored too.",
+      "records": [
+        "Q-01a29f2b-13df-7187-8738-838d956a93db"
       ]
     },
     {
@@ -447,7 +460,6 @@
       "title": "Small rules the new storage needs",
       "recommendation": "Write down a rule for each small case, keep the guarantees a single file gives, and let the check ignore what the system leaves behind. A rule only in code gets lost. Against it: more rules to read.",
       "records": [
-        "Q-01a29f2b-13df-7187-8738-838d956a93db",
         "Q-01a29f2b-1437-707f-8ee3-b16805abae7b",
         "Q-01a29f2b-1452-71f0-8b3f-6492879bef15"
       ]
@@ -479,6 +491,33 @@
         "PROP-01a29f2b-155e-70c4-9da0-d5b06181ec71"
       ],
       "leave_out": []
+    },
+    "place": {
+      "joins": [
+        {
+          "record": "PROP-01a29f2b-155e-70c4-9da0-d5b06181ec71",
+          "group": 2
+        }
+      ],
+      "groups": []
     }
+  },
+  "places": {
+    "joins": [
+      {
+        "record": "Q-01a29f2b-13df-7187-8738-838d956a93db",
+        "group": "Small rules the new storage needs"
+      }
+    ],
+    "groups": [
+      {
+        "title": "Parking a node",
+        "recommendation": "Mark a parked node in its manifest, take what is under it along, and fail whatever still requires it. The author then settles each dependency on purpose. Against it: parking one node may mean editing several.",
+        "records": [
+          "Q-01a29f2b-1255-7580-b89a-4a5be2eeedbb",
+          "Q-01a29f2b-141b-7601-a58f-08172bc12bc5"
+        ]
+      }
+    ]
   }
 }

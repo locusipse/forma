@@ -1,0 +1,10 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "OUT-01a2a00c-4408-762f-a6fa-a5e633bf96bc",
+  "kind": "outside",
+  "name": "card-company",
+  "parent": "PROD-01a2a00c-436b-719f-95b0-726aabdb9c24",
+  "intent": "Takes card payments, and accepts one that was stored and sent later when it is under fifty pounds.",
+  "files": []
+}

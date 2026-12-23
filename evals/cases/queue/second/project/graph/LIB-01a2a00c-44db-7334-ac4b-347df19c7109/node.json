@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a2a00c-44db-7334-ac4b-347df19c7109",
+  "kind": "library",
+  "name": "limits",
+  "parent": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+  "intent": "Adds up the people and the weight on board. The boat may carry 97 people and 60 tonnes, and it is unsafe above either.",
+  "requires": [
+    {
+      "node": "LIB-01a2a00c-44a7-76a0-8a15-437d5129839b",
+      "uses": [
+        {
+          "name": "check-in"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "add-up"
+      ],
+      "promise": "It says no when a limit is passed."
+    }
+  ],
+  "files": []
+}

@@ -170,6 +170,9 @@ def grade(result, case):
     notes = ["precision: %.2f of the pairs grouped together are together in the key" % precision,
              "recall: %.2f of the pairs together in the key are grouped together" % recall,
              "groups: %d, the key has %d (%s)" % (len(groups), len(wanted), key(case)["status"])]
+    if key(case)["status"] != "approved":
+        notes.insert(0, "the key is a %s that the maintainer has not approved, so `answers` is measured against a proposal"
+                     % key(case)["status"])
     return checks, notes
 
 

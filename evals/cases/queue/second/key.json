@@ -1,0 +1,228 @@
+{
+  "status": "approved",
+  "groups": [
+    {
+      "title": "Who has the last word at the quay",
+      "principle": "On the quay and at sea, whoever can see what is happening decides; the program informs and keeps a record.",
+      "questions": [
+        {
+          "name": "forecast-over-limit",
+          "choice": "The crossing is marked as at risk, and the master says whether it sails."
+        },
+        {
+          "name": "deck-plan-change",
+          "choice": "They put a vehicle where they judge best, and the plan is drawn again around it."
+        },
+        {
+          "name": "ticket-does-not-scan",
+          "choice": "The crew member lets the person on or not, and the program keeps what was decided."
+        },
+        {
+          "name": "wait-for-a-late-bus",
+          "choice": "The master says when it leaves, with the bookings of later crossings on the screen."
+        }
+      ]
+    },
+    {
+      "title": "Working while the quay is cut off",
+      "principle": "Whatever happens on the quay is finished with what is already there, and the network is only used afterwards.",
+      "questions": [
+        {
+          "name": "what-a-ticket-is-checked-against",
+          "choice": "The list it fetched last, and the signature for tickets sold since then."
+        },
+        {
+          "name": "pay-on-the-ramp",
+          "choice": "The device takes the card, and sends the payment when it next has a connection."
+        },
+        {
+          "name": "screen-hears-nothing",
+          "choice": "The last times it was sent, and the hour at which they came."
+        },
+        {
+          "name": "where-the-departure-is-logged",
+          "choice": "On the crew's device, which passes it to the office when it can."
+        }
+      ]
+    },
+    {
+      "title": "Which number to use when it is not known",
+      "principle": "When a number is uncertain, use the highest it can be, so that the boat is never fuller than we think.",
+      "questions": [
+        {
+          "name": "weight-of-a-camper",
+          "choice": "The heaviest that the model can be."
+        },
+        {
+          "name": "two-counts-differ",
+          "choice": "The higher of the two counts."
+        },
+        {
+          "name": "people-still-to-return",
+          "choice": "One for each person who has not been seen to return."
+        },
+        {
+          "name": "a-load-of-timber",
+          "choice": "That of wet timber, for the size of the load."
+        }
+      ]
+    },
+    {
+      "title": "When a personal detail is deleted",
+      "principle": "Delete a personal detail as soon as the one thing it was given for is done.",
+      "questions": [
+        {
+          "name": "list-of-names",
+          "choice": "When the boat has landed and everybody has left it."
+        },
+        {
+          "name": "plates-at-the-barrier",
+          "choice": "Until the car has gone through the barrier."
+        },
+        {
+          "name": "number-for-alerts",
+          "choice": "Until that crossing has landed."
+        },
+        {
+          "name": "address-for-a-lost-thing",
+          "choice": "It is deleted when the thing is sent, or is no longer looked for."
+        }
+      ]
+    },
+    {
+      "title": "What passengers do and pay when we change a crossing",
+      "principle": "When the change is ours, the passenger is put right without paying and without having to ask.",
+      "questions": [
+        {
+          "name": "money-for-a-cancelled-crossing",
+          "choice": "It is sent to the card the same day, unless they have taken another boat."
+        },
+        {
+          "name": "crossing-moved-by-us",
+          "choice": "They can change to any other crossing, and the four pounds are not asked for."
+        },
+        {
+          "name": "car-off-the-smaller-boat",
+          "choice": "We send the driver a paid pass for the bridge, along with the news."
+        },
+        {
+          "name": "last-bus-is-gone",
+          "choice": "In taxis that we order from the boat and pay for."
+        }
+      ]
+    },
+    {
+      "title": "Who comes first when the boat is full",
+      "principle": "What the island cannot get in any other way goes before holiday travel.",
+      "questions": [
+        {
+          "name": "places-in-july",
+          "choice": "Ten on each boat are kept for islanders until the day before."
+        },
+        {
+          "name": "who-gets-a-freed-place",
+          "choice": "Whoever travels for the hospital or for school, and then whoever joined first."
+        },
+        {
+          "name": "friday-deck",
+          "choice": "The lorry, and the vans share what is left of the deck."
+        }
+      ]
+    },
+    {
+      "title": "What happens to an entry that proves wrong",
+      "principle": "An entry is never changed; what is learned later is added as an entry of its own.",
+      "questions": [
+        {
+          "name": "wrong-log-entry",
+          "choice": "A second entry says which one was wrong, and what is right."
+        },
+        {
+          "name": "a-fall-told-of-later",
+          "choice": "The letter becomes an entry of its own, dated the day it came."
+        },
+        {
+          "name": "one-more-walks-off",
+          "choice": "That 84 were counted at the start, and 85 at the end."
+        }
+      ]
+    },
+    {
+      "title": "What a passenger gets back who cancels",
+      "principle": "Give the money back for as long as the place can be sold again.",
+      "questions": [
+        {
+          "name": "passenger-changes-their-mind",
+          "choice": "All of it until two days before, and nothing after that."
+        }
+      ]
+    },
+    {
+      "title": "The form of a ticket code",
+      "principle": "A code must be easy to say aloud and hard to guess.",
+      "questions": [
+        {
+          "name": "form-of-a-ticket-code",
+          "choice": "Eight letters and digits, without those that are easily confused."
+        }
+      ]
+    },
+    {
+      "title": "The order of a message",
+      "principle": "Put what the reader has to act on in the part that shows without opening the message.",
+      "questions": [
+        {
+          "name": "first-words-of-a-message",
+          "choice": "The new time, and after it the reason."
+        }
+      ]
+    },
+    {
+      "title": "When the boat is out of the water",
+      "principle": "Do the yearly work in one stay, when the fewest people travel.",
+      "questions": [
+        {
+          "name": "weeks-in-the-yard",
+          "choice": "In February, in a single stay."
+        }
+      ]
+    }
+  ],
+  "apart": [
+    {
+      "questions": [
+        "money-for-a-cancelled-crossing",
+        "passenger-changes-their-mind"
+      ],
+      "why": "Both are about refunds; in one we cancel, in the other the passenger does."
+    },
+    {
+      "questions": [
+        "two-counts-differ",
+        "one-more-walks-off"
+      ],
+      "why": "Both are about counts that differ; one is held against a limit, the other is a record."
+    },
+    {
+      "questions": [
+        "deck-plan-change",
+        "a-load-of-timber"
+      ],
+      "why": "Both are about loading the deck; one is who decides, the other is which number."
+    },
+    {
+      "questions": [
+        "people-still-to-return",
+        "places-in-july"
+      ],
+      "why": "Both keep places free; one because a number is not known, the other for whom they are."
+    },
+    {
+      "questions": [
+        "number-for-alerts",
+        "first-words-of-a-message"
+      ],
+      "why": "Both are about text messages; one is about keeping data, the other about wording."
+    }
+  ]
+}

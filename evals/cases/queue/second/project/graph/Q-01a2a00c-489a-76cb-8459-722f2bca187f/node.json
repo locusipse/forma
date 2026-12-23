@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-489a-76cb-8459-722f2bca187f",
+  "kind": "question",
+  "name": "form-of-a-ticket-code",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4484-703a-bc54-2afe7823ead3"
+  ],
+  "options": [
+    "Eight letters and digits, without those that are easily confused.",
+    "The number of the ticket in that year, with up to five digits.",
+    "Thirty letters and digits, which a phone shows as a square to scan."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

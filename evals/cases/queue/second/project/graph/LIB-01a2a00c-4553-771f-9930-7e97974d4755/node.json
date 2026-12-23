@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a2a00c-4553-771f-9930-7e97974d4755",
+  "kind": "library",
+  "name": "messages",
+  "parent": "SYS-01a2a00c-43d5-74cb-95fc-1817c7100442",
+  "intent": "Sends a text message to the people booked on a crossing. A phone shows the first forty characters until the message is opened.",
+  "requires": [
+    {
+      "node": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+      "uses": [
+        {
+          "name": "load-boat"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "send"
+      ],
+      "promise": "Each person gets a message once."
+    }
+  ],
+  "files": []
+}

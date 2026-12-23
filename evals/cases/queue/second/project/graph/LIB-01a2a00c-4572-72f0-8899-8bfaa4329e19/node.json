@@ -1,0 +1,28 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "LIB-01a2a00c-4572-72f0-8899-8bfaa4329e19",
+  "kind": "library",
+  "name": "quay-screen",
+  "parent": "SYS-01a2a00c-43d5-74cb-95fc-1817c7100442",
+  "intent": "Shows the next crossings on a screen at the quay. The times come from the office.",
+  "requires": [
+    {
+      "node": "SYS-01a2a00c-43b2-74e8-b86c-1cd4f5e38db7",
+      "uses": [
+        {
+          "name": "load-boat"
+        }
+      ]
+    }
+  ],
+  "exposes": [
+    {
+      "names": [
+        "show-times"
+      ],
+      "promise": "It shows one time for each crossing."
+    }
+  ],
+  "files": []
+}

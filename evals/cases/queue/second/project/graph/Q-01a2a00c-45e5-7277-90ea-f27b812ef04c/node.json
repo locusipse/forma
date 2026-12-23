@@ -1,0 +1,25 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a00c-45e5-7277-90ea-f27b812ef04c",
+  "kind": "question",
+  "name": "friday-deck",
+  "parent": "SYS-01a2a00c-438c-70d2-baa1-a42fc51d3b22",
+  "status": "open",
+  "about": [
+    "LIB-01a2a00c-4444-7724-a418-6f04500cc832",
+    "LIB-01a2a00c-44be-756a-a495-2376041f2524"
+  ],
+  "options": [
+    "The vans, and the lorry comes on a quieter day of the week.",
+    "The lorry and the vans in turn, one Friday each.",
+    "The lorry, and the vans share what is left of the deck."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}
