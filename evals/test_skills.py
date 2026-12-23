@@ -250,7 +250,7 @@ GRADER_LINES = {
         "Add a `decision` only when the drop settles a question that is open or replaces a decision", "One that no line of the drop states is refused",
         "A choice the drop leaves open is a question",
         "When a decision settles a question that is open, `cites` it, and cite no open question that it does not settle",
-        "When the drop says it replaces a decision, the new one `supersedes` it, which takes one ID and not a list", "Leave out what has no place in the graph",
+        "When the drop or an answer says it replaces a decision, the new one `supersedes` it, which takes one ID and not a list", "Leave out what has no place in the graph",
         '"asks": []', '"undo": "cheap"', '"edits"', '"statements"', "one for each node", "`op` is `add`, `change` or `remove`",
         "a label that starts with `@`", "`manifest` is JSON written as text", "every key but `forma`, `version`, `id`, `status` and `files`",
         "give no `status`, also not of a new question or decision",
