@@ -109,7 +109,7 @@ is the scope it was written in. The schema holds the template of each kind:
 | `question` | `open` or `answered` | `about`, `options` (at least one), `undo` (`cheap`, `costly` or `one-way`). May have one `recommend`, a string, and once answered an `answer`, one of the `options` word for word |
 
 A fourth kind of record, the `drop`, is material and nothing to decide
-([The inbox](#forma-drop---name-name-dir-file---)).
+([The inbox](#forma-drop---name-name---product-name-dir-file---)).
 
 A decision is replaced by another decision: `supersedes` and `supersededBy`
 name one, never the decision itself. A record cites another in `cites`, each
@@ -872,18 +872,24 @@ newline at the end) and an error is `{"error": "<text>"}`.
 | `GET /api/query/<name>?ref=<ending>` | What `forma query <name>` prints, byte for byte, because both call the same code. The arguments of the query are `ref`, given as many times as the query takes them (`/api/query/status`, `/api/query/node?ref=lending.loans`). Any other parameter is a 400 |
 | `GET /api/notes` | Every note, or with `?node=<ref>` those of one node: what `forma note export` prints |
 | `POST /api/notes` | Writes a note, below |
+| `GET /api/inbox` | The drops and the change sets, below |
+| `POST /api/inbox` | Adds a drop, below |
+| `GET /api/change?ref=<ref>` | One change set, before and after, below |
+| `POST /api/change` | Accepts a change set or sends it back, below |
 | `GET /`, `GET /<file>` | The page folder's files; a folder stands for its `index.html` |
 
 | Status | When |
 |---|---|
-| 200, 201 | The answer; 201 for a note written |
-| 400 | A `ref` that names no node or more than one, the wrong number of arguments, a query on a node of the wrong kind, a parameter that does not exist, a body that is not a note, a note with no text |
+| 200, 201 | The answer; 201 for a note or a drop written |
+| 400 | A `ref` that names no node or more than one, the wrong number of arguments, a query on a node of the wrong kind, a parameter that does not exist, a body that is not what the route takes, a note or a drop with no text |
 | 403 | A `Host` that is not this machine; a write from another origin; a `..` in a file's path, or a file that a link leads out of the page folder |
 | 404 | A query that does not exist, a route that does not exist, a file that is not in the page folder |
 | 405 | A method the route does not take; the `Allow` header lists those it does |
-| 409 | The graph has lint errors, so there is nothing to answer from (the routes of `/api/notes` still answer, see below). The body is `{"error", "errors", "warnings", "problems"}` and each problem is `{"file", "line", "col", "severity", "code", "message"}`, with the file relative to the graph folder, the problems `forma lint` would print. The server keeps running and answers again as soon as the graph is fixed |
-| 413 | A note body over 1 MiB |
+| 409 | The graph has lint errors, so there is nothing to answer from (the routes of `/api/notes`, `/api/inbox` and `/api/change` still answer, see below). The body is `{"error", "errors", "warnings", "problems"}` and each problem is `{"file", "line", "col", "severity", "code", "message"}`, with the file relative to the graph folder, the problems `forma lint` would print. The server keeps running and answers again as soon as the graph is fixed |
+| 412 | An answer to a change set that changed since it was read |
+| 413 | A body over 1 MiB, or over 4 MiB for a drop |
 | 415 | A write whose content type is not `application/json` |
+| 422 | A change set that cannot be accepted or sent back as the graph is now; nothing is changed |
 | 500 | A database or file that cannot be read or written |
 
 #### `GET /api/graph`
@@ -915,19 +921,19 @@ the page asks are kept the same way in `internal/cli/testdata/serve/lending-desk
 (`TestServeQueryFixture`). The game engine example, with no results, is kept in
 `internal/cli/testdata/serve/game-engine.graph-view.json` and
 `internal/cli/testdata/serve/game-engine.queries.json` (the product and the thread of each
-feature) by `TestServeGameEngineFixtures`. After reviewing changes, copy these four files
+feature) by `TestServeGameEngineFixtures`. `internal/cli/testdata/serve/lending-desk.inbox.json` holds
+the answers of the inbox routes (`TestServeInboxFixture`). After reviewing changes, copy these five files
 into Forma Explorer's `testdata/` and run `make viewer-test` in Forma to compare them.
 
 #### `POST /api/notes`
 
 Writes a note, the same as `forma note add`. The body is
 `{"node": "<ref>", "text": "<text>"}`, with the node named as a query names
-it. The answer is 201 and the note, `{id, node, text, at, orphaned}`. This is
-the only route that writes anything. A `POST` whose content type is not
+it. The answer is 201 and the note, `{id, node, text, at, orphaned}`. A `POST` whose content type is not
 `application/json` is refused with 415, and one from another origin with 403;
 neither writes anything.
 
-A write needs both of these, so that a page of another site cannot make one:
+A write to any route needs both of these, so that a page of another site cannot make one:
 
 - the content type `application/json`, which a form on another site cannot
   send without the browser asking this server first, and which it does not
@@ -944,6 +950,42 @@ does, where `/api/graph` and `/api/query` answer 409: a note is
 written on a node that can still be named, and the notes are listed as they are
 stored, not checked against the graph. Without errors, listing flags the notes
 of nodes that left the graph as `orphaned`, as `forma note list` does.
+
+#### `/api/inbox`
+
+`GET` answers `{"forma": "inbox", "version": 1, "drops", "changes"}`, both lists
+oldest first. A drop is `{id, name, status, unplaced}`, with the lines no change
+set used. A change set is a proposal that holds a change: `{id, name, status,
+undo, from}`, where `from` is the ID of the drop it was made from. `undo` and
+`from` are left out when the proposal has none.
+
+`POST` adds a drop, as [`forma drop`](#forma-drop---name-name---product-name-dir-file---)
+does. The body is `{"text": "<text>", "name": "<name>", "file": "<file name>"}`; the
+last two are optional, and a drop with no `name` is named after `file`. The answer is 201 and the
+drop. It adds one node and changes no other. A body that is not UTF-8 is
+refused. The project must have a graph: `forma drop --product` starts one.
+
+#### `/api/change`
+
+`GET` answers one change set as a person judges it:
+
+| Field | Holds |
+|---|---|
+| `forma`, `version` | `change-view` and `1` |
+| `id`, `name`, `status`, `text`, `undo`, `notes` | The proposal's own. `undo` and `notes` are left out when empty |
+| `hash` | What was read. An answer to the change set repeats it |
+| `drop` | The drop it was made from: `{id, name, status, lines, unplaced}`. The lines count from 1, as the parts name them. Left out when there is none |
+| `report` | The report kept with the change: `lint`, `impact`, the records it `answers` and `replaces`, and its `items`, each part marked stated or inferred |
+| `applies`, `why` | Whether an open change set can be accepted as the graph is now, and what stops it |
+| `files` | Each file it touches: `{path, node, name, kind, before, after}`. `before` is left out of an added file and `after` of a removed one. Empty when the change does not apply or was answered already |
+| `diff` | The change as it is kept |
+
+`POST` answers it. The body is `{"ref": "<ref>", "status": "accepted", "hash": "<hash>"}`, or
+`"rejected"` with optional `notes`. It does what `forma record` does: accepting
+applies the whole change, and sending it back applies none of it, keeps the
+notes and makes its drop `new` again. The answer is `{id, status, said}`, with what
+the command prints. A `hash` that is no longer the change set's is refused with
+412, so nobody accepts what they have not read. It does not commit.
 
 ## Evals and results
 

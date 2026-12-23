@@ -1,0 +1,1 @@
+An overdue book cannot be renewed, and borrowing without a card stays open.

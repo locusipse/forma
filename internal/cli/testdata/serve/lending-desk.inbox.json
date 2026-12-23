@@ -1,0 +1,236 @@
+{
+  "/api/change?ref=overdue-books": {
+    "forma": "change-view",
+    "version": 1,
+    "id": "PROP-01a2a415-2f1d-7436-9a5e-0ab5ea1b9736",
+    "name": "overdue-books",
+    "status": "open",
+    "hash": "4e82a4dd071ed1eda30ae8d2b0de7307e63f49add83ce9f815559a9099b46b57",
+    "text": "An overdue book cannot be renewed, and borrowing without a card stays open.",
+    "undo": "cheap",
+    "drop": {
+      "id": "DROP-01a2a415-28e2-76d9-958e-dfbeef768ebc",
+      "name": "desk-notes",
+      "status": "processed",
+      "lines": [
+        "# Notes from the desk",
+        "",
+        "A book that is overdue cannot be renewed.",
+        "We never decided whether a reader can borrow without a card.",
+        "Renewals should also work from the kiosk, when we have one.",
+        "",
+        "Remember to order more chairs."
+      ],
+      "unplaced": [
+        {
+          "first": 1,
+          "last": 1
+        },
+        {
+          "first": 5,
+          "last": 7
+        }
+      ]
+    },
+    "report": {
+      "forma": "change-report",
+      "version": 1,
+      "lint": {
+        "errors": 0,
+        "warnings": []
+      },
+      "impact": {
+        "forma": "impact",
+        "version": 1,
+        "nodes": {
+          "added": [
+            {
+              "id": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+              "kind": "question",
+              "name": "lending.borrow-without-a-card"
+            }
+          ],
+          "removed": [],
+          "changed": [
+            {
+              "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+              "kind": "service",
+              "name": "lending.loans"
+            }
+          ]
+        },
+        "units": [
+          {
+            "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+            "name": "lending.desk"
+          },
+          {
+            "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+            "name": "lending.loans"
+          }
+        ],
+        "evals": [
+          {
+            "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:contract:SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+            "why": "unit"
+          },
+          {
+            "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:invariant:1",
+            "why": "unit"
+          },
+          {
+            "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14:accept:1",
+            "why": "unit"
+          },
+          {
+            "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:contract:LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+            "why": "unit"
+          },
+          {
+            "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:invariant:1",
+            "why": "unit"
+          },
+          {
+            "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:invariant:2",
+            "why": "added"
+          },
+          {
+            "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:invariant:3",
+            "why": "added"
+          },
+          {
+            "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:promise:1",
+            "why": "unit"
+          }
+        ]
+      },
+      "edits": "45051b77e378a794a468c6f0ecf4a5473ced6a8d1e02b0ccfadcb1a1deb95ece",
+      "items": [
+        {
+          "node": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+          "name": "lending.loans",
+          "part": "invariants[1]",
+          "does": "add",
+          "value": "An overdue book is never renewed.",
+          "mark": "stated",
+          "first": 3,
+          "last": 3,
+          "words": "A book that is overdue cannot be renewed."
+        },
+        {
+          "node": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+          "name": "lending.loans",
+          "part": "invariants[2]",
+          "does": "add",
+          "value": "A renewal keeps the reader.",
+          "mark": "inferred"
+        },
+        {
+          "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+          "name": "lending.borrow-without-a-card",
+          "part": "node",
+          "does": "add",
+          "value": "question borrow-without-a-card",
+          "mark": "inferred"
+        },
+        {
+          "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+          "name": "lending.borrow-without-a-card",
+          "part": "options[0]",
+          "does": "add",
+          "value": "Yes, with another proof of who they are.",
+          "mark": "inferred"
+        },
+        {
+          "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+          "name": "lending.borrow-without-a-card",
+          "part": "options[1]",
+          "does": "add",
+          "value": "No.",
+          "mark": "inferred"
+        },
+        {
+          "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+          "name": "lending.borrow-without-a-card",
+          "part": "undo",
+          "does": "add",
+          "value": "cheap",
+          "mark": "inferred"
+        },
+        {
+          "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+          "name": "lending.borrow-without-a-card",
+          "part": "text",
+          "does": "add",
+          "value": "Can a reader borrow without a card?",
+          "mark": "stated",
+          "first": 4,
+          "last": 4,
+          "words": "whether a reader can borrow without a card"
+        }
+      ]
+    },
+    "applies": true,
+    "files": [
+      {
+        "path": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/node.json",
+        "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+        "name": "lending.borrow-without-a-card",
+        "kind": "question",
+        "after": "{\n  \"forma\": \"node\",\n  \"version\": 1,\n  \"id\": \"Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015\",\n  \"kind\": \"question\",\n  \"name\": \"borrow-without-a-card\",\n  \"parent\": \"SYS-01a27f54-e1b5-77bb-8785-15673a631e39\",\n  \"status\": \"open\",\n  \"about\": [\n    \"SVC-01a27f54-f150-72c7-b4e4-686007be85e8\"\n  ],\n  \"options\": [\n    \"Yes, with another proof of who they are.\",\n    \"No.\"\n  ],\n  \"undo\": \"cheap\",\n  \"files\": [\n    {\n      \"path\": \"text.md\",\n      \"type\": \"prose\"\n    }\n  ]\n}\n"
+      },
+      {
+        "path": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/text.md",
+        "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+        "name": "lending.borrow-without-a-card",
+        "kind": "question",
+        "after": "Can a reader borrow without a card?\n"
+      },
+      {
+        "path": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8/node.json",
+        "node": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+        "name": "lending.loans",
+        "kind": "service",
+        "before": "{\n  \"forma\": \"node\",\n  \"version\": 1,\n  \"id\": \"SVC-01a27f54-f150-72c7-b4e4-686007be85e8\",\n  \"kind\": \"service\",\n  \"name\": \"loans\",\n  \"parent\": \"SYS-01a27f54-e1b5-77bb-8785-15673a631e39\",\n  \"intent\": \"Records a loan and its due date.\",\n  \"pattern\": {\n    \"name\": \"service\",\n    \"version\": \"1\"\n  },\n  \"requires\": [\n    {\n      \"node\": \"LIB-01a27f54-e1bd-7800-a951-b0111119df74\",\n      \"uses\": [\n        {\n          \"name\": \"find-book\"\n        }\n      ]\n    }\n  ],\n  \"exposes\": [\n    {\n      \"names\": [\n        \"lend\",\n        \"return-copy\"\n      ],\n      \"promise\": \"A loan is recorded before the call returns.\"\n    }\n  ],\n  \"invariants\": [\n    \"A copy is on loan to at most one member.\"\n  ],\n  \"class\": \"budget\",\n  \"files\": []\n}\n",
+        "after": "{\n  \"forma\": \"node\",\n  \"version\": 1,\n  \"id\": \"SVC-01a27f54-f150-72c7-b4e4-686007be85e8\",\n  \"kind\": \"service\",\n  \"name\": \"loans\",\n  \"parent\": \"SYS-01a27f54-e1b5-77bb-8785-15673a631e39\",\n  \"intent\": \"Records a loan and its due date.\",\n  \"pattern\": {\n    \"name\": \"service\",\n    \"version\": \"1\"\n  },\n  \"requires\": [\n    {\n      \"node\": \"LIB-01a27f54-e1bd-7800-a951-b0111119df74\",\n      \"uses\": [\n        {\n          \"name\": \"find-book\"\n        }\n      ]\n    }\n  ],\n  \"exposes\": [\n    {\n      \"names\": [\n        \"lend\",\n        \"return-copy\"\n      ],\n      \"promise\": \"A loan is recorded before the call returns.\"\n    }\n  ],\n  \"invariants\": [\n    \"A copy is on loan to at most one member.\",\n    \"An overdue book is never renewed.\",\n    \"A renewal keeps the reader.\"\n  ],\n  \"class\": \"budget\",\n  \"files\": []\n}\n"
+      }
+    ],
+    "diff": "diff --git a/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/node.json b/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/node.json\nnew file mode 100644\nindex 0000000000000000000000000000000000000000..ae03ba436157f8fa743db7995e2bc8a9d6b8e216\n--- /dev/null\n+++ b/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/node.json\n@@ -0,0 +1,23 @@\n+{\n+  \"forma\": \"node\",\n+  \"version\": 1,\n+  \"id\": \"Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015\",\n+  \"kind\": \"question\",\n+  \"name\": \"borrow-without-a-card\",\n+  \"parent\": \"SYS-01a27f54-e1b5-77bb-8785-15673a631e39\",\n+  \"status\": \"open\",\n+  \"about\": [\n+    \"SVC-01a27f54-f150-72c7-b4e4-686007be85e8\"\n+  ],\n+  \"options\": [\n+    \"Yes, with another proof of who they are.\",\n+    \"No.\"\n+  ],\n+  \"undo\": \"cheap\",\n+  \"files\": [\n+    {\n+      \"path\": \"text.md\",\n+      \"type\": \"prose\"\n+    }\n+  ]\n+}\ndiff --git a/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/text.md b/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/text.md\nnew file mode 100644\nindex 0000000000000000000000000000000000000000..30dce10148178198406b65814caa9b20d10752ee\n--- /dev/null\n+++ b/Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015/text.md\n@@ -0,0 +1 @@\n+Can a reader borrow without a card?\ndiff --git a/SVC-01a27f54-f150-72c7-b4e4-686007be85e8/node.json b/SVC-01a27f54-f150-72c7-b4e4-686007be85e8/node.json\nindex 7e71489a2623effd4eedb4ac959b459c6edce2bb..f383309b37281b4be92313a2880896350a3fbb59 100644\n--- a/SVC-01a27f54-f150-72c7-b4e4-686007be85e8/node.json\n+++ b/SVC-01a27f54-f150-72c7-b4e4-686007be85e8/node.json\n@@ -30,7 +30,9 @@\n     }\n   ],\n   \"invariants\": [\n-    \"A copy is on loan to at most one member.\"\n+    \"A copy is on loan to at most one member.\",\n+    \"An overdue book is never renewed.\",\n+    \"A renewal keeps the reader.\"\n   ],\n   \"class\": \"budget\",\n   \"files\": []\n"
+  },
+  "/api/inbox": {
+    "forma": "inbox",
+    "version": 1,
+    "drops": [
+      {
+        "id": "DROP-01a2a415-28e2-76d9-958e-dfbeef768ebc",
+        "name": "desk-notes",
+        "status": "processed",
+        "unplaced": [
+          {
+            "first": 1,
+            "last": 1
+          },
+          {
+            "first": 5,
+            "last": 7
+          }
+        ]
+      },
+      {
+        "id": "DROP-01a2a415-2910-728b-96cf-fcdcca990320",
+        "name": "second-thoughts",
+        "status": "new",
+        "unplaced": []
+      }
+    ],
+    "changes": [
+      {
+        "id": "PROP-01a2a415-2f1d-7436-9a5e-0ab5ea1b9736",
+        "name": "overdue-books",
+        "status": "open",
+        "undo": "cheap",
+        "from": "DROP-01a2a415-28e2-76d9-958e-dfbeef768ebc"
+      }
+    ]
+  }
+}

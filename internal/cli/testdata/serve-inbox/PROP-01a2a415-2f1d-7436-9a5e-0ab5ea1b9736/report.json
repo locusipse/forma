@@ -1,0 +1,138 @@
+{
+  "forma": "change-report",
+  "version": 1,
+  "lint": {
+    "errors": 0,
+    "warnings": []
+  },
+  "impact": {
+    "forma": "impact",
+    "version": 1,
+    "nodes": {
+      "added": [
+        {
+          "id": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+          "kind": "question",
+          "name": "lending.borrow-without-a-card"
+        }
+      ],
+      "removed": [],
+      "changed": [
+        {
+          "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+          "kind": "service",
+          "name": "lending.loans"
+        }
+      ]
+    },
+    "units": [
+      {
+        "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b",
+        "name": "lending.desk"
+      },
+      {
+        "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+        "name": "lending.loans"
+      }
+    ],
+    "evals": [
+      {
+        "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:contract:SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+        "why": "unit"
+      },
+      {
+        "id": "CLI-01a27f55-a805-76ac-86ce-922571c8e46b:invariant:1",
+        "why": "unit"
+      },
+      {
+        "id": "FEAT-01a27f54-f150-72c8-a144-90fa4b9d1a14:accept:1",
+        "why": "unit"
+      },
+      {
+        "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:contract:LIB-01a27f54-e1bd-7800-a951-b0111119df74",
+        "why": "unit"
+      },
+      {
+        "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:invariant:1",
+        "why": "unit"
+      },
+      {
+        "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:invariant:2",
+        "why": "added"
+      },
+      {
+        "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:invariant:3",
+        "why": "added"
+      },
+      {
+        "id": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8:promise:1",
+        "why": "unit"
+      }
+    ]
+  },
+  "edits": "45051b77e378a794a468c6f0ecf4a5473ced6a8d1e02b0ccfadcb1a1deb95ece",
+  "items": [
+    {
+      "node": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "name": "lending.loans",
+      "part": "invariants[1]",
+      "does": "add",
+      "value": "An overdue book is never renewed.",
+      "mark": "stated",
+      "first": 3,
+      "last": 3,
+      "words": "A book that is overdue cannot be renewed."
+    },
+    {
+      "node": "SVC-01a27f54-f150-72c7-b4e4-686007be85e8",
+      "name": "lending.loans",
+      "part": "invariants[2]",
+      "does": "add",
+      "value": "A renewal keeps the reader.",
+      "mark": "inferred"
+    },
+    {
+      "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+      "name": "lending.borrow-without-a-card",
+      "part": "node",
+      "does": "add",
+      "value": "question borrow-without-a-card",
+      "mark": "inferred"
+    },
+    {
+      "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+      "name": "lending.borrow-without-a-card",
+      "part": "options[0]",
+      "does": "add",
+      "value": "Yes, with another proof of who they are.",
+      "mark": "inferred"
+    },
+    {
+      "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+      "name": "lending.borrow-without-a-card",
+      "part": "options[1]",
+      "does": "add",
+      "value": "No.",
+      "mark": "inferred"
+    },
+    {
+      "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+      "name": "lending.borrow-without-a-card",
+      "part": "undo",
+      "does": "add",
+      "value": "cheap",
+      "mark": "inferred"
+    },
+    {
+      "node": "Q-01a2a415-2c41-7638-b9e4-1c02d8a5c015",
+      "name": "lending.borrow-without-a-card",
+      "part": "text",
+      "does": "add",
+      "value": "Can a reader borrow without a card?",
+      "mark": "stated",
+      "first": 4,
+      "last": 4,
+      "words": "whether a reader can borrow without a card"
+    }
+  ]
+}
