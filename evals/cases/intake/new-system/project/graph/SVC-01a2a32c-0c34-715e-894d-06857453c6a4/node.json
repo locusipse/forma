@@ -1,0 +1,21 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a32c-0c34-715e-894d-06857453c6a4",
+  "kind": "service",
+  "name": "book",
+  "parent": "SYS-01a2a32c-0c10-7166-8c3d-e7b686e4feb9",
+  "intent": "Keeps who ordered what for which day.",
+  "exposes": [
+    {
+      "names": [
+        "orders-of-a-day"
+      ],
+      "promise": "Every order for the day is there, with its address."
+    }
+  ],
+  "invariants": [
+    "An order is for one day."
+  ],
+  "files": []
+}

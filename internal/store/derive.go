@@ -21,6 +21,7 @@ type Snapshot struct {
 	Built    string // of the same folder without its drops and proposals: what results and plans are of
 	Nodes    []NodeRow
 	Records  []RecordRow
+	Drops    []DropRow
 	Edges    []EdgeRow
 	Exposes  []ExposeRow
 	Evals    []EvalRow
@@ -72,6 +73,12 @@ type ChangeRow struct {
 	Applies bool            `json:"applies"`
 	Why     string          `json:"why,omitempty"`
 	Report  json.RawMessage `json:"report"`
+}
+
+// A DropRow is what a drop has beside its node: the lines nothing was made from.
+type DropRow struct {
+	ID       string
+	Unplaced []arch.Span
 }
 
 // An EdgeRow is one reference from a node to another. Rel is requires,
@@ -160,6 +167,9 @@ func Derive(g *arch.Graph, problems []diag.Problem, hash string) (Snapshot, erro
 			return Snapshot{}, err
 		}
 		snap.Nodes = append(snap.Nodes, row)
+		if n.Kind == arch.DropKind {
+			snap.Drops = append(snap.Drops, DropRow{n.ID, n.Manifest.Unplaced})
+		}
 		if n.IsRecord() && n.Kind != arch.DropKind {
 			row := RecordRow{ID: n.ID, Options: n.Manifest.Options, Recommend: n.Manifest.Recommend, Answer: n.Manifest.Answer, Hash: hashes[n.ID], Notes: n.Manifest.Notes}
 			if row.Change, err = changeRow(g, n); err != nil {

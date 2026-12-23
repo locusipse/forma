@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a32c-0c10-7166-8c3d-e7b686e4feb9",
+  "kind": "system",
+  "name": "orders",
+  "parent": "PROD-01a2a32c-0bfc-763a-b7f7-5413fc8deb56",
+  "intent": "Takes the orders for bread.",
+  "exposes": [
+    {
+      "names": [
+        "order-bread"
+      ],
+      "promise": "A customer who ordered gets the bread."
+    }
+  ],
+  "files": []
+}

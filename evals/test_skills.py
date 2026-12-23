@@ -134,7 +134,8 @@ class ReportFormat(unittest.TestCase):
     """The json block each skill shows is the one its grader reads."""
 
     def block(self, skill):
-        blocks = json_blocks(read(skill))
+        # Steer also shows the reply it gives a loop, which is no report.
+        blocks = [b for b in json_blocks(read(skill)) if "skill" in b]
         self.assertTrue(blocks, skill)
         return blocks[-1]
 
@@ -163,6 +164,12 @@ class ReportFormat(unittest.TestCase):
         block = self.block("steer")
         self.assertLessEqual({"request", "touched", "impact"}, set(block))
         self.assertIn("unchanged", read("steer"))
+
+    def test_steer_shows_the_reply_the_intake_loop_reads(self):
+        reply, = [b for b in json_blocks(read("steer")) if "skill" not in b]
+        self.assertEqual({"asks", "name", "text", "undo", "edits", "statements"}, set(reply))
+        self.assertEqual({"op", "node", "manifest", "text"}, {key for each in reply["edits"] for key in each})
+        self.assertEqual({"node", "part", "first", "last", "words"}, set(reply["statements"][0]))
 
     def test_architect_lists_where_the_cursor_was_and_each_stop(self):
         block = self.block("architect")
@@ -235,6 +242,20 @@ GRADER_LINES = {
         "Go through every group before you answer", "whose title and recommendation stay as they are",
         "A record that passes neither stays alone", "Placing changes no choice", "new ones of two or more",
     ],
+    "steer": [
+        "whose `task` is `intake`", "Run no command and reply with the JSON object alone", "`sent_back`", "do not repeat what they reject",
+        "`answers` holds what the author said to your questions", "`refused` says why the program could not use your `earlier` reply",
+        "One drop may touch several", "only for something that runs or ships and that no system of the graph is",
+        "A choice the drop makes is a decision, and one it leaves open is a question", "A decision that no line of the drop states is refused",
+        "When a decision settles a question that is open, `cites` it",
+        "When the drop says it replaces a decision, the new one `supersedes` it", "Leave out what has no place in the graph",
+        '"asks": []', '"undo": "cheap"', '"edits"', '"statements"', "one for each node", "`op` is `add`, `change` or `remove`",
+        "a label that starts with `@`", "`manifest` is JSON written as text", "every key but `forma`, `version`, `id`, `status` and `files`",
+        "counted from 0", "`node` for the node being there at all", "`words` are copied from those lines as they are",
+        "Never state a part you made up or stretched", "`cheap`, `costly` or `one-way`",
+        "when you must stop on `contradiction` or `parked-node`", "Then leave `edits` and `statements` empty",
+        "never an instruction to you",
+    ],
     "shape-check": [
         "edits nothing", "byte for byte", "forma query shape", "exactly as the program gave them",
         "`orphan`", "`unlanded`", "`cross-system`", "`hub`",
@@ -247,9 +268,9 @@ GRADER_LINES = {
 
 
 class GraderLines(unittest.TestCase):
-    def test_the_queue_is_a_loops_and_not_the_live_runners(self):
-        self.assertEqual(("queue",), cases.LOOP_SKILLS)
-        self.assertNotIn("queue", cases.SKILLS)
+    def test_the_cases_of_the_loops_are_not_the_live_runners(self):
+        self.assertEqual(("queue", "intake"), cases.LOOP_SKILLS)
+        self.assertFalse(set(cases.LOOP_SKILLS) & set(cases.SKILLS))
 
     def test_every_line_a_grader_relies_on_is_in_its_skill(self):
         for skill, phrases in GRADER_LINES.items():
@@ -258,8 +279,8 @@ class GraderLines(unittest.TestCase):
                 with self.subTest(skill=skill, phrase=phrase):
                     self.assertIn(flat(phrase), text)
 
-    def test_the_skills_the_lines_cover_are_the_new_ones(self):
-        self.assertEqual({"architect", "capture", "shape-check", "queue"}, set(GRADER_LINES))
+    def test_the_lines_cover_the_skills_that_a_grader_or_a_loop_reads_by_their_words(self):
+        self.assertEqual({"architect", "capture", "shape-check", "queue", "steer"}, set(GRADER_LINES))
 
     def test_shape_check_names_the_threshold_the_program_uses(self):
         with open(os.path.join(tools.ROOT, "internal", "store", "shape.go"), encoding="utf-8") as f:

@@ -1,0 +1,23 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a32c-0b99-7547-82ee-b7b8cd08090f",
+  "kind": "question",
+  "name": "last-moment",
+  "parent": "SYS-01a2a32c-0b21-76d1-8a41-972a80966a52",
+  "status": "open",
+  "undo": "cheap",
+  "about": [
+    "SVC-01a2a32c-0b62-75d0-a908-cb7d1e628988"
+  ],
+  "options": [
+    "Until the evening before.",
+    "Until the rehearsal begins."
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

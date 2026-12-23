@@ -4,12 +4,15 @@
     grade <trial>...       grade trial folders, print the checks; exit 1 if any fails
     queue <result.json>... grade results of the queue loop against the key of a
                            case (--case, default backlog)
+    intake <reply.json>... grade replies of the intake loop's model turn against
+                           a case (--case NAME; --answered when the author has
+                           answered its question)
     live ...               run trials on a host (see evals/live.py; needs --live)
 """
 import argparse
 import sys
 
-from . import backlog, cases, grade, live
+from . import backlog, cases, grade, intake, live
 
 
 def report(graded):
@@ -36,6 +39,10 @@ def main(argv=None):
     p = sub.add_parser("queue")
     p.add_argument("result", nargs="+")
     p.add_argument("--case", default="backlog")
+    p = sub.add_parser("intake")
+    p.add_argument("reply", nargs="+")
+    p.add_argument("--case", required=True)
+    p.add_argument("--answered", action="store_true")
     live.add_arguments(sub.add_parser("live"))
     args = parser.parse_args(argv)
     if args.command == "cases":
@@ -48,6 +55,9 @@ def main(argv=None):
     if args.command == "queue":
         case = cases.load("queue", args.case)
         return report((path, *backlog.grade_file(path, case)) for path in args.result)
+    if args.command == "intake":
+        case = cases.load("intake", args.case)
+        return report((path, *intake.grade_file(path, case, args.answered)) for path in args.reply)
     return live.main(args)
 
 

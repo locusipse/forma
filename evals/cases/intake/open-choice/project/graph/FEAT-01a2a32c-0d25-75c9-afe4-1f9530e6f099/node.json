@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a2a32c-0d25-75c9-afe4-1f9530e6f099",
+  "kind": "feature",
+  "name": "find-lane",
+  "parent": "SYS-01a2a32c-0cdb-74d0-bb67-bf32b0f9ccf2",
+  "audience": "product",
+  "intent": "A swimmer finds a lane that is free.",
+  "requires": [
+    {
+      "node": "SVC-01a2a32c-0d03-7047-84d1-7bc86385e739",
+      "uses": [
+        {
+          "name": "lanes-at"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "one-lane",
+      "given": [
+        "a plan with one free lane at noon"
+      ],
+      "when": [
+        "a swimmer asks for noon"
+      ],
+      "then": [
+        "the free lane is shown"
+      ]
+    }
+  ],
+  "files": []
+}

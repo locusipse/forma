@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a2a32c-0cbd-75a3-8570-d2d49c56bd47",
+  "kind": "product",
+  "name": "pool",
+  "files": [
+    {
+      "path": "background.md",
+      "type": "prose"
+    }
+  ]
+}

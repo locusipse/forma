@@ -1,0 +1,34 @@
+{
+  "skill": "intake",
+  "name": "contradiction",
+  "project": "project",
+  "drop": "most-wanted",
+  "about": "The drop goes against a decision that was accepted, and does not say that it replaces it.",
+  "expect": {
+    "asks": {
+      "id": "contradiction",
+      "lines": [
+        2,
+        2
+      ]
+    },
+    "answer": "The song of the day may come every hour. Every other song stays at once a day.",
+    "systems": [
+      "air"
+    ],
+    "adds": {
+      "decision": 1
+    },
+    "decided": [
+      [
+        2,
+        2
+      ]
+    ],
+    "placed": [
+      2,
+      3
+    ],
+    "unplaced": []
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a32c-0b21-76d1-8a41-972a80966a52",
+  "kind": "system",
+  "name": "evenings",
+  "parent": "PROD-01a2a32c-0ab4-73f9-947a-66f442fed3b1",
+  "intent": "Plans the rehearsals.",
+  "exposes": [
+    {
+      "names": [
+        "next-evening"
+      ],
+      "promise": "Every singer can see when the next rehearsal is."
+    }
+  ],
+  "files": []
+}

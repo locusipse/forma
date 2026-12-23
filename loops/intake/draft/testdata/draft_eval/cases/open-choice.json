@@ -1,0 +1,80 @@
+{
+  "name": "open-choice",
+  "expect": {
+    "systems": [
+      "SYS-01a2a32c-0cdb-74d0-bb67-bf32b0f9ccf2"
+    ],
+    "adds": {
+      "decision": 1,
+      "question": 1
+    },
+    "decided": [
+      [
+        1,
+        1
+      ]
+    ],
+    "left_open": [
+      [
+        2,
+        3
+      ]
+    ],
+    "placed": [
+      1,
+      2,
+      3
+    ],
+    "unplaced": [],
+    "removes": [],
+    "answers": []
+  },
+  "input": {
+    "drop": {
+      "id": "DROP-01a2a32c-0d4e-77b9-8a10-c3efd128a525",
+      "name": "early-swimmers",
+      "status": "new",
+      "lines": [
+        {
+          "line": 1,
+          "text": "early swimmers. we open at six on weekdays, i am sure about that one"
+        },
+        {
+          "line": 2,
+          "text": "what i am not sure about is the lanes at that hour. either all eight are for anybody"
+        },
+        {
+          "line": 3,
+          "text": "or we keep two for the club, as in the evening. i have to ask the club first"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "id": "PROD-01a2a32c-0cbd-75a3-8570-d2d49c56bd47",
+        "name": "pool",
+        "manifest": "{\"kind\":\"product\",\"name\":\"pool\"}",
+        "text": "Pool is a made-up product for a public swimming pool.\n"
+      },
+      {
+        "id": "SYS-01a2a32c-0cdb-74d0-bb67-bf32b0f9ccf2",
+        "name": "lanes",
+        "manifest": "{\"kind\":\"system\",\"name\":\"lanes\",\"parent\":\"PROD-01a2a32c-0cbd-75a3-8570-d2d49c56bd47\",\"intent\":\"Says who swims where, and when.\",\"exposes\":[{\"names\":[\"find-lane\"],\"promise\":\"A swimmer knows which lane is free.\"}]}"
+      },
+      {
+        "id": "SVC-01a2a32c-0d03-7047-84d1-7bc86385e739",
+        "name": "lanes.plan",
+        "manifest": "{\"kind\":\"service\",\"name\":\"plan\",\"parent\":\"SYS-01a2a32c-0cdb-74d0-bb67-bf32b0f9ccf2\",\"intent\":\"Keeps which lanes are for whom at each hour.\",\"exposes\":[{\"names\":[\"lanes-at\"],\"promise\":\"The plan has an answer for every hour the pool is open.\"}],\"invariants\":[\"In the evening two lanes are for the club.\"]}"
+      },
+      {
+        "id": "FEAT-01a2a32c-0d25-75c9-afe4-1f9530e6f099",
+        "name": "lanes.find-lane",
+        "manifest": "{\"kind\":\"feature\",\"name\":\"find-lane\",\"parent\":\"SYS-01a2a32c-0cdb-74d0-bb67-bf32b0f9ccf2\",\"audience\":\"product\",\"intent\":\"A swimmer finds a lane that is free.\",\"requires\":[{\"node\":\"SVC-01a2a32c-0d03-7047-84d1-7bc86385e739\",\"uses\":[{\"name\":\"lanes-at\"}]}],\"accept\":[{\"name\":\"one-lane\",\"given\":[\"a plan with one free lane at noon\"],\"when\":[\"a swimmer asks for noon\"],\"then\":[\"the free lane is shown\"]}]}"
+      }
+    ],
+    "sent_back": [],
+    "answers": [],
+    "refused": "",
+    "earlier": ""
+  }
+}

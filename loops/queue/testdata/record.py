@@ -21,6 +21,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 QUEUE = HERE.parent
 FAKE = HERE / "claude"
+sys.path.insert(0, str(ROOT / "loops/testdata"))
+
+import offline  # noqa: E402
+
 BACKLOG = ROOT / "evals/cases/queue/backlog/project"
 PROPOSALS = HERE / "proposals"
 DECISIONS = HERE / "decisions"
@@ -62,31 +66,6 @@ def case_input(forma, bundle, project, which):
     return {"records": records}
 
 
-def offline_env(tmp):
-    """An environment in which the only `claude` and `codex` are the stand-in, and Centurion's home is under tmp."""
-    tmp = Path(tmp)
-    tools = tmp / "tools"
-    tools.mkdir(exist_ok=True)
-    for name, path in (("python3", sys.executable), ("git", shutil.which("git"))):
-        if path and not (tools / name).exists():
-            (tools / name).symlink_to(path)
-    path = os.pathsep.join([str(tools), "/usr/bin", "/bin"])
-    for vendor in ("claude", "codex"):
-        if shutil.which(vendor, path=path):
-            raise RuntimeError(f"a real {vendor} is on the PATH {path}")
-    home = tmp / "home"
-    home.mkdir(exist_ok=True)
-    return {"PATH": path, "HOME": str(home), "TMPDIR": str(tmp), "CENTURION_HOME": str(home / "centurion"),
-            "CENTURION_CLAUDE": str(FAKE), "CENTURION_CODEX": str(FAKE)}
-
-
-def evaluate(centurion, tmp, *options, cwd=ROOT / "loops", claude=FAKE):
-    """`centurion eval` of the two evals, away from any daemon and from the user's Centurion."""
-    return subprocess.run([centurion, "--daemon", "never", "--database", str(Path(tmp) / "unused.db"), "eval",
-                           "--out", str(Path(tmp) / "out"), *options, "./..."],
-                          cwd=cwd, env={**offline_env(tmp), "CENTURION_CLAUDE": str(claude)}, capture_output=True, text=True, timeout=300)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--centurion", default=os.environ.get("CENTURION") or shutil.which("centurion"))
@@ -101,7 +80,7 @@ def main():
             case = json.loads(path.read_text(encoding="utf-8"))
             case["input"] = case_input(forma, bundle, project, which)
             path.write_text(json.dumps(case, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        ran = evaluate(args.centurion, tmp, "--live", "--update", "--max-usd", "1")
+        ran = offline.evaluate(args.centurion, tmp, FAKE, "queue", "--live", "--update", "--max-usd", "1")
         sys.stdout.write(ran.stdout)
         sys.stderr.write(ran.stderr)
         return ran.returncode

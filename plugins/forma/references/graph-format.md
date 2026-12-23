@@ -80,7 +80,7 @@ only once the graph lints).
 | `outside` | A third-party service or resource; never regenerated |
 | `feature` | What someone or something can do. Needs `"audience": "product"` or `"internal"`. Owns and exposes nothing; `requires` the components it lands on |
 | `decision`, `proposal`, `question` | Records |
-| `drop` | What a person put in the inbox, kept word for word. Only `forma drop` writes one; never edit or remove it |
+| `drop` | What a person put in the inbox, kept word for word. Only `forma drop` writes one; never edit or remove it. `unplaced` lists the lines nothing was drafted from |
 
 ## Fields of a manifest
 

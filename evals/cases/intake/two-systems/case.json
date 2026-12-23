@@ -1,0 +1,34 @@
+{
+  "skill": "intake",
+  "name": "two-systems",
+  "project": "project",
+  "drop": "after-the-meeting",
+  "about": "Two systems are touched, and the drop settles a question that is open. Its last line is for nobody but the people at the meeting.",
+  "expect": {
+    "systems": [
+      "music",
+      "evenings"
+    ],
+    "adds": {
+      "decision": 1
+    },
+    "decided": [
+      [
+        5,
+        6
+      ]
+    ],
+    "answers": [
+      "evenings.last-moment"
+    ],
+    "placed": [
+      2,
+      3,
+      5,
+      6
+    ],
+    "unplaced": [
+      7
+    ]
+  }
+}

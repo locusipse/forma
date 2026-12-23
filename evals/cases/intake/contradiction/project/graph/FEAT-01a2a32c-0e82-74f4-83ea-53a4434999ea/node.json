@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a2a32c-0e82-74f4-83ea-53a4434999ea",
+  "kind": "feature",
+  "name": "hear-a-song",
+  "parent": "SYS-01a2a32c-0e35-7614-af39-8d9164070bb0",
+  "audience": "product",
+  "intent": "A listener hears the songs of the day.",
+  "requires": [
+    {
+      "node": "SVC-01a2a32c-0e5f-75ee-a4f0-856b4c6eaad0",
+      "uses": [
+        {
+          "name": "next-song"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "one-song",
+      "given": [
+        "a playlist of ten songs"
+      ],
+      "when": [
+        "a song ends"
+      ],
+      "then": [
+        "another one begins"
+      ]
+    }
+  ],
+  "files": []
+}

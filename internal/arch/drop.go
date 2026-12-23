@@ -206,5 +206,12 @@ func dropProblems(n *Node) []diag.Problem {
 		return []diag.Problem{fileErr(filepath.Join(n.Manifest.Dir, filepath.FromSlash(files[0].Path)), "", "edited-drop",
 			"the text is not what was dropped (its sha256 differs from the manifest's): a drop is never edited, so put the text back or add a new drop; a tool that rewrites line endings changes it too")}
 	}
+	at := 0
+	for i, s := range n.Manifest.Unplaced {
+		if s.First <= at || s.Last < s.First || s.Last > len(DropLines(text)) {
+			return []diag.Problem{fileErr(n.File(), fmt.Sprintf("unplaced[%d]", i), "record-template", "lines %d to %d are not lines of the drop after those before them", s.First, s.Last)}
+		}
+		at = s.Last
+	}
 	return nil
 }

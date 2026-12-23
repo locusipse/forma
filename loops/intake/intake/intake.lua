@@ -1,0 +1,328 @@
+-- The intake loop. It works each new drop of a project's inbox into the graph, one after another: a model turn drafts edits,
+-- `forma propose --edits` makes them in a copy, checks them, marks each part stated or inferred and keeps the result as
+-- an open proposal, and the run stops at a gate. Approved, `forma record` applies the change set. Rejected, the notes stay
+-- on the proposal and the drop is new again. Before a gate is approved the loop writes the open proposal and the drop's
+-- status to the graph, and nothing else.
+--
+-- Input: {}. The project, the forma program and the forma checkout are in the bundle's grants, which loops/install.py
+-- fills in. Start it with `centurion delivery start`, whose deadline covers a person's wait.
+
+local wf = require("centurion.workflow")
+
+local QUESTIONS = "plugins/forma/skills/steer/questions.json"
+local QUESTION = "accept-edits"
+local MAX_DROPS = 10
+-- How often one drop may be drafted: once, again with answers, and again after the program refused it.
+local MAX_DRAFTS = 4
+local MAX_REFUSED = 1
+-- What a draft turn holds beside the drop and the graph is the skills' text, the schema and an earlier reply. Centurion
+-- holds a request to 256 KiB.
+local MAX_REQUEST_BYTES = 150000
+-- A gate's text is at most 16 KiB.
+local MAX_GATE_BYTES = 15000
+local MAX_ITEM_BYTES = 400
+
+local function forma(key, argv, stdin)
+  table.insert(argv, 1, "forma")
+  return json.decode(workflow.activity(key, "centurion.check@1",
+    json.encode({ name = key, argv = json.array(argv), stdin = stdin })))
+end
+
+local function said(ran)
+  return ran.stderr.text ~= "" and ran.stderr.text or "exit " .. tostring(ran.exit_status)
+end
+
+-- What a forma command answers in JSON, or nil and what it said.
+local function ask_forma(key, argv)
+  local ran = forma(key, argv)
+  if not ran.passed then
+    return nil, said(ran)
+  elseif ran.stdout.truncated then
+    return nil, "its answer is larger than the grant's max_output_bytes"
+  end
+  return json.decode(ran.stdout.text)
+end
+
+-- The skill declares what it may stop on. The loop asks those questions and no other, as the kind of gate each is declared.
+local file = json.decode(workflow.activity("questions", "centurion.read_file@1", json.encode({ path = QUESTIONS })))
+if file.outcome ~= "read" or file.truncated then
+  return wf.fail("questions_unreadable", QUESTIONS .. " could not be read whole: " .. file.outcome)
+end
+local questions = {}
+for _, each in ipairs(json.decode(file.content).questions) do
+  questions[each.id] = each
+end
+if questions[QUESTION] == nil or questions[QUESTION].gate ~= "approval" then
+  return wf.fail("question_not_declared", QUESTIONS .. " does not declare " .. QUESTION .. " as an approval")
+end
+
+local inbox, unread = ask_forma("inbox", { "query", "inbox" })
+if inbox == nil then
+  return wf.fail("inbox_unreadable", "forma query inbox failed: " .. unread)
+end
+local drops, waiting = {}, {}
+for _, drop in ipairs(inbox.inbox) do
+  if drop.status == "new" then
+    if #drops < MAX_DROPS then
+      drops[#drops + 1] = drop
+    else
+      waiting[#waiting + 1] = drop.name
+    end
+  end
+end
+
+local gates = {}
+local function gate(kind, summary)
+  gates[kind] = (gates[kind] or 0) + 1
+  return wf.gate(kind .. "-" .. gates[kind], summary)
+end
+
+local function lines_of(span)
+  return span.first == span.last and "line " .. span.first or "lines " .. span.first .. " to " .. span.last
+end
+
+local function quoted(drop, span)
+  local out = {}
+  for at = span.first, span.last do
+    out[#out + 1] = "  " .. at .. ": " .. drop.lines[at].text
+  end
+  return table.concat(out, "\n")
+end
+
+local function cut(text, bytes)
+  if #text <= bytes then
+    return text
+  end
+  -- Not in the middle of a character: a byte from 128 to 191 goes on with the one before it.
+  local at = bytes
+  while at > 0 and string.byte(text, at + 1) >= 128 and string.byte(text, at + 1) < 192 do
+    at = at - 1
+  end
+  return string.sub(text, 1, at) .. " [cut]"
+end
+
+local VERB = { add = "Adds", change = "Changes", remove = "Removes" }
+
+-- What the person is shown of a change set. The lists are cut when they do not fit one gate, and it says so and where the whole is.
+local function summary_of(drop, made)
+  local head = {
+    "Change set " .. made.name .. ", from the drop " .. drop.name,
+    "",
+    made.text,
+    "",
+    "To undo: " .. made.undo,
+  }
+  local impact = made.report.impact
+  head[#head + 1] = "Nodes: " .. #impact.nodes.added .. " added, " .. #impact.nodes.changed .. " changed, "
+    .. #impact.nodes.removed .. " removed. Units gone stale: " .. #impact.units .. ". Evals to redo: " .. #impact.evals .. "."
+  if not made.applies then
+    head[#head + 1] = "It cannot be accepted as the graph is now: " .. cut(made.why, 1000)
+  end
+  for _, name in ipairs(made.report.answers or {}) do
+    head[#head + 1] = "It decides the open question " .. name .. ". Accepting leaves that open: move it with forma record."
+  end
+  for _, name in ipairs(made.report.replaces or {}) do
+    head[#head + 1] = "It replaces the decision " .. name .. ". Accepting leaves both in force until you move that one: forma record --by <the new one> "
+      .. name .. " superseded."
+  end
+  local foot = {
+    "",
+    "The whole difference: forma query record " .. made.id,
+    questions[QUESTION].asks .. " Approving applies all of it. Rejecting applies none, keeps your reason with it and makes the drop new again.",
+  }
+
+  local rows, stated = {}, 0
+  local spans = made.unplaced or {}
+  if #spans > 0 then
+    rows[#rows + 1] = "\nLines of the drop it did not use:"
+    for _, span in ipairs(spans) do
+      rows[#rows + 1] = cut(quoted(drop, span), MAX_ITEM_BYTES)
+    end
+  end
+  -- What was made up comes first: it is what a person has to judge.
+  for _, mark in ipairs({ "inferred", "stated" }) do
+    local first = true
+    for _, item in ipairs(made.report.items or {}) do
+      if item.mark == mark then
+        if first then
+          rows[#rows + 1] = mark == "inferred" and "\nInferred, not in the drop:" or "\nStated in the drop:"
+          first = false
+        end
+        local row = cut("- " .. VERB[item.does] .. " " .. item.name .. " " .. item.part .. ": " .. item.value, MAX_ITEM_BYTES)
+        if mark == "stated" then
+          -- Cut on its own, so that a long part never hides the words it is judged by.
+          row = row .. "\n  " .. lines_of(item) .. ": \"" .. cut(item.words, MAX_ITEM_BYTES) .. "\""
+          stated = stated + 1
+        end
+        rows[#rows + 1] = row
+      end
+    end
+  end
+  head[#head + 1] = "Parts: " .. stated .. " stated in the drop, " .. #(made.report.items or {}) - stated .. " inferred."
+
+  local room = MAX_GATE_BYTES - #table.concat(head, "\n") - #table.concat(foot, "\n") - 100
+  local shown = 0
+  for _, row in ipairs(rows) do
+    if #row + 1 > room then
+      break
+    end
+    room = room - #row - 1
+    head[#head + 1] = row
+    shown = shown + 1
+  end
+  if shown < #rows then
+    head[#head + 1] = "\nNot shown here: " .. #rows - shown .. " more rows."
+  end
+  for _, line in ipairs(foot) do
+    head[#head + 1] = line
+  end
+  return table.concat(head, "\n")
+end
+
+-- Asks what the draft must know. Returns the answers, or nil when the person gave none.
+local function ask_person(drop, asks)
+  local answers = {}
+  for at, ask in ipairs(asks) do
+    local text = table.concat({
+      "A question about the drop " .. drop.name .. ", " .. lines_of(ask) .. ":",
+      cut(quoted(drop, ask), 6000),
+      "",
+      ask.question,
+      "",
+      "Answer in words: centurion gate approve <run> --note \"<your answer>\". Rejecting, or approving with no note, leaves the drop as it is.",
+    }, "\n")
+    local approved, answer = gate(questions[ask.id].gate, text)
+    if not approved or answer.reason == nil or answer.reason == "" then
+      return nil
+    end
+    answers[at] = { question = ask.question, answer = answer.reason }
+  end
+  return answers
+end
+
+local CHILD_GRANTS = { "turn.call", "workspace.read" }
+local cost, skill_sha256 = 0, nil
+
+-- One model turn, or nil and why it gave nothing. A drop that fails does not cost the others their run.
+local function draft(key, read, answers, refused, earlier)
+  local input = {
+    drop = read.drop, nodes = json.array(read.nodes), sent_back = json.array(read.sent_back),
+    answers = json.array(answers), refused = refused, earlier = earlier,
+  }
+  workflow.children(key, {
+    workflow = "forma-intake-draft@1",
+    items = { { key = "draft", input = json.encode(input) } },
+    concurrency = 1,
+    on_failure = "collect_all",
+    grants = CHILD_GRANTS,
+  })
+  local status, body = workflow.child_result(key, "draft")
+  if status ~= "completed" then
+    local why = tostring(body)
+    if string.sub(why, 1, 1) == "{" then
+      local failure = json.decode(why)
+      cost = cost + (type(failure.cost_usd) == "number" and failure.cost_usd or 0)
+      why = failure.message or why
+    end
+    return nil, "the draft ended " .. status .. ": " .. why
+  end
+  local done = json.decode(body)
+  cost = cost + done.cost_usd
+  skill_sha256 = done.skill_sha256
+  return done
+end
+
+-- Works one drop into an open proposal. Returns what forma made, or nil and what became of the drop.
+local function propose(at, name, id)
+  local read, problem = ask_forma("drop-" .. at .. ".read", { "intake", id })
+  if read == nil then
+    return nil, "failed", problem
+  elseif #json.encode(json.encode(read)) > MAX_REQUEST_BYTES then
+    return nil, "oversized", "the drop and the graph do not fit one model turn"
+  end
+  local answers, refused, earlier, refusals = {}, "", "", 0
+  for try = 1, MAX_DRAFTS do
+    local key = "drop-" .. at .. ".draft-" .. try
+    local made, why = draft(key, read, answers, refused, earlier)
+    if made == nil then
+      return nil, "failed", why
+    elseif #made.asks > 0 then
+      local more = ask_person(read.drop, made.asks)
+      if more == nil then
+        return nil, "unanswered", "a question about it was not answered"
+      end
+      for _, each in ipairs(more) do
+        answers[#answers + 1] = each
+      end
+      refused, earlier = "", ""
+    elseif #made.edits == 0 then
+      return nil, "nothing", made.text
+    else
+      local change = {
+        graph = read.graph, name = made.name, text = made.text, undo = made.undo,
+        edits = json.array(made.edits), statements = json.array(made.statements),
+      }
+      local ran = forma("drop-" .. at .. ".propose-" .. try, { "propose", "--edits", "-", "--from", id, "--json" }, json.encode(change))
+      if ran.stdout.truncated then
+        return nil, "failed", "the answer of forma propose is larger than the grant's max_output_bytes"
+      elseif ran.passed then
+        return json.decode(ran.stdout.text), nil, read.drop
+      end
+      local answer = ran.stdout.text ~= "" and json.decode(ran.stdout.text) or {}
+      if answer.refused == "graph-changed" then
+        return nil, "changed", answer.why
+      elseif answer.refused ~= "edits" or refusals == MAX_REFUSED then
+        return nil, "failed", answer.why or said(ran)
+      end
+      refusals = refusals + 1
+      change.graph = nil
+      refused, earlier = cut(answer.why, 8000), json.encode(change)
+    end
+  end
+  return nil, "failed", "it was drafted " .. MAX_DRAFTS .. " times and has no change set"
+end
+
+-- Moves the proposal, or says what forma said. The runner repeats a command that a crash cut off, and forma refuses a
+-- move it already made, so a refusal can mean that the proposal is where it should be.
+local function move(key, id, target, notes)
+  local argv = { "record", id, target }
+  if notes ~= nil and notes ~= "" then
+    table.insert(argv, 2, "--notes")
+    table.insert(argv, 3, notes)
+  end
+  local ran = forma(key, argv)
+  if ran.passed then
+    return nil
+  end
+  local now = ask_forma(key .. ".check", { "query", "record", id })
+  if now ~= nil and now.records[1].status == target then
+    return nil
+  end
+  return said(ran)
+end
+
+local done, left = {}, {}
+for at, drop in ipairs(drops) do
+  wf.phase("Drop " .. at)
+  -- One drop is decided before the next is read, so the next is drafted against the graph as it then is.
+  local made, state, more = propose(at, drop.name, drop.id)
+  if made == nil then
+    left[#left + 1] = { drop = drop.name, state = state, why = more }
+  else
+    local approved, answer = gate(questions[QUESTION].gate, summary_of(more, made))
+    local target = approved and "accepted" or "rejected"
+    local failed = move("drop-" .. at .. ".record", made.id, target, not approved and answer.reason or nil)
+    done[#done + 1] = {
+      drop = drop.name, proposal = made.id, name = made.name, gate = answer.key,
+      status = failed == nil and target or "open", error = failed,
+    }
+  end
+end
+
+return workflow.complete(json.encode({
+  change_sets = json.array(done),
+  left = json.array(left),
+  waiting = json.array(waiting),
+  skill_sha256 = skill_sha256,
+  cost_usd = cost,
+}))

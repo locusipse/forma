@@ -4,7 +4,8 @@ Evals of the plugin's six graph skills, `author`, `gap-check`, `steer`,
 `architect`, `capture` and `shape-check`, and of its six shapes, `baseline`, `checks-first`, `interview`, `lightweight`,
 `regenerative` and `spec-kit` ([skills](../plugins/forma/skills/)). The seventh
 graph skill, `queue`, is run by a [loop](../loops/README.md) and has evals of its own kind
-([below](#the-queue-loop)). Python
+([below](#the-queue-loop)), and so has the part of `steer` that the
+[intake loop](#the-intake-loop) drives. Python
 standard library and `unittest` only. The graders never call a model. For a
 graph skill they run the `forma` program on the folders a trial left and read
 the report the skill wrote; for a shape they read the Markdown documents it
@@ -27,10 +28,11 @@ Both run from the repository root. The graders use the `forma` program in
 
 | Test | Checks |
 |---|---|
-| [test_skills.py](test_skills.py) | Each skill's frontmatter (name, a description that says when to use it and differs from the shape skills), that it names `forma fmt`, `forma lint`, `forma impact` and `forma record`, links the shared loop and format, that its `questions.json` is well formed and the skill names each question in it, and that the `json` block it shows for its report has the keys its grader reads. The skill `queue` is checked too, but for the steps that need an edit. For `architect`, `capture`, `shape-check` and `queue` it also checks that every line of the skill a grader relies on is still there (`GRADER_LINES`: the stop and finding names, the report keys, the rules such as "edit only the nodes the cursor visited"), that the hub threshold the skill states is the program's, and that the pattern folder the skill and the format reference show (a `pattern.json` and the files it lists) passes `forma lint` |
+| [test_skills.py](test_skills.py) | Each skill's frontmatter (name, a description that says when to use it and differs from the shape skills), that it names `forma fmt`, `forma lint`, `forma impact` and `forma record`, links the shared loop and format, that its `questions.json` is well formed and the skill names each question in it, and that the `json` block it shows for its report has the keys its grader reads. The skill `queue` is checked too, but for the steps that need an edit. For `architect`, `capture`, `shape-check` and `queue`, and for the part of `steer` that a loop drives, it also checks that every line of the skill a grader or a loop relies on is still there (`GRADER_LINES`: the stop and finding names, the report keys, the rules such as "edit only the nodes the cursor visited"), that the hub threshold the skill states is the program's, and that the pattern folder the skill and the format reference show (a `pattern.json` and the files it lists) passes `forma lint` |
 | [test_cases.py](test_cases.py) | Every case loads, every starting graph lints, the planted mechanical gaps are exactly the gaps `forma query gaps` lists on the starting graph, the planted rubric nodes exist, and the nodes a steer case names are in its graph. For the new skills: the planted stops of an architect case are in its graph (the flagged node is flagged, the one gap is the edge with no contract), the rows `forma query shape` lists on a shape-check case are exactly the planted ones, the planted findings name nodes the graph has, and a capture case's input files exist and its expected `from` texts hold its revision |
 | [test_grade.py](test_grade.py) | The graders on the saved trials in [fixtures/](fixtures/), a passing and a failing one for each of `author`, `gap-check` and `steer`, a passing one for each case of `architect` (one), `capture` (three) and `shape-check` (one), and on copies of the passing ones changed one way at a time: a missing accept line, a gap left out, a stale impact report, a status moved by hand, and others; for `architect` a stop not raised, a question with no recommendation, one option or the wrong node, or a node edited that was not visited; for `capture` a draft with no `from`, a `from` with no revision, a pattern whose example file is missing, or a node edited that the case does not allow; for `shape-check` a node folder changed by a byte, a row dropped, reworded or reordered, a finding with no Steer request, or a finding about a node the graph lacks |
 | [test_backlog.py](test_backlog.py) | The queue loop's case, key and grader ([below](#the-queue-loop)) |
+| [test_intake.py](test_intake.py) | Each recorded reply of the intake loop, put through `forma propose --edits`, and its grader ([below](#the-intake-loop)) |
 | [test_shapes.py](test_shapes.py) | The shape graders: that they follow the templates (a section or file added to a template is required of the documents, the untouched templates fail), the saved trials in [fixtures/](fixtures/), a passing and a failing one for each shape, the lightweight example in [examples/](../examples/workspace-status/v1/spec.md), and copies of the passing ones changed one way at a time |
 | [test_live.py](test_live.py) | The live runner without a model: that it refuses without `--live`, an `--out` inside this checkout or inside any git checkout, or a plan over `--max-calls`; the telemetry it sets; the commands and prompts it builds, for the shapes too, the Claude Code allow list (no unrestricted Bash) and Codex's sandbox settings; the file comparison; and a whole run with a stand-in for the host that copies a saved trial, graded, and one that writes outside its folder, which fails |
 
@@ -465,7 +467,7 @@ brief, calls every group cheap to undo, and changes one choice after its brief.
 `centurion eval` runs them against recorded turns, from `loops/`:
 
 ```sh
-centurion --daemon never eval --out <a new folder> ./...
+centurion --daemon never eval --out <a new folder> ./queue/...
 ```
 
 Their cases hold rows of `forma query record` for the backlog and for two small
@@ -509,8 +511,77 @@ two model steps also run alone, with replies that are wrong in one way each. For
 the turn that places the records left alone, these are every refusal and its
 repair, a join, a new group, a record that stays alone, and the queues that need no
 such turn. The result must pass the grader. Without one, these tests are skipped and say what is missing.
-They use a temporary home and database and no daemon. They add about two minutes
-with a debug build of Centurion.
+They use a temporary home and database and no daemon. The runs of both loops go
+beside each other, and add about two minutes with a debug build of Centurion.
+What they share is in [tests/loop_runs.py](../tests/loop_runs.py), and
+[tests/test_loop_runs.py](../tests/test_loop_runs.py) checks that a failure among them is reported.
+
+## The intake loop
+
+The [intake loop](../loops/README.md#the-intake-loop) gives one drop and the whole
+graph to a model turn that follows `steer`, and puts the edits through the `forma`
+program. None of its checks calls a model:
+
+| Check | Where | Needs Centurion |
+|---|---|---|
+| Is a reply right about the drop, and does the program take it? | [intake.py](intake.py), `python3 -m evals intake --case <name> <reply.json>`, and [test_intake.py](test_intake.py) on every recorded reply | No |
+| Does the bundle give a well-formed answer? | `loops/intake/draft/draft_eval.lua` | Yes |
+| Does the loop stop where it must, and change nothing before? | [tests/test_intake_loop.py](../tests/test_intake_loop.py) | For the whole runs |
+
+### The drops
+
+Each folder in [cases/intake/](cases/intake/) holds a small graph of a made-up
+product with one drop in it, and `expect` in its `case.json` says what is true of the
+drop, by line number:
+
+| Case | The drop | Expected |
+|---|---|---|
+| `two-systems` | Notes from a choir's meeting | Changes in both systems; a decision that settles the question that is open; the line about biscuits unused |
+| `new-system` | A baker wants the round on the driver's phone | A new system with a feature; what happens when nobody is at home is a question |
+| `open-choice` | A pool opens earlier | The hour is a decision, and who has the lanes is a question |
+| `contradiction` | A radio wants one song every hour, and decided once a day | It asks about line 2 before it drafts, and once answered makes a decision |
+| `no-place` | A laundry's notice board | An invariant added and a feature removed; three lines unused |
+
+The grader works on copies. It checks that the program takes the reply, that
+until it is accepted the graph has one more proposal and a processed drop and is
+otherwise as it was, that each part is inferred or stated in words its lines have, that
+the drop lists its unused lines, that the accepted graph lints, and that the systems,
+kinds, decisions and questions are those the case expects. It never checks wording.
+Whether the words say what the part says is for the person at the gate.
+
+### The recorded replies
+
+```sh
+cd loops
+centurion --daemon never eval --out <a new folder> ./intake/...
+```
+
+**The recordings do not come from a model.** Like the queue's, they were made with a
+stand-in, `loops/intake/testdata/claude`, from replies written by hand
+(`replies.json` beside it). They show that the loop works, and nothing about how a
+model sorts a drop. Two replies are wrong on purpose: one names a line the drop does
+not have, which the bundle refuses, and one misquotes, which the program refuses. To
+grade a model's replies takes a live run, which costs money and needs the owner's
+go-ahead.
+
+Each recording holds the text of the `steer` and `author` skills and of the graph
+format. After a change to one of them, to the bundle or to a case, remake the eval's
+cases and the recordings:
+
+```sh
+python3 loops/intake/testdata/record.py --centurion <program>
+```
+
+### The tests of the loop
+
+With a Centurion, [tests/test_intake_loop.py](../tests/test_intake_loop.py) replays the
+eval and runs the loop on temporary copies of the graphs: a change set approved and
+rejected, notes that reach the next run, a question answered and not, a draft mended
+once and refused twice, a graph that changes under a draft, drops that are too long,
+too many or about nothing, what a failed drop cost, a decision that replaces another,
+and a change set too long for its gate. The model step also
+runs alone, with replies that are wrong in one way each. Without a Centurion these are
+skipped, and the no-copies check of `tests/test_loops.py` covers this loop too.
 
 ## Adding a case
 

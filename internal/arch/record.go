@@ -78,11 +78,16 @@ func members(raw []byte) (list []member, open int, err error) {
 // separator the object's first key has before it, or before its first key
 // when none of them is there.
 func setMember(raw []byte, key, value string, after ...string) ([]byte, error) {
+	text, _ := json.Marshal(value)
+	return setRaw(raw, key, text, after...)
+}
+
+// setRaw is setMember for a value that is written as JSON already.
+func setRaw(raw []byte, key string, text []byte, after ...string) ([]byte, error) {
 	list, open, err := members(raw)
 	if err != nil {
 		return nil, err
 	}
-	text, _ := json.Marshal(value)
 	for _, m := range list {
 		if m.key == key {
 			return append(append(append([]byte{}, raw[:m.start]...), text...), raw[m.end:]...), nil

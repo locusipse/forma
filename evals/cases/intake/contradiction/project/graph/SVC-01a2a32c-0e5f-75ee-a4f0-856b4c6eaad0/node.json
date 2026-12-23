@@ -1,0 +1,21 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a32c-0e5f-75ee-a4f0-856b4c6eaad0",
+  "kind": "service",
+  "name": "playlist",
+  "parent": "SYS-01a2a32c-0e35-7614-af39-8d9164070bb0",
+  "intent": "Says which song comes next.",
+  "exposes": [
+    {
+      "names": [
+        "next-song"
+      ],
+      "promise": "There is a next song at every moment."
+    }
+  ],
+  "invariants": [
+    "No song comes twice in a row."
+  ],
+  "files": []
+}

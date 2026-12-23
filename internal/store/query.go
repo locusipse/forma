@@ -669,17 +669,18 @@ func (v *sqliteView) queue(args []string) (any, error) {
 
 type inboxDrop struct {
 	Ref
-	Status   string `json:"status"`
-	Lines    int    `json:"lines"`
-	MintedAt string `json:"minted_at"`
-	File     string `json:"file"`
+	Status   string      `json:"status"`
+	Lines    int         `json:"lines"`
+	Unplaced []arch.Span `json:"unplaced,omitempty"`
+	MintedAt string      `json:"minted_at"`
+	File     string      `json:"file"`
 }
 
 // inbox lists the drops, oldest first by the time in their IDs, whatever their
 // status.
 func (v *sqliteView) inbox() (any, error) {
-	rows, err := v.db.Query(`SELECT id, short, kind, name, status, text, minted_ms, file FROM nodes WHERE kind = ?
-		ORDER BY minted_ms, id`, arch.DropKind)
+	rows, err := v.db.Query(`SELECT n.id, n.short, n.kind, n.name, n.status, n.text, n.minted_ms, n.file, d.unplaced FROM nodes n JOIN drops d ON d.id = n.id
+		WHERE n.kind = ? ORDER BY n.minted_ms, n.id`, arch.DropKind)
 	if err != nil {
 		return nil, err
 	}
@@ -687,9 +688,12 @@ func (v *sqliteView) inbox() (any, error) {
 	out := []inboxDrop{}
 	for rows.Next() {
 		var d inboxDrop
-		var text string
+		var text, unplaced string
 		var minted int64
-		if err := rows.Scan(&d.ID, &d.Short, &d.Kind, &d.Name, &d.Status, &text, &minted, &d.File); err != nil {
+		if err := rows.Scan(&d.ID, &d.Short, &d.Kind, &d.Name, &d.Status, &text, &minted, &d.File, &unplaced); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(unplaced), &d.Unplaced); err != nil {
 			return nil, err
 		}
 		d.Lines, d.MintedAt = strings.Count(text, "\n")+1, mintedAt(minted)

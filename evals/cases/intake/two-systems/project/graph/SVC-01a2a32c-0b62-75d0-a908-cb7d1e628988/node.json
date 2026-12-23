@@ -1,0 +1,21 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a32c-0b62-75d0-a908-cb7d1e628988",
+  "kind": "service",
+  "name": "calendar",
+  "parent": "SYS-01a2a32c-0b21-76d1-8a41-972a80966a52",
+  "intent": "Keeps the evenings and who sings on each.",
+  "exposes": [
+    {
+      "names": [
+        "say-no"
+      ],
+      "promise": "A singer who says no is not waited for."
+    }
+  ],
+  "invariants": [
+    "No two rehearsals are on one evening."
+  ],
+  "files": []
+}

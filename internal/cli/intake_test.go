@@ -1,0 +1,349 @@
+package cli
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/locusipse/forma/internal/testutil"
+)
+
+const talk = "A zero vector has no direction, so asking for one fails.\n\nStorage should be pooled.\nMaybe there is a second renderer.\nThe weather is nice.\n"
+
+type edit = map[string]any
+
+// drafted is the game engine with a drop, and edits made for it: an invariant
+// and a decision the drop states and a question it leaves open.
+func drafted(t *testing.T) (dir string, set map[string]any) {
+	t.Helper()
+	dir = gameEngineCopy(t)
+	dropped(t, "--name", "talk", dir, writeText(t, "talk.md", talk))
+	vector, storage, engine := idOf(t, dir, "engine.math.vector"), idOf(t, dir, "engine.ecs.storage"), idOf(t, dir, "engine")
+	return dir, map[string]any{
+		"graph": readIntake(t, dir)["graph"], "name": "zero", "text": "Zero has no direction.", "undo": "cheap",
+		"edits": []any{
+			edit{"op": "change", "node": vector, "manifest": edit{"invariants": []any{"A zero vector has no direction."}}},
+			// a manifest may be text, and a label stands for the ID of a new node
+			edit{"op": "add", "node": "@pooled", "manifest": `{"kind":"decision","name":"pooled","parent":"` + engine + `","about":["` + storage + `"]}`, "text": "Storage is pooled."},
+			edit{"op": "add", "node": "@second", "manifest": edit{"kind": "question", "name": "second-renderer", "parent": engine, "about": []any{engine},
+				"options": []any{"Yes.", "No."}, "undo": "costly", "cites": []any{edit{"ref": "@pooled"}}}, "text": "Is there a second renderer?"},
+		},
+		"statements": []any{
+			edit{"node": vector, "part": "invariants[0]", "first": 1, "last": 1, "words": "A zero vector has   no direction"},
+			edit{"node": "@pooled", "part": "node", "first": 3, "last": 3, "words": "Storage should be pooled."},
+			edit{"node": "@second", "part": "text", "first": 4, "last": 4, "words": "a second renderer"},
+		},
+	}
+}
+
+func readIntake(t *testing.T, dir string) map[string]any {
+	t.Helper()
+	code, out, errw := run("intake", dir, "talk")
+	var a map[string]any
+	if err := json.Unmarshal([]byte(out), &a); code != ExitOK || err != nil {
+		t.Fatalf("intake: exit %d %v %s", code, err, errw)
+	}
+	return a
+}
+
+func editsFile(t *testing.T, set map[string]any) string {
+	t.Helper()
+	b, err := json.Marshal(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return writeText(t, "edits.json", string(b))
+}
+
+func manifestAt(t *testing.T, dir, path string) map[string]any {
+	t.Helper()
+	b, err := os.ReadFile(nodeByPath(t, dir, path).File())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+func TestIntakeGivesTheDropAndTheGraph(t *testing.T) {
+	dir, _ := drafted(t)
+	before := graphBytes(t, dir)
+	a := readIntake(t, dir)
+	drop := a["drop"].(map[string]any)
+	lines := drop["lines"].([]any)
+	if len(lines) != 5 || drop["status"] != "new" || !reflect.DeepEqual(lines[2], map[string]any{"line": 3.0, "text": "Storage should be pooled."}) {
+		t.Errorf("drop: %v", drop)
+	}
+	for _, n := range a["nodes"].([]any) {
+		n := n.(map[string]any)
+		var m map[string]any
+		if err := json.Unmarshal([]byte(n["manifest"].(string)), &m); err != nil {
+			t.Fatal(err)
+		}
+		if m["kind"] == "drop" || m["kind"] == "proposal" || m["id"] != nil || m["files"] != nil {
+			t.Errorf("node: %v", n)
+		}
+	}
+	if !reflect.DeepEqual(graphBytes(t, dir), before) {
+		t.Error("intake changed the graph")
+	}
+	if code, _, errw := run("intake", dir, "engine.math"); code != ExitProblems || !strings.Contains(errw, "not a drop") {
+		t.Errorf("a node that is no drop: exit %d %s", code, errw)
+	}
+}
+
+func TestProposeEditsMarksEveryPart(t *testing.T) {
+	dir, set := drafted(t)
+	before := graphBytes(t, dir)
+	file := editsFile(t, set)
+	code, out, errw := run("propose", "--edits", file, "--from", "talk", "--json", dir)
+	if code != ExitOK {
+		t.Fatalf("exit %d %s", code, errw)
+	}
+	var a proposed
+	if err := json.Unmarshal([]byte(out), &a); err != nil {
+		t.Fatal(err)
+	}
+	marks := map[string]string{}
+	for _, it := range a.Report.Items {
+		marks[it.Name+" "+it.Part] = it.Mark
+		if (it.Mark == "stated") != (it.First > 0 && it.Words != "") {
+			t.Errorf("a stated part names its passage and no other does: %+v", it)
+		}
+	}
+	want := map[string]string{
+		"engine.math.vector invariants[0]":  "stated",
+		"engine.pooled node":                "stated",
+		"engine.pooled text":                "inferred",
+		"engine.second-renderer node":       "inferred",
+		"engine.second-renderer text":       "stated",
+		"engine.second-renderer options[0]": "inferred",
+		"engine.second-renderer options[1]": "inferred",
+		"engine.second-renderer undo":       "inferred",
+		"engine.second-renderer cites[0]":   "inferred",
+	}
+	for k, v := range want {
+		if marks[k] != v {
+			t.Errorf("%s is %q, not %s", k, marks[k], v)
+		}
+	}
+	after := graphBytes(t, dir)
+	if !reflect.DeepEqual(design(after), design(before)) || !a.Applies {
+		t.Error("proposing changed the design, or it does not apply")
+	}
+	if got := manifestAt(t, dir, "talk"); got["status"] != "processed" || !reflect.DeepEqual(got["unplaced"], []any{map[string]any{"first": 5.0, "last": 5.0}}) {
+		t.Errorf("the drop: %v", got)
+	}
+	// the same edits answer with the same proposal, though they mint other IDs
+	if _, again, _ := run("propose", "--edits", file, "--from", "talk", "--json", dir); again != out {
+		t.Errorf("again:\n%s\nfirst:\n%s", again, out)
+	}
+	if !reflect.DeepEqual(graphBytes(t, dir), after) {
+		t.Error("proposing again changed the graph")
+	}
+	set["name"] = "other"
+	if code, _, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", dir); code != ExitProblems || !strings.Contains(errw, "open proposal already") {
+		t.Errorf("other edits: exit %d %s", code, errw)
+	}
+	if code, _, errw := run("record", dir, "zero", "accepted"); code != ExitOK {
+		t.Fatalf("accept: %s", errw)
+	}
+	q := manifestAt(t, dir, "engine.second-renderer")
+	pooled := idOf(t, dir, "engine.pooled")
+	if q["status"] != "open" || q["cites"].([]any)[0].(map[string]any)["ref"] != pooled {
+		t.Errorf("the question: %v", q)
+	}
+	if code, out, _ := run("lint", dir); code != ExitOK {
+		t.Error(out)
+	}
+}
+
+// A run that was cut off between the proposal and the drop is mended by the
+// same command.
+func TestProposeEditsAfterItWasCutOff(t *testing.T) {
+	dir, set := drafted(t)
+	file := editsFile(t, set)
+	drop := nodeByPath(t, dir, "talk").File()
+	was, _ := os.ReadFile(drop)
+	run("propose", "--edits", file, "--from", "talk", dir)
+	want, _ := os.ReadFile(drop)
+	if err := os.WriteFile(drop, was, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, errw := run("propose", "--edits", file, "--from", "talk", dir); code != ExitOK {
+		t.Fatal(errw)
+	}
+	if got, _ := os.ReadFile(drop); string(got) != string(want) {
+		t.Errorf("the drop:\n%s\nnot\n%s", got, want)
+	}
+}
+
+func TestSendingBackMakesTheDropNew(t *testing.T) {
+	dir, set := drafted(t)
+	before := graphBytes(t, dir)
+	run("propose", "--edits", editsFile(t, set), "--from", "talk", dir)
+	if code, _, errw := run("record", "--notes", "Not pooled.", dir, "zero", "rejected"); code != ExitOK {
+		t.Fatal(errw)
+	}
+	after := graphBytes(t, dir)
+	for p, b := range before {
+		if after[p] != b {
+			t.Errorf("%s is not as it was:\n%s", p, after[p])
+		}
+	}
+	want := []any{map[string]any{"name": "zero", "text": "Zero has no direction.", "notes": "Not pooled."}}
+	if got := readIntake(t, dir)["sent_back"]; !reflect.DeepEqual(got, want) {
+		t.Errorf("sent back: %v", got)
+	}
+	// a second try may use the name again
+	if code, _, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", dir); code != ExitOK {
+		t.Fatal(errw)
+	}
+	nodeByPath(t, dir, "zero-2")
+}
+
+func TestProposeEditsRefusals(t *testing.T) {
+	first := func(set map[string]any, list string) map[string]any { return set[list].([]any)[0].(map[string]any) }
+	for name, c := range map[string]struct {
+		change func(set map[string]any)
+		kind   string
+		says   string
+	}{
+		"words not in the lines":   {func(s map[string]any) { first(s, "statements")["words"] = "has a direction" }, "edits", "are not in lines 1 to 1"},
+		"words in other lines":     {func(s map[string]any) { first(s, "statements")["first"], first(s, "statements")["last"] = 3, 4 }, "edits", "are not in lines 3 to 4"},
+		"lines past the end":       {func(s map[string]any) { first(s, "statements")["last"] = 6 }, "edits", "lines 1 to 5"},
+		"a part not changed":       {func(s map[string]any) { first(s, "statements")["part"] = "intent" }, "edits", `do not change "intent"`},
+		"stated twice":             {func(s map[string]any) { s["statements"] = append(s["statements"].([]any), first(s, "statements")) }, "edits", "stated twice"},
+		"a decision nobody stated": {func(s map[string]any) { s["statements"] = s["statements"].([]any)[:1] }, "edits", "@pooled is a decision that no passage"},
+		"lint errors": {func(s map[string]any) {
+			s["edits"].([]any)[2].(map[string]any)["manifest"].(map[string]any)["about"] = []any{"@nothing"}
+		}, "edits", "@second/node.json"},
+		"a status": {func(s map[string]any) { first(s, "edits")["manifest"] = edit{"status": "parked"} }, "edits", `writes "status" itself`},
+		"a drop": {func(s map[string]any) {
+			first(s, "edits")["op"], first(s, "edits")["node"] = "add", "@d"
+			first(s, "edits")["manifest"] = edit{"kind": "drop"}
+		}, "edits", "cannot be added"},
+		"two edits of a node":  {func(s map[string]any) { s["edits"] = append(s["edits"].([]any), first(s, "edits")) }, "edits", "has an edit already"},
+		"no edit":              {func(s map[string]any) { s["edits"] = []any{} }, "edits", "no edit"},
+		"no cost to undo":      {func(s map[string]any) { delete(s, "undo") }, "edits", "undo is one of"},
+		"an unknown key":       {func(s map[string]any) { s["note"] = "x" }, "edits", "unknown field"},
+		"a graph that changed": {func(s map[string]any) { s["graph"] = "0" }, "graph-changed", "not the one the edits were made for"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir, set := drafted(t)
+			before := graphBytes(t, dir)
+			c.change(set)
+			code, out, _ := run("propose", "--edits", editsFile(t, set), "--from", "talk", "--json", dir)
+			var a refusal
+			if err := json.Unmarshal([]byte(out), &a); err != nil || code != ExitProblems {
+				t.Fatalf("exit %d %v %s", code, err, out)
+			}
+			if a.Refused != c.kind || !strings.Contains(a.Why, c.says) {
+				t.Errorf("%+v", a)
+			}
+			if strings.Contains(a.Why, os.TempDir()) {
+				t.Errorf("it names the copy's folder: %s", a.Why)
+			}
+			if !reflect.DeepEqual(graphBytes(t, dir), before) {
+				t.Error("the graph changed")
+			}
+		})
+	}
+	dir, set := drafted(t)
+	for _, args := range [][]string{{dir}, {"--from", "talk", "--undo", "cheap", dir}, {"--from", "talk", dir, dir}} {
+		if code, _, _ := run(append([]string{"propose", "--edits", editsFile(t, set)}, args...)...); code != ExitUsage {
+			t.Errorf("%v: exit %d", args, code)
+		}
+	}
+}
+
+// Edits change only the keys they give, take a key away with null and remove a
+// node with its folder.
+func TestEditsOfNodesThatAreThere(t *testing.T) {
+	dir, set := drafted(t)
+	vector := nodeByPath(t, dir, "engine.math.vector")
+	was, _ := os.ReadFile(vector.File())
+	set["edits"] = []any{edit{"op": "change", "node": vector.ID, "manifest": edit{"intent": "Adds & scales."}, "text": "Prose."}}
+	set["statements"] = []any{}
+	if code, _, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", dir); code != ExitOK {
+		t.Fatal(errw)
+	}
+	run("record", dir, "zero", "accepted")
+	m := manifestAt(t, dir, "engine.math.vector")
+	var old map[string]any
+	_ = json.Unmarshal(was, &old)
+	for k, v := range old {
+		if k != "intent" && k != "files" && !reflect.DeepEqual(m[k], v) {
+			t.Errorf("%s is %v, not %v", k, m[k], v)
+		}
+	}
+	if m["intent"] != "Adds & scales." {
+		t.Errorf("intent %v", m["intent"])
+	}
+	if b, _ := os.ReadFile(filepath.Join(filepath.Dir(vector.File()), "text.md")); string(b) != "Prose.\n" {
+		t.Errorf("text %q", b)
+	}
+	dropped(t, "--name", "talk-2", dir, writeText(t, "b.md", "Vectors need no purpose.\n"))
+	set["graph"], set["edits"] = readIntake(t, dir)["graph"], []any{edit{"op": "change", "node": vector.ID, "manifest": edit{"intent": nil}}}
+	if code, _, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk-2", dir); code != ExitOK {
+		t.Fatal(errw)
+	}
+	run("record", dir, "zero-2", "accepted")
+	if _, has := manifestAt(t, dir, "engine.math.vector")["intent"]; has {
+		t.Error("null did not take the key away")
+	}
+}
+
+func TestLintOfUnplacedLines(t *testing.T) {
+	for spans, ok := range map[string]bool{`[{"first":1,"last":2},{"first":4,"last":5}]`: true, `[{"first":0,"last":1}]`: false,
+		`[{"first":2,"last":1}]`: false, `[{"first":4,"last":6}]`: false, `[{"first":2,"last":3},{"first":3,"last":4}]`: false} {
+		dir, _ := drafted(t)
+		var v any
+		_ = json.Unmarshal([]byte(spans), &v)
+		editNode(t, dir, "talk", func(m map[string]any) { m["unplaced"] = v })
+		if code, out, _ := run("lint", dir); (code == ExitOK) != ok {
+			t.Errorf("%s: exit %d %s", spans, code, out)
+		}
+	}
+	dir := testutil.Copy(t, gameEngineCopy(t))
+	editNode(t, dir, "engine.math", func(m map[string]any) { m["unplaced"] = []any{map[string]any{"first": 1, "last": 1}} })
+	if code, _, _ := run("lint", dir); code == ExitOK {
+		t.Error("a node that is no drop has unplaced lines")
+	}
+}
+
+// A new decision that replaces one leaves both in force, and the proposal says so.
+// A field that is not used may be the empty string.
+func TestProposeEditsSaysWhatItReplacesAndAnswers(t *testing.T) {
+	dir, set := drafted(t)
+	engine := idOf(t, dir, "engine")
+	addNode(t, dir, pooledID, "decision", "one-renderer", "engine", map[string]any{"status": "accepted", "about": []any{"@engine"}}, "One renderer.")
+	addNode(t, dir, "Q-01a27fdb-b6e4-71fe-8370-f0a67aaffb30", "question", "how-many", "engine",
+		map[string]any{"status": "open", "undo": "cheap", "options": []any{"One.", "Two."}, "about": []any{"@engine"}}, "How many?")
+	question := idOf(t, dir, "engine.how-many")
+	set["graph"] = readIntake(t, dir)["graph"]
+	set["edits"] = []any{edit{"op": "add", "node": "@two", "text": "", "manifest": edit{"kind": "decision", "name": "two-renderers", "parent": engine, "about": []any{engine},
+		"supersedes": pooledID, "cites": []any{edit{"ref": question}}}}}
+	set["statements"] = []any{edit{"node": "@two", "part": "node", "first": 4, "last": 4, "words": "a second renderer"}}
+	code, out, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", "--json", dir)
+	var a proposed
+	if err := json.Unmarshal([]byte(out), &a); err != nil || code != ExitOK {
+		t.Fatalf("exit %d %v %s", code, err, errw)
+	}
+	if !reflect.DeepEqual(a.Report.Replaces, []string{"engine.one-renderer"}) || !reflect.DeepEqual(a.Report.Answers, []string{"engine.how-many"}) {
+		t.Errorf("replaces %v, answers %v", a.Report.Replaces, a.Report.Answers)
+	}
+	run("record", dir, "zero", "rejected")
+	set["edits"] = []any{edit{"op": "remove", "node": question, "manifest": "", "text": ""}}
+	set["statements"] = []any{}
+	if code, _, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", dir); code != ExitOK {
+		t.Errorf("a removal with empty fields: %s", errw)
+	}
+}

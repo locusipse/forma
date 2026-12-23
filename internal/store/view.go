@@ -78,6 +78,10 @@ CREATE TABLE results (
 	detail   TEXT NOT NULL,
 	measured TEXT NOT NULL
 );
+CREATE TABLE drops (
+	id       TEXT PRIMARY KEY,
+	unplaced TEXT NOT NULL -- JSON
+);
 CREATE TABLE records (
 	id        TEXT PRIMARY KEY,
 	options   TEXT NOT NULL,
@@ -200,6 +204,11 @@ func fill(db *sql.DB, s Snapshot, r *Results) error {
 			n.Status, n.Undo, n.MintedMS)
 		if err != nil {
 			return fmt.Errorf("node %s: %w", n.Name, err)
+		}
+	}
+	for _, d := range s.Drops {
+		if _, err := tx.Exec(`INSERT INTO drops VALUES (?,?)`, d.ID, js(d.Unplaced)); err != nil {
+			return fmt.Errorf("drop %s: %w", d.ID, err)
 		}
 	}
 	for _, r := range s.Records {

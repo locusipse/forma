@@ -1,0 +1,35 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "FEAT-01a2a32c-0c7c-77d5-a14e-9f7af231354b",
+  "kind": "feature",
+  "name": "order-bread",
+  "parent": "SYS-01a2a32c-0c10-7166-8c3d-e7b686e4feb9",
+  "audience": "product",
+  "intent": "A customer orders bread for a day.",
+  "requires": [
+    {
+      "node": "SVC-01a2a32c-0c34-715e-894d-06857453c6a4",
+      "uses": [
+        {
+          "name": "orders-of-a-day"
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "name": "one-loaf",
+      "given": [
+        "an empty book"
+      ],
+      "when": [
+        "a customer orders a loaf for Friday"
+      ],
+      "then": [
+        "the orders of Friday hold the loaf"
+      ]
+    }
+  ],
+  "files": []
+}

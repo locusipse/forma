@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a32c-0f16-75be-b9b5-ab146a6b5fd0",
+  "kind": "system",
+  "name": "machines",
+  "parent": "PROD-01a2a32c-0efb-7077-bd2e-6ae42a942a4c",
+  "intent": "Says who washes when.",
+  "exposes": [
+    {
+      "names": [
+        "book-machine"
+      ],
+      "promise": "A machine that is booked is free when its hour comes."
+    }
+  ],
+  "files": []
+}

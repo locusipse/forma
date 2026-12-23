@@ -1,0 +1,13 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "PROD-01a2a32c-0bfc-763a-b7f7-5413fc8deb56",
+  "kind": "product",
+  "name": "bakery",
+  "files": [
+    {
+      "path": "background.md",
+      "type": "prose"
+    }
+  ]
+}

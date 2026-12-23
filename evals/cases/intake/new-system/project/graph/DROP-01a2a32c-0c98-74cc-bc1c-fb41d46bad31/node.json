@@ -1,0 +1,16 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "DROP-01a2a32c-0c98-74cc-bc1c-fb41d46bad31",
+  "kind": "drop",
+  "name": "the-van",
+  "parent": "PROD-01a2a32c-0bfc-763a-b7f7-5413fc8deb56",
+  "status": "new",
+  "sha256": "5dd3a0022255257c6ac30508a897463dd59076ef2fddf00406c6f581a49f6bdd",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

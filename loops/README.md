@@ -3,7 +3,8 @@
 A loop drives the plugin's skills when no author is at the prompt. It is a
 workflow file for [Centurion](https://github.com/locusipse/centurion), which
 runs it: Forma runs no workflow, and the `forma` program and the plugin need
-no Centurion. There is one loop, the queue.
+no Centurion. There are two: the [queue](#the-queue-loop) prepares open questions
+for a decision, and [intake](#the-intake-loop) works what you drop into the graph.
 
 ## The queue loop
 
@@ -45,7 +46,7 @@ not show it: a choice a builder must follow needs a decision record.
 | [queue/queue/](queue/queue/) | The conductor: reads the queue, starts the other two, asks at the gates and moves the records |
 | [queue/brief/](queue/brief/) | Writes the briefs of one batch and chooses an option for each record, in one model turn |
 | [queue/group/](queue/group/) | Groups the briefed records without changing a choice, in one model turn, and places the records left alone in a second |
-| [install.py](install.py) | Fills in the grants for one project and installs the three bundles |
+| [install.py](install.py) | Fills in the grants for one project and installs the bundles of the loop `--loop` names, the queue unless you say otherwise |
 
 `brief` and `group` read the plugin's
 [queue skill](../plugins/forma/skills/queue/SKILL.md) from this checkout when
@@ -108,3 +109,63 @@ deadline that counts the time spent at a gate, and only the first allows a day.
 `brief` and `group` have an eval beside them, run by `centurion eval` against
 recorded replies. [The evals guide](../evals/README.md) says what is checked, how the
 recordings were made and what they do not show.
+
+## The intake loop
+
+It takes the new drops of a project's inbox (`forma drop`), oldest first, and
+makes one change set of each for you to accept or send back:
+
+1. It reads the drop and the graph with `forma intake`.
+2. One model turn drafts edits by the [steer skill](../plugins/forma/skills/steer/SKILL.md),
+   with the author skill for a new system. It says which words of the drop state
+   each part.
+3. When the drop contradicts the graph or itself, or needs a parked node, it
+   stops at a question gate (`question-1` and so on) and drafts again with your
+   answer.
+4. `forma propose --edits` makes the edits in a copy, lints it, checks the
+   words, marks each part stated or inferred and adds the result to the graph as
+   an open proposal. What it refuses goes back to the model once.
+5. It stops at an approval gate (`approval-1` and so on). The gate shows what the
+   change costs to undo, the lines it did not use, what was inferred and what was
+   stated, with the words.
+6. Approved, `forma record` applies the whole change. Rejected, nothing is
+   applied, your reason is kept on the proposal and the drop is `new` again: the
+   next run reads the reason.
+
+Before you approve, it writes two things to your graph: the open proposal, and
+the drop's status with its unused lines. The copy is a temporary folder of the
+`forma` program and is gone when the command ends.
+
+| Path | What it is |
+|---|---|
+| [intake/intake/](intake/intake/) | The conductor: reads the inbox, runs `forma`, asks at the gates |
+| [intake/draft/](intake/draft/) | Drafts the edits of one drop, in one model turn and at most one repair |
+
+```sh
+forma drop notes.md
+python3 loops/install.py --loop intake --project <the folder that holds graph/> --forma bin/forma
+centurion delivery start forma-intake@1 --wait
+centurion gate approve <run> --note "<your answer>"    # a question gate
+centurion gate approve <run>                           # a change set
+centurion gate reject <run> --reason "..."
+```
+
+A drop costs at most 2 USD for each model turn. It takes one or two turns, and
+up to eight when the model asks questions and its drafts are refused.
+
+What to know:
+
+- A run takes 10 drops and lists the rest as `waiting`. The drop and the whole
+  graph must fit one turn, about 150 KB, or the drop is `oversized`.
+- Drops are worked one after another, each against the graph the last left. A
+  gate that is not answered holds the rest.
+- A proposal outlives its run. When a run ended before you answered, accept or
+  reject it with `forma record`.
+- `stated` means that the words are in the drop. Whether they say what the part
+  says is yours to judge, which is why the gate shows both.
+- A drop with nothing for the graph stays `new`. Put it away with `forma record
+  <drop> set-aside`.
+- A long change set does not fit a gate. The gate says how much it left out and
+  names the command that shows the whole.
+- No live run has been made yet: it was built and tested on recorded replies
+  written by hand.
