@@ -1,0 +1,23 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a072-65f1-76f4-9082-d844126a07af",
+  "kind": "question",
+  "name": "how-low",
+  "parent": "SYS-01a2a072-6547-71f4-a461-00cb340372f8",
+  "status": "open",
+  "about": [
+    "SVC-01a2a072-657a-7595-9181-b5f6911b4bcc"
+  ],
+  "options": [
+    "Down to the ground.",
+    "No lower than a person's hip."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

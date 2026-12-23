@@ -72,7 +72,7 @@ def as_the_key(case):
     return {"briefs": [{**r, "brief": "b", **({"follows": follows[r["id"]]} if r["id"] in follows else {})}
                        for r in records], "groups": groups,
             "moved": [{**r, "status": "answered"} for r in records],
-            "left": [], "changed": [], "failed": [], "waiting": []}
+            "left": [], "changed": [], "failed": [], "waiting": [], "oversized": []}
 
 
 class ACase:
@@ -474,14 +474,16 @@ class OneChange(unittest.TestCase):
         self.assertEqual(set(), failed(self.result))
 
     def test_a_record_that_waits_is_neither_briefed_nor_grouped(self):
-        ident = self.approved["records"][-1]["id"]
-        self.result["waiting"].append(ident)
-        self.assertEqual({"briefs", "grouped_once", "settled"}, failed(self.result))
-        self.approved["records"].pop()
+        ident = self.approved["records"].pop()["id"]
         for field in ("briefs", "moved"):
             self.result[field] = [x for x in self.result[field] if x["id"] != ident]
         self.result["changed"] = [i for i in self.result["changed"] if i != ident]
-        self.assertEqual(set(), failed(self.result) - {"undo"})
+        self.assertEqual({"briefs", "grouped_once", "settled"}, failed(self.result) - {"undo"})
+        # One that is too long for a turn is left out of the run in the same way.
+        for field in ("waiting", "oversized"):
+            with self.subTest(field):
+                self.assertEqual(set(), failed({**self.result, field: [ident]}) - {"undo"})
+        self.assertIn("settled", failed({**self.result, "waiting": [ident], "oversized": [ident]}))
 
 
 if __name__ == "__main__":

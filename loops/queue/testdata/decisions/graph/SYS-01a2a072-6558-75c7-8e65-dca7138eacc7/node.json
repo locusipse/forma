@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a072-6558-75c7-8e65-dca7138eacc7",
+  "kind": "system",
+  "name": "door",
+  "parent": "PROD-01a2a072-6525-7540-8049-13f8322527d4",
+  "intent": "Lets people in, and tells those inside that they are there.",
+  "exposes": [
+    {
+      "names": [
+        "open-door"
+      ],
+      "promise": "A person with a key gets in."
+    }
+  ],
+  "files": []
+}

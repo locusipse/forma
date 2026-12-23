@@ -225,6 +225,10 @@ GRADER_LINES = {
     "queue": [
         "forma query record", "`decide-group`", "exactly one group", "at most 12 records", "at most 700 bytes",
         "word for word", "It decides nothing", "`brief`", "`group`", '{"briefs": [{"id": "...", "brief": "...", "choice": "..."}]}',
+        "When the message has `decisions`, each also has `\"follows\": [\"<decision id>\", ...]`, empty when its choice follows none",
+        "the IDs of the accepted decisions that bind its answer", "that option is the choice, even where you would recommend another",
+        "picks no option is not followed, and does not go in `follows`", "Use no decision that is not one of the record's own",
+        "its choice and the decisions the choice follows",
         '{"groups": [{"title": "...", "recommendation": "...", "records": ["<id>", ...]}]}',
         "Grouping changes none of them",
         '`place`', '{"joins": [{"record": "<id>", "group": 1}], "groups": [{"title": "...", "recommendation": "...", "records": ["<id>", ...]}]}',

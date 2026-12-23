@@ -1,0 +1,171 @@
+{
+  "name": "decisions",
+  "input": {
+    "records": [
+      {
+        "id": "Q-01a2a072-65e4-74bc-8008-aae1c36ef7df",
+        "short": "Q-c36ef7df",
+        "kind": "question",
+        "name": "light.which-lamp",
+        "status": "open",
+        "undo": "cheap",
+        "text": "The old lamp over the steps is broken. The shop has three that fit, and they\ncost the same. Which one do we buy?",
+        "options": [
+          "The white one, which goes dark after a minute.",
+          "The yellow one, which goes dark after a minute.",
+          "The yellow one, which burns until the morning."
+        ],
+        "about": [
+          {
+            "id": "SVC-01a2a072-6567-7179-80a2-1041640fae38",
+            "name": "light.lamp",
+            "kind": "service",
+            "intent": "Shines on the steps."
+          }
+        ],
+        "decisions": [
+          "ADR-01a2a072-65a1-759a-ab24-35df639f149c",
+          "ADR-01a2a072-65b0-7398-b6a1-a9c1d9f819a6"
+        ],
+        "minted_at": "2026-12-23T01:09:41.476Z",
+        "hash": "714cd229e0054af6015c70a9788fda1779e1f9a7d9cc9fea8d344933731f6418"
+      },
+      {
+        "id": "Q-01a2a072-65f1-76f4-9082-d844126a07af",
+        "short": "Q-126a07af",
+        "kind": "question",
+        "name": "light.how-low",
+        "status": "open",
+        "undo": "cheap",
+        "text": "The sensor can be turned up or down on its bracket. Low down it sees more of the\npath. How low does it look?",
+        "options": [
+          "Down to the ground.",
+          "No lower than a person's hip."
+        ],
+        "about": [
+          {
+            "id": "SVC-01a2a072-657a-7595-9181-b5f6911b4bcc",
+            "name": "light.sensor",
+            "kind": "service",
+            "intent": "Notices that somebody is near."
+          }
+        ],
+        "decisions": [
+          "ADR-01a2a072-65a1-759a-ab24-35df639f149c",
+          "ADR-01a2a072-65bd-75c4-8479-c650d5cf0d84"
+        ],
+        "minted_at": "2026-12-23T01:09:41.489Z",
+        "hash": "2caf66beeed5bdc2068fbebbfbd38e2e8ebd797eadc66e0df4ef93df36c5014b"
+      },
+      {
+        "id": "Q-01a2a072-65fe-77f8-b613-cfb9bb1c2d83",
+        "short": "Q-bb1c2d83",
+        "kind": "question",
+        "name": "door.sound-of-the-bell",
+        "status": "open",
+        "undo": "cheap",
+        "text": "The bell can play one of two sounds. Both are loud enough for the whole house.\nWhich one does it play?",
+        "options": [
+          "Two notes.",
+          "One long note."
+        ],
+        "about": [
+          {
+            "id": "SVC-01a2a072-6587-75b4-9e78-a13429da4d95",
+            "name": "door.bell",
+            "kind": "service",
+            "intent": "Tells those inside that somebody is at the door."
+          }
+        ],
+        "minted_at": "2026-12-23T01:09:41.502Z",
+        "hash": "16c0cf8b856cd4810c3917429a6ff2506e3c77b15d061faae8ccd38e2c38f67b"
+      },
+      {
+        "id": "Q-01a2a072-660d-7510-a1e0-980a1f92fc1d",
+        "short": "Q-1f92fc1d",
+        "kind": "question",
+        "name": "door.spare-key",
+        "status": "open",
+        "undo": "costly",
+        "text": "Somebody who lives here may forget the key. A spare one would let them in\nwithout a locksmith. Where is it kept?",
+        "options": [
+          "With the neighbours.",
+          "In a box with a code beside the door."
+        ],
+        "about": [
+          {
+            "id": "SVC-01a2a072-6594-76b9-ad4a-54641c94141e",
+            "name": "door.lock",
+            "kind": "service",
+            "intent": "Keeps the door shut for those without a key."
+          }
+        ],
+        "decisions": [
+          "ADR-01a2a072-65cb-7417-984e-c9b5e6252ee0"
+        ],
+        "minted_at": "2026-12-23T01:09:41.517Z",
+        "hash": "cb88d763545b86e73e138736c653e14c23f55552de59175a9b8025d935c3d7ba"
+      }
+    ],
+    "decisions": [
+      {
+        "id": "ADR-01a2a072-65a1-759a-ab24-35df639f149c",
+        "name": "light.sleeping-neighbours",
+        "text": "The bedrooms of the neighbours face this side. Nothing here may shine for longer\nthan a visitor needs it.",
+        "about": [
+          "light"
+        ]
+      },
+      {
+        "id": "ADR-01a2a072-65b0-7398-b6a1-a9c1d9f819a6",
+        "name": "light.one-kind-of-bulb",
+        "text": "There is one kind of bulb in the house, a yellow one, and we buy no other.",
+        "about": [
+          "light.lamp"
+        ]
+      },
+      {
+        "id": "ADR-01a2a072-65bd-75c4-8479-c650d5cf0d84",
+        "name": "light.animals",
+        "text": "An animal is not a visitor, and nothing out here may react to one.",
+        "about": [
+          "light.sensor"
+        ]
+      },
+      {
+        "id": "ADR-01a2a072-65cb-7417-984e-c9b5e6252ee0",
+        "name": "door.oil-in-autumn",
+        "text": "The lock gets a drop of oil every autumn.",
+        "about": [
+          "door.lock"
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "facts": {
+      "Q-01a2a072-65e4-74bc-8008-aae1c36ef7df": [
+        "lamp"
+      ],
+      "Q-01a2a072-65f1-76f4-9082-d844126a07af": [
+        "sensor"
+      ],
+      "Q-01a2a072-65fe-77f8-b613-cfb9bb1c2d83": [
+        "bell"
+      ],
+      "Q-01a2a072-660d-7510-a1e0-980a1f92fc1d": [
+        "key",
+        "lock"
+      ]
+    },
+    "follows": {
+      "Q-01a2a072-65e4-74bc-8008-aae1c36ef7df": [
+        "ADR-01a2a072-65a1-759a-ab24-35df639f149c",
+        "ADR-01a2a072-65b0-7398-b6a1-a9c1d9f819a6"
+      ],
+      "Q-01a2a072-65f1-76f4-9082-d844126a07af": [
+        "ADR-01a2a072-65bd-75c4-8479-c650d5cf0d84"
+      ]
+    }
+  }
+}

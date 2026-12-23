@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2a072-65bd-75c4-8479-c650d5cf0d84",
+  "kind": "decision",
+  "name": "animals",
+  "parent": "SYS-01a2a072-6547-71f4-a461-00cb340372f8",
+  "status": "accepted",
+  "about": [
+    "SVC-01a2a072-657a-7595-9181-b5f6911b4bcc"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

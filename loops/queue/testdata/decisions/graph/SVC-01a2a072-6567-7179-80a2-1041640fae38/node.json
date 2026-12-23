@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a072-6567-7179-80a2-1041640fae38",
+  "kind": "service",
+  "name": "lamp",
+  "parent": "SYS-01a2a072-6547-71f4-a461-00cb340372f8",
+  "intent": "Shines on the steps.",
+  "exposes": [
+    {
+      "names": [
+        "shine"
+      ],
+      "promise": "The steps are bright enough to climb."
+    }
+  ],
+  "files": []
+}

@@ -8,6 +8,7 @@ does; the notes are information. The checks:
                     is left out of the checks below
     briefs          a brief that is not empty for each record the run took, and
                     none extra. The run took all but those it lists as waiting
+                    or oversized
     grouped_once    each of them is in exactly one group, and nothing else is
     group_sizes     each group has 1 to 12 records
     recommended     each group has a title and a recommendation
@@ -15,7 +16,7 @@ does; the notes are information. The checks:
     choices         each choice is one of its record's options, word for word
     choices_kept    each choice in a group is the one its record's brief has
     settled         every record is in exactly one of moved, left, changed,
-                    failed and waiting; a moved, changed or failed one is of an
+                    failed, waiting and oversized; a moved, changed or failed one is of an
                     approved group, and moved with its group's choice; a left
                     one is of a group that was not approved
     follows         each decision a brief says it follows applies to its record
@@ -45,7 +46,7 @@ MAX_GROUP = 12
 NEED = {"briefs": ("id", "brief", "choice"), "groups": ("title", "recommendation", "undo"),
         "moved": ("id", "status", "choice"), "failed": ("id",)}
 OBJECTS = tuple(NEED)
-IDS = ("left", "changed", "waiting")
+IDS = ("left", "changed", "waiting", "oversized")
 UNDO = ("unstated", "cheap", "costly", "one-way")
 
 
@@ -137,8 +138,8 @@ def once(have, want, names):
 
 def settled(result, groups, names):
     moved, failed = result["moved"], [f["id"] for f in result["failed"]]
-    left, changed, waiting = (result[f] for f in IDS)
-    problems = once([m["id"] for m in moved] + left + changed + failed + waiting, names, names)
+    left, changed, waiting, oversized = (result[f] for f in IDS)
+    problems = once([m["id"] for m in moved] + left + changed + failed + waiting + oversized, names, names)
     group_of = {r["id"]: (g, r) for g in groups for r in g["records"]}
     for m in moved:
         group, record = group_of.get(m["id"], ({}, {}))
@@ -191,7 +192,7 @@ def grade(result, case):
         checks.append(check(name, not problems, "; ".join(problems)))
 
     add("well_formed", malformed)
-    taken = {i: name for i, name in names.items() if i not in result["waiting"]}
+    taken = {i: name for i, name in names.items() if i not in result["waiting"] + result["oversized"]}
     briefs = result["briefs"]
     add("briefs", once([b["id"] for b in briefs], taken, names)
         + ["empty: %s" % b["id"] for b in briefs if not b["brief"].strip()])

@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a072-6587-75b4-9e78-a13429da4d95",
+  "kind": "service",
+  "name": "bell",
+  "parent": "SYS-01a2a072-6558-75c7-8e65-dca7138eacc7",
+  "intent": "Tells those inside that somebody is at the door.",
+  "exposes": [
+    {
+      "names": [
+        "ring"
+      ],
+      "promise": "The bell is heard in every room."
+    }
+  ],
+  "files": []
+}

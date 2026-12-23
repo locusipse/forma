@@ -417,7 +417,7 @@ run show <run>` prints. The command exits 1 when a check fails.
 | `recommended` | Every group has a title and a recommendation |
 | `undo` | A group states the cost of its most expensive record |
 | `choices` | Each choice is one of its record's options, word for word |
-| `settled` | Every record is in exactly one of `moved`, `left`, `changed`, `failed` and `waiting`, as its group's answer allows |
+| `settled` | Every record is in exactly one of `moved`, `left`, `changed`, `failed`, `waiting` and `oversized`, as its group's answer allows |
 | `choices_kept` | Each choice in a group is the one its record's brief has |
 | `follows` | Every decision a brief says it follows applies to its record: it is accepted, not parked, and about a node the record is about or one above it |
 | `answers` | At least 0.80 of the choices are the key's; for `decisions`, at least 0.90 of those a decision settles |
@@ -461,16 +461,18 @@ cheap to undo, and changes one choice after its brief.
 centurion --daemon never eval --out <a new folder> ./...
 ```
 
-Their cases hold rows of `forma query record` for the backlog and for a small
-graph with two proposals, `loops/queue/testdata/proposals/`. The scorers check
-structure, that a choice is one of the options and that grouping keeps it, and
-that a brief names something of its record. They never check wording.
+Their cases hold rows of `forma query record` for the backlog and for two small
+graphs: one with two proposals, `loops/queue/testdata/proposals/`, and one whose
+questions have decisions that bind them, `loops/queue/testdata/decisions/`. The
+scorers check structure, that a choice is one of the options and that grouping
+keeps it, that a choice follows just the decisions the case expects, and that a
+brief names something of its record. They never check wording.
 
 **The recordings do not come from a model.** They were made with a stand-in for
 `claude`, `loops/queue/testdata/claude`, which answers from replies written by
 hand (`replies.json` beside it). They show that the loop works, a refused reply
-to each of its three turns (brief, group and place) and its repair included. They say nothing about how well a model briefs or
-groups. That takes a live run, which costs money and needs the owner's go-ahead.
+to each of its three turns (brief, group and place) and its repair included.
+They say nothing about how well a model briefs, follows a decision or groups. That takes a live run, which costs money and needs the owner's go-ahead.
 
 Each recording holds the text of the queue skill. After a change to that skill,
 to one of the two bundles or to a graph, remake the cases and the recordings:

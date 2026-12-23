@@ -202,18 +202,23 @@ class Evals(WithCenturion):
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
         self.assertIn("2 evals, %d cases: %d passed" % ((len(record.CASES),) * 2), ran.stdout)
 
-    def test_a_brief_that_says_nothing_of_its_record_fails(self):
-        case = json.loads((record.testdata("brief") / "cases/storage-batch.json").read_text(encoding="utf-8"))
-        ident = next(r["id"] for r in case["input"]["records"] if r["name"].endswith(".folder-name"))
+    def test_a_brief_that_says_nothing_of_its_record_or_follows_what_settles_nothing_fails(self):
+        def rows(case):
+            path = record.testdata("brief") / "cases" / (case + ".json")
+            return {r["name"].split(".")[-1]: r for r in json.loads(path.read_text(encoding="utf-8"))["input"]["records"]}
+        ident, near = rows("storage-batch")["folder-name"]["id"], rows("decisions")["spare-key"]
 
         # The brief holds "id", one of the facts of that record, only inside other words.
         def vague(saved):
             saved["briefs"][ident]["brief"] = "Decides what to do, provided that the maintainer considers it valid."
+            # The loop takes this one: the decision binds the record. It leads to no option, so the case expects none.
+            saved["briefs"][near["id"]]["follows"] = near["decisions"]
         record.evaluate(self.program, self.tmp, "--live", "--max-usd", "1", "--run", "brief",
                         cwd=self.checkout() / "loops", claude=self.stand_in(vague))
         report = json.loads((self.tmp / "out/report.json").read_text(encoding="utf-8"))
         cases_run = [c for e in report["evals"] for c in e["cases"] if "brief" in e["name"]]
-        self.assertEqual({"one-record": "pass", "first-batch": "pass", "storage-batch": "fail", "proposals": "pass"},
+        self.assertEqual({"one-record": "pass", "first-batch": "pass", "storage-batch": "fail", "proposals": "pass",
+                          "decisions": "fail"},
                          {c["name"]: c["verdict"] for c in cases_run})
 
 
@@ -259,9 +264,9 @@ class Loop(WithCenturion):
         return subprocess.run([self.program, "--database", str(self.database), "--daemon", "never", "--json", *args],
                               env=self.env, cwd=self.tmp, capture_output=True, text=True, timeout=120)
 
-    def go_on(self):
+    def go_on(self, key="queue"):
         """Start the run, or go on with it, until it waits at a gate or ends, and return it as Centurion shows it."""
-        ran = self.centurion("delivery", "start", LOOP, "--key", "queue", "--wait", "--local", "--timeout", "60")
+        ran = self.centurion("delivery", "start", LOOP, "--key", key, "--wait", "--local", "--timeout", "60")
         self.assertTrue(ran.stdout, ran.stderr)
         return json.loads(ran.stdout)
 
@@ -345,7 +350,7 @@ class Loop(WithCenturion):
         refused = {r["id"] for r in result["groups"][rejected - 1]["records"]}
         self.assertEqual(refused, set(result["left"]))
         self.assertEqual([late], result["changed"])
-        self.assertEqual(([], []), (result["failed"], result["waiting"]))
+        self.assertEqual(([], [], []), (result["failed"], result["waiting"], result["oversized"]))
         self.assertEqual(set(ids.values()) - refused - {late}, {m["id"] for m in result["moved"]})
         for ident in refused | {late}:
             self.settled(ident, "open")
@@ -397,11 +402,12 @@ class Loop(WithCenturion):
         self.assertEqual([], json.loads(self.centurion("gate", "list", run["id"]).stdout)["gates"])
         self.assertEqual(set(), self.changed_nodes())
 
-    def step(self, bundle, key, records, change):
+    def step(self, bundle, key, records, change, decisions=()):
         """One of the two model steps alone, on these records, answered from changed replies."""
+        given = {"records": records, **({"decisions": list(decisions)} if bundle == "brief" else {})}
         self.env["CENTURION_CLAUDE"] = str(self.stand_in(change))
         ran = self.centurion("delivery", "start", "forma-queue-%s@1" % bundle, "--key", key, "--wait", "--local",
-                             "--timeout", "60", "--input", json.dumps({"records": records}))
+                             "--timeout", "60", "--input", json.dumps(given))
         self.assertTrue(ran.stdout, ran.stderr)
         return json.loads(ran.stdout)
 
@@ -427,6 +433,103 @@ class Loop(WithCenturion):
                 saved = json.loads((record.HERE / "replies.json").read_text(encoding="utf-8"))["briefs"]
                 self.assertEqual([{"id": r["id"], **saved[r["id"]]} for r in rows], run["result"]["briefs"])
 
+    def test_a_choice_follows_only_decisions_of_its_own_record(self):
+        self.install(record.DECISIONS)
+        given = json.loads((record.testdata("brief") / "cases/decisions.json").read_text(encoding="utf-8"))["input"]
+        rows, decisions = given["records"], given["decisions"]
+        saved = json.loads((record.HERE / "replies.json").read_text(encoding="utf-8"))["briefs"]
+        lamp, sensor, bell, lock = rows
+        self.assertEqual([2, 1, 0, 0], [len(saved[r["id"]].get("follows", [])) for r in rows])
+        self.assertEqual((None, 1), (bell.get("decisions"), len(lock["decisions"])))
+
+        other = next(i for i in lamp["decisions"] if i not in sensor["decisions"])
+        own = sensor["decisions"][-1]
+        bad = {"no such decision": (["ADR-none"], "follows ADR-none, which is not one of the record's decisions"),
+               "another record's": ([own, other], "follows %s, which is not one of the record's decisions" % other),
+               "twice": ([own, own], "follows %s twice" % own)}
+        for number, (name, (follows, why)) in enumerate(bad.items()):
+            with self.subTest(name):
+                run = self.step("brief", "twice-%d" % number, rows,
+                                lambda s: s["briefs"][sensor["id"]].update(follows=follows), decisions)
+                self.refused_twice(run, why)
+                self.assertEqual("invalid_briefs", run["error"]["code"])
+                run = self.step("brief", "once-%d" % number, rows,
+                                lambda s: s["refused_first"].update(brief={sensor["id"]: {"follows": follows}}), decisions)
+                self.assertEqual("completed", run["status"], run)
+                # A choice that follows nothing says nothing of it.
+                self.assertEqual([{"id": r["id"], **saved[r["id"]]} for r in rows], run["result"]["briefs"])
+                again = self.prompts()[1]
+                self.assertIn(why, again[:again.index('{"')])
+        task = self.task_of(self.prompts()[-1])
+        self.assertEqual([{k: d[k] for k in ("id", "name", "text", "about")} for d in decisions], task["decisions"])
+        self.assertEqual([r.get("decisions", []) for r in rows], [r["decisions"] for r in task["records"]])
+
+        # With no decision nothing in the request speaks of one. The replayed evals hold the whole request.
+        run = self.step("brief", "none", [bell], lambda s: s["refused_first"].update(brief={}))
+        self.assertEqual("completed", run["status"], run)
+        task, = map(self.task_of, self.prompts())
+        self.assertEqual({"task", "records"}, set(task))
+        self.assertNotIn("decisions", task["records"][0])
+
+    def write_decision(self, ident, text=None, **change):
+        """Change a decision of the project, or make one from another when `change` has an ID."""
+        source = self.project / "graph" / ident
+        folder = self.project / "graph" / change.get("id", ident)
+        if folder != source:
+            shutil.copytree(source, folder)
+        (folder / "node.json").write_text(json.dumps({**self.manifest(ident), **change}, indent=2) + "\n", encoding="utf-8")
+        if text is not None:
+            (folder / "text.md").write_text(text, encoding="utf-8")
+
+    def test_the_gate_names_the_decisions_and_a_record_stays_open_when_one_of_its_own_changed(self):
+        self.install(record.DECISIONS)
+        ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
+        self.at_gate(1)
+        summary = self.gate(1)["summary"]
+        self.assertIn("Recommended: The yellow one, which goes dark after a minute.\nFollows the decision "
+                      "light.sleeping-neighbours\nFollows the decision light.one-kind-of-bulb\n", summary)
+        self.assertIn("Recommended: No lower than a person's hip.\nFollows the decision light.animals\n", summary)
+        self.assertEqual(3, summary.count("Follows the decision"))
+        # One gate, and a change to the decisions of each of three records: one is reworded, and a new one about the bell
+        # takes the place of the one about the sensor. The fourth record is about none of these nodes.
+        self.write_decision(ids["one-kind-of-bulb"], text="There is one kind of bulb in the house, a white one.\n")
+        new = "ADR-01a2a072-65cb-7417-984e-000000000000"
+        self.write_decision(ids["animals"], text="The bell is never louder than a voice.\n", id=new, name="quiet-bell",
+                            parent=ids["door"], about=[ids["bell"]], supersedes=ids["animals"])
+        self.write_decision(ids["animals"], status="superseded", supersededBy=new)
+        self.before = tree(self.project)
+        self.decide(1, "approve")
+        result = self.result()
+        self.assertEqual({ids[n] for n in ("which-lamp", "how-low", "sound-of-the-bell")}, set(result["changed"]))
+        self.assertEqual([ids["spare-key"]], [m["id"] for m in result["moved"]])
+        self.assertEqual({ids["spare-key"]}, self.changed_nodes())
+        self.assertEqual([], result["failed"])
+        saved = json.loads((record.HERE / "replies.json").read_text(encoding="utf-8"))["briefs"]
+        self.assertEqual([{"id": ids[n], **saved[ids[n]]} for n in
+                          ("which-lamp", "how-low", "sound-of-the-bell", "spare-key")], result["briefs"])
+
+    def test_decisions_split_the_batches_and_a_record_they_make_too_long_is_left_out(self):
+        self.install(record.DECISIONS)
+        ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
+        # The first two records share a decision that takes half a request. Counted for each of them, it would part them.
+        half = "Nothing here may shine for long. " * 3600
+        self.write_decision(ids["sleeping-neighbours"], text=half)
+        self.write_decision(ids["oil-in-autumn"], text=half)
+        self.write_decision(ids["oil-in-autumn"], text=half * 2, id="ADR-01a2a072-65cb-7417-984e-000000000000",
+                            name="loud-bell", about=[ids["bell"]])
+        self.env["CENTURION_CLAUDE"] = str(self.stand_in(lambda saved: saved["refused_first"].update(brief={})))
+        self.at_gate(1)
+        tasks = map(self.task_of, self.prompts())
+        batches = {tuple(r["id"] for r in t["records"]): [d["id"] for d in t["decisions"]]
+                   for t in tasks if t["task"] == "brief"}
+        self.assertEqual({(ids["which-lamp"], ids["how-low"]):
+                          [ids[n] for n in ("sleeping-neighbours", "one-kind-of-bulb", "animals")],
+                          (ids["spare-key"],): [ids["oil-in-autumn"]]}, batches)
+        self.decide(1, "reject")
+        result = self.result()
+        self.assertEqual(([ids["sound-of-the-bell"]], []), (result["oversized"], result["waiting"]))
+        self.assertEqual({ids[n] for n in ("which-lamp", "how-low", "spare-key")}, set(result["left"]))
+
     def test_the_group_step_refuses_what_a_gate_could_not_show(self):
         self.install(record.PROPOSALS)
         case = json.loads((record.testdata("group") / "cases/backlog.json").read_text(encoding="utf-8"))
@@ -442,6 +545,8 @@ class Loop(WithCenturion):
             members[1] + " is in more than one place": (rows[:3], [group(members[:3] + members[1:2])]),
             "it leaves out " + members[2]: (rows[:3], [group(members[:2])]),
             "is too long to show at one gate": (rows[:3], [group(members[:3], "x" * 15000)]),
+            # The gate also names what each choice follows.
+            "One\\\" is too long to show": ([{**rows[0], "follows": ["d" * 100] * 80}], [group(members[:1])]),
         }
         for number, (why, (records, groups)) in enumerate(bad.items()):
             with self.subTest(why=why):
@@ -479,6 +584,10 @@ class Loop(WithCenturion):
     def prompts(self):
         return [json.loads(line) for line in (self.tmp / "stand-in/prompts.jsonl").read_text(encoding="utf-8").splitlines()]
 
+    @staticmethod
+    def task_of(prompt):
+        return json.loads(prompt[prompt.index('{"'):prompt.rindex("}") + 1])
+
     def test_the_records_left_alone_are_placed(self):
         self.install(record.PROPOSALS)
         rows, ids = self.group_rows(7)
@@ -501,7 +610,7 @@ class Loop(WithCenturion):
         # The stand-in says 0.001 for each turn.
         self.assertAlmostEqual(0.002, run["result"]["cost_usd"])
         _, prompt = self.prompts()
-        task = json.loads(prompt[prompt.index('{"'):prompt.rindex("}") + 1])
+        task = self.task_of(prompt)
         self.assertEqual("place", task["task"])
         self.assertEqual([{"group": 1, "title": "Shared", "recommendation": "Because.", "records": [
             {"id": ids[n], "name": rows[n]["name"], "choice": rows[n]["choice"]} for n in (1, 3)]}], task["groups"])
@@ -658,7 +767,7 @@ fi
         for ident, m in tools.manifests(str(self.project)).items():
             if m["kind"] in ("question", "proposal"):
                 shutil.rmtree(self.project / "graph" / ident)
-        self.assertEqual({f: [] for f in ("briefs", "groups", "moved", "left", "changed", "failed", "waiting")},
+        self.assertEqual({f: [] for f in ("briefs", "groups", "moved", "left", "changed", "failed", "waiting", "oversized")},
                          self.result())
 
     def test_a_group_forma_cannot_move_is_reported_and_the_run_goes_on(self):
@@ -678,7 +787,7 @@ fi
         self.assertTrue(all(f["error"] for f in result["failed"]))
         self.assertEqual([ids["water-by-photo"]], [m["id"] for m in result["moved"]])
 
-    def test_a_record_too_long_for_the_turn_waits_for_another_run(self):
+    def test_a_record_too_long_for_any_turn_is_left_out_and_a_queue_of_nothing_else_fails(self):
         self.install(record.PROPOSALS)
         ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
         text = self.project / "graph" / ids["no-forecast"] / "text.md"
@@ -688,45 +797,73 @@ fi
         self.at_gate(2)
         self.decide(2, "reject")
         result = self.result()
-        self.assertEqual([ids["no-forecast"]], result["waiting"])
+        self.assertEqual(([ids["no-forecast"]], []), (result["oversized"], result["waiting"]))
         self.assertEqual({ids["skip-when-wet"], ids["water-by-photo"]}, set(result["left"]))
         self.assertEqual(set(result["left"]), {b["id"] for b in result["briefs"]})
+        for name in ("skip-when-wet", "water-by-photo"):
+            shutil.rmtree(self.project / "graph" / ids[name])
+        run = self.go_on("nothing-fits")
+        self.assertEqual(("failed", "record_too_long"), (run["status"], run["error"]["code"]))
 
     def test_a_queue_of_long_options_leaves_the_newest_waiting_and_reaches_a_gate(self):
         # The group turn holds each record's choice beside its options. Counted without it these twenty fit, and the turn
         # was refused as too large, after the briefs were paid for.
+        many = self.long_records(20, 5000)
+        self.at_gate(1)
+        self.assertIn(": %s\n" % many[0], self.gate(1)["summary"])
+        self.assertEqual(set(), self.changed_nodes())
+        result = self.reject_all()
+        self.assertTrue(result["left"] and result["waiting"])
+        self.assertEqual(many, result["left"] + result["waiting"])
+
+    def test_long_choices_split_the_batches_and_one_no_reply_can_hold_is_left_out(self):
+        # A reply repeats each choice, and Centurion takes none over 65,536 bytes. Seven of these choices are more.
+        first, *many = self.long_records(9, 10000, first=60000)
+        self.at_gate(1)
+        batches = [[r["id"] for r in t["records"]] for t in map(self.task_of, self.prompts()) if t["task"] == "brief"]
+        self.assertEqual(2, len(batches))
+        result = self.reject_all()
+        self.assertEqual([first], result["oversized"])
+        self.assertEqual(many, result["left"] + result["waiting"])
+        self.assertEqual(result["left"], sorted(i for b in batches for i in b))
+        self.assertGreater(len(result["left"]) * 10000, 65536)
+
+    def long_records(self, count, length, first=None):
+        """Install a graph with only this many questions, whose options are this long, or for the oldest `first` long.
+        The stand-in chooses a long one for each, and groups them so that a gate can show them. Their IDs."""
         self.install(record.PROPOSALS)
         ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
         asked = self.manifest(ids["no-forecast"])
         del asked["recommend"]
-        options = [word + " the plant. " + "x" * 5000 for word in ("Water", "Skip")]
-        many = ["Q-01a29f2b-156c-777f-9328-%012d" % n for n in range(20)]
+        many = ["Q-01a29f2b-156c-777f-9328-%012d" % n for n in range(count)]
+        options = {i: [word + " the plant. " + "x" * (first if first and i == many[0] else length)
+                       for word in ("Water", "Skip")] for i in many}
         for n, ident in enumerate(many):
             folder = self.project / "graph" / ident
             shutil.copytree(self.project / "graph" / ids["no-forecast"], folder)
             (folder / "node.json").write_text(json.dumps(
-                {**asked, "id": ident, "name": "long-%d" % n, "options": options}, indent=2), encoding="utf-8")
+                {**asked, "id": ident, "name": "long-%d" % n, "options": options[ident]}, indent=2), encoding="utf-8")
         for name in ("skip-when-wet", "no-forecast", "water-by-photo"):
             shutil.rmtree(self.project / "graph" / ids[name])
         self.before = tree(self.project)
+        size = 15000 // (length + 1000)
 
         def reply(saved):
-            saved["briefs"] = {i: {"brief": "b" * 700, "choice": options[0]} for i in many}
-            saved["groups"] = [{"title": i, "recommendation": "Because.", "records": many[n:n + 2]}
-                               for n, i in enumerate(many) if n % 2 == 0]
+            saved["briefs"] = {i: {"brief": "b" * 700, "choice": options[i][0]} for i in many}
+            saved["groups"] = [{"title": many[n], "recommendation": "Because.", "records": many[n:n + size]}
+                               for n in range(0, count, size)]
             saved["places"] = saved["refused_first"]["place"] = {"joins": [], "groups": []}
         self.env["CENTURION_CLAUDE"] = str(self.stand_in(reply))
-        self.at_gate(1)
-        self.assertIn(": %s\n" % many[0], self.gate(1)["summary"])
-        self.assertEqual(set(), self.changed_nodes())
+        return many
+
+    def reject_all(self):
+        """Reject every group from the first on, and return the result."""
         number, run = 1, None
         while run is None or run["status"] == "waiting_user":
             self.decide(number, "reject")
             number, run = number + 1, self.go_on()
         self.assertEqual("completed", run["status"], run)
-        left, waiting = run["result"]["left"], run["result"]["waiting"]
-        self.assertTrue(left and waiting)
-        self.assertEqual(many, left + waiting)
+        return run["result"]
 
 
 if __name__ == "__main__":
