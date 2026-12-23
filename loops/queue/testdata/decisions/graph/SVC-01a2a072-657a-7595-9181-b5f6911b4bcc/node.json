@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a072-657a-7595-9181-b5f6911b4bcc",
+  "kind": "service",
+  "name": "sensor",
+  "parent": "SYS-01a2a072-6547-71f4-a461-00cb340372f8",
+  "intent": "Notices that somebody is near.",
+  "exposes": [
+    {
+      "names": [
+        "notice"
+      ],
+      "promise": "A visitor is noticed before the first step."
+    }
+  ],
+  "files": []
+}

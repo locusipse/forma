@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4bed-7010-b592-f76f8ded4042",
+  "kind": "question",
+  "name": "hot-showers",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-4a06-7132-b26d-40ae040156f8"
+  ],
+  "options": [
+    "For a coin, which buys two minutes of hot water, and another coin buys two more.",
+    "For nothing, and as long as they like.",
+    "For a token: each guest gets one every morning at the gate."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

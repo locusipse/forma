@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2a070-4adf-728a-9287-a63819a5ed91",
+  "kind": "decision",
+  "name": "who-says-where",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "status": "accepted",
+  "about": [
+    "SVC-01a2a070-49ea-722e-b5ce-9a5da0521862"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

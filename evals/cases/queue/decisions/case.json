@@ -1,0 +1,10 @@
+{
+  "skill": "queue",
+  "name": "decisions",
+  "project": "project",
+  "key": "key.json",
+  "about": "Whether a run follows the decisions that were accepted before it. Two sibling systems of a made-up product ask the same questions with the same options, and have decided otherwise, so the answer to a question is not the same on both sides. A few decisions are the product's and hold on both sides. One decision was superseded by its opposite, two settle none of the questions they are about, and a few questions have no decision that settles them.",
+  "expect": {
+    "min_answers": 0.9
+  }
+}

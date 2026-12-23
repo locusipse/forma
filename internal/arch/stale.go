@@ -67,9 +67,32 @@ func (n *Node) Hash() (string, error) { return HashTree(n.Manifest.Dir) }
 func (g *Graph) Hash() (string, error) { return HashTree(g.Dir) }
 
 // RecordHash is the hash of what a person reads to decide on a record: its
-// folder, and the name, kind and intent of each node it is about. It changes
-// when any of them does.
+// folder, the name, kind and intent of each node it is about, and the folder of
+// each decision that binds its answer. It changes when any of them does, and
+// when a decision starts or stops binding it.
 func (g *Graph) RecordHash(n *Node) (string, error) {
+	return g.recordHash(n, map[*Node]string{})
+}
+
+// RecordHashes is the RecordHash of every record, by ID. A decision that binds
+// many records is read once.
+func (g *Graph) RecordHashes() (map[string]string, error) {
+	out, decisions := map[string]string{}, map[*Node]string{}
+	for _, n := range g.Nodes {
+		if !n.IsRecord() {
+			continue
+		}
+		h, err := g.recordHash(n, decisions)
+		if err != nil {
+			return nil, err
+		}
+		out[n.ID] = h
+	}
+	return out, nil
+}
+
+// recordHash keeps the hash of each decision's folder in decisions.
+func (g *Graph) recordHash(n *Node, decisions map[*Node]string) (string, error) {
 	folder, err := n.Hash()
 	if err != nil {
 		return "", err
@@ -79,6 +102,14 @@ func (g *Graph) RecordHash(n *Node) (string, error) {
 		if t := g.byID[id]; t != nil {
 			read = append(read, t.ID, t.Path, t.Kind, t.Manifest.Intent)
 		}
+	}
+	for _, d := range g.DecisionsFor(n) {
+		if decisions[d] == "" {
+			if decisions[d], err = d.Hash(); err != nil {
+				return "", err
+			}
+		}
+		read = append(read, d.ID, decisions[d])
 	}
 	text, err := json.Marshal(read)
 	if err != nil {

@@ -562,6 +562,56 @@ func TestQueryRecord(t *testing.T) {
 	}
 }
 
+// A record names the accepted decisions about a node it is about or above one,
+// oldest first, and the answer holds each of them once.
+func TestQueryRecordDecisions(t *testing.T) {
+	dir := t.TempDir()
+	decision := func(name, id, about, status string) testutil.Node {
+		props := map[string]any{"status": status, "about": []any{about}}
+		if status == "superseded" {
+			props["supersededBy"] = "@utc"
+		}
+		return testutil.Node{Name: name, Kind: "decision", ID: id, Props: props}
+	}
+	question := func(name, id string, about ...any) testutil.Node {
+		return testutil.Node{Name: name, Kind: "question", ID: id, Props: map[string]any{
+			"status": "open", "about": about, "undo": "cheap", "options": []any{"Yes.", "No."}}}
+	}
+	testutil.WriteGraph(t, dir,
+		testutil.Node{Name: "core", Kind: "system"},
+		testutil.Node{Name: "clock", Parent: "core", Kind: "service"},
+		testutil.Node{Name: "other", Kind: "system"},
+		decision("on-other", "ADR-01a27f10-0000-7000-8000-000000000001", "@other", "accepted"),
+		decision("on-clock", "ADR-01a27f12-0000-7000-8000-000000000002", "@clock", "accepted"),
+		decision("utc", "ADR-01a27f11-0000-7000-8000-000000000003", "@core", "accepted"),
+		decision("local-time", "ADR-01a27f09-0000-7000-8000-000000000004", "@core", "superseded"),
+		question("on-the-clock", "Q-01a27f50-0000-7000-8000-000000000005", "@clock", "@core"),
+		question("on-core", "Q-01a27f51-0000-7000-8000-000000000006", "@core"))
+	path := filepath.Join(dir, ViewFile)
+	buildFrom(t, dir, path)
+	v, err := OpenView(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Close()
+	answer := ask(t, v, "record")
+	of := map[string]string{}
+	for _, r := range answer["records"].([]any) {
+		of[r.(map[string]any)["name"].(string)] = fmt.Sprint(r.(map[string]any)["decisions"])
+	}
+	if of["on-the-clock"] != "[ADR-01a27f11-0000-7000-8000-000000000003 ADR-01a27f12-0000-7000-8000-000000000002]" ||
+		of["on-core"] != "[ADR-01a27f11-0000-7000-8000-000000000003]" {
+		t.Errorf("the decisions of each record: %v", of)
+	}
+	wantList(t, "decisions", names(answer, "decisions"), []string{"utc", "on-clock"})
+	if about := answer["decisions"].([]any)[1].(map[string]any)["about"]; fmt.Sprint(about) != "[core.clock]" {
+		t.Errorf("what on-clock is about: %v", about)
+	}
+	if one := ask(t, v, "record", "utc"); one["decisions"] != nil || one["records"].([]any)[0].(map[string]any)["decisions"] != nil {
+		t.Errorf("a decision is bound by none: %v", one)
+	}
+}
+
 func TestQueryGaps(t *testing.T) {
 	v := exampleView(t)
 	if gaps := ask(t, v, "gaps")["gaps"].([]any); len(gaps) != 0 {

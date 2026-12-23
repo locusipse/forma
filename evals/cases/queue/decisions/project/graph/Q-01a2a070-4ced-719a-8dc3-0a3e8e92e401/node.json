@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4ced-719a-8dc3-0a3e8e92e401",
+  "kind": "question",
+  "name": "electricity-on-a-pitch",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-4a13-75b6-8125-62fc50de93b9"
+  ],
+  "options": [
+    "As part of the price of the night, with no meter.",
+    "By the size of what stands on the pitch: tent, caravan or van.",
+    "By the unit, from a meter on each pitch."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

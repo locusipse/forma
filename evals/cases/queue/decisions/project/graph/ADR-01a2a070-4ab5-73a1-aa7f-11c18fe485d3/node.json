@@ -1,0 +1,19 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2a070-4ab5-73a1-aa7f-11c18fe485d3",
+  "kind": "decision",
+  "name": "what-guests-are-charged-for",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "accepted",
+  "about": [
+    "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1"
+  ],
+  "supersedes": "ADR-01a2a070-4a98-74ae-83dd-9aff5f07cab3",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

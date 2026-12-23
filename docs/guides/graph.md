@@ -632,7 +632,7 @@ their bytes) and the version of its own tables.
 | Table | One row for |
 |---|---|
 | `nodes` | A node: full and short ID, kind, dotted name, parent, system, file, line, intent, audience, class, state, flagged, pattern and its version, status and undo of a record, and the time in its ID |
-| `records` | A decision, proposal or question: its options, its recommendation, its answer, and a hash of its folder and of the nodes it is about (their names, kinds and intents) |
+| `records` | A decision, proposal or question: its options, its recommendation, its answer, the accepted decisions that bind its answer, and a hash of its folder, of the nodes it is about (their names, kinds and intents) and of those decisions |
 | `edges` | A `requires` (with its `uses`), `about`, `supersedes`, `superseded-by` or `cites` line, per target |
 | `exposes` | A name a node exposes, with its promises, budgets, `takes`, `gives` and `fails` |
 | `evals` | An `accept`, `invariant`, `promise`, `budget` or `contract` |
@@ -676,7 +676,7 @@ gives the same bytes.
 | `evals <ending>` | The checks of one node in manifest order, its contracts last: ID, kind, text, subject, `under` of a budget, the given, when and then of an accept (or the provider and what it exposes, of a contract), file, line, `status`, `stale` and the runner's `result` (its `detail` and a budget's `measured`) when it gave any |
 | `status [ending]` | The roll-up of a node's evals: `fail` when any failed, `pass` when it has evals and every one passed, `unknown` otherwise, with the `total` and the `counts` of `pass`, `fail`, `skip`, `stale` and `unknown`, and `stale_fail`: how many of the stale results had status `fail` (they are counted in `stale` too, so `stale_fail` is not added to the `total`; a stale result is neither `pass` nor `fail`, so a node with only stale results is not `fail`). With no ending, every node, in graph order, as `nodes` |
 | `queue [system]` | Open questions and open proposals, oldest first by the time in their IDs. With a system, those in its files or about a node of it |
-| `record [ending]` | One decision, proposal or question as a person decides on it: its text, its `options` (a proposal's are to accept or reject it), its `recommend`, `answer` and `undo`, the nodes it is about with their intents, and a `hash` of its folder and of those nodes' names, kinds and intents, which tells whether any of it changed since it was read. With no ending, every open question and open proposal, oldest first, as `records` |
+| `record [ending]` | One decision, proposal or question as a person decides on it: its text, its `options` (a proposal's are to accept or reject it), its `recommend`, `answer` and `undo`, the nodes it is about with their intents, and a `hash` of its folder, of those nodes' names, kinds and intents and of the decisions that bind it, which tells whether any of it changed since it was read. An open question or proposal also has `decisions`, the IDs of the accepted decisions about a node it is about or about a node above one; the answer holds each of them once, with its text, as `decisions`. With no ending, every open question and open proposal, oldest first, as `records` |
 | `gaps` | The warnings of `forma lint` as rows: file, line, column, code and message |
 | `shape` | The whole graph's shape as rows, in the same format as `gaps` under the key `shape`: the codes `orphan`, `unlanded`, `cross-system` and `hub` (see below) |
 
@@ -1265,8 +1265,8 @@ in a generated spec: a choice a builder must follow is a decision.
 
 With `--if-hash` the record is moved only while it has that hash, the one
 `forma query record` gave when it was read. Otherwise the command exits 1 and
-changes nothing, so a program does not settle a record after it, or a node it is
-about, changed from what a person saw.
+changes nothing, so a program does not settle a record after it, a node it is
+about or a decision that binds it changed from what a person saw.
 
 ### `forma record --since <commit> [--json] [dir]`
 

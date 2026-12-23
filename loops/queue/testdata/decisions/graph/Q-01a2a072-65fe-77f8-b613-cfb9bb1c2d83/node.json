@@ -1,0 +1,23 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a072-65fe-77f8-b613-cfb9bb1c2d83",
+  "kind": "question",
+  "name": "sound-of-the-bell",
+  "parent": "SYS-01a2a072-6558-75c7-8e65-dca7138eacc7",
+  "status": "open",
+  "about": [
+    "SVC-01a2a072-6587-75b4-9e78-a13429da4d95"
+  ],
+  "options": [
+    "Two notes.",
+    "One long note."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

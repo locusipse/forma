@@ -167,6 +167,58 @@ func TestFoldersRecordsAbout(t *testing.T) {
 	}
 }
 
+// The hash of a question changes when a decision that binds it is added,
+// reworded, superseded or moved elsewhere, and not when another one is.
+func TestRecordHashCoversDecisions(t *testing.T) {
+	graph := copyGraph(t)
+	edit(t, graph, qID, func(m map[string]any) { m["about"] = []any{svcID} })
+	hash := func() string {
+		t.Helper()
+		g, problems := load(t, graph)
+		if problems != "" {
+			t.Fatal(problems)
+		}
+		h, err := g.RecordHash(g.ByID(qID))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if all, err := g.RecordHashes(); err != nil || all[qID] != h {
+			t.Errorf("RecordHashes gives %q %v, and RecordHash %q", all[qID], err, h)
+		}
+		return h
+	}
+	about := func(id string) {
+		edit(t, graph, adrID, func(m map[string]any) { m["about"] = []any{id} })
+	}
+	about(featID)
+	free := hash()
+	edit(t, graph, adrID, func(m map[string]any) { m["intent"] = "Another reason." })
+	if hash() != free {
+		t.Error("a decision about another node changed the hash")
+	}
+	seen := map[string]string{free: "no decision"}
+	for _, step := range []struct {
+		what string
+		do   func()
+	}{
+		{"a decision on the node", func() { about(svcID) }},
+		{"the same decision on the system", func() { about(sysID) }},
+		{"the decision reworded", func() { edit(t, graph, adrID, func(m map[string]any) { m["intent"] = "A third reason." }) }},
+	} {
+		step.do()
+		h := hash()
+		if was, ok := seen[h]; ok {
+			t.Errorf("%s has the hash of %s", step.what, was)
+		}
+		seen[h] = step.what
+	}
+	about(featID)
+	edit(t, graph, adrID, func(m map[string]any) { m["intent"] = "Another reason." })
+	if hash() != free {
+		t.Error("the hash does not return when no decision binds the question")
+	}
+}
+
 func TestHashTree(t *testing.T) {
 	dir := copyGraph(t)
 	h := func() string {

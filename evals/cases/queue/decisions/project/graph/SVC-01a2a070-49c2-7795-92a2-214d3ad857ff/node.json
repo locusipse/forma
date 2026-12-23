@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a070-49c2-7795-92a2-214d3ad857ff",
+  "kind": "service",
+  "name": "bookings",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "intent": "Keeps who stays on which nights, and what they owe.",
+  "exposes": [
+    {
+      "names": [
+        "run-bookings"
+      ],
+      "promise": "Keeps who stays on which nights, and what they owe."
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,23 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a072-660d-7510-a1e0-980a1f92fc1d",
+  "kind": "question",
+  "name": "spare-key",
+  "parent": "SYS-01a2a072-6558-75c7-8e65-dca7138eacc7",
+  "status": "open",
+  "about": [
+    "SVC-01a2a072-6594-76b9-ad4a-54641c94141e"
+  ],
+  "options": [
+    "With the neighbours.",
+    "In a box with a code beside the door."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

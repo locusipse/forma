@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2a072-65a1-759a-ab24-35df639f149c",
+  "kind": "decision",
+  "name": "sleeping-neighbours",
+  "parent": "SYS-01a2a072-6547-71f4-a461-00cb340372f8",
+  "status": "accepted",
+  "about": [
+    "SYS-01a2a072-6547-71f4-a461-00cb340372f8"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "status": "approved",
+  "questions": [
+    {
+      "name": "pine-site.guest-comes-at-eleven",
+      "choice": "A code that we sent that day opens the gate for them, and a lit map shows the way.",
+      "follows": [
+        "pine-site.evenings-and-nights"
+      ],
+      "why": "It works that night with nobody there."
+    },
+    {
+      "name": "shore-site.guest-comes-at-eleven",
+      "choice": "Someone at the gate finds the booking and walks with them.",
+      "follows": [
+        "shore-site.evenings-and-nights"
+      ],
+      "why": "Somebody is awake, and a code would be a machine."
+    },
+    {
+      "name": "pine-site.washroom-key-lost",
+      "choice": "They open a box of spare keys with the number of their booking.",
+      "follows": [
+        "pine-site.evenings-and-nights"
+      ],
+      "why": "It is settled that evening with none of us there."
+    },
+    {
+      "name": "shore-site.washroom-key-lost",
+      "choice": "They go to the person on duty, who hands them a spare key and notes the name.",
+      "follows": [
+        "shore-site.evenings-and-nights"
+      ],
+      "why": "It is settled at once by a person."
+    },
+    {
+      "name": "pine-site.electricity-on-a-pitch",
+      "choice": "By the unit, from a meter on each pitch.",
+      "follows": [
+        "pine-site.what-guests-are-charged-for"
+      ],
+      "why": "A price by size makes some pay for the use of others."
+    },
+    {
+      "name": "shore-site.electricity-on-a-pitch",
+      "choice": "As part of the price of the night, with no meter.",
+      "follows": [
+        "shore-site.what-guests-are-charged-for"
+      ],
+      "why": "It is in the one sum, and nothing is measured."
+    },
+    {
+      "name": "pine-site.hot-showers",
+      "choice": "For a coin, which buys two minutes of hot water, and another coin buys two more.",
+      "follows": [
+        "pine-site.what-guests-are-charged-for"
+      ],
+      "why": "Each pays for the minutes used."
+    },
+    {
+      "name": "shore-site.hot-showers",
+      "choice": "For nothing, and as long as they like.",
+      "follows": [
+        "shore-site.what-guests-are-charged-for"
+      ],
+      "why": "It is in the one sum, and a token would count what they use."
+    },
+    {
+      "name": "pine-site.time-of-payment",
+      "choice": "When they leave, for each night that they were here.",
+      "follows": [
+        "pine-site.when-money-is-due"
+      ],
+      "why": "Even half of it beforehand is money for a night not slept."
+    },
+    {
+      "name": "shore-site.time-of-payment",
+      "choice": "When they book, for all of the nights.",
+      "follows": [
+        "shore-site.when-money-is-due"
+      ],
+      "why": "The nights begin with all of it paid."
+    },
+    {
+      "name": "pine-site.one-night-longer",
+      "choice": "It goes on the bill that they settle when they go.",
+      "follows": [
+        "pine-site.when-money-is-due"
+      ],
+      "why": "Nothing is asked before the night has been slept."
+    },
+    {
+      "name": "shore-site.one-night-longer",
+      "choice": "They pay for it that morning, and the pitch is theirs for one more night.",
+      "follows": [
+        "shore-site.when-money-is-due"
+      ],
+      "why": "It is paid before it begins, and a deposit would have to go back."
+    },
+    {
+      "name": "pine-site.which-pitch",
+      "choice": "The guest picks one from a map of the site, on which the free ones are marked.",
+      "follows": [
+        "pine-site.who-says-where"
+      ],
+      "why": "Only here does the guest say where."
+    },
+    {
+      "name": "shore-site.which-pitch",
+      "choice": "The program gives it the one that has rested longest.",
+      "follows": [
+        "shore-site.who-says-where"
+      ],
+      "why": "We say where, and the wear is spread."
+    },
+    {
+      "name": "pine-site.wish-to-move",
+      "choice": "They move, and tell us the new number.",
+      "follows": [
+        "pine-site.who-says-where"
+      ],
+      "why": "They need nobody's leave."
+    },
+    {
+      "name": "shore-site.wish-to-move",
+      "choice": "They stay on their pitch until the end of the booking, since nothing is wrong with it.",
+      "follows": [
+        "shore-site.who-says-where"
+      ],
+      "why": "It is not for guests to say."
+    },
+    {
+      "name": "pine-site.water-will-be-off",
+      "choice": "From the page with news of the site.",
+      "follows": [
+        "pine-site.speaking-to-guests"
+      ],
+      "why": "It is there for those who look, and nobody is approached."
+    },
+    {
+      "name": "shore-site.water-will-be-off",
+      "choice": "From a message to each guest's phone, sent this evening.",
+      "follows": [
+        "shore-site.speaking-to-guests"
+      ],
+      "why": "It reaches each of them beforehand; a round misses those who are out."
+    },
+    {
+      "name": "pine-site.dearer-from-spring",
+      "choice": "It is on the page with the prices, from today on, below the price of this year.",
+      "follows": [
+        "pine-site.speaking-to-guests"
+      ],
+      "why": "It can be looked up, and nobody is approached."
+    },
+    {
+      "name": "shore-site.dearer-from-spring",
+      "choice": "Each of last year's guests gets a letter in autumn.",
+      "follows": [
+        "shore-site.speaking-to-guests"
+      ],
+      "why": "It reaches those who are touched by it, at home and in time."
+    },
+    {
+      "name": "pine-site.cooking-over-coals",
+      "choice": "Nowhere on the site.",
+      "follows": [
+        "pine-site.flames"
+      ],
+      "why": "Coals burn, and nothing may."
+    },
+    {
+      "name": "shore-site.cooking-over-coals",
+      "choice": "At the stone tables that we put up behind the washrooms.",
+      "follows": [
+        "shore-site.flames"
+      ],
+      "why": "The tables were built for it; the grass was not."
+    },
+    {
+      "name": "pine-site.lights-for-a-party",
+      "choice": "Lamps with a battery, wherever they like.",
+      "follows": [
+        "pine-site.flames"
+      ],
+      "why": "A candle burns, whatever it stands in."
+    },
+    {
+      "name": "shore-site.lights-for-a-party",
+      "choice": "Candles in the ring of stones that we laid, where the parties are held.",
+      "follows": [
+        "shore-site.flames"
+      ],
+      "why": "The ring was built for it; a guest's table was not."
+    },
+    {
+      "name": "pine-site.one-free-shelf",
+      "choice": "Cheese and jam from the farms along the road to the site, for as long as there is some.",
+      "follows": [
+        "pine-site.what-the-shop-is-for"
+      ],
+      "why": "It is made around here."
+    },
+    {
+      "name": "shore-site.one-free-shelf",
+      "choice": "Tent pegs, toothbrushes and cables.",
+      "follows": [
+        "shore-site.what-the-shop-is-for"
+      ],
+      "why": "They are what people leave at home."
+    },
+    {
+      "name": "pine-site.bread-in-the-shop",
+      "choice": "The baker's, until it is gone for the day.",
+      "follows": [
+        "pine-site.what-the-shop-is-for"
+      ],
+      "why": "A neighbour makes it, and it may run out."
+    },
+    {
+      "name": "shore-site.bread-in-the-shop",
+      "choice": "The wholesaler's, with enough of it on the shelf for ten days.",
+      "follows": [
+        "shore-site.what-the-shop-is-for"
+      ],
+      "why": "It is always there, and where it was made does not matter."
+    },
+    {
+      "name": "pine-site.price-for-a-child",
+      "choice": "Nothing, and we ask for no paper.",
+      "follows": [
+        "children"
+      ],
+      "why": "The child is under twelve, and the family's word is enough."
+    },
+    {
+      "name": "shore-site.price-for-a-child",
+      "choice": "Nothing, and we ask for no paper.",
+      "follows": [
+        "children"
+      ],
+      "why": "The child is under twelve, and the family's word is enough."
+    },
+    {
+      "name": "pine-site.tap-that-drips",
+      "choice": "One of us takes it apart, and puts in a new washer.",
+      "follows": [
+        "things-that-break"
+      ],
+      "why": "Those on the site try first, before money is spent."
+    },
+    {
+      "name": "shore-site.tap-that-drips",
+      "choice": "One of us takes it apart, and puts in a new washer.",
+      "follows": [
+        "things-that-break"
+      ],
+      "why": "Those on the site try first, before money is spent."
+    }
+  ],
+  "undecided": [
+    "colour-of-the-signs",
+    "name-of-the-newsletter",
+    "day-for-mowing"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4d0d-7333-9631-9b28631e3f09",
+  "kind": "question",
+  "name": "wish-to-move",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-49dc-719a-93ab-7b5f1187cb24"
+  ],
+  "options": [
+    "They ask the guests on both sides of it, and move if those agree.",
+    "They move, and tell us the new number.",
+    "They stay on their pitch until the end of the booking, since nothing is wrong with it."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

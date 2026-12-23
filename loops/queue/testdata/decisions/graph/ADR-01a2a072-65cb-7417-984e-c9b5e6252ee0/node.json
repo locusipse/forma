@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2a072-65cb-7417-984e-c9b5e6252ee0",
+  "kind": "decision",
+  "name": "oil-in-autumn",
+  "parent": "SYS-01a2a072-6558-75c7-8e65-dca7138eacc7",
+  "status": "accepted",
+  "about": [
+    "SVC-01a2a072-6594-76b9-ad4a-54641c94141e"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

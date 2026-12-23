@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4c3c-74cd-9633-f074e5671c67",
+  "kind": "question",
+  "name": "colour-of-the-signs",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-49dc-719a-93ab-7b5f1187cb24"
+  ],
+  "options": [
+    "Brown, as before.",
+    "White, which shows up in the dusk.",
+    "Green, like the doors."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

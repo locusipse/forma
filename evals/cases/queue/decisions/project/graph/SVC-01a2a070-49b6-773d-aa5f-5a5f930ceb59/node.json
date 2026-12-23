@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a070-49b6-773d-aa5f-5a5f930ceb59",
+  "kind": "service",
+  "name": "gate",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "intent": "Lets guests and their cars in and out of the site.",
+  "exposes": [
+    {
+      "names": [
+        "run-gate"
+      ],
+      "promise": "Lets guests and their cars in and out of the site."
+    }
+  ],
+  "files": []
+}

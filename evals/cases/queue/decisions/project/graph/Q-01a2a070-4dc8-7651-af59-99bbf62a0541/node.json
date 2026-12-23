@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4dc8-7651-af59-99bbf62a0541",
+  "kind": "question",
+  "name": "price-for-a-child",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-49cf-7485-83d3-e6e26ddf95d4"
+  ],
+  "options": [
+    "Half of the price for an adult.",
+    "Nothing, when we have seen a paper with the age.",
+    "Nothing, and we ask for no paper."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

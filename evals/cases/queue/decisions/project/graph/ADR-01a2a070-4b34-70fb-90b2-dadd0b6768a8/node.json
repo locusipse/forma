@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2a070-4b34-70fb-90b2-dadd0b6768a8",
+  "kind": "decision",
+  "name": "things-that-break",
+  "parent": "PROD-01a2a070-4963-7593-bd72-f5dbdaa6b83f",
+  "status": "accepted",
+  "about": [
+    "PROD-01a2a070-4963-7593-bd72-f5dbdaa6b83f"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

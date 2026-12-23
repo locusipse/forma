@@ -251,6 +251,29 @@
     "Q-01a29f2b-156c-777f-9328-5f30da93ce3c": {
       "brief": "Decides what happens on a morning with no forecast. Watering as planned risks a wet plant. Skipping the day risks a dry one if the service stays silent for long.",
       "choice": "Water as the schedule says."
+    },
+    "Q-01a2a072-65e4-74bc-8008-aae1c36ef7df": {
+      "brief": "A new lamp has to be bought for the steps, and three fit. They differ in colour and in how long they burn. The steps have to be lit for a visitor, and one of the lamps burns all night.",
+      "choice": "The yellow one, which goes dark after a minute.",
+      "follows": [
+        "ADR-01a2a072-65a1-759a-ab24-35df639f149c",
+        "ADR-01a2a072-65b0-7398-b6a1-a9c1d9f819a6"
+      ]
+    },
+    "Q-01a2a072-65f1-76f4-9082-d844126a07af": {
+      "brief": "The sensor notices a visitor before the first step. Turned down it sees more of the path, and also whatever walks there on four legs. Turned up it sees people only.",
+      "choice": "No lower than a person's hip.",
+      "follows": [
+        "ADR-01a2a072-65bd-75c4-8479-c650d5cf0d84"
+      ]
+    },
+    "Q-01a2a072-65fe-77f8-b613-cfb9bb1c2d83": {
+      "brief": "The bell tells those inside that somebody is there. Both sounds are heard in every room, so what remains is taste. The record does not say who has asked for either.",
+      "choice": "Two notes."
+    },
+    "Q-01a2a072-660d-7510-a1e0-980a1f92fc1d": {
+      "brief": "Somebody without a key cannot get past the lock. A key with the neighbours needs them to be at home. A box with a code works at any hour, and anybody who learns the code can open it.",
+      "choice": "With the neighbours."
     }
   },
   "groups": [
@@ -478,12 +501,27 @@
       "records": [
         "PROP-01a29f2b-155e-70c4-9da0-d5b06181ec71"
       ]
+    },
+    {
+      "title": "The front of the house is for visitors",
+      "recommendation": "Choose what serves a visitor and disturbs nobody else.",
+      "records": [
+        "Q-01a2a072-65e4-74bc-8008-aae1c36ef7df",
+        "Q-01a2a072-65f1-76f4-9082-d844126a07af",
+        "Q-01a2a072-65fe-77f8-b613-cfb9bb1c2d83",
+        "Q-01a2a072-660d-7510-a1e0-980a1f92fc1d"
+      ]
     }
   ],
   "refused_first": {
     "brief": {
       "Q-01a29f2b-156c-777f-9328-5f30da93ce3c": {
         "choice": "Water it."
+      },
+      "Q-01a2a072-65f1-76f4-9082-d844126a07af": {
+        "follows": [
+          "ADR-01a2a072-65b0-7398-b6a1-a9c1d9f819a6"
+        ]
       }
     },
     "group": {

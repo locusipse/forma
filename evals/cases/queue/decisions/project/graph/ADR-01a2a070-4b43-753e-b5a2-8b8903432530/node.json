@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2a070-4b43-753e-b5a2-8b8903432530",
+  "kind": "decision",
+  "name": "speaking-to-guests",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "accepted",
+  "about": [
+    "SVC-01a2a070-4a30-73c3-92e6-c2b4a074dc49"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

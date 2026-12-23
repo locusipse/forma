@@ -1,5 +1,5 @@
 -- The queue loop. It briefs every open question and proposal of a project's graph and chooses an option for
--- each, groups the ones that one principle answers, and stops at one gate for each group. A person approves or rejects the group's
+-- each, following the accepted decisions that bind it, groups the ones that one principle answers, and stops at one gate for each group. A person approves or rejects the group's
 -- recommendation; `forma record` then moves the records of an approved group. The loop decides nothing: no record's
 -- status changes before its group's gate is approved, and it writes nothing else to the graph.
 --
@@ -12,9 +12,17 @@ local QUESTIONS = "plugins/forma/skills/queue/questions.json"
 local QUESTION = "decide-group"
 local BATCH = 8
 -- The group turn holds every record, its brief and its choice in one request, which Centurion holds to 256 KiB. This
--- leaves room for the skill's text and the schema. A brief is not written yet, and any option may become the choice.
-local MAX_QUEUE_BYTES = 230000
+-- leaves room for the skill's text and the schema. A brief is not written yet, and any option may become the choice. The
+-- same room holds the records of one brief turn with their decisions.
+local MAX_REQUEST_BYTES = 230000
 local BRIEF_BYTES = 800
+-- A brief turn's reply repeats one option of each record word for word. Centurion refuses a reply over 64 KiB.
+local MAX_REPLY_BYTES = 60000
+local REPLY_BRIEF_BYTES = 1000
+local REPLY_DECISION_BYTES = 50
+-- A gate holds 15,000 bytes of a group's records and text. This is what one record may take of it, so that a record
+-- alone always fits with its title and recommendation.
+local MAX_GATE_RECORD_BYTES = 12500
 local REJECT_PROPOSAL = "Reject the proposal."
 
 local function forma(key, argv)
@@ -26,7 +34,7 @@ local function said(ran)
   return ran.stderr.text ~= "" and ran.stderr.text or "exit " .. tostring(ran.exit_status)
 end
 
--- The records of `forma query record`, or nil and what forma said.
+-- The records of `forma query record` and the decisions they name, or nil and what forma said.
 local function read_records(key, argv)
   local ran = forma(key, argv)
   if not ran.passed then
@@ -34,7 +42,8 @@ local function read_records(key, argv)
   elseif ran.stdout.truncated then
     return nil, "its answer is larger than the grant's max_output_bytes"
   end
-  return json.decode(ran.stdout.text).records
+  local answer = json.decode(ran.stdout.text)
+  return answer.records, answer.decisions or {}
 end
 
 -- The skill declares what it may stop on. The loop asks that question and no other, as the kind of gate it is declared.
@@ -52,53 +61,130 @@ if question == nil or question.gate ~= "approval" then
   return wf.fail("question_not_declared", QUESTIONS .. " does not declare " .. QUESTION .. " as an approval")
 end
 
-local records, problem = read_records("queue", { "query", "record" })
+local records, found = read_records("queue", { "query", "record" })
 if records == nil then
-  return wf.fail("queue_unreadable", "forma query record failed: " .. problem)
+  return wf.fail("queue_unreadable", "forma query record failed: " .. found)
 end
 if #records == 0 then
   local none = json.array({})
   return workflow.complete(json.encode({
     briefs = none, groups = none, moved = none, left = none, changed = none, failed = none, waiting = none,
+    oversized = none,
   }))
+end
+
+-- The text is measured as the request holds it: JSON inside a JSON string.
+local function size_of(value)
+  return #json.encode(json.encode(value))
+end
+
+local decisions = {}
+for at, decision in ipairs(found) do
+  decisions[decision.id] = { place = at, bytes = size_of(decision), row = decision }
+end
+
+-- The bytes a record adds to a brief turn that already holds the decisions in `held`: its own and those of its other
+-- decisions.
+local function brief_bytes(record, held)
+  local bytes = size_of(record)
+  for _, id in ipairs(record.decisions or {}) do
+    if not held[id] then
+      bytes = bytes + decisions[id].bytes
+    end
+  end
+  return bytes
 end
 
 local function longest_option(record)
   local longest = 0
   for _, option in ipairs(record.options or {}) do
-    longest = math.max(longest, #json.encode(json.encode(option)))
+    longest = math.max(longest, size_of(option))
   end
   return longest
 end
 
--- The oldest records that fit are taken, and the rest wait for another run. The text is measured as the request holds
--- it: JSON inside a JSON string.
-local taken, waiting, bytes = {}, {}, 0
+-- The most bytes a record can add to a brief turn's reply.
+local function reply_bytes(record)
+  local longest = 0
+  for _, option in ipairs(record.options or {}) do
+    longest = math.max(longest, #json.encode(option))
+  end
+  return longest + REPLY_BRIEF_BYTES + REPLY_DECISION_BYTES * #(record.decisions or {})
+end
+
+-- The most bytes a record can take of its gate's text, with its brief at its longest.
+local function gate_bytes(record)
+  local longest = 0
+  for _, option in ipairs(record.options or {}) do
+    longest = math.max(longest, #option)
+  end
+  local bytes = #record.name + BRIEF_BYTES + longest + #(record.recommend or "")
+  for _, id in ipairs(record.decisions or {}) do
+    bytes = bytes + #decisions[id].row.name + 100
+  end
+  return bytes
+end
+
+local function fits_alone(record)
+  return size_of(record) + BRIEF_BYTES + longest_option(record) <= MAX_REQUEST_BYTES
+    and brief_bytes(record, {}) <= MAX_REQUEST_BYTES
+    and reply_bytes(record) <= MAX_REPLY_BYTES
+    and gate_bytes(record) <= MAX_GATE_RECORD_BYTES
+end
+
+-- The oldest records that fit are taken, and the rest wait for another run. A record that fits no turn or no gate of its own
+-- with its decisions is left out and reported: it is never briefed without them.
+local taken, waiting, oversized, bytes = {}, {}, {}, 0
 for _, record in ipairs(records) do
-  bytes = bytes + #json.encode(json.encode(record)) + BRIEF_BYTES + longest_option(record)
-  if bytes <= MAX_QUEUE_BYTES then
-    taken[#taken + 1] = record
+  if not fits_alone(record) then
+    oversized[#oversized + 1] = record.id
   else
-    waiting[#waiting + 1] = record.id
+    bytes = bytes + size_of(record) + BRIEF_BYTES + longest_option(record)
+    if bytes <= MAX_REQUEST_BYTES then
+      taken[#taken + 1] = record
+    else
+      waiting[#waiting + 1] = record.id
+    end
   end
 end
 records = taken
 if #records == 0 then
-  return wf.fail("record_too_long", "the oldest record, " .. waiting[1] .. ", is too long for one model turn")
+  return wf.fail("record_too_long", "no record fits one model turn and one gate with its decisions; the oldest is " .. oversized[1])
 end
 
 local CHILD_GRANTS = { "turn.call", "workspace.read" }
 
 wf.phase("Brief")
 local items, by_id = {}, {}
-for first = 1, #records, BATCH do
-  local batch = {}
-  for at = first, math.min(first + BATCH - 1, #records) do
-    by_id[records[at].id] = records[at]
-    batch[#batch + 1] = records[at]
+local batch, held, batch_bytes, batch_reply = {}, {}, 0, 0
+local function close_batch()
+  local given = {}
+  for id in pairs(held) do
+    given[#given + 1] = decisions[id]
   end
-  items[#items + 1] = { key = "batch-" .. #items + 1, input = json.encode({ records = json.array(batch) }) }
+  table.sort(given, function(a, b) return a.place < b.place end)
+  for at, decision in ipairs(given) do
+    given[at] = decision.row
+  end
+  local input = { records = json.array(batch), decisions = json.array(given) }
+  items[#items + 1] = { key = "batch-" .. #items + 1, input = json.encode(input) }
+  batch, held, batch_bytes, batch_reply = {}, {}, 0, 0
 end
+for _, record in ipairs(records) do
+  by_id[record.id] = record
+  local full = #batch == BATCH or batch_bytes + brief_bytes(record, held) > MAX_REQUEST_BYTES
+    or batch_reply + reply_bytes(record) > MAX_REPLY_BYTES
+  if #batch > 0 and full then
+    close_batch()
+  end
+  batch_bytes = batch_bytes + brief_bytes(record, held)
+  batch_reply = batch_reply + reply_bytes(record)
+  batch[#batch + 1] = record
+  for _, id in ipairs(record.decisions or {}) do
+    held[id] = true
+  end
+end
+close_batch()
 workflow.children("briefs", {
   workflow = "forma-queue-brief@1",
   items = items,
@@ -121,6 +207,13 @@ for _, item in ipairs(items) do
     briefs[#briefs + 1] = each
     by_id[each.id].brief = each.brief
     by_id[each.id].choice = each.choice
+    if each.follows ~= nil then
+      local names = {}
+      for at, id in ipairs(each.follows) do
+        names[at] = decisions[id].row.name
+      end
+      by_id[each.id].follows = json.array(names)
+    end
   end
 end
 
@@ -146,6 +239,9 @@ local function summary_of(group, at, total)
     lines[#lines + 1] = record.name .. " (" .. record.kind .. (record.undo and ", undo " .. record.undo or "") .. ")"
     lines[#lines + 1] = record.brief
     lines[#lines + 1] = "Recommended: " .. member.choice
+    for _, name in ipairs(record.follows or {}) do
+      lines[#lines + 1] = "Follows the decision " .. name
+    end
     if record.recommend ~= nil and record.recommend ~= member.choice then
       lines[#lines + 1] = "The asker recommended: " .. record.recommend
     end
@@ -187,8 +283,8 @@ for at, group in ipairs(grouped.groups) do
     if not approved then
       left[#left + 1] = member.id
     else
-      -- The person approved what the brief described. With the hash, forma moves the record only if it and the nodes it is
-      -- about still say that.
+      -- The person approved what the brief described. With the hash, forma moves the record only if it, the nodes it is
+      -- about and the decisions that bind it still say that.
       local target = target_of(record, member.choice)
       local key = "group-" .. at .. ".record-" .. index
       local argv = { "record", "--if-hash", record.hash, member.id, target }
@@ -217,5 +313,6 @@ return workflow.complete(json.encode({
   changed = json.array(changed),
   failed = json.array(failed),
   waiting = json.array(waiting),
+  oversized = json.array(oversized),
   skill_sha256 = skill_sha256,
 }))

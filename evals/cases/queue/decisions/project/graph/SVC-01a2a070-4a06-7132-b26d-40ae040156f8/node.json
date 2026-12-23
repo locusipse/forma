@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a070-4a06-7132-b26d-40ae040156f8",
+  "kind": "service",
+  "name": "washrooms",
+  "parent": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "intent": "Runs the showers, the basins and the locks of the washrooms.",
+  "exposes": [
+    {
+      "names": [
+        "run-washrooms"
+      ],
+      "promise": "Runs the showers, the basins and the locks of the washrooms."
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a072-65e4-74bc-8008-aae1c36ef7df",
+  "kind": "question",
+  "name": "which-lamp",
+  "parent": "SYS-01a2a072-6547-71f4-a461-00cb340372f8",
+  "status": "open",
+  "about": [
+    "SVC-01a2a072-6567-7179-80a2-1041640fae38"
+  ],
+  "options": [
+    "The white one, which goes dark after a minute.",
+    "The yellow one, which goes dark after a minute.",
+    "The yellow one, which burns until the morning."
+  ],
+  "undo": "cheap",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

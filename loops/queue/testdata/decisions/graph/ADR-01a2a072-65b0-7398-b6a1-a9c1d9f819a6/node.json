@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "ADR-01a2a072-65b0-7398-b6a1-a9c1d9f819a6",
+  "kind": "decision",
+  "name": "one-kind-of-bulb",
+  "parent": "SYS-01a2a072-6547-71f4-a461-00cb340372f8",
+  "status": "accepted",
+  "about": [
+    "SVC-01a2a072-6567-7179-80a2-1041640fae38"
+  ],
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

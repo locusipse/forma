@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a072-6547-71f4-a461-00cb340372f8",
+  "kind": "system",
+  "name": "light",
+  "parent": "PROD-01a2a072-6525-7540-8049-13f8322527d4",
+  "intent": "Lights the way to the door for a visitor.",
+  "exposes": [
+    {
+      "names": [
+        "show-steps"
+      ],
+      "promise": "The steps are lit when a visitor comes."
+    }
+  ],
+  "files": []
+}

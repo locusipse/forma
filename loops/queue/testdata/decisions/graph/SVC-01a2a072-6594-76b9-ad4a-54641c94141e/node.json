@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a072-6594-76b9-ad4a-54641c94141e",
+  "kind": "service",
+  "name": "lock",
+  "parent": "SYS-01a2a072-6558-75c7-8e65-dca7138eacc7",
+  "intent": "Keeps the door shut for those without a key.",
+  "exposes": [
+    {
+      "names": [
+        "turn"
+      ],
+      "promise": "The door opens for its key."
+    }
+  ],
+  "files": []
+}

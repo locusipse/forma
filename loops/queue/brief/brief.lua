@@ -1,6 +1,7 @@
 -- Writes one brief for each record of a batch and chooses one of its options, by driving the plugin's queue skill for one model turn.
--- Input: {"records": [...]}, 1 to 8 rows of `forma query record`.
--- Result: {"briefs": [{"id", "brief", "choice"}], "skill_sha256", "cost_usd"}, the briefs in the order of the records.
+-- Input: {"records": [...], "decisions": [...]}: 1 to 8 rows of `forma query record`, and the decisions they name, or none.
+-- Result: {"briefs": [{"id", "brief", "choice", "follows"}], "skill_sha256", "cost_usd"}, the briefs in the order of the
+-- records. "follows" holds the IDs of the decisions a choice follows, and is absent when there is none.
 
 local wf = require("centurion.workflow")
 
@@ -8,7 +9,8 @@ local SKILL = "plugins/forma/skills/queue/SKILL.md"
 local MAX_RECORDS = 8
 local MAX_BRIEF_BYTES = 700
 
-local records = json.decode(workflow.input()).records
+local input = json.decode(workflow.input())
+local records, decisions = input.records, input.decisions
 if #records < 1 or #records > MAX_RECORDS then
   return wf.fail("invalid_input", "a batch has 1 to " .. MAX_RECORDS .. " records, not " .. #records)
 end
@@ -34,9 +36,25 @@ for index, record in ipairs(records) do
     recommend = record.recommend,
     undo = record.undo,
     about = json.array(about),
+    decisions = #decisions > 0 and json.array(record.decisions or {}) or nil,
   }
 end
-local task = json.encode({ task = "brief", records = json.array(asked) })
+-- Without a decision the request is what it is for a graph that has none.
+local task = { task = "brief", records = json.array(asked) }
+if #decisions > 0 then
+  local given = {}
+  for at, decision in ipairs(decisions) do
+    given[at] = {
+      id = decision.id,
+      name = decision.name,
+      intent = decision.intent,
+      text = decision.text,
+      about = json.array(decision.about),
+    }
+  end
+  task.decisions = json.array(given)
+end
+task = json.encode(task)
 
 local schema = {
   type = "object",
@@ -55,6 +73,12 @@ local schema = {
   },
 }
 
+if #decisions > 0 then
+  local item = schema.properties.briefs.items
+  item.required = json.array({ "id", "brief", "choice", "follows" })
+  item.properties.follows = { type = "array", items = { type = "string" } }
+end
+
 local function is_option(record, choice)
   for _, option in ipairs(record.options) do
     if option == choice then
@@ -62,6 +86,22 @@ local function is_option(record, choice)
     end
   end
   return false
+end
+
+-- What is wrong with the decisions a reply says a choice follows, or nil.
+local function wrong_follows(record, follows)
+  local given, seen = {}, {}
+  for _, id in ipairs(record.decisions or {}) do
+    given[id] = true
+  end
+  for _, id in ipairs(follows or {}) do
+    if not given[id] then
+      return "the choice for " .. record.id .. " follows " .. id .. ", which is not one of the record's decisions"
+    elseif seen[id] then
+      return "the choice for " .. record.id .. " follows " .. id .. " twice"
+    end
+    seen[id] = true
+  end
 end
 
 -- The briefs and choices by record, or nil and what is wrong with the reply.
@@ -79,6 +119,13 @@ local function read_briefs(reply)
       return nil, "the brief of " .. item.id .. " is empty or longer than " .. MAX_BRIEF_BYTES .. " bytes"
     elseif not is_option(known[item.id], item.choice) then
       return nil, "the choice for " .. item.id .. " is not one of its options, word for word"
+    end
+    if #decisions > 0 and item.follows == nil then
+      return nil, "the choice for " .. item.id .. " does not say which decisions it follows: give an empty list for none"
+    end
+    local wrong = wrong_follows(known[item.id], item.follows)
+    if wrong ~= nil then
+      return nil, wrong
     end
     briefs[item.id] = item
   end
@@ -115,7 +162,9 @@ for _ = 1, 2 do
     if briefs ~= nil then
       local out = {}
       for index, record in ipairs(records) do
-        out[index] = { id = record.id, brief = briefs[record.id].brief, choice = briefs[record.id].choice }
+        local item = briefs[record.id]
+        local follows = item.follows ~= nil and #item.follows > 0 and json.array(item.follows) or nil
+        out[index] = { id = record.id, brief = item.brief, choice = item.choice, follows = follows }
       end
       return workflow.complete(json.encode({ briefs = json.array(out), skill_sha256 = skill.sha256, cost_usd = cost }))
     end

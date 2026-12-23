@@ -1,13 +1,13 @@
--- The eval of the brief bundle, on records of two graphs: the backlog in evals/cases/queue/backlog/ and the small one with
--- proposals in loops/queue/testdata/proposals/. The cases hold their rows as `forma query record` gives them.
+-- The eval of the brief bundle, on records of three graphs: the backlog in evals/cases/queue/backlog/, and in
+-- loops/queue/testdata/ a small one with proposals and one with decisions. The cases hold their rows as `forma query record` gives them.
 --
 -- The scorers check structure (one brief for each record, in order, within the skill's length, a choice that is one of
--- the record's options) and facts: each brief names something its record is about. None checks wording, or whether a choice
+-- the record's options, decisions that the record was given) and facts: each brief names something its record is about. None checks wording, or whether a choice
 -- is a good one.
 --
 -- THE RECORDINGS ARE NOT A MODEL'S. testdata/brief_eval/recordings.jsonl was made with `centurion eval --live --update`
 -- against the stand-in loops/queue/testdata/claude, which answers from replies written by hand. They show the loop's shape,
--- the repair of a refused reply (the case `proposals`) included, and nothing about a model's judgment.
+-- the repair of a refused reply (the cases `proposals` and `decisions`) included, and nothing about a model's judgment.
 --
 -- Each recording holds the queue skill's text, so a change to the skill makes them miss. Remake them with
 -- `python3 loops/queue/testdata/record.py`.
@@ -71,6 +71,7 @@ return {
     "cases/first-batch.json",
     "cases/storage-batch.json",
     "cases/proposals.json",
+    "cases/decisions.json",
   },
   scorers = {
     one_each = function(case, output)
@@ -113,6 +114,21 @@ return {
         end
         if not held then
           return false, "the choice for " .. record.name .. " is not one of its options"
+        end
+      end
+      return true
+    end,
+    -- A choice that follows no decision has no "follows", and one that follows any has just those the case expects.
+    follows = function(case, output)
+      for _, each in ipairs(output.briefs) do
+        local expected = (case.expect.follows or {})[each.id]
+        if (each.follows == nil) ~= (expected == nil) or #(each.follows or {}) ~= #(expected or {}) then
+          return false, "the choice for " .. each.id .. " follows " .. #(each.follows or {}) .. " decisions"
+        end
+        for at, id in ipairs(expected or {}) do
+          if each.follows[at] ~= id then
+            return false, "the choice for " .. each.id .. " follows " .. each.follows[at]
+          end
         end
       end
       return true

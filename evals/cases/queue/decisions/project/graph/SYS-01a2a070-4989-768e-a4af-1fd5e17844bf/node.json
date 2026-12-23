@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SYS-01a2a070-4989-768e-a4af-1fd5e17844bf",
+  "kind": "system",
+  "name": "shore-site",
+  "parent": "PROD-01a2a070-4963-7593-bd72-f5dbdaa6b83f",
+  "intent": "Runs the campsite by the sea: its gate, its pitches, its washrooms and its shop.",
+  "exposes": [
+    {
+      "names": [
+        "stay"
+      ],
+      "promise": "A guest with a booking has a pitch for the night."
+    }
+  ],
+  "files": []
+}

@@ -1,0 +1,24 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "Q-01a2a070-4d4f-7477-a33c-4923e7523398",
+  "kind": "question",
+  "name": "cooking-over-coals",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "status": "open",
+  "about": [
+    "SVC-01a2a070-4a4c-71f4-b060-5a345724fc77"
+  ],
+  "options": [
+    "Beside their own tent, if it stands on legs.",
+    "Nowhere on the site.",
+    "At the stone tables that we put up behind the washrooms."
+  ],
+  "undo": "costly",
+  "files": [
+    {
+      "path": "text.md",
+      "type": "prose"
+    }
+  ]
+}

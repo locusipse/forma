@@ -381,11 +381,29 @@ and must not share a group. The maintainer approved its answers and groups
 (`status` is `approved`). For a key with any other status the grader says in an
 `INFO` line that it is not approved.
 
+[cases/queue/decisions/](cases/queue/decisions/) asks something else: does a run
+follow the decisions that were accepted before it? Two sibling systems of a
+made-up product ask the same questions, with the same options, and have decided
+otherwise. So the right answer to a question is another one on each side, and one
+run shows both that a decision is followed and that it does not reach the other
+side. A few decisions are the product's, and hold on both. One decision was
+superseded by its opposite, two settle nothing they are about, and a few
+questions have no decision that settles them.
+
+Its key has `questions` in place of groups: for each its `choice` and the
+decisions it `follows`. `undecided` lists the questions that no decision settles,
+which are not counted. A name that two nodes share has its parent's before it.
+The maintainer approved its answers (`status` is `approved`). As with
+the second set, whoever changes how the skill uses decisions should not read this
+one before the change is made. The grader names its questions by ID for that
+reason, and its `INFO` lines are counts.
+
 ### The grader
 
 ```sh
 python3 -m evals queue result.json
 python3 -m evals queue --case second result.json
+python3 -m evals queue --case decisions result.json
 ```
 
 The file is the JSON the run completed with: the `result` that `centurion --json
@@ -399,15 +417,17 @@ run show <run>` prints. The command exits 1 when a check fails.
 | `recommended` | Every group has a title and a recommendation |
 | `undo` | A group states the cost of its most expensive record |
 | `choices` | Each choice is one of its record's options, word for word |
-| `settled` | Every record is in exactly one of `moved`, `left`, `changed`, `failed` and `waiting`, as its group's answer allows |
+| `settled` | Every record is in exactly one of `moved`, `left`, `changed`, `failed`, `waiting` and `oversized`, as its group's answer allows |
 | `choices_kept` | Each choice in a group is the one its record's brief has |
-| `answers` | At least 0.80 of the choices are the key's |
-| `approvals` | There are at most 0.50 as many groups as grouped records: 30 for 60 |
+| `follows` | Every decision a brief says it follows applies to its record: it is accepted, not parked, and about a node the record is about or one above it |
+| `answers` | At least 0.80 of the choices are the key's; for `decisions`, at least 0.90 of those a decision settles |
+| `approvals` | There are at most 0.50 as many groups as grouped records: 30 for 60. `decisions` has no such limit |
 
-The last two limits are in the case's `case.json`. **Both are first guesses that
-the maintainer has not confirmed, and they were set after seeing live runs.** So
-a live run that passes them is weak evidence, until the limits are confirmed and
-new runs are graded against them.
+The last two limits are in the case's `case.json`. **For the two backlogs both
+are first guesses that the maintainer has not confirmed, and they were set after
+seeing live runs.** So a live run that passes them is weak evidence, until the
+limits are confirmed and new runs are graded against them. The limit of
+`decisions` was set before any run.
 
 The grouping is compared with the key's in `INFO` lines, which fail nothing:
 `precision` is the share of the pairs grouped together that are together in the
@@ -415,6 +435,10 @@ key, and `recall` the share of the key's pairs that are grouped together. They
 were pass marks once. The key groups by subject, and the skill groups by a
 shared principle, which can join records of different subjects. A group the key
 does not have can be one a person would approve at once.
+
+For `decisions` the `INFO` lines say how many briefs name just the decisions the
+key does, how many pairs of the same question got two different answers, and how
+many groups there are.
 
 **What the grader does not catch.** A group held together by a broad theme
 passes if its choices are right, and so do 12 records with nothing in common
@@ -437,16 +461,18 @@ cheap to undo, and changes one choice after its brief.
 centurion --daemon never eval --out <a new folder> ./...
 ```
 
-Their cases hold rows of `forma query record` for the backlog and for a small
-graph with two proposals, `loops/queue/testdata/proposals/`. The scorers check
-structure, that a choice is one of the options and that grouping keeps it, and
-that a brief names something of its record. They never check wording.
+Their cases hold rows of `forma query record` for the backlog and for two small
+graphs: one with two proposals, `loops/queue/testdata/proposals/`, and one whose
+questions have decisions that bind them, `loops/queue/testdata/decisions/`. The
+scorers check structure, that a choice is one of the options and that grouping
+keeps it, that a choice follows just the decisions the case expects, and that a
+brief names something of its record. They never check wording.
 
 **The recordings do not come from a model.** They were made with a stand-in for
 `claude`, `loops/queue/testdata/claude`, which answers from replies written by
 hand (`replies.json` beside it). They show that the loop works, a refused reply
-to each of its three turns (brief, group and place) and its repair included. They say nothing about how well a model briefs or
-groups. That takes a live run, which costs money and needs the owner's go-ahead.
+to each of its three turns (brief, group and place) and its repair included.
+They say nothing about how well a model briefs, follows a decision or groups. That takes a live run, which costs money and needs the owner's go-ahead.
 
 Each recording holds the text of the queue skill. After a change to that skill,
 to one of the two bundles or to a graph, remake the cases and the recordings:

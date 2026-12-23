@@ -1,0 +1,18 @@
+{
+  "forma": "node",
+  "version": 1,
+  "id": "SVC-01a2a070-4a30-73c3-92e6-c2b4a074dc49",
+  "kind": "service",
+  "name": "notices",
+  "parent": "SYS-01a2a070-497b-740f-a8a4-c30d0fa0b8e1",
+  "intent": "Carries what the site has to say to its guests.",
+  "exposes": [
+    {
+      "names": [
+        "run-notices"
+      ],
+      "promise": "Carries what the site has to say to its guests."
+    }
+  ],
+  "files": []
+}
