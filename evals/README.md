@@ -571,13 +571,13 @@ not have, which the bundle refuses, and one misquotes, which the program refuses
 grade a model's replies takes a live run, which costs money and needs the owner's
 go-ahead.
 
-Two live runs have been made, of the five drops once each on Sonnet, for 0.65 and 0.36
-USD. The program refused three of the five first drafts in the first run and none in the
-second, after the skill's wording changed. The model's version changed between them too,
-so the wording may not be the only cause. By the cases as they then were, all five
-final drafts passed the grader in the first run and three in the second: the skill did
-not say when a rule is also a decision. It does now, the cases follow it, and no live
-run has been made since.
+Three live runs have been made, of the five drops once each on Sonnet, for 0.65, 0.36
+and 0.43 USD. The program refused three of the five first drafts in the first run and
+none in the other two, after the skill's wording changed. The model's version changed
+after the first run too, so the wording may not be the only cause. By the cases as they
+are now, four of the five final drafts pass the grader in each of the first two runs,
+and all five in the third, which was made after the skill said when a rule is also a
+decision.
 
 Each recording holds the text of the `steer` and `author` skills and of the graph
 format. After a change to one of them, to the bundle or to a case, remake the eval's
