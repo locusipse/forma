@@ -107,8 +107,10 @@ Read the drop as a whole, then place what it says:
 - Sort it by system. One drop may touch several. Add a system, as Author does,
   only for something that runs or ships and that no system of the graph is.
 - Add to a node that is there before you make a new one.
-- A choice the drop makes is a decision, and one it leaves open is a question.
-  A decision that no line of the drop states is refused.
+- A rule the drop states goes on the node it describes, such as one of its
+  `invariants`. Add a `decision` only when the drop settles a question that is open
+  or replaces a decision. One that no line of the drop states is refused.
+- A choice the drop leaves open is a question.
 - When a decision settles a question that is open, `cites` it, and cite no open
   question that it does not settle: accepting the change marks it answered.
 - When the drop says it replaces a decision, the new one `supersedes` it, which
