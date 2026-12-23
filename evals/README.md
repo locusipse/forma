@@ -393,7 +393,7 @@ questions have no decision that settles them.
 Its key has `questions` in place of groups: for each its `choice` and the
 decisions it `follows`. `undecided` lists the questions that no decision settles,
 which are not counted. A name that two nodes share has its parent's before it.
-**Its `status` is `draft`: the maintainer has not approved its answers.** As with
+The maintainer approved its answers (`status` is `approved`). As with
 the second set, whoever changes how the skill uses decisions should not read this
 one before the change is made. The grader names its questions by ID for that
 reason, and its `INFO` lines are counts.

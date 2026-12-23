@@ -165,7 +165,7 @@ class TheSecondBacklog(ABacklog, unittest.TestCase):
 
 
 class TheDecisions(ACase, unittest.TestCase):
-    name, count, option_counts, status = "decisions", 35, (3,), "draft"
+    name, count, option_counts, status = "decisions", 35, (3,), "approved"
 
     def setUp(self):
         super().setUp()
