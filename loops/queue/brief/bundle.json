@@ -9,7 +9,8 @@
     "schema_version": 1,
     "additional_properties": false,
     "required": {
-      "records": "array"
+      "records": "array",
+      "decisions": "array"
     }
   },
   "authorized_principals": [

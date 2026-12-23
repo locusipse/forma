@@ -1,6 +1,7 @@
 -- Groups the records that one principle answers, by driving the plugin's queue skill for one model turn, and then places
 -- the records left alone in a second.
--- Input: {"records": [...]}, rows of `forma query record`, oldest first, each with its "brief" and its "choice".
+-- Input: {"records": [...]}, rows of `forma query record`, oldest first, each with its "brief", its "choice" and,
+-- if it follows any, the names of the decisions in "follows", which count only for the length of the gate's text.
 -- Result: {"groups": [{"title", "recommendation", "undo", "records": [{"id", "choice"}]}], "skill_sha256", "cost_usd"}.
 -- The choices are the ones given: grouping changes none. The groups are in the order of their oldest records, and so are the records in each.
 
@@ -9,7 +10,7 @@ local wf = require("centurion.workflow")
 local SKILL = "plugins/forma/skills/queue/SKILL.md"
 local MAX_GROUP_RECORDS = 12
 -- A group is shown to a person at one gate, whose text Centurion holds to 16 KiB. What the loop adds around a record's
--- name, brief, choice and own recommendation is under 100 bytes.
+-- name, brief, choice and own recommendation is under 100 bytes, and so is what it adds around a decision's name.
 local MAX_GROUP_BYTES = 15000
 local RECORD_MARGIN = 100
 
@@ -90,6 +91,9 @@ local function too_long(group)
   for _, member in ipairs(group.records) do
     local record = records[place[member.id]]
     bytes = bytes + #record.name + #record.brief + #record.choice + #(record.recommend or "") + RECORD_MARGIN
+    for _, name in ipairs(record.follows or {}) do
+      bytes = bytes + #name + RECORD_MARGIN
+    end
   end
   return bytes > MAX_GROUP_BYTES
 end
