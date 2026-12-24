@@ -21,7 +21,7 @@ func TestUnknownCommand(t *testing.T) {
 	if code, _, _ := run("nope"); code != ExitUsage {
 		t.Errorf("unknown command: exit %d", code)
 	}
-	for _, c := range []string{"validate", "status", "graph", "diff", "trace", "extract", "score", "partition"} {
+	for _, c := range []string{"validate", "status", "graph", "diff", "trace", "score", "partition"} {
 		if code, _, errw := run(c); code != ExitUsage || !strings.Contains(errw, "unknown command") {
 			t.Errorf("%s: exit %d %q", c, code, errw)
 		}
@@ -40,7 +40,7 @@ func TestHelpListsTheGraphCommands(t *testing.T) {
 		}
 	}
 	sort.Strings(got)
-	want := ". check diagram drop evals explorer fmt id impact intake link lint note plan project propose query record render results serve spec view"
+	want := ". check diagram drop evals explorer extract extract-step fmt id impact intake link lint note plan project propose query record render results serve spec view workflows"
 	if strings.Join(got, " ") != want {
 		t.Errorf("commands:\n got %s\nwant %s", strings.Join(got, " "), want)
 	}

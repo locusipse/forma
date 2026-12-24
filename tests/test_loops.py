@@ -56,7 +56,8 @@ def copied(loops):
                 problems.append(name + " is a copy that differs from the plugin's")
             continue
         text = path.read_text(encoding="utf-8")
-        if path.name == "recordings.jsonl":
+        # A recording of a loop that reads no skill holds only its own text, which test_extract_loop.py checks.
+        if path.name == "recordings.jsonl" and name.split("/")[0] in READS:
             for number, line in enumerate(text.splitlines(), 1):
                 turn = json.loads(line)["input"]
                 loop = name.split("/")[0]

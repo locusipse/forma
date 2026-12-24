@@ -211,6 +211,14 @@ exits 1. When standard input is not a terminal it does not ask: it prints
 `forma project new` and `forma project add <project>`, changes nothing and
 exits 1. Outside a git repository it changes nothing and exits 1.
 
+## Drawing a project's graph from its code
+
+`forma extract [project]` draws the graph of a project from the code of its
+repositories, one approval at a time. It needs
+[Centurion](https://github.com/locusipse/centurion). In a repository that no
+project claims it asks what `forma .` asks. See
+[extract](../../loops/README.md#extract).
+
 ## The viewer
 
 `forma .`, `forma project open` and

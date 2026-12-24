@@ -111,7 +111,8 @@ operations produce a new version and preserve requirement IDs.
 | [The architecture graph](docs/guides/graph.md) | The `forma` program: the graph's files and the graph commands |
 | [Projects](docs/guides/projects.md) | Graphs kept in Forma's home, the repositories they name, and `forma .` |
 | [Lending desk graph](examples/graph/lending-desk/) | The worked example the commands' tests use |
-| [Loops](loops/README.md) | The queue loop for Centurion: what it does, how to install and run it |
+| [Extract](loops/README.md#extract) | `forma extract`: draw a project's graph from its code, in Centurion |
+| [Loops](loops/README.md) | The Centurion workflows: the queue and intake loops, and extract, which draws a graph from code |
 | [Skill evals](evals/README.md) | The cases, graders and live runner of the graph skills and of the six shapes, and the evals of the queue loop |
 
 The [Planar license notice](licenses/planar.txt) accompanies the adapted

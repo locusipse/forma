@@ -16,6 +16,7 @@ import (
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/atomicfile"
 	"github.com/locusipse/forma/internal/diag"
+	"github.com/locusipse/forma/internal/extract"
 	"github.com/locusipse/forma/internal/impact"
 	"github.com/locusipse/forma/internal/patch"
 	"github.com/locusipse/forma/internal/units"
@@ -36,6 +37,10 @@ type changeReport struct {
 	// Of a change set made from edits:
 	Edits string      `json:"edits,omitempty"` // their hash
 	Items []arch.Item `json:"items,omitempty"` // every part the edits touch, stated or inferred
+
+	// Of a change set that extract made: what it adds, to answer the same when
+	// its apply is run again.
+	Extract *extract.Plan `json:"extract,omitempty"`
 }
 
 type lintCounts struct {

@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""A stand-in for `claude`, which answers the turns of extract from replies.json beside it.
+
+The replies are written by hand, for the two repositories in fixture/. They show
+that the workflow works, and say nothing about what a model would draw.
+
+A turn's prompt ends in the JSON object of the task. The replies are by step,
+then by the system the step is of ("" for the atlas), then by moment: `first`,
+`corrected` (the person asked for a correction) and `repair` (the program could
+not use the last reply). A moment with no reply of its own has that of the one
+before it. A reply that is a text is written as it is. A node that the task lists as existing is left out of a reply, as the
+task asks.
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SESSION = "00000000-0000-4000-8000-000000000001"
+
+
+def task_of(prompt):
+    """The last JSON object of the prompt whose task is extract."""
+    decoder, found = json.JSONDecoder(), None
+    at = prompt.find('{"')
+    while at >= 0:
+        try:
+            value, end = decoder.raw_decode(prompt, at)
+        except ValueError:
+            end = at + 1
+        else:
+            if isinstance(value, dict) and value.get("task") == "extract":
+                found = value
+        at = prompt.find('{"', end)
+    return found
+
+
+def answer(task, corrected, repaired):
+    with open(os.path.join(HERE, "replies.json"), encoding="utf-8") as f:
+        saved = json.load(f)
+    moments = saved[task["step"]][task.get("system", {}).get("name", "")]
+    now = [("first", True), ("corrected", corrected), ("repair", repaired)]
+    said = [moments[moment] for moment, is_now in now if is_now and moment in moments][-1]
+    if isinstance(said, str):  # output that no program can read
+        return said
+    there = {node["name"].split(".")[-1] for node in task["existing"]}
+    return {"nodes": [n for n in said["nodes"] if n["name"] not in there], "questions": said["questions"]}
+
+
+def main():
+    if sys.argv[1:] == ["--version"]:
+        print("2.1.339 (Claude Code)")
+        return 0
+    prompt = sys.stdin.read()
+    task = task_of(prompt)
+    if task is None:
+        sys.stderr.write("the stand-in answers only the turns of extract\n")
+        return 1
+    said = answer(task, "asks for this to be corrected" in prompt, "An earlier reply could not be used" in prompt)
+    if isinstance(said, str):
+        print(said)
+        return 0
+    print(json.dumps({"type": "system", "subtype": "init", "session_id": SESSION, "tools": [], "model": "stand-in"}))
+    print(json.dumps({
+        "type": "result", "subtype": "success", "is_error": False, "stop_reason": "end_turn", "session_id": SESSION,
+        "num_turns": 1, "duration_ms": 1, "total_cost_usd": 0.001,
+        "usage": {"input_tokens": 1, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 1},
+        "modelUsage": {"stand-in": {"inputTokens": 1}}, "permission_denials": [], "result": "",
+        "structured_output": {"answer": said, "tool_calls": None}}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

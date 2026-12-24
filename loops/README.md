@@ -3,8 +3,12 @@
 A loop drives the plugin's skills when no author is at the prompt. It is a
 workflow file for [Centurion](https://github.com/locusipse/centurion), which
 runs it: Forma runs no workflow, and the `forma` program and the plugin need
-no Centurion. There are two: the [queue](#the-queue-loop) prepares open questions
-for a decision, and [intake](#the-intake-loop) works what you drop into the graph.
+no Centurion. There are three: the [queue](#the-queue-loop) prepares open questions
+for a decision, [intake](#the-intake-loop) works what you drop into the graph,
+and [extract](#extract) draws a graph from existing code.
+
+The queue and intake are installed with [install.py](install.py), each for one
+graph. Extract is loaded by Centurion from a folder that `forma` writes.
 
 ## The queue loop
 
@@ -170,3 +174,174 @@ What to know:
 - When a decision in the change set settles an open question or replaces a
   decision, the gate names it. Approving also marks that question `answered` or that
   decision `superseded`.
+
+## Extract
+
+It draws the graph of a [project](../docs/guides/projects.md) from the code of
+its repositories, top down: the systems and what each needs from another, then,
+of each system you choose, its parts and what it can do. Every step is a
+proposal that you approve, correct or reject. Nothing reaches the graph before
+an approval.
+
+The `forma` program states what build files and imports state, with no model:
+repositories, packages, declared dependencies, languages, tests and entry
+points. A model judges only what that leaves open. Each proposed node says
+which code it came from (`from`: repository, paths and revision), and a
+repository or path that is not in the code is refused. A question the code does
+not answer is kept as an open question in the graph.
+
+| Path | What it is |
+|---|---|
+| [extract/extract/](extract/extract/) | The conductor `extract`: runs `forma extract-step`, asks at the gates |
+| [extract/draft/](extract/draft/) | `extract-draft`: proposes one step, in one model turn with no tool |
+
+### Run it
+
+```sh
+forma extract                # in a repository of the project
+forma extract <project>      # from anywhere
+```
+
+You need [Centurion](https://github.com/locusipse/centurion) with workflow
+folders, a project whose repositories are on this machine, a git identity and
+Claude Code signed in. The extract calls a model. In a repository that no
+project claims, `forma extract` first asks what [`forma .`](../docs/guides/projects.md#opening-the-current-directory)
+asks.
+
+The first time, it prints the lines to add to Centurion's `config.toml`, which
+it never edits itself:
+
+```toml
+[workflow_folder."forma"]
+path = "/home/you/.forma/workflows"
+```
+
+An extract ends a day after it started, time at a prompt included, so answer
+within the day. What you approved stays, and a new extract goes on from it.
+
+The command starts the extract, or joins the one that is active for the
+project, and shows it until it ends. Each proposal is read in full on the
+screen before it can be approved: `a` or `r`, a reason or nothing, Enter, then
+`y`. To correct a proposal, reject it and give what is wrong as the reason; to
+leave it out, give `drop`.
+
+| To | Run |
+|---|---|
+| Leave it running | `q`, or Ctrl-C in a text field |
+| Come back to it | `forma extract` again; the same prompt is shown |
+| See one by its run ID, also after it ended | `forma extract --run <id>` |
+| Stop it; what you approved stays | `forma extract --stop` |
+
+| Flag | Holds | Default |
+|---|---|---|
+| `--depth` | `systems`, `parts` or `features` | `features` |
+| `--max-cost` | The most the extract may cost in USD, 0.05 to 50 | 10 |
+| `--max-read` | The most bytes of facts one model turn is given, 8000 to 150000 | 60000 |
+
+The flags set what a new extract is started with; an active one keeps its own.
+
+Without a terminal it prints the run's ID, plain progress lines and how to
+answer, and exits when an answer is needed. It answers nothing: answers are
+given on the screen.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | It ended, or you left it running |
+| 1 | It failed or was stopped, or no project claims the repository and there is no terminal to ask on |
+| 2 | Usage, or a file or connection that failed |
+| 3 | Centurion or Claude Code cannot be used: not installed, too old, the folder not listed, or a daemon that does not start. Nothing of Forma's is changed |
+| 4 | It waits for an answer and there is no terminal |
+
+`forma` finds Centurion as `$CENTURION`, else `centurion` on the `PATH`, else
+`bin/centurion` in Centurion's home. It reads the run and answers it over the
+daemon's socket
+([Centurion's run contract](https://github.com/locusipse/centurion/blob/main/docs/run-contract.md)),
+starts a daemon that retires when idle if none serves, and keeps it up while
+the screen is open.
+
+### The workflow
+
+`forma extract` runs `forma/extract` from the folder `$FORMA_HOME/workflows`,
+which `forma workflows` also writes by itself. An installer can point Centurion
+at that folder. The workflow can be run without the command, with
+`centurion delivery start forma/extract --input '{"project": "PRJ-..."}'`
+and `centurion gate`; its inputs are `project`, `depth`, `max_cost_usd` and
+`max_read_bytes`. `delivery start` gives the run the same day.
+
+### Gates
+
+| Gate | Kind | Shows |
+|---|---|---|
+| `start-1` | approval | What will be read, what is left out and the cost limit, before any model call |
+| `atlas-N` | approval | The proposed systems, what each needs, and the questions |
+| `choose-N` | question | The systems; answer names, `all` or `none` |
+| `parts-N`, `features-N` | approval | The parts, or the features, of one system |
+
+A rejected proposal is drawn again with your reason, three times at most. The
+result lists what was `added`, the `questions`, the proposals `applied`, what
+was `rejected` or `failed`, `notes`, what was `left_out` of the reading,
+`code_changes` and `cost_usd`. Its `state` is `done`, `stopped_at_cost` or
+`not_started`.
+
+If you edit the graph while a proposal waits, commit before you approve it: a
+proposal is not added to a graph with uncommitted changes, and is listed as
+`failed`.
+
+| Failure | Why |
+|---|---|
+| `bad_input` | An input is out of its range |
+| `graph` | The graph does not lint, has changes at the start that are not committed, or git has no identity |
+| `repositories` | No repository of the project has a commit to read on this machine |
+| `too_large` | The facts and the graph do not fit in `--max-read` bytes, even cut to the least |
+| `nothing_drawn` | No model turn could be used |
+| `forma_failed` | A `forma extract-step` command failed |
+
+### What it writes, reads and may do
+
+- Each approved proposal is a [change set](../docs/guides/graph.md#changing-a-graph)
+  that is accepted, in one commit of the project folder, as you. Nothing is
+  written into a code repository.
+- A later run proposes only what is missing and changes no node that is there.
+  Stop a run at any gate; what you approved stays.
+- Code is read as committed at each repository's last commit. A commit made
+  during a run is noticed: the proposal is drawn again.
+- A large repository is summarised to fit a turn: the facts and what the graph
+  holds take at most `--max-read` bytes. What was left out is said at the start
+  gate and at each proposal, and listed in the result. A later step that cannot
+  fit is listed as `failed`.
+- Proposed nodes that require each other in a circle are named in the proposal:
+  [`forma plan`](../docs/guides/graph.md) refuses such a graph.
+- A turn costs at most 1 USD, and no turn starts that could pass the run's
+  limit. A turn that reports no cost is counted as its whole limit.
+- The run may execute one program, `forma`, with Forma's home as its working
+  directory, and call the model. Centurion grants a program and not its
+  arguments: that only `extract-step` is run rests on the workflow. Text in the
+  code reaches the model as data, in a turn with no tool; a proposal is checked
+  by `forma` and approved by you.
+- `forma workflows` writes each workflow's version from all it holds, so an
+  installed version never changes.
+- Architecture nodes drawn from code carry `state: "kept"`: their code stands
+  as it is. The format has no such field on a feature, which holds no code of
+  its own.
+
+### Its evals
+
+[extract/draft/draft_eval.lua](extract/draft/draft_eval.lua) runs the draft on
+two small repositories and checks that every repository and path is in the
+facts, that what a node requires is there, that only what is missing is
+proposed and that an open choice is asked.
+
+```sh
+cd loops
+centurion --daemon never eval --out <a new folder> ./extract/...
+python3 extract/testdata/record.py --centurion <program>    # after a change to the draft or to a task
+```
+
+**The recordings do not come from a model.** They were made with the stand-in
+`extract/testdata/claude`, from replies written by hand. No live run has been
+made. [tests/test_extract_loop.py](../tests/test_extract_loop.py) replays the
+eval and runs whole runs through the gates when `CENTURION` names a Centurion
+that loads workflow folders; otherwise those tests are skipped.
+[tests/test_extract_command.py](../tests/test_extract_command.py) drives
+`forma extract` through a pseudo-terminal against a stand-in daemon, and end to
+end when `CENTURION` is set.

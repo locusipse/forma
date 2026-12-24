@@ -353,7 +353,9 @@ func (t *Tree) goImports(rel string) ([]Import, error) {
 // headers for C, exported declarations for TypeScript and Go. Comments and
 // spacing are dropped, so only a change to the surface changes it.
 func (t *Tree) Surface(dir string) string {
-	dir = strings.TrimSuffix(filepath.ToSlash(dir), "/") + "/"
+	if dir = strings.TrimSuffix(filepath.ToSlash(dir), "/") + "/"; dir == "./" || dir == "/" {
+		dir = "" // the whole tree
+	}
 	var b strings.Builder
 	for _, f := range t.Files {
 		if !strings.HasPrefix(f, dir) {
