@@ -1,0 +1,171 @@
+{
+  "/api/projects/PRJ-01a2b000-0000-7000-8000-000000000002/query/neighbours?ref=SYS-01a2b001-0000-7000-8000-000000000002": {
+    "node": {
+      "id": "SYS-01a2b001-0000-7000-8000-000000000002",
+      "short": "SYS-00000002",
+      "kind": "system",
+      "name": "api"
+    },
+    "requires": [],
+    "required_by": []
+  },
+  "/api/projects/PRJ-01a2b000-0000-7000-8000-000000000002/query/node?ref=PROD-01a2b001-0000-7000-8000-000000000001": {
+    "id": "PROD-01a2b001-0000-7000-8000-000000000001",
+    "short": "PROD-00000001",
+    "kind": "product",
+    "name": "product",
+    "parent": null,
+    "file": "PROD-01a2b001-0000-7000-8000-000000000001/node.json",
+    "line": 1,
+    "col": 1,
+    "flagged": false,
+    "minted_at": "2026-12-26T01:39:45.280Z",
+    "children": [
+      {
+        "id": "SYS-01a2b001-0000-7000-8000-000000000002",
+        "short": "SYS-00000002",
+        "kind": "system",
+        "name": "api"
+      }
+    ],
+    "requires": 0,
+    "required_by": 0,
+    "evals": {}
+  },
+  "/api/projects/PRJ-01a2b000-0000-7000-8000-000000000002/query/node?ref=SYS-01a2b001-0000-7000-8000-000000000002": {
+    "id": "SYS-01a2b001-0000-7000-8000-000000000002",
+    "short": "SYS-00000002",
+    "kind": "system",
+    "name": "api",
+    "parent": {
+      "id": "PROD-01a2b001-0000-7000-8000-000000000001",
+      "short": "PROD-00000001",
+      "kind": "product",
+      "name": "product"
+    },
+    "system": "api",
+    "file": "SYS-01a2b001-0000-7000-8000-000000000002/node.json",
+    "line": 1,
+    "col": 1,
+    "intent": "i",
+    "flagged": false,
+    "minted_at": "2026-12-26T01:39:45.280Z",
+    "children": [
+      {
+        "id": "LIB-01a2b001-0000-7000-8000-000000000003",
+        "short": "LIB-00000003",
+        "kind": "library",
+        "name": "api.store"
+      }
+    ],
+    "requires": 0,
+    "required_by": 0,
+    "evals": {
+      "unknown": 3
+    }
+  },
+  "/api/query/node?ref=app.behind": {
+    "id": "LIB-01a27f60-0000-7000-8000-000000000004",
+    "short": "LIB-00000004",
+    "kind": "library",
+    "name": "app.behind",
+    "parent": {
+      "id": "SYS-01a27f60-0000-7000-8000-000000000002",
+      "short": "SYS-00000002",
+      "kind": "system",
+      "name": "app"
+    },
+    "system": "app",
+    "file": "LIB-01a27f60-0000-7000-8000-000000000004/node.json",
+    "line": 1,
+    "col": 1,
+    "flagged": false,
+    "pattern": "pure-library",
+    "pattern_version": "1",
+    "minted_at": "2026-12-16T15:02:07.616Z",
+    "children": [],
+    "requires": 0,
+    "required_by": 0,
+    "evals": {
+      "unknown": 2
+    }
+  },
+  "/api/query/node?ref=app.broken": {
+    "id": "LIB-01a27f60-0000-7000-8000-000000000005",
+    "short": "LIB-00000005",
+    "kind": "library",
+    "name": "app.broken",
+    "parent": {
+      "id": "SYS-01a27f60-0000-7000-8000-000000000002",
+      "short": "SYS-00000002",
+      "kind": "system",
+      "name": "app"
+    },
+    "system": "app",
+    "file": "LIB-01a27f60-0000-7000-8000-000000000005/node.json",
+    "line": 1,
+    "col": 1,
+    "flagged": false,
+    "pattern": "pure-library",
+    "pattern_version": "1",
+    "minted_at": "2026-12-16T15:02:07.616Z",
+    "children": [],
+    "requires": 0,
+    "required_by": 0,
+    "evals": {
+      "unknown": 2
+    }
+  },
+  "/api/query/node?ref=app.current": {
+    "id": "LIB-01a27f60-0000-7000-8000-000000000003",
+    "short": "LIB-00000003",
+    "kind": "library",
+    "name": "app.current",
+    "parent": {
+      "id": "SYS-01a27f60-0000-7000-8000-000000000002",
+      "short": "SYS-00000002",
+      "kind": "system",
+      "name": "app"
+    },
+    "system": "app",
+    "file": "LIB-01a27f60-0000-7000-8000-000000000003/node.json",
+    "line": 1,
+    "col": 1,
+    "flagged": false,
+    "pattern": "pure-library",
+    "pattern_version": "1",
+    "minted_at": "2026-12-16T15:02:07.616Z",
+    "children": [],
+    "requires": 0,
+    "required_by": 0,
+    "evals": {
+      "unknown": 2
+    }
+  },
+  "/api/query/node?ref=app.unresolved": {
+    "id": "LIB-01a27f60-0000-7000-8000-000000000006",
+    "short": "LIB-00000006",
+    "kind": "library",
+    "name": "app.unresolved",
+    "parent": {
+      "id": "SYS-01a27f60-0000-7000-8000-000000000002",
+      "short": "SYS-00000002",
+      "kind": "system",
+      "name": "app"
+    },
+    "system": "app",
+    "file": "LIB-01a27f60-0000-7000-8000-000000000006/node.json",
+    "line": 1,
+    "col": 1,
+    "flagged": false,
+    "pattern": "pure-library",
+    "pattern_version": "1",
+    "minted_at": "2026-12-16T15:02:07.616Z",
+    "children": [],
+    "requires": 0,
+    "required_by": 0,
+    "evals": {
+      "unknown": 2
+    }
+  }
+}

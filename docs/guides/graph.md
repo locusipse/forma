@@ -418,6 +418,7 @@ errors:
 | `nested-reach` | A `requires` names a node whose parent is a component, from a node that is not under that parent |
 | `parked-reference` | An active node requires a parked node |
 | `unknown-language`, `bad-path`, `duplicate-placement`, `duplicate-path` | In `placement.json`: a language outside the five; a path that is empty, absolute or leaves the project folder; a node placed twice; two nodes with the same path (see [Placement](#placement-and-the-structure-check)) |
+| `unknown-repository` | In the `placement.json` of a [project folder](#placement-in-a-project-folder): a place names a repository the project does not have |
 
 Warnings never fail the graph:
 
@@ -581,6 +582,26 @@ longest path still decides. When the file exists, an architecture node other
 than a system or an outside node that has no entry gets the warning
 `no-placement`, which never fails.
 
+### Placement in a project folder
+
+A [project folder](projects.md) holds no code, so there each place also names
+the repository it is in, by its name in `project.json`:
+
+```json
+{ "node": "LIB-01a27f54-e1bd-7800-a951-b0111119df74", "repository": "engine", "path": "src/catalog/search/", "language": "go" }
+```
+
+- `repository` is required on every place. A name the project does not have is
+  an error, `unknown-repository`.
+- `path` is relative to that repository's folder, and `.` is all of it. Two
+  repositories may each have a place with the same path. A node is still placed
+  once.
+
+A graph beside its code takes no `repository`: the key is an error there,
+`unknown-property`. A folder is a project folder when its `project.json` is a
+Forma [manifest](projects.md#projectjson), or it has a `project.json` and is a
+folder of Forma's home.
+
 ### `forma check [dir] [--code <folder>] [--json]`
 
 `forma check` runs the structure check on the folder `dir` (default: the
@@ -616,6 +637,29 @@ run `forma lint`. With `--json` it writes one document on the output,
 `column`, `code` and `message`; `problems` holds the errors of the graph and
 `placement.json` that stopped the check (and `findings` is then empty), and it
 is empty when the check ran.
+
+In a [project folder](#placement-in-a-project-folder) `forma check` reads the
+repositories where this machine has them
+([`repositories.json`](projects.md#repositoriesjson)): the working tree at the
+recorded path, not a linked worktree. `--code` is not taken (exit 2). Each
+repository that has places is checked by itself:
+
+- A finding names its repository, and its file is relative to it:
+  `engine: src/a/a.go:3:8: error: ...`.
+- A repository that is not on this machine is reported as
+  `web: not checked: ...`, the last line lists it after `not checked:`, and the
+  check exits 1.
+- An import from one repository into another is not resolved, so it is neither
+  allowed nor a finding. This includes a relative path that leaves a repository
+  and a Go import of another repository's module.
+- Go imports are resolved with the `go.mod` at the repository's root. A module
+  in a folder below the root is not resolved, and the check warns when the root
+  has no `go.mod`.
+
+With `--json` each finding also has `repository`, and the document has a third
+list, `repositories`, of those with places: `{"name", "checked", "places",
+"files"}`, and `reason` on one that was not checked. The list is left out when
+errors stopped the check.
 
 Code in node A may import code in node B when:
 
@@ -923,6 +967,9 @@ newline at the end) and an error is `{"error": "<text>"}`.
 |---|---|
 | `GET /api/graph` | The graph as one document, below |
 | `GET /api/query/<name>?ref=<ending>` | What `forma query <name>` prints, byte for byte, because both call the same code. The arguments of the query are `ref`, given as many times as the query takes them (`/api/query/status`, `/api/query/node?ref=lending.loans`). Any other parameter is a 400 |
+| `GET /api/projects/<ID>/graph` | The graph of [another project](#other-projects), in a project folder only |
+| `GET /api/projects/<ID>/query/<name>?ref=<ending>` | The same query on that graph |
+| `GET /api/projects/<ID>/notes` | Its notes, with `?node=<ref>` those of one node |
 | `GET /api/notes` | Every note, or with `?node=<ref>` those of one node: what `forma note export` prints |
 | `POST /api/notes` | Writes a note, below |
 | `GET /`, `GET /<file>` | The page folder's files; a folder stands for its `index.html` |
@@ -956,6 +1003,8 @@ view the evals' roll-up comes from was built from that reading.
 | `nodes[].depth` | The number of nodes from the top of the graph to it, itself included: 1 for a system, an outside node and a record under the product, 2 for a component directly in a system, 3 for one under that, and so on. `null` for a feature |
 | `nodes[].evals` | The roll-up of `forma query status`: `status` (`pass`, `fail` or `unknown`), `total` and `counts` of `pass`, `fail`, `skip`, `stale`, `stale_fail` (the stale results that said `fail`, also counted in `stale`) and `unknown` |
 | `nodes[].inside` | What is inside the node, on a node that has nodes under it only and left out on every other: a system's components are inside the system, nested components inside their parent, at any depth. Features and records are not inside anything. `status` is the roll-up rule applied to the evals of all the descendants together: `fail` if any fails, else `stale` if any result is stale, else `pass` if there are evals and all pass, else `unknown`. `counts` (`pass`, `fail`, `skip`, `stale`, `stale_fail`, `unknown`) sums the evals of the descendants, not the node's own. `failing` and `stale` are the dotted names of the descendants whose own roll-up is fail or stale, in graph order (a descendant that is both is listed under `failing` only), `[]` when none. `stale_failing` is the dotted names of the descendants whose `stale_fail` is above 0, in graph order, whatever their own roll-up (so a name can be in `stale_failing` and in `failing` or `stale`), `[]` when none. The node's own `evals` and its colour do not change. Added to version 1 while it is a draft |
+| `nodes[].links` | In a [project folder](#other-projects) only, on a node that has links; left out otherwise |
+| `project` | `{"id", "name"}` of the project, only in the answer of `/api/projects/<ID>/graph` |
 | `edges` | Every reference, in graph order, with none to the product: `from` and `to` (IDs), `kind` (`requires`, `about`, `supersedes`, `superseded-by` or `cites`), `uses` (a `requires` edge's names, each `{name, access}`) and `superseded` (of a `cites` edge that says so) |
 
 A node's `audience`, `class`, `state`, `status` and `inside`, and an edge's
@@ -965,11 +1014,59 @@ is this answer for the lending desk example with a runner's results loaded;
 `go test ./internal/cli -run TestServeGraphFixture -update` rewrites it, and the
 test fails when it is not what the server answers. The answers of the queries
 the page asks are kept the same way in `internal/cli/testdata/serve/lending-desk.queries.json`
-(`TestServeQueryFixture`). The game engine example, with no results, is kept in
+(`TestServeQueryFixture`). The answers for a project with a link in each of the
+states `current`, `changed` (pinned and behind), `broken` and `unresolved` are
+`linked.graph-view.json`, `linked-project.graph-view.json` (the graph of the
+linked project) and `linked.queries.json` in the same folder
+(`TestServeLinkedFixtures`). The game engine example, with no results, is kept in
 `internal/cli/testdata/serve/game-engine.graph-view.json` and
 `internal/cli/testdata/serve/game-engine.queries.json` (the product and the thread of each
-feature) by `TestServeGameEngineFixtures`. After reviewing changes, copy these four files
+feature) by `TestServeGameEngineFixtures`. After reviewing changes, copy these files
 into Forma Explorer's `testdata/` and run `make viewer-test` in Forma to compare them.
+
+#### Other projects
+
+When the served graph is a [project folder](projects.md), a node with
+[links](#links-to-another-project) lists them in `links`, in the order of its
+`requires`:
+
+```json
+{
+  "other_project": "PRJ-01a2b000-0000-7000-8000-000000000002",
+  "item": "EXP-01a2b000-0000-7000-8000-0000000000a1",
+  "follow": "pinned",
+  "state": "changed",
+  "versions_behind": 1,
+  "other_project_name": "shop",
+  "item_names": ["run"],
+  "item_node": "SYS-01a2b001-0000-7000-8000-000000000002"
+}
+```
+
+| Key | Value |
+|---|---|
+| `other_project`, `item` | The IDs the record holds |
+| `follow` | `latest` or `pinned` |
+| `state` | `current`, `changed`, `broken` or `unresolved`, as [`forma link list`](projects.md#forma-link-check-and-forma-link-list) reports it. Serving moves no record |
+| `versions_behind` | The other project's versions after the checked commit, or `null` when they cannot be counted |
+| `other_project_name` | Left out when this machine does not have the project |
+| `item_names`, `item_node` | The item's names and the ID of the node that exposes it, at the other project's last commit. Both left out when the item cannot be found |
+| `problem` | Only on a broken or unresolved link: why |
+
+The other projects are read on every request, so `links` can change while
+`hash` stays the same.
+
+`/api/projects/<ID>/...` answers for a project of Forma's home, found by its ID
+only, never by a name or a path. `<ID>/graph` and `<ID>/query/<name>` answer as
+`/api/graph` and `/api/query/<name>` do, from that project's folder as it is
+now, committed or not (a link reads only committed state, so the two can
+differ). The answers are read-only: any method but `GET` is 405. A project this
+machine does not have, one whose manifest cannot be read and one with no graph
+are 404; a graph with lint errors is 409 with its problems, the files relative
+to that graph. Nothing git would show is written in the other folder: its view
+is kept in the served project's `.forma/linked/<ID>/`.
+
+A graph beside its code has no `links` and no `/api/projects/` route.
 
 #### `POST /api/notes`
 

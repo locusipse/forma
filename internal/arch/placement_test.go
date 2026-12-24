@@ -18,7 +18,7 @@ func loadWithPlacement(t *testing.T, graph testutil.Graph, placement string) (*P
 	if err != nil {
 		t.Fatal(err)
 	}
-	pl, more, err := LoadPlacement(g)
+	pl, more, err := LoadPlacement(g, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestPlacementNoPlacementFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pl, problems, err := LoadPlacement(g); pl != nil || problems != nil || err != nil {
+	if pl, problems, err := LoadPlacement(g, nil); pl != nil || problems != nil || err != nil {
 		t.Errorf("no file: %v %v %v", pl, problems, err)
 	}
 }

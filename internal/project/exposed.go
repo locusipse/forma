@@ -27,7 +27,12 @@ var (
 )
 
 // A Provider is a project whose exposed items are read.
-type Provider struct{ Project Project }
+type Provider struct {
+	Project Project
+
+	own   bool        // the folder was seen to be a repository of its own
+	cache *StateCache // nil, or where versions are kept
+}
 
 // Provider finds the project with the ID. The error is ErrUnknownProject when
 // no project that can be read has it.
@@ -44,15 +49,18 @@ func (h Home) Provider(id string) (*Provider, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Provider{s.view(b)}, nil
+	return &Provider{Project: s.view(b)}, nil
 }
 
 // git runs git in the project folder, which must be a repository of its own:
 // without this, git would answer for a repository around the home.
 func (p *Provider) git(args ...string) (string, error) {
 	dir := p.Project.Dir
-	if top, err := git(dir, "rev-parse", "--show-toplevel"); err != nil || !sameFile(top, dir) {
-		return "", fmt.Errorf("the project folder %s is not a git repository of its own", dir)
+	if !p.own {
+		if top, err := git(dir, "rev-parse", "--show-toplevel"); err != nil || !sameFile(top, dir) {
+			return "", fmt.Errorf("the project folder %s is not a git repository of its own", dir)
+		}
+		p.own = true
 	}
 	return quietGit(dir, append([]string{"--no-optional-locks", "-c", "core.autocrlf=false",
 		"-c", "core.attributesFile=/dev/null", "-c", "core.excludesFile=/dev/null"}, args...)...)
@@ -88,6 +96,12 @@ func (p *Provider) has(commit string) error {
 
 // version is the project's version at a commit, "" when it had none.
 func (p *Provider) version(commit string) (string, error) {
+	key := p.Project.Dir + "\x00" + commit
+	if p.cache != nil {
+		if v, ok := p.cache.versions[key]; ok {
+			return v, nil
+		}
+	}
 	src, err := p.git("cat-file", "blob", commit+":"+ManifestFile)
 	if err != nil {
 		return "", err
@@ -95,6 +109,9 @@ func (p *Provider) version(commit string) (string, error) {
 	var m manifest
 	if err := json.Unmarshal([]byte(src), &m); err != nil {
 		return "", fmt.Errorf("%s of %s at %s: %w", ManifestFile, p.Project.Name, commit, err)
+	}
+	if p.cache != nil {
+		keep(&p.cache.versions, key, m.versionText())
 	}
 	return m.versionText(), nil
 }
@@ -112,7 +129,8 @@ type Item struct {
 	Fails    []string
 	Entities []arch.EntityDecl
 
-	node string // the node's ID, which tells apart items with no ID
+	node     string // the node's ID, which tells apart items with no ID
+	nodeName string
 }
 
 // content is what a consumer of the item sees. The order of names and of
@@ -170,13 +188,33 @@ func (s State) Find(ref string) (Item, error) {
 	case 1:
 		return found[0], nil
 	}
-	var ids []string
-	for _, i := range found {
+	return Item{}, &AmbiguousError{Name: ref, items: found}
+}
+
+// An AmbiguousError is a name that several exposed items have. Its message
+// lists each with its node and ID.
+type AmbiguousError struct {
+	Name  string
+	Graph string // the folder of the graph, to name in the command that mints
+	items []Item
+}
+
+func (e *AmbiguousError) Error() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d exposed items have the name %q: give the ID", len(e.items), e.Name)
+	unminted := false
+	for _, i := range e.items {
 		if i.ID != "" {
-			ids = append(ids, i.ID)
+			fmt.Fprintf(&b, "\n  %s: %s", i.nodeName, i.ID)
+			continue
 		}
+		unminted = true
+		fmt.Fprintf(&b, "\n  %s: no ID; mint one with forma id --expose %s %s %s", i.nodeName, e.Name, e.Graph, i.nodeName)
 	}
-	return Item{}, fmt.Errorf("%d exposed items have the name %q: give the ID (%s)", len(found), ref, strings.Join(ids, ", "))
+	if unminted {
+		b.WriteString("\ncommit a minted ID there, then link")
+	}
+	return b.String()
 }
 
 // At reads what the project exposes at a commit, given by its full hash. It
@@ -236,7 +274,7 @@ func (p *Provider) At(commit string) (State, error) {
 		}
 		for _, ex := range n.Manifest.Exposes {
 			item := Item{ID: ex.ID, Names: ex.Names, Promise: ex.Promise, Budget: ex.Budget,
-				Takes: ex.Takes, Gives: ex.Gives, Fails: ex.Fails, node: n.ID}
+				Takes: ex.Takes, Gives: ex.Gives, Fails: ex.Fails, node: n.ID, nodeName: n.Path}
 			for _, e := range n.Manifest.Entities {
 				if slices.Contains(ex.Names, e.Name) {
 					item.Entities = append(item.Entities, e)
@@ -312,6 +350,20 @@ func (p *Provider) VersionsSince(commit string) ([]VersionAt, error) {
 		last = v
 	}
 	return list, nil
+}
+
+// shallowAt reports whether a shallow history ends at the commit, so that
+// what came before it is not known.
+func (p *Provider) shallowAt(commit string) (bool, error) {
+	file, err := p.git("rev-parse", "--path-format=absolute", "--git-path", "shallow")
+	if err != nil {
+		return false, err
+	}
+	ends, err := os.ReadFile(file)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	return slices.Contains(strings.Fields(string(ends)), commit), err
 }
 
 // versionSetAt is the commit that gave the manifest of HEAD its version.

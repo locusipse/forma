@@ -48,7 +48,8 @@ type LinkStatus struct {
 	Problem        string          `json:"problem,omitempty"`
 	Refused        string          `json:"refused,omitempty"` // why the record could not be written
 
-	file string // the node's manifest
+	ItemNode string `json:"-"` // the node that exposes the item now, or ""
+	file     string // the node's manifest
 }
 
 // A VersionChange is one version after the checked commit.
@@ -113,7 +114,7 @@ type source struct {
 	from        *Provider
 	head        State
 	uncommitted bool
-	states      map[string]State
+	cache       *StateCache
 	err         error // why it cannot be read
 }
 
@@ -121,21 +122,25 @@ type source struct {
 type sources struct {
 	h     Home
 	found map[string]*source
+	cache *StateCache
 }
 
-func (h Home) sources() sources { return sources{h, map[string]*source{}} }
+func (h Home) sources() sources {
+	return sources{h: h, found: map[string]*source{}, cache: &StateCache{}}
+}
 
 func (s sources) get(id string) *source {
 	if got := s.found[id]; got != nil {
 		return got
 	}
-	got := &source{states: map[string]State{}}
+	got := &source{cache: s.cache}
 	s.found[id] = got
 	got.err = func() error {
 		from, err := s.h.Provider(id)
 		if err != nil {
 			return err
 		}
+		from.cache = s.cache
 		got.from = from
 		head, err := from.Head()
 		if err != nil {
@@ -150,13 +155,18 @@ func (s sources) get(id string) *source {
 	return got
 }
 
+// key names something of the other project in the cache.
+func (s *source) key(parts ...string) string {
+	return s.from.Project.Dir + "\x00" + strings.Join(parts, "\x00")
+}
+
 func (s *source) at(commit string) (State, error) {
-	if state, ok := s.states[commit]; ok {
+	if state, ok := s.cache.states[s.key(commit)]; ok {
 		return state, nil
 	}
 	state, err := s.from.At(commit)
 	if err == nil {
-		s.states[commit] = state
+		keep(&s.cache.states, s.key(commit), state)
 	}
 	return state, err
 }
@@ -164,11 +174,15 @@ func (s *source) at(commit string) (State, error) {
 // checkedState is the other project at the commit of a record, which must be
 // in the history of its folder: a rewritten history leaves it behind.
 func (s *source) checkedState(commit string) (State, error) {
-	if err := s.from.has(commit); err != nil {
-		return State{}, err
-	}
-	if _, err := s.from.git("merge-base", "--is-ancestor", commit, s.head.Commit); err != nil {
-		return State{}, fmt.Errorf("%w in its history: %s in %s", ErrNoCommit, commit, s.from.Project.Dir)
+	// Only a yes is kept: a commit that is missing may be fetched later.
+	if key := s.key(commit, s.head.Commit); !s.cache.ancestor[key] {
+		if err := s.from.has(commit); err != nil {
+			return State{}, err
+		}
+		if _, err := s.from.git("merge-base", "--is-ancestor", commit, s.head.Commit); err != nil {
+			return State{}, fmt.Errorf("%w in its history: %s in %s", ErrNoCommit, commit, s.from.Project.Dir)
+		}
+		keep(&s.cache.ancestor, key, true)
 	}
 	return s.at(commit)
 }
@@ -196,7 +210,7 @@ func (s sources) status(n *arch.Node, req arch.Requirement) LinkStatus {
 	was, checkedErr := from.checkedState(req.Checked.Commit)
 	then, had := was.Item(req.Item)
 	if exposed {
-		out.ItemNames = now.Names
+		out.ItemNames, out.ItemNode = now.Names, now.node
 	} else if had {
 		out.ItemNames = then.Names
 	}
@@ -224,12 +238,19 @@ func (s sources) status(n *arch.Node, req arch.Requirement) LinkStatus {
 // versions fills in the versions after the checked commit. then is the item
 // there, when had is true.
 func (l *LinkStatus) versions(from *source, then Item, had bool) {
+	key := from.key(l.Checked.Commit, from.head.Commit, l.Item)
+	if kept, ok := from.cache.since[key]; ok {
+		count := len(kept)
+		l.VersionsBehind, l.Versions = &count, slices.Clone(kept)
+		return
+	}
 	list, err := from.from.VersionsSince(l.Checked.Commit)
 	if err != nil {
 		return
 	}
 	count := len(list)
 	l.VersionsBehind = &count
+	defer func() { keep(&from.cache.since, key, slices.Clone(l.Versions)) }()
 	known := true
 	for _, v := range list {
 		change := VersionChange{Version: v.Version, Commit: v.Commit}
@@ -326,6 +347,10 @@ func (h Home) AddLink(ref, node, other, item string, pinned bool) (LinkStatus, e
 	}
 	found, err := from.head.Find(item)
 	if err != nil {
+		var ambiguous *AmbiguousError
+		if errors.As(err, &ambiguous) {
+			ambiguous.Graph = filepath.Join(target.Dir, GraphDir)
+		}
 		if from.uncommitted {
 			err = fmt.Errorf("%w (project %s has changes that are not committed, and they are not read)", err, target.Name)
 		}

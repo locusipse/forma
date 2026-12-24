@@ -47,7 +47,7 @@ func TestExampleGraphsLint(t *testing.T) {
 			if len(g.Nodes) == 0 {
 				t.Error("no node")
 			}
-			if _, more, err := LoadPlacement(g); err != nil || len(more) != 0 {
+			if _, more, err := LoadPlacement(g, nil); err != nil || len(more) != 0 {
 				t.Errorf("placement: %v %v", messages(more), err)
 			}
 		})

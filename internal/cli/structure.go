@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -50,16 +51,24 @@ func graphFolderParent(named string) (string, bool) {
 
 // runStructureCheck is forma check for a project with a graph: the imports
 // of the code the placement file names must be ones the graph allows. The
-// source tree is codeDir, or the project folder.
+// source tree is codeDir, or the project folder; in a project folder of
+// Forma's home it is each repository the placement names.
 func runStructureCheck(root, codeDir string, asJSON bool, out, errw io.Writer) int {
-	if codeDir == "" {
-		codeDir = root
-	}
 	g, problems, err := arch.Load(filepath.Join(root, "graph"))
 	if err != nil {
 		return fail(errw, err)
 	}
-	pl, placeProblems, err := arch.LoadPlacement(g)
+	project, repos, err := placedIn(g)
+	if err != nil {
+		return fail(errw, err)
+	}
+	if repos != nil && codeDir != "" {
+		return fail(errw, errors.New("--code is not taken in a project folder: the placement names the repositories the code is in"))
+	}
+	if codeDir == "" {
+		codeDir = root
+	}
+	pl, placeProblems, err := arch.LoadPlacement(g, repos)
 	if err != nil {
 		return fail(errw, err)
 	}
@@ -74,7 +83,7 @@ func runStructureCheck(root, codeDir string, asJSON bool, out, errw io.Writer) i
 	}
 	if errs := len(errList); errs > 0 {
 		if asJSON {
-			if err := writeStructureJSON(out, errList, nil); err != nil {
+			if err := writeStructureJSON(out, errList, nil, nil); err != nil {
 				return fail(errw, err)
 			}
 		} else {
@@ -84,6 +93,9 @@ func runStructureCheck(root, codeDir string, asJSON bool, out, errw io.Writer) i
 		}
 		fmt.Fprintf(errw, "forma: the graph has %d %s; fix them first (forma lint lists every problem)\n", errs, plural(errs, "error", "errors"))
 		return ExitProblems
+	}
+	if repos != nil {
+		return checkRepositories(g, pl, project, asJSON, out, errw)
 	}
 	base, err := codeBase(root, codeDir)
 	if err != nil {
@@ -113,7 +125,7 @@ func runStructureCheck(root, codeDir string, asJSON bool, out, errw io.Writer) i
 	}
 	findings := arch.CheckStructure(g, pl, tree, base)
 	if asJSON {
-		if err := writeStructureJSON(out, nil, findings); err != nil {
+		if err := writeStructureJSON(out, nil, findingItems("", findings), nil); err != nil {
 			return fail(errw, err)
 		}
 	} else {
@@ -128,27 +140,39 @@ func runStructureCheck(root, codeDir string, asJSON bool, out, errw io.Writer) i
 	return ExitOK
 }
 
+// A structureItem is a problem or a finding of the JSON result. Repository is
+// that of a finding in a project folder, where file is relative to it.
+type structureItem struct {
+	Repository string `json:"repository,omitempty"`
+	File       string `json:"file"`
+	Line       int    `json:"line"`
+	Col        int    `json:"column"`
+	Code       string `json:"code"`
+	Msg        string `json:"message"`
+}
+
+func findingItems(repository string, findings []arch.Finding) []structureItem {
+	out := []structureItem{}
+	for _, f := range findings {
+		out = append(out, structureItem{repository, f.Loc.File, f.Loc.Line, f.Loc.Col, f.Code, f.Msg})
+	}
+	return out
+}
+
 // writeStructureJSON writes the result of the structure check as one JSON
 // document: the errors of the graph and its placement, which stop the check,
-// and the findings. Both lists are always present.
-func writeStructureJSON(out io.Writer, problems []diag.Problem, findings []arch.Finding) error {
-	type item struct {
-		File string `json:"file"`
-		Line int    `json:"line"`
-		Col  int    `json:"column"`
-		Code string `json:"code"`
-		Msg  string `json:"message"`
-	}
+// and the findings. Both lists are always present. repositories is there only
+// for a check of a project folder that ran.
+func writeStructureJSON(out io.Writer, problems []diag.Problem, findings []structureItem, repositories []checkedRepository) error {
 	doc := struct {
-		Problems []item `json:"problems"`
-		Findings []item `json:"findings"`
-	}{[]item{}, []item{}}
+		Problems     []structureItem     `json:"problems"`
+		Findings     []structureItem     `json:"findings"`
+		Repositories []checkedRepository `json:"repositories,omitempty"`
+	}{[]structureItem{}, []structureItem{}, repositories}
 	for _, p := range problems {
-		doc.Problems = append(doc.Problems, item{p.Loc.File, p.Loc.Line, p.Loc.Col, p.Code, p.Msg})
+		doc.Problems = append(doc.Problems, structureItem{"", p.Loc.File, p.Loc.Line, p.Loc.Col, p.Code, p.Msg})
 	}
-	for _, f := range findings {
-		doc.Findings = append(doc.Findings, item{f.Loc.File, f.Loc.Line, f.Loc.Col, f.Code, f.Msg})
-	}
+	doc.Findings = append(doc.Findings, findings...)
 	enc := json.NewEncoder(out)
 	enc.SetIndent("", "  ")
 	return enc.Encode(doc)

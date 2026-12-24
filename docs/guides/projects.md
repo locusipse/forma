@@ -51,6 +51,10 @@ it proposes:
 With no version yet it proposes 0.1.0. Only committed state is compared, and
 the command says when the graph has changes that are not committed.
 
+In a shallow project folder whose history does not hold the commit that set the
+version, it says so, compares and proposes nothing and exits 1:
+`git -C <folder> fetch --unshallow` gets the rest.
+
 With a number, it sets that version, which must be higher than the current
 one. It is one commit that holds only `project.json`.
 
@@ -78,8 +82,9 @@ Of the other project only committed state is read, and only its
 ### `forma link add`
 
 `<item>` is the item's ID, or a name that one exposed item of the other project
-has. The ID is what is stored, so the item needs one:
-`forma id --expose` mints it, and it counts once committed. The record holds
+has. When several have it, the command lists each with its node and its ID, or
+`no ID` and the command that mints one. The ID is what is stored, so the item
+needs one: `forma id --expose` mints it, and it counts once committed. The record holds
 the other project's last commit and its version there. `--pin` writes a pinned
 link; without it the link follows.
 
@@ -180,6 +185,12 @@ error stream: commit or restore it.
 | `problem` | Only on a broken or unresolved link: why |
 | `refused` | Only when the record could not be written: why |
 
+## Code and the graph
+
+A project's `graph/placement.json` names the repository each path is in, and
+`forma check <project folder>` checks each repository this machine has
+([placement in a project folder](graph.md#placement-in-a-project-folder)).
+
 ## Opening the current directory
 
 `forma .` looks for the project in this order:
@@ -205,7 +216,9 @@ exits 1. Outside a git repository it changes nothing and exits 1.
 `forma .`, `forma project open` and
 [`forma explorer`](graph.md#forma-explorer---no-open---port-n---page-dir-dir)
 serve in the foreground in the same way and take the same `--no-open`, `--port`
-and `--page` flags.
+and `--page` flags. For a project the server also says what each link's state
+is and serves the linked projects' graphs, read-only
+([other projects](graph.md#other-projects)).
 
 ## Forma's home
 
