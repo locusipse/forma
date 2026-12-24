@@ -25,14 +25,8 @@ import (
 
 // The commands of the extract workflow. forma workflows writes the folder
 // Centurion loads it from; forma extract-step is what its run executes, and is
-// all the run may execute. Each step answers one JSON object on the standard
-// output. A refusal is an answer, with "refused" and why, and exit code 0.
-
-// extractionRefusal says why a step did nothing.
-type extractionRefusal struct {
-	Refused string `json:"refused"` // graph, uncommitted, repositories, not-read, too-large, reply, code-changed or graph-changed
-	Why     string `json:"why"`
-}
+// all the run may execute. A step's refusal is one of graph, uncommitted,
+// repositories, not-read, too-large, reply, code-changed or graph-changed.
 
 // workflowFolder writes the folder of workflows into Forma's home.
 func workflowFolder(h project.Home) (loops.Folder, error) {
@@ -85,15 +79,6 @@ func runWorkflows(args []string, out, errw io.Writer) int {
 	return ExitOK
 }
 
-func writeAnswer(v any, out, errw io.Writer) int {
-	b, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return fail(errw, err)
-	}
-	fmt.Fprintf(out, "%s\n", b)
-	return ExitOK
-}
-
 func extractUsage(w io.Writer) {
 	fmt.Fprintln(w, "Usage: forma extract-step facts <project> [--max-cost USD]")
 	fmt.Fprintln(w, "       forma extract-step select <project>              (the choice on the standard input)")
@@ -140,17 +125,7 @@ func runExtractStep(args []string, out, errw io.Writer) int {
 		extractUsage(errw)
 		return ExitUsage
 	}
-	if *home != "" {
-		// The run has Centurion's environment, not the person's.
-		if err := os.Setenv(project.HomeVariable, *home); err != nil {
-			return fail(errw, err)
-		}
-	}
-	h, err := project.DefaultHome()
-	if err != nil {
-		return fail(errw, err)
-	}
-	p, err := h.Get(pos[0])
+	h, p, err := stepProject(*home, pos[0])
 	if err != nil {
 		return fail(errw, err)
 	}
@@ -166,13 +141,13 @@ func runExtractStep(args []string, out, errw io.Writer) int {
 	case "facts", "task": // asked before the model is paid
 		dirty, err := project.Uncommitted(p.Dir, project.GraphDir)
 		if err != nil {
-			return writeAnswer(extractionRefusal{"graph", err.Error()}, out, errw)
+			return writeAnswer(stepRefusal{"graph", err.Error()}, out, errw)
 		}
 		if dirty {
 			return writeAnswer(x.uncommitted(), out, errw)
 		}
 		if err := project.CanCommit(p.Dir); err != nil {
-			return writeAnswer(extractionRefusal{"graph", err.Error()}, out, errw)
+			return writeAnswer(stepRefusal{"graph", err.Error()}, out, errw)
 		}
 	}
 	if what != "facts" {
@@ -186,7 +161,7 @@ func runExtractStep(args []string, out, errw io.Writer) int {
 		return fail(errw, err)
 	}
 	if len(facts.Repositories) == 0 {
-		return writeAnswer(extractionRefusal{"repositories",
+		return writeAnswer(stepRefusal{"repositories",
 			"no repository of the project is on this machine with a commit to read: " + strings.Join(facts.LeftOut, "; ")}, out, errw)
 	}
 	if what == "facts" {
@@ -211,17 +186,17 @@ func runExtractStep(args []string, out, errw io.Writer) int {
 }
 
 // load reads the project's graph, which must lint.
-func (x extraction) load() (*arch.Graph, *extractionRefusal) {
+func (x extraction) load() (*arch.Graph, *stepRefusal) {
 	var said bytes.Buffer
 	g, _, ok := openForImpact(x.project.Dir, "the project's graph", &said)
 	if !ok {
-		return nil, &extractionRefusal{"graph", strings.TrimSpace(said.String())}
+		return nil, &stepRefusal{"graph", strings.TrimSpace(said.String())}
 	}
 	return g.G, nil
 }
 
-func (x extraction) uncommitted() extractionRefusal {
-	return extractionRefusal{"uncommitted", "the graph has changes that are not committed: commit or restore them in " + x.project.Dir + ", then run extract again"}
+func (x extraction) uncommitted() stepRefusal {
+	return stepRefusal{"uncommitted", "the graph has changes that are not committed: commit or restore them in " + x.project.Dir + ", then run extract again"}
 }
 
 // A drawnSystem is a system that parts and features can be drawn of.
@@ -350,7 +325,7 @@ func (x extraction) facts(g *arch.Graph, facts *extract.Facts, maxBytes int, max
 // task answers with what one model turn reads.
 func (x extraction) task(g *arch.Graph, facts *extract.Facts, step extract.Step, maxBytes int, out io.Writer) int {
 	if missing := notRead(facts, step); len(missing) > 0 {
-		return writeAnswer(extractionRefusal{"not-read", "its code is in " + strings.Join(missing, ", ") +
+		return writeAnswer(stepRefusal{"not-read", "its code is in " + strings.Join(missing, ", ") +
 			", which could not be read on this machine"}, out, x.errw)
 	}
 	text, view, tooLarge, err := x.taskText(g, facts, step, maxBytes)
@@ -358,7 +333,7 @@ func (x extraction) task(g *arch.Graph, facts *extract.Facts, step extract.Step,
 		return fail(x.errw, err)
 	}
 	if tooLarge != "" {
-		return writeAnswer(extractionRefusal{"too-large", tooLarge}, out, x.errw)
+		return writeAnswer(stepRefusal{"too-large", tooLarge}, out, x.errw)
 	}
 	hash, err := arch.BuiltHash(x.graph)
 	if err != nil {
@@ -445,7 +420,7 @@ type drawInput struct {
 // draw holds a reply against the code and the graph, and with apply adds it to
 // the graph: as a change set that is accepted, in one commit.
 func (x extraction) draw(apply bool, facts *extract.Facts, step extract.Step, raw []byte, out io.Writer) int {
-	refuse := func(kind, why string) int { return writeAnswer(extractionRefusal{kind, why}, out, x.errw) }
+	refuse := func(kind, why string) int { return writeAnswer(stepRefusal{kind, why}, out, x.errw) }
 	var in drawInput
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return fail(x.errw, fmt.Errorf("read the reply: %w", err))

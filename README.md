@@ -18,7 +18,9 @@ a `forma` program in Go checks it, draws views of it and generates specs and
 a build plan from it. The program never calls a model. Seven more skills in
 the plugin write, change and review the graph for you, and a
 [queue loop](loops/README.md) for Centurion drives one of them. See the
-[architecture graph guide](docs/guides/graph.md).
+[architecture graph guide](docs/guides/graph.md). `forma build` has Centurion
+[build the graph's units](loops/README.md#build) to a new branch, after you
+approve what it will do.
 
 A graph can also live outside the code, in a project folder under `~/.forma`.
 `forma .` in a repository opens its project in the viewer, or asks to start
@@ -112,7 +114,8 @@ operations produce a new version and preserve requirement IDs.
 | [Projects](docs/guides/projects.md) | Graphs kept in Forma's home, the repositories they name, and `forma .` |
 | [Lending desk graph](examples/graph/lending-desk/) | The worked example the commands' tests use |
 | [Extract](loops/README.md#extract) | `forma extract`: draw a project's graph from its code, in Centurion |
-| [Loops](loops/README.md) | The Centurion workflows: the queue and intake loops, and extract, which draws a graph from code |
+| [Build](loops/README.md#build) | `forma build`: build a graph's units to a new branch, in Centurion, and `forma green` |
+| [Loops](loops/README.md) | The Centurion workflows: the queue and intake loops, extract, which draws a graph from code, and build |
 | [Skill evals](evals/README.md) | The cases, graders and live runner of the graph skills and of the six shapes, and the evals of the queue loop |
 
 The [Planar license notice](licenses/planar.txt) accompanies the adapted

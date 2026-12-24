@@ -1,5 +1,6 @@
 // Package loops is the folder of workflows that Forma ships for Centurion:
-// extract, which draws a graph from existing code.
+// extract, which draws a graph from existing code, and build, which builds the
+// units of a graph.
 //
 // Centurion grants absolute paths and never changes an installed name and
 // version. So the folder is written into Forma's home with the paths of this
@@ -30,6 +31,8 @@ const (
 	Prefix      = "forma"
 	Extract     = Prefix + "/extract"
 	draft       = Prefix + "/extract-draft"
+	Build       = Prefix + "/build"
+	buildUnit   = Prefix + "/build-unit"
 	FolderName  = "workflows"
 	programMark = "/REPLACE/WITH/FORMA/PROGRAM"
 	homeMark    = "/REPLACE/WITH/FORMA/HOME"
@@ -44,6 +47,18 @@ var (
 	draftBundle []byte
 	//go:embed extract/draft/draft.lua
 	draftScript []byte
+	//go:embed build/build/bundle.json
+	buildBundle []byte
+	//go:embed build/build/build.lua
+	buildScript []byte
+	//go:embed build/unit/bundle.json
+	unitBundle []byte
+	//go:embed build/unit/unit.lua
+	unitScript []byte
+	//go:embed build/turn/turn.lua
+	turnScript []byte
+	//go:embed common.lua
+	commonScript []byte
 )
 
 // A Workflow is one workflow of the folder.
@@ -79,7 +94,9 @@ func Write(home, program string) (Folder, error) {
 	lua := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
 	fill := func(script []byte, more ...string) []byte {
 		pairs := append([]string{programMark, lua.Replace(program), homeMark, lua.Replace(home)}, more...)
-		return []byte(strings.NewReplacer(pairs...).Replace(string(script)))
+		// What scripts share is written into each: a bundle has one file.
+		whole := strings.NewReplacer("--[[common]]\n", string(commonScript), "--[[turn]]\n", turnText()).Replace(string(script))
+		return []byte(strings.NewReplacer(pairs...).Replace(whole))
 	}
 	jsonText := func(s string) string {
 		b, _ := json.Marshal(s)
@@ -98,6 +115,11 @@ func Write(home, program string) (Folder, error) {
 	extractLua := fill(extractScript, draft+"@1", draft+"@"+strconv.FormatUint(draftVersion, 10))
 	extractJSON, extractVersion := manifest(extractBundle, extractLua)
 
+	unitLua := fill(unitScript)
+	unitJSON, unitVersion := manifest(unitBundle, unitLua)
+	buildLua := fill(buildScript, buildUnit+"@1", buildUnit+"@"+strconv.FormatUint(unitVersion, 10))
+	buildJSON, buildVersion := manifest(buildBundle, buildLua)
+
 	files := []struct {
 		path    string
 		content []byte
@@ -107,6 +129,10 @@ func Write(home, program string) (Folder, error) {
 		{"extract-draft/bundle.json", draftJSON},
 		{"extract/extract.lua", extractLua},
 		{"extract/bundle.json", extractJSON},
+		{"build-unit/unit.lua", unitLua},
+		{"build-unit/bundle.json", unitJSON},
+		{"build/build.lua", buildLua},
+		{"build/bundle.json", buildJSON},
 	}
 	for _, f := range files {
 		file := filepath.Join(dir, filepath.FromSlash(f.path))
@@ -124,5 +150,13 @@ func Write(home, program string) (Folder, error) {
 			return Folder{}, fmt.Errorf("write %s: %w", file, err)
 		}
 	}
-	return Folder{Path: dir, Prefix: Prefix, Workflows: []Workflow{{Extract, extractVersion}, {draft, draftVersion}}}, nil
+	return Folder{Path: dir, Prefix: Prefix, Workflows: []Workflow{{Extract, extractVersion}, {draft, draftVersion}, {Build, buildVersion}, {buildUnit, unitVersion}}}, nil
+}
+
+// turnText is the model turn of a build, as the script of the turn has it
+// between its two marks.
+func turnText() string {
+	_, after, _ := strings.Cut(string(turnScript), "-- @turn\n")
+	text, _, _ := strings.Cut(after, "-- @main\n")
+	return text
 }

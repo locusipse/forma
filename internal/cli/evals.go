@@ -100,17 +100,7 @@ func runResults(args []string, out, errw io.Writer) int {
 		fmt.Fprintf(errw, "forma: warning: the results are of graph %s and the graph is now %s, so every result is marked stale; run the new forma evals file\n",
 			short(results.Graph), short(snap.Built))
 	}
-	encoded, err := results.Encode()
-	if err != nil {
-		return fail(errw, err)
-	}
-	// The view is built with the new results first; only when it is in place
-	// is the copy that later rebuilds read replaced. A failure in either
-	// step leaves the old view and the old copy, so they never disagree.
-	if err := store.BuildViewWith(p.viewPath(), snap, results); err != nil {
-		return fail(errw, err)
-	}
-	if err := atomicfile.Write(p.resultsPath(), encoded); err != nil {
+	if err := p.loadResults(snap, results); err != nil {
 		return fail(errw, err)
 	}
 	fmt.Fprintf(out, "loaded %d results of %q into %s", len(results.Results)-len(unknown), results.Runner, p.viewPath())
@@ -119,6 +109,21 @@ func runResults(args []string, out, errw io.Writer) int {
 	}
 	fmt.Fprintln(out)
 	return ExitOK
+}
+
+// loadResults builds the view with the results and keeps them for every later
+// rebuild. The view is built first; only when it is in place is the copy that
+// rebuilds read replaced. A failure in either step leaves the old view and the
+// old copy, so they never disagree.
+func (p graphProject) loadResults(snap store.Snapshot, results *store.Results) error {
+	encoded, err := results.Encode()
+	if err != nil {
+		return err
+	}
+	if err := store.BuildViewWith(p.viewPath(), snap, results); err != nil {
+		return err
+	}
+	return atomicfile.Write(p.resultsPath(), encoded)
 }
 
 func short(hash string) string {

@@ -88,7 +88,7 @@ class OneSetOfSkills(unittest.TestCase):
 
     def test_each_bundle_with_an_eval_has_recordings(self):
         evals = sorted(LOOPS.rglob("*_eval.lua"))
-        self.assertEqual({"brief", "group", "draft"}, {path.parent.name for path in evals})
+        self.assertEqual({"brief", "group", "draft", "turn"}, {path.parent.name for path in evals})
         for path in evals:
             recordings = path.parent / "testdata" / path.stem / "recordings.jsonl"
             self.assertTrue(recordings.read_text(encoding="utf-8").strip(), path.name)
