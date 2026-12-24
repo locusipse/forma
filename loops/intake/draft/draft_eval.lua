@@ -2,7 +2,7 @@
 -- holds what `forma intake` gives of it. `contradiction` goes against an accepted decision, and `contradiction-answered` is
 -- the same drop with the author's answer. `no-place` is drafted again after `forma propose` refused its first edits.
 --
--- The scorers check structure and facts: which systems and lines a draft is about, that a choice is a decision or a question
+-- The checks test structure and facts: which systems and lines a draft is about, that a choice is a decision or a question
 -- as the drop has it and a rule is neither, that a statement's words are in its lines. None checks wording. The program has the last word on the
 -- edits, and evals/test_intake.py puts every recorded reply through it.
 --
@@ -128,7 +128,7 @@ return {
     "cases/contradiction-answered.json",
     "cases/no-place.json",
   },
-  scorers = {
+  checks = {
     -- A drop that goes against the graph is asked about before anything is drafted, and no other is.
     asks_or_edits = function(case, output)
       local must = case.expect.asks

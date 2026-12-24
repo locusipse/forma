@@ -472,8 +472,8 @@ centurion --daemon never eval --out <a new folder> ./queue/...
 
 Their cases hold rows of `forma query record` for the backlog and for two small
 graphs: one with two proposals, `loops/queue/testdata/proposals/`, and one whose
-questions have decisions that bind them, `loops/queue/testdata/decisions/`. The
-scorers check structure, that a choice is one of the options and that grouping
+questions have decisions that bind them, `loops/queue/testdata/decisions/`. Their
+checks test structure, that a choice is one of the options and that grouping
 keeps it, that a choice follows just the decisions the case expects, and that a
 brief names something of its record. They never check wording.
 

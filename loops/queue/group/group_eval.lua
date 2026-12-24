@@ -1,7 +1,7 @@
 -- The eval of the group bundle, on the whole backlog of evals/cases/queue/backlog/ and on the small graph with proposals in
 -- loops/queue/testdata/proposals/. The cases hold the rows of `forma query record`, each with a brief and a choice.
 --
--- The scorers check structure: every record in one group, the group sizes, the order, the choices as they were given, and
+-- The checks test structure: every record in one group, the group sizes, the order, the choices as they were given, and
 -- what each group costs to undo. They see the groups after the second turn, which places the records left alone. None
 -- checks whether a group's sentence leads to the choices of its records: the person at its gate
 -- does.
@@ -40,7 +40,7 @@ return {
     { capability = "workspace.read", limits = { repository = "../../../../.." } },
   },
   cases_from = { "cases/backlog.json", "cases/proposals.json" },
-  scorers = {
+  checks = {
     each_record_once = function(case, output)
       local records, seen, count = by_id(case), {}, 0
       for _, group in ipairs(output.groups) do

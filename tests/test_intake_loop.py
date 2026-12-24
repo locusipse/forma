@@ -48,10 +48,10 @@ class Eval(WithCenturion):
     def test_the_eval_passes_replayed(self):
         ran = offline.evaluate(self.program, self.tmp, record.FAKE, "intake")
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
-        self.assertIn("1 eval, %d cases: %d passed" % ((len(record.EVAL_CASES),) * 2), ran.stdout)
+        self.assertIn("%d passed, 0 failed" % len(record.EVAL_CASES), ran.stdout)
 
-    def test_each_scorer_fails_a_draft_that_has_its_fault(self):
-        # The loop takes each of these: only the scorers and the program can tell that they are wrong.
+    def test_each_check_fails_a_draft_that_has_its_fault(self):
+        # The loop takes each of these: only the checks and the program can tell that they are wrong.
         def words(saved):
             saved["after-the-meeting"]["repair"]["statements"][0]["words"] = "how many copies there will be"
 
@@ -83,9 +83,9 @@ class Eval(WithCenturion):
         offline.evaluate(self.program, self.tmp, self.stand_in(change), "intake", "--live", "--max-usd", "1", cwd=root / "loops")
         report = json.loads((self.tmp / "out/report.json").read_text(encoding="utf-8"))
         missed = {c["name"]: {s["name"] for s in c["scores"] if not s["met"]} for e in report["evals"] for c in e["cases"]}
-        for case, scorer in (("two-systems", "words"), ("new-system", "lines"), ("open-choice", "choices"),
+        for case, check in (("two-systems", "words"), ("new-system", "lines"), ("open-choice", "choices"),
                              ("contradiction", "asks_or_edits"), ("no-place", "kinds"), ("no-place", "choices")):
-            self.assertIn(scorer, missed[case])
+            self.assertIn(check, missed[case])
         self.assertEqual(set(), missed["contradiction-answered"])
 
 
