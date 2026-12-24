@@ -124,9 +124,27 @@ func (s *Set) Spec(u *Unit) []byte {
 
 	w.f("## Requires\n\n")
 	reqs := s.requires(r.ID)
-	if len(reqs) == 0 {
+	var links []arch.Requirement
+	for _, req := range u.Node.Manifest.Requires {
+		if req.IsLink() {
+			links = append(links, req)
+		}
+	}
+	if len(reqs) == 0 && len(links) == 0 {
 		w.f("Nothing.\n")
-	} else {
+	}
+	if len(links) > 0 {
+		w.f("Items of other projects, whose contracts are not in this spec:\n\n")
+		for _, l := range links {
+			version := ""
+			if l.Checked.Version != "" {
+				version = "version " + l.Checked.Version + ", "
+			}
+			w.f("- `%s` of `%s`, checked at %scommit `%s`\n", l.Item, l.Project, version, l.Checked.Commit)
+		}
+		w.f("\n")
+	}
+	if len(reqs) > 0 {
 		w.f("Only what each node exposes is given; nothing else about it belongs in this spec.\n\n")
 	}
 	for _, e := range reqs {

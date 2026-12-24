@@ -17,11 +17,13 @@ import (
 
 // The manifest, project.json. It holds no path of any machine.
 type manifest struct {
-	Forma        string               `json:"forma"`
-	Version      int                  `json:"version"`
-	ID           string               `json:"id"`
-	Name         string               `json:"name"`
-	Repositories []manifestRepository `json:"repositories"`
+	Forma   string `json:"forma"`
+	Version int    `json:"version"` // of the format
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	// The project's own version. A manifest may have none.
+	ProjectVersion *Semver              `json:"project_version,omitempty"`
+	Repositories   []manifestRepository `json:"repositories"`
 }
 
 type manifestRepository struct {
@@ -107,7 +109,7 @@ func readManifest(dir string) (manifest, error) {
 		return m, fmt.Errorf("read %s: %w", file, err)
 	}
 	err = readStrict(src, &m,
-		[]string{"forma", "version", "id", "name", "repositories"}, []string{"name", "remote"})
+		[]string{"forma", "version", "id", "name", "project_version", "repositories"}, []string{"name", "remote"})
 	if err == nil {
 		err = m.check()
 	}

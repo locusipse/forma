@@ -94,6 +94,7 @@ func report(problems []diag.Problem, out io.Writer) int {
 // runID prints the node whose ID ends with the given text.
 func runID(args []string, out, errw io.Writer) int {
 	fs := newFlags("id", "[dir] <ending>", errw)
+	expose := fs.String("expose", "", "mint an ID for the exposed item with this `name` of the node that <ending> names, by full name or ID ending, and print it")
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
@@ -116,6 +117,9 @@ func runID(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
+	if *expose != "" {
+		return mintItemID(g, ending, *expose, out, errw)
+	}
 	var lines []string
 	for _, n := range g.ByEnding(ending) {
 		lines = append(lines, nodeLine(n))
@@ -133,6 +137,24 @@ func runID(args []string, out, errw io.Writer) int {
 		fmt.Fprintln(errw, "  "+l)
 	}
 	return ExitProblems
+}
+
+// mintItemID gives an exposed item its ID, once, and prints it.
+func mintItemID(g *arch.Graph, ref, name string, out, errw io.Writer) int {
+	n, err := g.Resolve(ref)
+	if err != nil {
+		fmt.Fprintln(errw, "forma:", err)
+		return ExitProblems
+	}
+	id, _, err := arch.MintItemID(n, name)
+	if err != nil {
+		return fail(errw, err)
+	}
+	if !n.VisibleOutside() {
+		fmt.Fprintf(errw, "forma: another project cannot link to it: %q is parked or is a part of a node that is not a system\n", n.Path)
+	}
+	fmt.Fprintln(out, id)
+	return ExitOK
 }
 
 // nodeLine is the one-line form of a node: id, kind, name and its manifest.

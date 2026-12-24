@@ -289,8 +289,8 @@ Systems, services and command-line nodes can declare `deployments`, a list of ob
 |---|---|
 | `intent` | What the node is for |
 | `pattern` | `{"name", "version"}`: the pattern it follows |
-| `requires` | A list of `{"node", "uses"}`: a node it may use by ID, and what it uses of it (`uses` is a list of `{"name"}`) |
-| `exposes` | A list of what it shows to others: `names`, `takes`, `gives`, `fails`, `promise`, `budget` |
+| `requires` | A list of `{"node", "uses"}`: a node it may use by ID, and what it uses of it (`uses` is a list of `{"name"}`). An entry may instead be a [link to another project](#links-to-another-project) |
+| `exposes` | A list of what it shows to others: `names`, `takes`, `gives`, `fails`, `promise`, `budget`, and an optional `id` |
 | `owns` | What it alone is responsible for |
 | `invariants` | What must always hold |
 | `accept` | On a feature or an architecture node: lines that prove it, each with a `name` and its `given`, `when` and `then` lists, one entry or more each |
@@ -342,6 +342,46 @@ A decision, a proposal and a question are nodes. Their prose is the one file
 the manifest lists, of type `prose`. [Records, status and
 staleness](#records-status-and-staleness) above holds their templates, the
 statuses, `cites` and `forma record`.
+
+## Links to another project
+
+A `requires` entry may reach an item that another
+[project](projects.md) exposes:
+
+```json
+{"project": "PRJ-01a2a585-0d90-7689-9a19-bf85a08178b6",
+ "item": "EXP-01a2a585-0d90-7689-9a19-bf85a08178b8",
+ "follow": "latest",
+ "checked": {"version": "0.2.0", "commit": "<full hash>"}}
+```
+
+| Key | Meaning |
+|---|---|
+| `project` | The other project's ID |
+| `item` | The `id` of an entry of `exposes` there |
+| `follow` | `latest`: the record moves when the item changes. `pinned`: it stays until it is moved |
+| `checked` | What the link was last checked against: the commit of the other project's folder, and its `version` then, left out while it had none |
+
+A link names nothing else of the other project, and has no `node` and no
+`uses`. It is not an edge of the graph: the view, the queries, the diagrams
+and the build plan leave it out, and a unit's spec lists it by its two IDs
+without its contract. A change of its record changes `node.json`, so a unit
+that holds the link goes stale, and so does every unit that requires it. A
+system is not a unit: a link on one makes nothing stale.
+
+[`forma link`](projects.md#links-between-projects) writes a link, reports its
+state and moves its record.
+
+`forma lint` checks the form of a link and reads no other project. It refuses
+a link to the graph's own project and a second link of one node to the same
+item.
+
+An item gets its `id` from `forma id --expose <name> [dir] <node>`, where
+`<name>` is a name of the entry and `<node>` a full name or an ID ending. It
+writes the ID into the manifest once and prints it. No other command adds one
+to a graph. `forma lint` refuses an ID that is not `EXP-` and a UUID, or that
+two entries share. `forma propose --edits` keeps the IDs that are there and
+refuses one it does not know.
 
 ## IDs
 
@@ -473,12 +513,15 @@ When a graph has problems, `forma fmt` reports them, goes on to the other
 graphs and exits 1 at the end. Run `forma fmt` before `forma lint` on a graph
 that was just written.
 
-## `forma id [dir] <ending>`
+## `forma id [--expose <name>] [dir] <ending>`
 
 Prints the node whose full ID ends with the text, in any case and with or
 without the prefix, on one line: its ID, kind, dotted name and the path of
 its manifest (`node.json`, with no line number), separated by tabs. When no node or several nodes
 fit, it prints the candidates on the error stream and exits 1.
+
+With `--expose` it mints the ID of an
+[exposed item](#links-to-another-project) instead.
 
 ## Placement and the structure check
 

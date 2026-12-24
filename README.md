@@ -22,7 +22,8 @@ the plugin write, change and review the graph for you, and a
 
 A graph can also live outside the code, in a project folder under `~/.forma`.
 `forma .` in a repository opens its project in the viewer, or asks to start
-one. See [projects](docs/guides/projects.md).
+one. A node in one project can require what another project exposes, with
+`forma link`. See [projects](docs/guides/projects.md).
 
 ## Status
 

@@ -15,6 +15,7 @@ import (
 type Project struct {
 	ID           string       `json:"id"`
 	Name         string       `json:"name"`
+	Version      string       `json:"project_version,omitempty"`
 	Dir          string       `json:"folder"`
 	Repositories []Repository `json:"repositories"`
 }
@@ -132,7 +133,7 @@ func (c catalog) get(ref string) (stored, error) {
 }
 
 func (p stored) view(b bindings) Project {
-	out := Project{ID: p.ID, Name: p.Name, Dir: p.dir, Repositories: []Repository{}}
+	out := Project{ID: p.ID, Name: p.Name, Version: p.versionText(), Dir: p.dir, Repositories: []Repository{}}
 	for _, r := range p.Repositories {
 		path := b.path(p.ID, r.Name)
 		if _, live := at(path); !live {

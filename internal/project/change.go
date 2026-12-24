@@ -124,8 +124,9 @@ func (h Home) Create(dir, name, as string) (Project, error) {
 		}
 		return Project{}, fmt.Errorf("the folder %s exists", target)
 	}
+	first := firstVersion
 	made := stored{target, manifest{
-		Forma: manifestForma, Version: version, ID: arch.MintProjectID(), Name: name,
+		Forma: manifestForma, Version: version, ID: arch.MintProjectID(), Name: name, ProjectVersion: &first,
 		Repositories: []manifestRepository{{as, remote}},
 	}}
 	defer holdSignals()()

@@ -71,6 +71,19 @@ func IsProjectID(id string) bool {
 	return m != nil && m[1] == projectPrefix
 }
 
+// An exposed item is not a node either. Its ID is optional, and is what a link
+// from another project names.
+const exposurePrefix = "EXP"
+
+// MintExposureID returns a new ID for an exposed item.
+func MintExposureID() string { return exposurePrefix + "-" + mintUUID() }
+
+// IsExposureID reports whether id is the ID of an exposed item.
+func IsExposureID(id string) bool {
+	m := idPattern.FindStringSubmatch(id)
+	return m != nil && m[1] == exposurePrefix
+}
+
 func mintUUID() string {
 	var u [16]byte
 	var r [10]byte

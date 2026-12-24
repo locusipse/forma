@@ -160,6 +160,18 @@ func (g *Graph) ApplyEdits(edits []Edit, write func(file string, data []byte) er
 		var dir string
 		var manifest []byte
 		var err error
+		for j, f := range fields[i] {
+			if f.key != "exposes" {
+				continue
+			}
+			var had []Exposure
+			if e.Op == OpChange {
+				had = g.byID[e.Node].Manifest.Exposes
+			}
+			if fields[i][j].value, err = g.keepItemIDs(had, f.value); err != nil {
+				return nil, bad(i, "%v", err)
+			}
+		}
 		switch e.Op {
 		case OpAdd:
 			dir = filepath.Join(g.Dir, labels[e.Node])
@@ -196,6 +208,60 @@ func (g *Graph) ApplyEdits(edits []Edit, write func(file string, data []byte) er
 		}
 	}
 	return labels, nil
+}
+
+// keepItemIDs is a new value of exposes with the item IDs kept: an ID must be
+// one the graph has, and an ID the node had that the value no longer holds goes
+// to the entry without one that shares a name with its old entry. A value that
+// is not a list of exposures is left for lint.
+func (g *Graph) keepItemIDs(had []Exposure, value json.RawMessage) (json.RawMessage, error) {
+	var next []Exposure
+	var entries []json.RawMessage
+	if json.Unmarshal(value, &next) != nil || json.Unmarshal(value, &entries) != nil {
+		return value, nil
+	}
+	known, used := map[string]bool{}, map[string]bool{}
+	for _, n := range g.Nodes {
+		for _, ex := range n.Manifest.Exposes {
+			known[ex.ID] = true
+		}
+	}
+	for _, ex := range next {
+		if ex.ID != "" && !known[ex.ID] {
+			return nil, fmt.Errorf("the program mints the ID of an exposed item: leave %q out", ex.ID)
+		}
+		used[ex.ID] = true
+	}
+	changed := false
+	for _, old := range had {
+		if old.ID == "" || used[old.ID] {
+			continue
+		}
+		for i, ex := range next {
+			if ex.ID != "" || !slices.ContainsFunc(ex.Names, func(n string) bool { return slices.Contains(old.Names, n) }) {
+				continue
+			}
+			entry, ok := insertID(entries[i], old.ID)
+			if !ok {
+				continue
+			}
+			entries[i], next[i].ID, changed = entry, old.ID, true
+			break
+		}
+	}
+	if !changed {
+		return value, nil
+	}
+	var out bytes.Buffer
+	out.WriteByte('[')
+	for i, e := range entries {
+		if i > 0 {
+			out.WriteByte(',')
+		}
+		out.Write(e)
+	}
+	out.WriteByte(']')
+	return out.Bytes(), nil
 }
 
 type field struct {
@@ -622,6 +688,9 @@ func (g *Graph) say(key string, raw json.RawMessage) string {
 	case "requires":
 		var r Requirement
 		if json.Unmarshal(raw, &r) == nil {
+			if r.IsLink() {
+				return "link to " + r.Item + " of " + r.Project + " (" + r.Follow + ")"
+			}
 			var uses []string
 			for _, u := range r.Uses {
 				uses = append(uses, u.Name)
