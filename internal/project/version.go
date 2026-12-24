@@ -146,6 +146,7 @@ func (h Home) SetVersion(ref, number string) (Project, error) {
 	if err != nil {
 		return Project{}, err
 	}
+	h.Sync()
 	// Look before locking, so that a wrong reference creates no home.
 	c, err := h.scan()
 	if err != nil {

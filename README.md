@@ -109,7 +109,7 @@ operations produce a new version and preserve requirement IDs.
 | [Verify authoring through a host](docs/guides/host-authoring.md) | An installed-host trial on existing code, and its recorded result |
 | [Shopping-list example](examples/shopping-list/README.md) | A worked example across versions |
 | [The architecture graph](docs/guides/graph.md) | The `forma` program: the graph's files and the graph commands |
-| [Projects](docs/guides/projects.md) | Graphs kept in Forma's home, the repositories they name, and `forma .` |
+| [Projects](docs/guides/projects.md) | Graphs kept in Forma's home, the repositories they name, `forma .`, and the use of Planar when it is installed |
 | [Lending desk graph](examples/graph/lending-desk/) | The worked example the commands' tests use |
 | [Loops](loops/README.md) | The queue loop for Centurion: what it does, how to install and run it |
 | [Skill evals](evals/README.md) | The cases, graders and live runner of the graph skills and of the six shapes, and the evals of the queue loop |
