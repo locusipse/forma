@@ -60,7 +60,28 @@ type catalog struct {
 	problems []Problem
 }
 
+// scan reads the project folders of the home and, with Planar, those it knows
+// elsewhere. Where Planar has another folder for a project, Planar's is it.
 func (h Home) scan() (catalog, error) {
+	c, err := h.scanHome()
+	if err != nil {
+		return c, err
+	}
+	for _, known := range h.planarFolders() {
+		i := slices.IndexFunc(c.projects, func(p stored) bool { return p.ID == known.ID })
+		switch {
+		case i < 0:
+			c.projects = append(c.projects, known)
+		case !sameFile(c.projects[i].dir, known.dir):
+			h.planar.say(fmt.Sprintf("project %s has two folders: using %s, which Planar holds, not %s",
+				safe(known.Name), safe(known.dir), safe(c.projects[i].dir)))
+			c.projects[i] = known
+		}
+	}
+	return c, nil
+}
+
+func (h Home) scanHome() (catalog, error) {
 	var c catalog
 	entries, err := os.ReadDir(h.projects())
 	if errors.Is(err, fs.ErrNotExist) {
@@ -147,6 +168,7 @@ func (p stored) view(b bindings) Project {
 // List returns the projects of the home, ordered by folder name, and the
 // folders that cannot be read.
 func (h Home) List() ([]Project, []Problem, error) {
+	h.Sync()
 	c, err := h.scan()
 	if err != nil {
 		return nil, nil, err
@@ -170,6 +192,7 @@ func (h Home) List() ([]Project, []Problem, error) {
 
 // Get returns the project with the ID or name ref.
 func (h Home) Get(ref string) (Project, error) {
+	h.Sync()
 	c, err := h.scan()
 	if err != nil {
 		return Project{}, err
@@ -194,6 +217,11 @@ func (h Home) folderOf(dir string) (string, bool) {
 			return child, true
 		}
 	}
+	for _, p := range h.planarFolders() {
+		if within(p.dir, dir) {
+			return p.dir, true
+		}
+	}
 	// A project folder may be a link to a folder elsewhere.
 	entries, _ := os.ReadDir(root)
 	for _, e := range entries {
@@ -214,7 +242,8 @@ func (h Home) folderOf(dir string) (string, bool) {
 }
 
 // Find returns the project that claims the directory: the one whose folder it
-// is in, else the one whose repository is recorded here, else the only one
+// is in, else the one Planar names for the repository the directory is in,
+// else the one whose repository is recorded here, else the only one
 // whose manifest has the remote of its origin. ok is false when none claims
 // it. A match by remote records the repository's path when no live path is
 // recorded for that name; nothing else is written. Outside a project folder
@@ -224,6 +253,7 @@ func (h Home) Find(dir string) (p Project, ok bool, err error) {
 	if err != nil {
 		return Project{}, false, err
 	}
+	h.Sync()
 	c, err := h.scan()
 	if err != nil {
 		return Project{}, false, err
@@ -244,11 +274,33 @@ func (h Home) Find(dir string) (p Project, ok bool, err error) {
 			}
 		}
 	}
+	// Asking also lets Planar correct the path of a repository that moved.
+	id, holder, held, named := h.which(resolved)
 	repo, err := locate(resolved)
+	outside := errors.Is(err, ErrNoRepository)
+	if s, ok := c.byID(id); named && ok {
+		// Planar answers by containment: a submodule or clone nested in a
+		// repository it knows is not that repository.
+		r, live := at(held.Path)
+		if outside || err == nil && live && r.is(repo) {
+			if live && s.has(held.Name) && !samePath(b.path(s.ID, held.Name), held.Path) {
+				if b, err = h.record(s.ID, held.Name, held.Path); err != nil {
+					return Project{}, false, err
+				}
+			}
+			return s.view(b), true, nil
+		}
+	}
 	if err != nil {
 		return Project{}, false, err
 	}
 	s, name, err := claim(c, b, repo)
+	if err == nil && s == nil && named {
+		// Planar has this repository for a project that Forma cannot read.
+		if r, live := at(held.Path); live && r.is(repo) {
+			err = &HeldError{Project: Project{ID: id, Name: holder}, Path: repo.root, ByPlanar: true}
+		}
+	}
 	if err != nil || s == nil {
 		return Project{}, false, err
 	}
@@ -268,6 +320,11 @@ func (h Home) Find(dir string) (p Project, ok bool, err error) {
 			return Project{}, false, err
 		}
 		if name != "" {
+			paths := pathsOf(*s, b)
+			paths[name] = repo.root
+			if err := h.claim(*s, paths, repo.root); err != nil {
+				return Project{}, false, err
+			}
 			b.set(s.ID, name, repo.root)
 			if err := h.writeBindings(b); err != nil {
 				return Project{}, false, err

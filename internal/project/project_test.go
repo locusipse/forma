@@ -430,7 +430,7 @@ func TestCopiedProject(t *testing.T) {
 	p := create(t, h, engine, "app", "")
 	add(t, h, "app", tool, "", Added)
 
-	second := Home{filepath.Join(tmp(t), "second")}
+	second := Home{Dir: filepath.Join(tmp(t), "second")}
 	copied := filepath.Join(second.Dir, "projects", "app")
 	if err := os.CopyFS(copied, os.DirFS(p.Dir)); err != nil {
 		t.Fatal(err)
@@ -535,7 +535,7 @@ func TestFailedCreationLeavesNothing(t *testing.T) {
 func TestHomeInsideTheRepository(t *testing.T) {
 	setup(t)
 	repo := newRepo(t, "app", "")
-	h := Home{filepath.Join(repo, "forma-home")}
+	h := Home{Dir: filepath.Join(repo, "forma-home")}
 	before := snapshot(t, repo)
 	if _, err := h.Create(repo, "", ""); err == nil {
 		t.Error("a home inside the repository was written")

@@ -51,7 +51,7 @@ func projectFlag(set *flag.FlagSet) *string {
 // linkProject is the home and the project a link command works on: the named
 // one, or else that of the current directory.
 func linkProject(ref string, errw io.Writer) (project.Home, string, int) {
-	h, err := project.DefaultHome()
+	h, err := openHome(errw)
 	if err != nil {
 		return h, "", fail(errw, err)
 	}

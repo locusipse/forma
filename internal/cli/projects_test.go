@@ -58,6 +58,7 @@ func projectSetup(t *testing.T) (project.Home, *viewerStub) {
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("XDG_CONFIG_HOME", realDir(t))
 	t.Setenv("CTRN_CONTROL", "")
+	t.Setenv(project.PlanarVariable, "off")
 	home := filepath.Join(realDir(t), "home")
 	t.Setenv(project.HomeVariable, home)
 

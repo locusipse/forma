@@ -114,3 +114,6 @@ func checkRepositories(g *arch.Graph, pl *arch.Placement, p project.Project, asJ
 	}
 	return ExitOK
 }
+
+// isProjectFolder is project.IsFolder where a variable hides the package.
+func isProjectFolder(dir string) bool { return project.IsFolder(dir) }

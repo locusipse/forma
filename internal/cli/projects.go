@@ -50,6 +50,16 @@ func runProject(args []string, out, errw io.Writer) int {
 	return ExitUsage
 }
 
+// openHome is Forma's home for a command about projects, with Planar when there
+// is one.
+func openHome(errw io.Writer) (project.Home, error) {
+	h, err := project.DefaultHome()
+	if err != nil {
+		return h, err
+	}
+	return h.WithPlanar(errw), nil
+}
+
 // refuse reports an error of a command about projects.
 func refuse(errw io.Writer, err error) int {
 	var held *project.HeldError
@@ -80,7 +90,7 @@ func runProjectNew(args []string, out, errw io.Writer) int {
 	if len(pos) == 1 {
 		dir = pos[0]
 	}
-	h, err := project.DefaultHome()
+	h, err := openHome(errw)
 	if err != nil {
 		return fail(errw, err)
 	}
@@ -119,7 +129,7 @@ func runProjectAdd(args []string, out, errw io.Writer) int {
 	if len(pos) == 2 {
 		dir = pos[1]
 	}
-	h, err := project.DefaultHome()
+	h, err := openHome(errw)
 	if err != nil {
 		return fail(errw, err)
 	}
@@ -159,7 +169,7 @@ func runProjectVersion(args []string, out, errw io.Writer) int {
 		set.Usage()
 		return ExitUsage
 	}
-	h, err := project.DefaultHome()
+	h, err := openHome(errw)
 	if err != nil {
 		return fail(errw, err)
 	}
@@ -240,7 +250,7 @@ func runProjectList(args []string, out, errw io.Writer) int {
 		set.Usage()
 		return ExitUsage
 	}
-	h, err := project.DefaultHome()
+	h, err := openHome(errw)
 	if err != nil {
 		return fail(errw, err)
 	}
@@ -291,7 +301,7 @@ func runProjectOpen(args []string, out, errw io.Writer) int {
 		set.Usage()
 		return ExitUsage
 	}
-	h, err := project.DefaultHome()
+	h, err := openHome(errw)
 	if err != nil {
 		return fail(errw, err)
 	}
@@ -319,7 +329,7 @@ func runHere(args []string, out, errw io.Writer) int {
 	if err := v.check(); err != nil {
 		return fail(errw, err)
 	}
-	h, err := project.DefaultHome()
+	h, err := openHome(errw)
 	if err != nil {
 		return fail(errw, err)
 	}

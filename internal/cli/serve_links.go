@@ -45,6 +45,22 @@ type viewLink struct {
 	Problem        string   `json:"problem,omitempty"`
 }
 
+// formaHome is Forma's home for the server, which only reads: Planar, when
+// there is one, is asked once where the project folders are. The caller holds
+// s.mu.
+func (s *server) formaHome() (project.Home, error) {
+	if s.home == nil {
+		h, err := project.DefaultHome()
+		if err != nil {
+			return h, err
+		}
+		h = h.ReadingPlanar(s.logw)
+		h.Sync()
+		s.home = &h
+	}
+	return *s.home, nil
+}
+
 // addLinks puts the links on the nodes of a graph of a project folder. The
 // other projects are read on every request, so a link can change while the
 // hash of this graph does not.
@@ -56,7 +72,7 @@ func (s *server) addLinks(view *graphView) error {
 	if err != nil {
 		return err
 	}
-	h, err := project.DefaultHome()
+	h, err := s.formaHome()
 	if err != nil {
 		return err
 	}
@@ -113,7 +129,7 @@ func (s *server) apiProject(w http.ResponseWriter, r *http.Request, rest string)
 // other is the server of another project, found by its ID. The caller holds
 // s.mu.
 func (s *server) other(id string) (*server, int, error) {
-	h, err := project.DefaultHome()
+	h, err := s.formaHome()
 	if err != nil {
 		return nil, http.StatusInternalServerError, err
 	}
