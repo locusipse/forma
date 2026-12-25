@@ -45,6 +45,10 @@ type Place struct {
 	folder bool
 }
 
+// Dir is the path in its shortest form, without a trailing slash, or "" for the
+// whole folder. Code that compares paths uses it, not Path.
+func (p *Place) Dir() string { return p.clean }
+
 // A Placement is the valid places of graph/placement.json.
 type Placement struct {
 	File   string

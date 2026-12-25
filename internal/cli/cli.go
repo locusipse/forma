@@ -40,10 +40,13 @@ func init() {
 		"query":        {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, status, queue, record, inbox, gaps, shape", runQuery},
 		"workflows":    {"Write the folder of workflows that Centurion loads, such as forma/extract, into Forma's home", runWorkflows},
 		"extract":      {"Draw a project's graph from its code, in Centurion: each step stops for your approval", runExtract},
+		"build":        {"Build the units of a project's graph, in Centurion, to a new branch: you approve before it starts", runBuild},
 		"extract-step": {"The steps the extract workflow runs: the facts of the code, and checking and applying a proposal", runExtractStep},
+		"build-step":   {"The steps the build workflow runs: what to build, the branch, the evals' commands, the commit and the results", runBuildStep},
+		"green":        {"Say whether a node and all under it has no mechanical gap, no open question or proposal, and current specs; the judged gaps are not part of it", runGreen},
 		"explorer":     {"Serve the graph of a folder and open it in the browser", runExplorer},
-		".":            {"Open the project of the current directory in the viewer; with none, ask to start one or to add to one", runHere},
-		"project":      {"Create, extend, list, open and version projects, each a folder in Forma's home: new, add, list, open, version", runProject},
+		".":            {"Open the project of the current directory in the terminal screen; with none, ask to start one or to add to one", runHere},
+		"project":      {"Create, extend, list, open (on the terminal screen) and version projects, each a folder in Forma's home: new, add, list, open, version", runProject},
 		"link":         {"Link a node to an item another project exposes, and check the links: add, list, check, move", runLink},
 		"serve":        {"Serve the graph to a page on 127.0.0.1: a JSON API over the view and the notes, and the files of a built page", runServe},
 		"evals":        {"Write the eval data file generated/evals.json for a workflow runner: every accept line, invariant, promise, budget and contract", runEvals},
@@ -85,7 +88,7 @@ func Run(args []string, out, errw io.Writer) int {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "forma: the architecture graph in graph/ and what is built from it. It calls no model; extract has Centurion call one.")
+	fmt.Fprintln(w, "forma: the architecture graph in graph/ and what is built from it. It calls no model; extract and build have Centurion call one.")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Usage: forma <command> [flags] [arguments]")
 	fmt.Fprintln(w)

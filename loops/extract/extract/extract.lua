@@ -37,34 +37,17 @@ elseif math.type(max_read) ~= "integer" or max_read < LEAST_READ or max_read > M
   return wf.fail("bad_input", "max_read_bytes is a whole number from " .. LEAST_READ .. " to " .. MOST_READ)
 end
 
-local cost, calls = 0, 0
+local cost = 0
 local added, questions, applied = {}, {}, {}
 local rejected, failed, notes = {}, {}, {}
 local left_out, seen_left_out = {}, {}
 local revisions, code_changes = nil, {}
 local stopped = nil
 
-local function next_key(what)
-  calls = calls + 1
-  return "s" .. calls .. "-" .. what
-end
+--[[common]]
 
--- One step of forma, which answers JSON. A refusal is an answer.
 local function step(argv, stdin)
-  local command = { FORMA, "extract-step", argv[1], project, "--home", HOME }
-  for at = 2, #argv do
-    command[#command + 1] = argv[at]
-  end
-  local key = next_key(argv[1])
-  local ran = json.decode(workflow.activity(key, "centurion.check@1",
-    json.encode({ name = key, argv = json.array(command), stdin = stdin })))
-  if not ran.passed then
-    local said = ran.stderr.text ~= "" and ran.stderr.text or "exit " .. tostring(ran.exit_status)
-    return wf.fail("forma_failed", "forma extract-step " .. argv[1] .. " failed: " .. said)
-  elseif ran.stdout.truncated then
-    return wf.fail("forma_failed", "the answer of forma extract-step " .. argv[1] .. " is too long")
-  end
-  return json.decode(ran.stdout.text)
+  return forma_step("extract-step", project, argv, stdin)
 end
 
 local function note_left_out(lines)

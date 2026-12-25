@@ -241,13 +241,13 @@ func isTest(p string) bool {
 	return slices.ContainsFunc(strings.Split(path.Dir(p), "/"), func(s string) bool { return s == "test" || s == "tests" })
 }
 
-// unseen reports whether a rune ends a line, controls or is not shown: a text
+// Unseen reports whether a rune ends a line, controls or is not shown: a text
 // with one can look like something else to a person.
-func unseen(r rune) bool { return unicode.In(r, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp) }
+func Unseen(r rune) bool { return unicode.In(r, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp) }
 
 // usable reports whether a path can be named in a fact and in a node's from.
 func usable(p string) bool {
-	return utf8.ValidString(p) && !strings.ContainsAny(p, ",;@") && !strings.ContainsFunc(p, unseen)
+	return utf8.ValidString(p) && !strings.ContainsAny(p, ",;@") && !strings.ContainsFunc(p, Unseen)
 }
 
 // shown writes a name from the code for a person: quoted, on one line, with

@@ -3,6 +3,7 @@ package loops
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -16,7 +17,7 @@ func TestAVersionFollowsWhatItsWorkflowHolds(t *testing.T) {
 		t.Fatal(err)
 	}
 	same, err := Write(home, "/opt/one/forma")
-	if err != nil || same.Workflows[0] != first.Workflows[0] || same.Workflows[1] != first.Workflows[1] {
+	if err != nil || !slices.Equal(same.Workflows, first.Workflows) {
 		t.Fatal(same, err)
 	}
 	moved, err := Write(home, `/opt/two "quoted"/forma`)
@@ -25,13 +26,27 @@ func TestAVersionFollowsWhatItsWorkflowHolds(t *testing.T) {
 	}
 	for i := range moved.Workflows {
 		// The draft names no path, so its version stays.
-		if changed := moved.Workflows[i].Version != first.Workflows[i].Version; changed != (i == 0) {
+		if changed := moved.Workflows[i].Version != first.Workflows[i].Version; changed != (moved.Workflows[i].Name != draft) {
 			t.Errorf("%s: %v then %v", moved.Workflows[i].Name, first.Workflows[i], moved.Workflows[i])
 		}
 	}
 	script, err := os.ReadFile(filepath.Join(home, FolderName, "extract", "extract.lua"))
 	if err != nil || !strings.Contains(string(script), `local FORMA = "/opt/two \"quoted\"/forma"`) {
 		t.Fatal(err, "the program's path is not written as a string of Lua")
+	}
+	// Every mark of a script is filled in.
+	scripts, err := filepath.Glob(filepath.Join(home, FolderName, "*", "*.lua"))
+	if err != nil || len(scripts) != 4 {
+		t.Fatal(scripts, err)
+	}
+	for _, file := range scripts {
+		b, err := os.ReadFile(file)
+		if err != nil || strings.Contains(string(b), "--[[") || strings.Contains(string(b), "/REPLACE/") {
+			t.Error(file, err, "holds a mark")
+		}
+	}
+	if !strings.Contains(turnText(), "local function model_turn(") {
+		t.Error("the turn's script has no turn between its marks")
 	}
 	if _, err := Write(home, "forma"); err == nil {
 		t.Error("a path that is not absolute was granted")

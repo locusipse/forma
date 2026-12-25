@@ -169,7 +169,7 @@ func badText(s string, most int) string {
 		return "is empty"
 	case len(s) > most:
 		return fmt.Sprintf("is longer than %d bytes", most)
-	case !utf8.ValidString(s) || strings.ContainsFunc(s, unseen):
+	case !utf8.ValidString(s) || strings.ContainsFunc(s, Unseen):
 		return "holds a line end or another control character"
 	}
 	return ""
