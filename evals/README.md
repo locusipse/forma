@@ -599,6 +599,13 @@ and a change set too long for its gate. The model step also
 runs alone, with replies that are wrong in one way each. Without a Centurion these are
 skipped, and the no-copies check of `tests/test_loops.py` covers this loop too.
 
+## Build
+
+[Build](../loops/README.md#build) has an eval beside its model turns,
+`loops/build/turn/turn_eval.lua`, on replies written by hand, and whole runs in
+[tests/test_build_command.py](../tests/test_build_command.py). Both need a
+Centurion, and are skipped without one.
+
 ## Extract
 
 [Extract](../loops/README.md#extract) has an eval beside its model step,

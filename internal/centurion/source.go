@@ -26,6 +26,12 @@ type Source struct {
 	Hold bool
 	// Words gives the result and the error of a run that has ended, to be shown.
 	Words func(state etui.State, info Info) (result, why string)
+	// Reason says who holds the daemon up.
+	Reason string
+	// Steps are the words for the step a run is on, by how its key ends.
+	Steps map[string]string
+	// Progress is told when a model turn starts.
+	Progress string
 	// Waiting is called when the run waits for an answer and there is nothing
 	// more to tell. Optional.
 	Waiting func()
@@ -73,7 +79,7 @@ type stream struct {
 func (st *stream) open(ctx context.Context) error {
 	s := st.source
 	if s.Hold {
-		if err := st.conn.Call(ctx, "daemon.hold", map[string]string{"reason": "forma extract"}, nil); err != nil {
+		if err := st.conn.Call(ctx, "daemon.hold", map[string]string{"reason": s.Reason}, nil); err != nil {
 			return err
 		}
 	}
@@ -162,16 +168,6 @@ func (st *stream) wait(ctx context.Context) error {
 	}
 }
 
-// The words for the step a run is on, by how its key ends.
-var steps = map[string]string{
-	"facts":  "reading the code",
-	"task":   "reading the code",
-	"draft":  "drawing a proposal",
-	"check":  "checking the proposal",
-	"apply":  "adding it to the graph",
-	"select": "reading your choice",
-}
-
 // read reads the run and keeps what changed.
 func (s *Source) read(ctx context.Context, conn *Conn) (Info, error) {
 	info, err := conn.Get(ctx, s.Run)
@@ -213,14 +209,14 @@ func (s *Source) read(ctx context.Context, conn *Conn) (Info, error) {
 	}
 	var ev etui.Event
 	if info.Step != nil {
-		word := steps[info.Step.Key[strings.LastIndexAny(info.Step.Key, "-.")+1:]]
+		word := s.Steps[info.Step.Key[strings.LastIndex(info.Step.Key, "-")+1:]]
 		if word != "" && word != s.step {
 			s.step, ev.Step = word, word
 		}
 	}
 	busy := len(info.Turns) > 0
 	if busy && !s.busy {
-		ev.Progress = "a model is working from the facts of the code"
+		ev.Progress = s.Progress
 	}
 	s.busy = busy
 	if state.Final() {

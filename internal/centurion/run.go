@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"time"
 )
@@ -118,9 +119,12 @@ var budget = map[string]any{
 }
 
 // Start starts an installed workflow and returns the run. A reply that is lost
-// is asked for again with the same key, which starts nothing twice.
-func (c *Centurion) Start(ctx context.Context, workflow string, version uint64, input any) (Run, error) {
-	args := map[string]any{"bundle": workflow, "version": version, "input": input, "request_key": NewKey(), "budget": budget}
+// is asked for again with the same key, which starts nothing twice. more
+// replaces limits of the budget; nil keeps them.
+func (c *Centurion) Start(ctx context.Context, workflow string, version uint64, input any, more map[string]any) (Run, error) {
+	limits := maps.Clone(budget)
+	maps.Copy(limits, more)
+	args := map[string]any{"bundle": workflow, "version": version, "input": input, "request_key": NewKey(), "budget": limits}
 	var made struct {
 		Run Run `json:"run"`
 	}

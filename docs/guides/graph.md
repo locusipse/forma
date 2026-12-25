@@ -1213,6 +1213,31 @@ the damaged file in place; load a results file to replace it.
 A node is done when its evals pass: `forma query status <node>` is `pass` only
 when it has evals and every one passed and is current. A `skip` is not a pass.
 
+### Evals that name a command
+
+A build runs an eval as a command when commands that succeed are all it claims:
+every `then` line of an accept line, or the whole text of another eval, reads
+
+```
+`go test ./...` succeeds
+```
+
+The command is split at spaces and run without a shell, so one that holds a
+quote, a pipe, a redirect, `$` or a pattern is not run and its eval is skipped.
+A budget that names no command is skipped: nothing measures it. Every other eval
+is judged by an agent that reads the code, and passes only when its verdict
+names evidence. A contract is always judged.
+
+An accept line of a feature that lands on several units is run only when all of
+them are built, by the build that completes them. Until then it is not run and
+counts against no unit. One whose units are in more than one repository is run
+and judged by no build, and is skipped.
+
+A command runs on your machine, as you, with your files and network, and no
+sandbox. It runs in a worktree of the code a model wrote, so it can run anything
+that code holds: `make test` runs the builder's Makefile and tests. A build shows
+the commands before you approve it.
+
 ## Specs and the build plan
 
 Two commands project the graph into what a builder reads: one spec per
@@ -1305,6 +1330,42 @@ If the units require each other in a ring, the plan is not written and the
 command exits 1, naming the ring (`forma: the units require each other in a
 cycle: a -> b -> c -> a`). `forma spec` still works on such a graph, because a
 spec needs no order.
+
+### `forma green [--json] [dir] <node>`
+
+Says whether a cluster, a node and all under it (for a feature, the units it
+lands on too), is ready to be built from:
+
+- `forma query gaps` finds nothing on its nodes. A gap in a file that belongs to
+  no node counts for every cluster;
+- no open question or proposal is about one of its nodes, or written in one;
+- the spec of every unit in it is there and is what `forma spec` would write now.
+
+It is a mechanical check. The judged gaps, which the `gap-check` skill finds, are
+not part of it. It exits 0 when green, 1 when not, listing what is missing, and 2
+for a node that is not there. With `--json` it writes one object, and another
+program may rely on it:
+
+```json
+{
+  "forma": "green",
+  "version": 1,
+  "node": {"id": "LIB-...", "name": "catalog.search", "kind": "library"},
+  "graph": "<hash of the graph files, drops and proposals left out>",
+  "green": false,
+  "missing": {
+    "errors": [],
+    "gaps": [{"file": "LIB-.../node.json", "line": 1, "col": 1, "code": "no-evals", "message": "..."}],
+    "records": [{"id": "Q-...", "name": "reminder-timing", "kind": "question"}],
+    "specs": [{"unit": "catalog.search", "path": "generated/specs/catalog.search.md", "state": "stale"}]
+  },
+  "judged_gaps": "not checked"
+}
+```
+
+Every list is there, empty when nothing is missing. `state` is `missing` or
+`stale`. A graph with lint errors is not green: `errors` holds them, `node` is
+null and `graph` is empty.
 
 ## Changing a graph
 
@@ -1652,6 +1713,13 @@ orders:store, cmd/ordersd @ <commit>; till:. @ <commit>
 
 An architecture node drawn this way has `"state": "kept"`. A feature takes no
 `state`.
+
+## Building from the graph
+
+[`forma build`](../../loops/README.md#build) builds the units of the build plan
+in Centurion and commits each that passes its evals to a new branch. You approve
+what it will do before anything is written or a model is called, and the results
+are loaded as [`forma results`](#forma-results-dir-file) does.
 
 ## Skills that change a graph
 

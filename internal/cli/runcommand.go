@@ -1,0 +1,326 @@
+package cli
+
+// What a command that runs one of Forma's workflows in Centurion does, as
+// extract does: it asks for what may be missing, starts a run or joins the one
+// that is active for the project, and shows it until it ends or the person
+// leaves. It answers nothing by itself. A message says the command's word, not
+// workflow.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/locusipse/etui-go"
+
+	"github.com/locusipse/forma/internal/centurion"
+	"github.com/locusipse/forma/internal/project"
+	"github.com/locusipse/forma/loops"
+)
+
+// Exit codes of such a command, beside ExitOK, ExitProblems (the run failed or
+// was stopped) and ExitUsage.
+const (
+	ExitUnavailable = 3 // Centurion or the agent host cannot be used; nothing was changed
+	ExitWaiting     = 4 // it waits for an answer, and there is no terminal to give it on
+)
+
+const centurionAt = "https://github.com/locusipse/centurion"
+
+// A runCommand is one such command.
+type runCommand struct {
+	word     string // the command: forma <word>
+	a        string // the word with its article, such as "An extract"
+	noun     string // the word as a sentence starts with it
+	workflow string // the workflow of the folder it starts
+	lasts    string // what a person who leaves is told of the run's deadline
+	stopped  string // what follows "Stopped the <word> of <project> (run <id>). "
+	steps    map[string]string
+	progress string
+	budget   map[string]any // the limits of a run that differ from the usual
+	// before is asked, with the home's lock held, before a run is started when
+	// none is active. done says there is nothing to start. Optional.
+	before func() (done bool, code int)
+	// ending is called after the runs are cancelled and before they are said to
+	// be stopped. Optional.
+	ending func()
+}
+
+// signals ends the context on an interrupt.
+func signals() (context.Context, context.CancelFunc) {
+	return signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+}
+
+// find is this machine's Centurion, or why there is none.
+func (r runCommand) find(errw io.Writer) (*centurion.Centurion, int) {
+	c, err := centurion.Find("forma/" + Version)
+	if errors.Is(err, centurion.ErrNotInstalled) {
+		return nil, unavailable(errw, r.word+" needs Centurion, which is not installed: install it ("+centurionAt+"), then run forma "+r.word+" again")
+	} else if err != nil {
+		return nil, fail(errw, err)
+	}
+	return c, ExitOK
+}
+
+// ready asks for all that a start needs: a Centurion that lists Forma's
+// workflows, and the agent host.
+func (r runCommand) ready(ctx context.Context, c *centurion.Centurion, h project.Home, errw io.Writer) int {
+	listing, err := c.Workflows(ctx)
+	if err != nil {
+		return r.centurionFailed(errw, c, err)
+	}
+	if !centurion.ClaudeCode() {
+		return unavailable(errw, r.word+" needs Claude Code, which is not installed: install it and sign in, then run forma "+r.word+" again")
+	}
+	dir := filepath.Join(resolveExisting(h.Dir), loops.FolderName) // where Centurion must list the workflows
+	if !lists(listing, dir) {
+		return r.unlisted(errw, c, dir)
+	}
+	return ExitOK
+}
+
+// projectOf is the project named, or that of the current directory.
+func projectOf(h project.Home, args []string, out, errw io.Writer) (project.Project, int) {
+	if len(args) == 1 {
+		p, err := h.Get(args[0])
+		if err != nil {
+			return p, refuse(errw, err)
+		}
+		return p, ExitOK
+	}
+	p, claimed, err := h.Find(".")
+	if err != nil {
+		return p, refuse(errw, err)
+	}
+	if !claimed {
+		return askHere(h, out, errw)
+	}
+	return p, ExitOK
+}
+
+// A shownRun is one run to show. Of a run that was named by its ID, neither
+// its project nor when it started is known.
+type shownRun struct {
+	id      string
+	name    string
+	started time.Time
+}
+
+// joinOrStart writes the folder of workflows and gives the active run of the
+// project, or starts one. The home's lock is held, so that two commands run at
+// once start one between them.
+func (r runCommand) joinOrStart(ctx context.Context, c *centurion.Centurion, conn *centurion.Conn, h project.Home, p project.Project,
+	input map[string]any, errw io.Writer) (run shownRun, joined bool, code int) {
+	run = shownRun{name: p.Name}
+	folder, err := workflowFolder(h)
+	if err != nil {
+		return run, false, fail(errw, err)
+	}
+	listing, err := c.Workflows(ctx)
+	if err != nil {
+		return run, false, r.centurionFailed(errw, c, err)
+	}
+	for _, w := range listing.Workflows {
+		if strings.HasPrefix(w.Name, loops.Prefix+"/") && len(w.Problems) > 0 {
+			return run, false, unavailable(errw, fmt.Sprintf("Centurion cannot load %s: %s; see centurion workflow list", w.Name, w.Problems[0]))
+		}
+	}
+	unlock, err := h.Lock()
+	if err != nil {
+		return run, false, fail(errw, err)
+	}
+	defer unlock()
+	active, err := r.active(ctx, conn, p.ID)
+	if err != nil {
+		return run, false, r.centurionFailed(errw, c, err)
+	}
+	if len(active) > 0 {
+		run.id, run.started = active[0].ID, active[0].Created
+		return run, true, ExitOK
+	}
+	if r.before != nil {
+		if done, code := r.before(); done {
+			return run, false, code
+		}
+	}
+	// The command's workflow and those it runs as children.
+	var names []string
+	var version uint64
+	for _, w := range folder.Workflows {
+		if w.Name != r.workflow && !strings.HasPrefix(w.Name, r.workflow+"-") {
+			continue
+		}
+		names = append(names, w.Name)
+		if w.Name == r.workflow {
+			version = w.Version
+		}
+	}
+	if err := c.Install(ctx, names...); err != nil {
+		return run, false, unavailable(errw, "Centurion did not take Forma's "+r.word+": "+err.Error())
+	}
+	made, err := c.Start(ctx, r.workflow, version, input, r.budget)
+	if err != nil {
+		return run, false, fail(errw, fmt.Errorf("start %s: %w", r.word, err))
+	}
+	run.id, run.started = made.ID, made.Created
+	return run, false, ExitOK
+}
+
+func unavailable(errw io.Writer, why string) int {
+	fmt.Fprintln(errw, "forma:", why)
+	return ExitUnavailable
+}
+
+func (r runCommand) centurionFailed(errw io.Writer, c *centurion.Centurion, err error) int {
+	var daemon *centurion.DaemonError
+	switch {
+	case errors.Is(err, centurion.ErrTooOld):
+		return unavailable(errw, r.word+" needs a newer Centurion than "+c.Program+
+			": update it, stop its daemon with centurion serve stop, then run forma "+r.word+" again")
+	case errors.As(err, &daemon):
+		return unavailable(errw, daemon.Error())
+	}
+	return unavailable(errw, "Centurion cannot be used: "+err.Error())
+}
+
+func (r runCommand) unlisted(errw io.Writer, c *centurion.Centurion, dir string) int {
+	fmt.Fprintf(errw, "forma: Centurion does not list Forma's workflows: add these lines to %s, then run forma %s again:\n\n%s\n",
+		c.ConfigFile(), r.word, loops.Folder{Path: dir}.Config())
+	return ExitUnavailable
+}
+
+// resolveExisting resolves the links of the part of a path that exists, and
+// keeps the rest: the home and the folder in it may not be made yet.
+func resolveExisting(path string) string {
+	if abs, err := filepath.Abs(path); err == nil {
+		path = abs
+	}
+	rest := ""
+	for {
+		if resolved, err := filepath.EvalSymlinks(path); err == nil {
+			return filepath.Join(resolved, rest)
+		}
+		parent := filepath.Dir(path)
+		if parent == path {
+			return filepath.Join(path, rest)
+		}
+		path, rest = parent, filepath.Join(filepath.Base(path), rest)
+	}
+}
+
+func lists(listing centurion.Listing, dir string) bool {
+	for _, f := range listing.Folders {
+		if resolveExisting(f.Path) == dir {
+			return true
+		}
+	}
+	return false
+}
+
+// active is the runs of the command's workflow on the project that have not
+// ended.
+func (r runCommand) active(ctx context.Context, conn *centurion.Conn, projectID string) ([]centurion.Run, error) {
+	live, err := conn.Live(ctx, r.workflow)
+	if err != nil {
+		return nil, err
+	}
+	var out []centurion.Run
+	for _, run := range live {
+		var input struct {
+			Project string `json:"project"`
+		}
+		if json.Unmarshal(run.Input, &input) == nil && input.Project == projectID {
+			out = append(out, run)
+		}
+	}
+	return out, nil
+}
+
+func (r runCommand) stop(ctx context.Context, c *centurion.Centurion, conn *centurion.Conn, p project.Project, out, errw io.Writer) int {
+	active, err := r.active(ctx, conn, p.ID)
+	if err != nil {
+		return r.centurionFailed(errw, c, err)
+	}
+	if len(active) == 0 {
+		fmt.Fprintf(errw, "forma: no %s of %s is active\n", r.word, p.Name)
+		return ExitProblems
+	}
+	for _, run := range active {
+		if err := c.Cancel(ctx, run.ID, "forma "+r.word+" --stop"); err != nil {
+			return fail(errw, fmt.Errorf("stop %s: %w", run.ID, err))
+		}
+	}
+	if r.ending != nil {
+		r.ending()
+	}
+	for _, run := range active {
+		fmt.Fprintf(out, "Stopped the %s of %s (run %s). %s\n", r.word, p.Name, run.ID, r.stopped)
+	}
+	return ExitOK
+}
+
+// joined tells a person that the run shown is one that was active already.
+func (r runCommand) joined(out io.Writer, name string, given bool) {
+	fmt.Fprintf(out, "%s of %s is already active: joining it.\n", r.a, name)
+	if given {
+		fmt.Fprintf(out, "It keeps the options it was started with. To start over: forma %s --stop, then forma %s.\n", r.word, r.word)
+	}
+}
+
+// onTerminal reports whether the run screen can be drawn.
+func onTerminal(out io.Writer) bool {
+	in, ok := stdin.(*os.File)
+	to, ok2 := out.(*os.File)
+	return ok && ok2 && terminal(in) && terminal(to) && os.Getenv("TERM") != "dumb"
+}
+
+// show shows a run until it ends or the person leaves. words gives the result
+// and the error of one that has ended.
+func (r runCommand) show(ctx context.Context, c *centurion.Centurion, run shownRun,
+	words func(etui.State, centurion.Info) (string, string), out, errw io.Writer) int {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	screen := onTerminal(out)
+	waits := false
+	source := &centurion.Source{Centurion: c, Run: run.id, Hold: screen, Words: words,
+		Reason: "forma " + r.word, Steps: r.steps, Progress: r.progress}
+	if !screen {
+		// Nothing can be answered here, so there is nothing to wait for.
+		source.Waiting = func() { waits = true; cancel() }
+	}
+	again := "forma " + r.word + " --run " + run.id
+	outcome, err := etui.Run(ctx, source, etui.Options{
+		RunID: run.id, Started: run.started, In: stdin, Out: out,
+		AnswerHint: func(etui.Prompt) string { return "in a terminal, run: " + again },
+	})
+	state := outcome.State
+	switch {
+	case state.Final():
+		switch state {
+		case etui.Finished:
+			return ExitOK
+		case etui.Failed:
+			fmt.Fprintf(errw, "forma: %s failed (exit code %d)\n", r.word, ExitProblems)
+		}
+		return ExitProblems
+	case waits:
+		fmt.Fprintf(out, "%s waits for your answer. In a terminal, run: %s\n%s\n", r.noun, again, r.lasts)
+		return ExitWaiting
+	case err != nil && !errors.Is(err, context.Canceled):
+		return fail(errw, err)
+	}
+	back := again
+	if run.name != "" {
+		back = "forma " + r.word + " " + run.name + " (or, once it has ended, " + again + ")"
+	}
+	fmt.Fprintf(out, "%s goes on. To come back: %s\n%s\n", r.noun, back, r.lasts)
+	return ExitOK
+}

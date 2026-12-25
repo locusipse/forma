@@ -1,4 +1,4 @@
-"""A stand-in for Centurion, for the tests of forma extract: a `centurion`
+"""A stand-in for Centurion, for the tests of forma extract and forma build: a `centurion`
 program that lists and installs, and a daemon that keeps to the run contract
 and the engine's daemon protocol. It runs no workflow: a test says what the run
 does. No Centurion is needed and no model is called."""
@@ -52,9 +52,10 @@ def programs(folder, listed=None):
 class Daemon:
     """The daemon of one database, in threads of the test."""
 
-    def __init__(self, database, ops=OPS):
+    def __init__(self, database, ops=OPS, workflow="forma/extract"):
         self.path = str(database) + ".sock"
         self.ops = ops
+        self.workflow = workflow
         self.lock = threading.Condition()
         self.runs = {}  # by id: {"input", "status", "gates", "events", "result", "error", "step"}
         self.requests = []  # every request's (op, args)
@@ -174,7 +175,7 @@ class Daemon:
         if op in ("daemon.hold", "daemon.release"):
             return {"hold_id": "hold-1"}
         if op == "bundle.list":
-            return {"bundles": [{"name": "forma/extract", "version": 1, "definition_id": "extract-definition"}]}
+            return {"bundles": [{"name": self.workflow, "version": 1, "definition_id": "extract-definition"}]}
         if op == "run.list":
             return {"runs": [self.row(i) for i, r in self.runs.items() if r["status"] not in ("completed", "failed", "cancelled")],
                     "next": None}
