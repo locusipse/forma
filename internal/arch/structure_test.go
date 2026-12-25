@@ -40,7 +40,7 @@ func structure(t *testing.T, root string) []Finding {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pl, more, err := LoadPlacement(g)
+	pl, more, err := LoadPlacement(g, nil)
 	if err != nil || pl == nil {
 		t.Fatalf("placement: %v %v", pl, err)
 	}

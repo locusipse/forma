@@ -20,6 +20,9 @@ type VersionReport struct {
 	Changes     []ItemChange
 	Proposed    string // "" when nothing changed
 	Uncommitted bool   // the graph has changes that are not counted
+	// The history is shallow and lacks the commit that set Current, so
+	// nothing is compared or proposed.
+	Unknown bool
 }
 
 // VersionReport reads what changed since the version of the project with the
@@ -29,7 +32,7 @@ func (h Home) VersionReport(ref string) (VersionReport, error) {
 	if err != nil {
 		return VersionReport{}, err
 	}
-	p := &Provider{found}
+	p := &Provider{Project: found}
 	r := VersionReport{Project: found}
 	head, err := p.Head()
 	if err != nil {
@@ -53,6 +56,10 @@ func (h Home) VersionReport(ref string) (VersionReport, error) {
 		return r, nil
 	}
 	if r.Since, err = p.versionSetAt(r.Current); err != nil {
+		return r, err
+	}
+	if cut, err := p.shallowAt(r.Since); err != nil || cut {
+		r.Since, r.Unknown = "", cut
 		return r, err
 	}
 	then, err := p.At(r.Since)

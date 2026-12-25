@@ -1,0 +1,214 @@
+{
+  "forma": "graph-view",
+  "version": 1,
+  "hash": "1d6a1b77ebeb0d78bba4c231b3c2d69e791ff09845c5f5e47ab9b8a9b952a058",
+  "product": {
+    "id": "PROD-01a27f60-0000-7000-8000-000000000001",
+    "short": "PROD-00000001",
+    "name": "product"
+  },
+  "nodes": [
+    {
+      "id": "SYS-01a27f60-0000-7000-8000-000000000002",
+      "short": "SYS-00000002",
+      "name": "app",
+      "kind": "system",
+      "parent": "",
+      "system": "app",
+      "level": 2,
+      "depth": 1,
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 2,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 2
+        }
+      },
+      "inside": {
+        "status": "unknown",
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 10
+        },
+        "failing": [],
+        "stale": [],
+        "stale_failing": []
+      }
+    },
+    {
+      "id": "LIB-01a27f60-0000-7000-8000-000000000003",
+      "short": "LIB-00000003",
+      "name": "app.current",
+      "kind": "library",
+      "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+      "system": "app",
+      "level": 3,
+      "depth": 2,
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 2,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 2
+        }
+      },
+      "links": [
+        {
+          "other_project": "PRJ-01a2b000-0000-7000-8000-000000000002",
+          "item": "EXP-01a2b000-0000-7000-8000-0000000000a2",
+          "follow": "latest",
+          "state": "current",
+          "versions_behind": 0,
+          "other_project_name": "shop",
+          "item_names": [
+            "stop"
+          ],
+          "item_node": "SYS-01a2b001-0000-7000-8000-000000000002"
+        }
+      ]
+    },
+    {
+      "id": "LIB-01a27f60-0000-7000-8000-000000000004",
+      "short": "LIB-00000004",
+      "name": "app.behind",
+      "kind": "library",
+      "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+      "system": "app",
+      "level": 3,
+      "depth": 2,
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 2,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 2
+        }
+      },
+      "links": [
+        {
+          "other_project": "PRJ-01a2b000-0000-7000-8000-000000000002",
+          "item": "EXP-01a2b000-0000-7000-8000-0000000000a1",
+          "follow": "pinned",
+          "state": "changed",
+          "versions_behind": 1,
+          "other_project_name": "shop",
+          "item_names": [
+            "run"
+          ],
+          "item_node": "SYS-01a2b001-0000-7000-8000-000000000002"
+        }
+      ]
+    },
+    {
+      "id": "LIB-01a27f60-0000-7000-8000-000000000005",
+      "short": "LIB-00000005",
+      "name": "app.broken",
+      "kind": "library",
+      "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+      "system": "app",
+      "level": 3,
+      "depth": 2,
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 2,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 2
+        }
+      },
+      "links": [
+        {
+          "other_project": "PRJ-01a2b000-0000-7000-8000-000000000002",
+          "item": "EXP-01a2b000-0000-7000-8000-0000000000a3",
+          "follow": "latest",
+          "state": "broken",
+          "versions_behind": 0,
+          "other_project_name": "shop",
+          "problem": "project shop no longer exposes the item"
+        }
+      ]
+    },
+    {
+      "id": "LIB-01a27f60-0000-7000-8000-000000000006",
+      "short": "LIB-00000006",
+      "name": "app.unresolved",
+      "kind": "library",
+      "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+      "system": "app",
+      "level": 3,
+      "depth": 2,
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 2,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 2
+        }
+      },
+      "links": [
+        {
+          "other_project": "PRJ-01a2b000-0000-7000-8000-0000000000ff",
+          "item": "EXP-01a2b000-0000-7000-8000-0000000000a1",
+          "follow": "latest",
+          "state": "unresolved",
+          "versions_behind": null,
+          "problem": "no project of this machine has the ID PRJ-01a2b000-0000-7000-8000-0000000000ff"
+        }
+      ]
+    },
+    {
+      "id": "LIB-01a27f60-0000-7000-8000-000000000007",
+      "short": "LIB-00000007",
+      "name": "app.plain",
+      "kind": "library",
+      "parent": "SYS-01a27f60-0000-7000-8000-000000000002",
+      "system": "app",
+      "level": 3,
+      "depth": 2,
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 2,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 2
+        }
+      }
+    }
+  ],
+  "edges": []
+}

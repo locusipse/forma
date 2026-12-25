@@ -22,6 +22,7 @@ import (
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/diag"
+	"github.com/locusipse/forma/internal/project"
 	"github.com/locusipse/forma/internal/store"
 )
 
@@ -180,6 +181,13 @@ type server struct {
 	mu   sync.Mutex
 	snap *store.Snapshot // the rows of the graph as of snap.Hash
 
+	links  project.StateCache // what linked projects expose
+	others map[string]*server // the servers of other projects, by ID
+	// as names the project of a server of others; results is the hash of the
+	// results file its view was built with.
+	as      *viewProject
+	results string
+
 	// betweenReads, when set, runs after the view is made current and before
 	// a query reads it. Tests use it to change the files in that window.
 	betweenReads func()
@@ -218,6 +226,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.apiQuery(w, r, strings.TrimPrefix(name, "/api/query/"))
 	case name == "/api/notes":
 		s.apiNotes(w, r)
+	case strings.HasPrefix(name, projectsRoute) && project.IsFolder(s.p.root):
+		s.apiProject(w, r, strings.TrimPrefix(name, projectsRoute))
 	case name == "/api" || strings.HasPrefix(name, "/api/"):
 		respondError(w, http.StatusNotFound, "no such route; the routes are /api/graph, /api/query/<name> and /api/notes")
 	default:
@@ -350,6 +360,8 @@ type graphView struct {
 	Hash     string                      `json:"hash"`
 	// Product names the root of the graph, which is not among the nodes.
 	Product *viewProduct `json:"product,omitempty"`
+	// Project is there only in the graph of a linked project.
+	Project *viewProject `json:"project,omitempty"`
 	Nodes   []viewNode   `json:"nodes"`
 	Edges   []viewEdge   `json:"edges"`
 }
@@ -383,6 +395,8 @@ type viewNode struct {
 	Evals    viewEvals `json:"evals"`
 	// Inside rolls up the nodes nested in this one; absent when there are none.
 	Inside *viewInside `json:"inside,omitempty"`
+	// Links are those of a node of a project folder to other projects.
+	Links []viewLink `json:"links,omitempty"`
 }
 
 // viewEvals is a node's roll-up, as the status query gives it.
@@ -460,6 +474,11 @@ func (s *server) apiGraph(w http.ResponseWriter, r *http.Request) {
 		evals[n.ID] = viewEvals{n.Status, n.Total, n.Counts}
 	}
 	view := newGraphView(snap, evals)
+	view.Project = s.as
+	if err := s.addLinks(&view); err != nil {
+		s.fail(w, err)
+		return
+	}
 	if r.URL.Query().Get("diagrams") == "1" {
 		view.Diagrams = snap.Diagrams
 	}

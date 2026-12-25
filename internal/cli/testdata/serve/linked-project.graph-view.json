@@ -1,0 +1,77 @@
+{
+  "forma": "graph-view",
+  "version": 1,
+  "hash": "826dba30912817c57dfccf4728f782470e858f30a00bc952cd653abae6f740c6",
+  "product": {
+    "id": "PROD-01a2b001-0000-7000-8000-000000000001",
+    "short": "PROD-00000001",
+    "name": "product"
+  },
+  "project": {
+    "id": "PRJ-01a2b000-0000-7000-8000-000000000002",
+    "name": "shop"
+  },
+  "nodes": [
+    {
+      "id": "SYS-01a2b001-0000-7000-8000-000000000002",
+      "short": "SYS-00000002",
+      "name": "api",
+      "kind": "system",
+      "parent": "",
+      "system": "api",
+      "level": 2,
+      "depth": 1,
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 3,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 3
+        }
+      },
+      "inside": {
+        "status": "unknown",
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 2
+        },
+        "failing": [],
+        "stale": [],
+        "stale_failing": []
+      }
+    },
+    {
+      "id": "LIB-01a2b001-0000-7000-8000-000000000003",
+      "short": "LIB-00000003",
+      "name": "api.store",
+      "kind": "library",
+      "parent": "SYS-01a2b001-0000-7000-8000-000000000002",
+      "system": "api",
+      "level": 3,
+      "depth": 2,
+      "flagged": false,
+      "evals": {
+        "status": "unknown",
+        "total": 2,
+        "counts": {
+          "pass": 0,
+          "fail": 0,
+          "skip": 0,
+          "stale": 0,
+          "stale_fail": 0,
+          "unknown": 2
+        }
+      }
+    }
+  ],
+  "edges": []
+}

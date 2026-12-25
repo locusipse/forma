@@ -27,7 +27,12 @@ edit: it is the authority.
 - A reference inside a manifest (`parent`, `requires[].node`, `about`,
   `supersedes`, `supersededBy`, `cites[].ref`, a placement's `node`) is a full
   ID, never a name.
-- `graph/placement.json` maps nodes to code. Leave it alone unless asked.
+- `graph/placement.json` maps nodes to code. Leave it alone unless asked. In a
+  project folder (it holds `project.json`) each place also names its
+  `repository`, and its path is relative to that repository.
+- A `requires` entry with `project` and `item` is a link to something another
+  project exposes, and an `exposes` entry's `id` is what such a link names.
+  Leave both exactly as they are: `forma` writes them.
 - Notes and comments about a node are not kept in the graph: they are in the
   notes database, keyed by the node's ID. Write no `notes` field.
 

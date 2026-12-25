@@ -43,7 +43,11 @@ func runLint(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	_, placeProblems, err := arch.LoadPlacement(g)
+	_, repos, err := placedIn(g)
+	if err != nil {
+		return fail(errw, err)
+	}
+	_, placeProblems, err := arch.LoadPlacement(g, repos)
 	if err != nil {
 		return fail(errw, err)
 	}

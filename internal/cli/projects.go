@@ -180,6 +180,11 @@ func runProjectVersion(args []string, out, errw io.Writer) int {
 		current = "none"
 	}
 	fmt.Fprintf(out, "version: %s\n", current)
+	if r.Unknown {
+		fmt.Fprintf(out, "the commit that set version %s is not in the history of the project folder, which is shallow: nothing is compared and no version is proposed\n", current)
+		fmt.Fprintf(out, "fetch the whole history: git -C %s fetch --unshallow\n", r.Project.Dir)
+		return ExitProblems
+	}
 	if len(r.Changes) == 0 {
 		fmt.Fprintln(out, "exposed items: no change")
 	} else {

@@ -21,19 +21,25 @@ import (
 //	  {"node": "LIB-...", "path": "src/search/", "language": "go"}
 //	]}
 //
-// A place names a node by its ID.
+// A place names a node by its ID. In a project folder, where the code is
+// elsewhere, a place also names one of the project's repositories and its path
+// is relative to that repository.
 const PlacementFile = "placement.json"
 
 // Languages are the values of the language key of a place.
 var Languages = []string{"go", "c", "cpp", "ts", "js"}
 
+// Repositories are those of the project whose folder holds the graph.
+type Repositories struct{ Names []string }
+
 // A Place is one valid entry of the placement file: a node and the files it
 // holds.
 type Place struct {
-	Node     *Node
-	Path     string // as written
-	Language string
-	Loc      diag.Loc
+	Node       *Node
+	Repository string // "" for a graph beside its code
+	Path       string // as written
+	Language   string
+	Loc        diag.Loc
 
 	clean  string // slash-separated, no trailing slash; "" for the project folder
 	folder bool
@@ -50,8 +56,10 @@ type Placement struct {
 // LoadPlacement reads the placement file of the graph's folder and checks it
 // against the graph. It returns a nil Placement when the folder has no
 // placement file. The problems are sorted by file, line and column; an entry
-// with an error is not part of the Placement.
-func LoadPlacement(g *Graph) (*Placement, []diag.Problem, error) {
+// with an error is not part of the Placement. repos is nil for a graph beside
+// its code, where a place may name no repository; in a project folder it holds
+// the names a place may give, and every place gives one.
+func LoadPlacement(g *Graph, repos *Repositories) (*Placement, []diag.Problem, error) {
 	file := filepath.Join(g.Dir, PlacementFile)
 	src, err := os.ReadFile(file)
 	if errors.Is(err, os.ErrNotExist) {
@@ -95,7 +103,7 @@ func LoadPlacement(g *Graph) (*Placement, []diag.Problem, error) {
 	named := map[string]bool{} // IDs that a place names, even one with another error
 	byPath := map[string]*Place{}
 	for i, item := range list {
-		if p := pl.place(g, i, item, loc, placed, byPath, named, add); p != nil {
+		if p := pl.place(g, repos, i, item, loc, placed, byPath, named, add); p != nil {
 			pl.Places = append(pl.Places, p)
 		}
 	}
@@ -118,7 +126,7 @@ func LoadPlacement(g *Graph) (*Placement, []diag.Problem, error) {
 // has an error. A node and a path the entry names are recorded even when the
 // entry has another error, so that a later entry naming either is reported
 // as a duplicate.
-func (pl *Placement) place(g *Graph, i int, item any, loc diag.Loc, placed map[*Node]*Place, byPath map[string]*Place, named map[string]bool,
+func (pl *Placement) place(g *Graph, repos *Repositories, i int, item any, loc diag.Loc, placed map[*Node]*Place, byPath map[string]*Place, named map[string]bool,
 	add func(code, field, format string, args ...any)) *Place {
 	at := fmt.Sprintf("places[%d]", i)
 	bad := false
@@ -136,7 +144,7 @@ func (pl *Placement) place(g *Graph, i int, item any, loc diag.Loc, placed map[*
 		return nil
 	}
 	for key := range m {
-		if key != "node" && key != "path" && key != "language" {
+		if key != "node" && key != "path" && key != "language" && (key != "repository" || repos == nil) {
 			fail("unknown-property", key, "is not a key of a place")
 		}
 	}
@@ -159,6 +167,17 @@ func (pl *Placement) place(g *Graph, i int, item any, loc diag.Loc, placed map[*
 	if langOK && !contains(Languages, lang) {
 		fail("unknown-language", "language", "%q is not a language (the languages are %s)", lang, strings.Join(Languages, ", "))
 		langOK = false
+	}
+	repo, repoOK := "", true
+	if repos != nil {
+		if repo, repoOK = str("repository"); repoOK && !contains(repos.Names, repo) {
+			has := "it has " + strings.Join(repos.Names, ", ")
+			if len(repos.Names) == 0 {
+				has = "it has none"
+			}
+			fail("unknown-repository", "repository", "%q is no repository of the project (%s)", repo, has)
+			repoOK = false
+		}
 	}
 	if !idOK || !pathOK {
 		return nil
@@ -184,20 +203,24 @@ func (pl *Placement) place(g *Graph, i int, item any, loc diag.Loc, placed map[*
 
 	clean, folder, ok := cleanPlacePath(written)
 	if !ok {
-		fail("bad-path", "path", "%q is no path inside the project folder: write it relative to the folder that holds graph/", written)
+		if repos != nil {
+			fail("bad-path", "path", "%q is no path inside a repository: write it relative to the repository's folder", written)
+		} else {
+			fail("bad-path", "path", "%q is no path inside the project folder: write it relative to the folder that holds graph/", written)
+		}
 	} else if langOK && lang == "go" && !folder {
 		fail("bad-path", "path", "%q is a file: a Go node is placed on a package folder (a path ending in /), because a Go import names a package", written)
 		ok = false
-	} else if prev := byPath[clean]; prev != nil {
+	} else if prev := byPath[repo+"\x00"+clean]; repoOK && prev != nil {
 		fail("duplicate-path", "path", "%q is already the path of another place at %s", written, prev.Loc)
 		ok = false
 	}
-	pp := &Place{Node: node, Path: written, Language: lang, Loc: diag.Loc{File: loc.File, Line: 1, Col: 1}, clean: clean, folder: folder}
+	pp := &Place{Node: node, Repository: repo, Path: written, Language: lang, Loc: diag.Loc{File: loc.File, Line: 1, Col: 1}, clean: clean, folder: folder}
 	if nodeOK {
 		placed[node] = pp
 	}
-	if ok {
-		byPath[clean] = pp
+	if ok && repoOK {
+		byPath[repo+"\x00"+clean] = pp
 	}
 	if bad {
 		return nil
@@ -253,6 +276,23 @@ func (pl *Placement) Owner(p string) *Node {
 		}
 	}
 	return nil
+}
+
+// In is the places of one repository of a project: Owner and Langs of the
+// result answer for paths relative to that repository.
+func (pl *Placement) In(repository string) *Placement {
+	out := &Placement{File: pl.File}
+	for _, p := range pl.Places {
+		if p.Repository == repository {
+			out.Places = append(out.Places, p)
+		}
+	}
+	for _, p := range pl.byLength {
+		if p.Repository == repository {
+			out.byLength = append(out.byLength, p)
+		}
+	}
+	return out
 }
 
 // Langs are the readers the placed languages need, without repeats.

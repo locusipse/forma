@@ -17,8 +17,9 @@ import (
 // A graphProject is a project folder with a graph in it and the two
 // databases beside the graph.
 type graphProject struct {
-	root string // the project folder; the databases are in root/.forma
-	dir  string // the graph folder, which holds the node folders
+	root  string // the project folder; the databases are in root/.forma
+	dir   string // the graph folder, which holds the node folders
+	views string // the folder of the view in place of root/.forma, or ""
 }
 
 // openGraphProject finds the graph of the folder named. The project folder is
@@ -36,10 +37,13 @@ func openGraphProject(named string) (graphProject, error) {
 			root = parent
 		}
 	}
-	return graphProject{root, dir}, nil
+	return graphProject{root: root, dir: dir}, nil
 }
 
 func (p graphProject) viewPath() string {
+	if p.views != "" {
+		return filepath.Join(p.views, store.ViewFile)
+	}
 	return filepath.Join(p.root, store.Folder, store.ViewFile)
 }
 
