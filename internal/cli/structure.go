@@ -58,6 +58,14 @@ func runStructureCheck(root, codeDir string, asJSON bool, out, errw io.Writer) i
 	if err != nil {
 		return fail(errw, err)
 	}
+	// The paths of a project folder's repositories may have been corrected in Planar.
+	if isProjectFolder(root) {
+		h, err := openHome(errw)
+		if err != nil {
+			return fail(errw, err)
+		}
+		h.Sync()
+	}
 	project, repos, err := placedIn(g)
 	if err != nil {
 		return fail(errw, err)
