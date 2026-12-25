@@ -82,7 +82,9 @@ and reports `forma impact` against a copy of the graph it started from, so you
 read the result as an ordinary diff and accept, correct or reject it. The
 exceptions are `shape-check`, which edits nothing and returns a report, and
 `queue`, which only moves the status of records you decided. None commits, and
-a record's status moves only with `forma record`. Each skill lists the questions
+a record's status moves only with `forma record`, which itself commits a change
+you accept in a [project folder](docs/guides/projects.md#commits-in-a-project-folder).
+Each skill lists the questions
 it may stop on in a `questions.json` beside it.
 
 | Skill | Use it to |

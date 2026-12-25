@@ -4,12 +4,15 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
+	"path/filepath"
 	"sort"
 	"strings"
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/atomicfile"
 	"github.com/locusipse/forma/internal/diag"
+	"github.com/locusipse/forma/internal/project"
 )
 
 // recordMoves are the moves of a record's status that the program makes, by
@@ -19,8 +22,8 @@ var recordMoves = arch.RecordMoves
 // runRecord moves a record to another status by rewriting the status in its
 // manifest and nothing else the file holds, and for a decision the one key
 // that names its successor, and for a question the one key that holds its
-// answer. It does not commit. With --since it moves
-// nothing: it lists the records whose status changed since a commit.
+// answer. It commits nothing but an accepted change in a project folder. With
+// --since it moves nothing: it lists the records whose status changed since a commit.
 func runRecord(args []string, out, errw io.Writer) int {
 	fs := newFlags("record", "[--answer <option>] [--notes <text>] [--if-hash <hash>] [dir] <ref> <status>\n   or: forma record --since <commit> [--json] [dir]", errw)
 	by := fs.String("by", "", "for a decision moved to superseded: the decision that replaces it, which the manifest then names")
@@ -64,7 +67,62 @@ func runRecord(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	return moveRecord(dir, ref, status, *by, *answer, *notes, *ifHash, out, errw)
+	move := func() int { return moveRecord(dir, ref, status, *by, *answer, *notes, *ifHash, out, errw) }
+	graph, err := filepath.Abs(dir)
+	if err != nil {
+		return fail(errw, err)
+	}
+	if folder := filepath.Dir(graph); status == arch.StatusAccepted && filepath.Base(graph) == project.GraphDir && project.IsFolder(folder) {
+		return acceptInProject(folder, ref, move, out, errw)
+	}
+	return move()
+}
+
+// acceptInProject accepts a proposal of the graph of a project folder and
+// commits the files of its change with the proposal, and nothing else there.
+// Nothing is applied when git could not commit it.
+func acceptInProject(folder, ref string, move func() int, out, errw io.Writer) int {
+	h, err := project.DefaultHome()
+	if err != nil {
+		return fail(errw, err)
+	}
+	unlock, err := h.Lock()
+	if err != nil {
+		return fail(errw, err)
+	}
+	defer unlock()
+	g, _, err := arch.Load(filepath.Join(folder, project.GraphDir))
+	if err != nil {
+		return fail(errw, err)
+	}
+	n, err := g.Resolve(ref)
+	if err != nil || !n.HasChange() || n.Manifest.Status != arch.StatusOpen {
+		return move() // no change is applied
+	}
+	files, err := n.Change()
+	if err != nil {
+		return fail(errw, err)
+	}
+	if _, err := project.Uncommitted(folder, project.GraphDir); err != nil {
+		return fail(errw, err)
+	}
+	if err := project.CanCommit(folder); err != nil {
+		return fail(errw, err)
+	}
+	paths := []string{path.Join(project.GraphDir, n.ID)}
+	for _, f := range files {
+		paths = append(paths, path.Join(project.GraphDir, f.Path))
+	}
+	defer project.HoldSignals()()
+	if code := move(); code != ExitOK {
+		return code
+	}
+	message := "Accept: " + n.Name
+	if err := project.Commit(folder, message, paths...); err != nil {
+		return fail(errw, fmt.Errorf("the change of %s is applied and not committed: %w; commit it in %s", n.Path, err, folder))
+	}
+	fmt.Fprintf(out, "committed in %s: %s\n", folder, message)
+	return ExitOK
 }
 
 // moveRecord moves the record ref of the graph in dir to status. With a hash

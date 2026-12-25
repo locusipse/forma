@@ -291,8 +291,9 @@ holds only the product node.
 
 Forma commits what it writes there: creating a project is one commit, and
 adding a repository, setting the version,
-[adding a link and moving a record](#commits) are each another. A commit holds only the files Forma
-wrote. Other edits in the folder, staged or not, stay as they are. Recording a
+[adding a link and moving a record](#commits) and accepting a proposal with a
+change are each another. A commit holds only the files Forma wrote, and for an
+accepted change the proposal too. Other edits in the folder, staged or not, stay as they are. Recording a
 path writes nothing in the folder and makes no commit.
 
 The commits use your git identity. When git has none, the command says what to

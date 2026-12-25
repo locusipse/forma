@@ -68,7 +68,7 @@ func runExtract(args []string, out, errw io.Writer) int {
 	case *maxRead < 8000 || *maxRead > 150000:
 		return fail(errw, errors.New("--max-read is from 8000 to 150000"))
 	}
-	h, err := project.DefaultHome()
+	h, err := openHome(errw)
 	if err != nil {
 		return fail(errw, err)
 	}

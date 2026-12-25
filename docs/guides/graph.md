@@ -1527,7 +1527,8 @@ decision and does not say so.
 **Accept it** with `forma record <proposal> accepted`: all of the change is
 applied, or none. Each file must be as it was in the base, and the result must
 have no lint error. Edits elsewhere in the graph do not matter. The command
-prints what the change touched. If it is cut off, run it again.
+prints what the change touched. If it is cut off, run it again. In a project
+folder it also makes one commit, of the files of the change and the proposal.
 
 **Send it back** with `forma record --notes "<why>" <proposal> rejected`. The
 proposal stays, with its change and the notes, and the drop it was made from is
@@ -1616,7 +1617,9 @@ Every other byte of the file stays as it was: the status is the one value
 rewritten, in quotes, beside the `supersededBy`, `answer` or `notes` that `--by`,
 `--answer` or `--notes` adds. After the write the program reads the
 graph again, and if the move left it with errors it puts the old file back and
-says so. It does not commit: the person commits.
+says so. It does not commit: the person commits. The one exception is an
+accepted change in a [project folder](projects.md#commits-in-a-project-folder),
+which Forma commits itself.
 
 A decision that becomes `superseded` needs a `supersededBy`, which lint
 requires. `--by <ref>` names the decision that replaces it. Records that cite
