@@ -267,8 +267,28 @@ the screen is open.
 which `forma workflows` also writes by itself. An installer can point Centurion
 at that folder. The workflow can be run without the command, with
 `centurion delivery start forma/extract --input '{"project": "PRJ-..."}'`
-and `centurion gate`; its inputs are `project`, `depth`, `max_cost_usd` and
-`max_read_bytes`. `delivery start` gives the run the same day.
+and `centurion gate`; its inputs are `project`, `depth`, `max_cost_usd`,
+`max_read_bytes` and `git`. `delivery start` gives the run the same day.
+`git` is what the command reads of your git settings, as a JSON string by
+folder: `{"<folder>": {"author_name": "", "author_email": "",
+"committer_name": "", "committer_email": "", "ignore": ""}}`. A run started
+without it has no git identity and ends with `graph`.
+
+### What a step has of yours
+
+Centurion gives each run an empty home of its own, so a step reads none of your
+git configuration, ssh keys, credential helpers or logins. The command reads,
+as you, what the steps need and puts it in the run's input:
+
+| Input | What | Where it is used |
+|---|---|---|
+| `git` | For the project folder and each repository: the author and committer `git var` gives there, and the path of your ignore file (`core.excludesFile`, else git's default) | The commits, and what counts as a change that is not committed |
+| `env` | Build only: `GOCACHE`, `GOMODCACHE` and `RUSTUP_HOME` | The commands of the evals |
+
+A step is also passed `PATH` and `TMPDIR`, and in a build `XDG_CACHE_HOME`,
+`GOPATH` and `LANG`, as Centurion's daemon has them. Nothing else of your git
+configuration applies in a run: a setting you have only there, such as the
+filters of Git LFS or `core.autocrlf`, is not in effect.
 
 ### Gates
 
@@ -451,11 +471,18 @@ the plan, are refused before anything is written.
 
 - **The builder runs nothing.** It cannot run a command or a test.
 - **The evals' commands run its code, as you, with your files and your network,
-  and no sandbox.** `make test` runs whatever Makefile and tests the builder
+  and no sandbox.** Their `HOME` is the run's own, empty at its start and kept
+  for the run, and `GIT_CONFIG_NOSYSTEM` is set
+  ([what a step has of yours](#what-a-step-has-of-yours)). What a tool keeps or
+  is set up with under your home is not there: a package installed with
+  `pip install --user`, settings written by `go env -w` or in `~/.npmrc`,
+  cargo's downloaded crates, your git identity (a test that commits sets its
+  own) and logins to private module or package servers. Go's two caches and
+  rustup's toolchains are yours, by the `env` input. `make test` runs whatever Makefile and tests the builder
   wrote, so a builder can also change what a command eval checks. Read the
   commands at the gate. They get no variable whose name starts with `FORMA_`,
   `CENTURION_`, `PLANAR_`, `ANTHROPIC_`, `CLAUDE_`, `OPENAI_`, `CODEX_` or
-  `GIT_`; each has five minutes. A command that outlives its run, as when the
+  `GIT_`, apart from `GIT_CONFIG_NOSYSTEM`; each has five minutes. A command that outlives its run, as when the
   daemon is killed, is not ended, and no further one starts when the step is
   signalled to stop. `--stop` waits a minute at most for them before it removes
   the worktrees.
@@ -490,7 +517,7 @@ the plan, are refused before anything is written.
 
 | Workflow | What it does |
 |---|---|
-| `forma/build` | Plans, asks, runs the waves, records and cleans up. Inputs `project`, `node`, `max_cost_usd` |
+| `forma/build` | Plans, asks, runs the waves, records and cleans up. Inputs `project`, `node`, `max_cost_usd`, `git`, `env` ([what a step has of yours](#what-a-step-has-of-yours)) |
 | `forma/build-unit` | Builds one unit: the builder's turns, the evals, the judge's turns and the commit |
 
 Both run the steps of `forma build-step` (`forma build-step help` lists them).

@@ -52,7 +52,8 @@ const buildUsageText = `Usage: forma build-step plan    <project> [--node NODE]
        forma build-step commit  <project> --unit U --graph H --branch B --base C --tree T  (outcomes on the standard input)
        forma build-step record  <project> --graph H --branch B                        (failures on the standard input)
        forma build-step clean   <project> [--branch B]
-These are the steps of the build workflow. Each takes --home DIR for Forma's home.
+These are the steps of the build workflow. Each takes --home DIR for Forma's home and --git JSON for
+the person's git settings.
 `
 
 var (
@@ -109,6 +110,7 @@ func runBuildStep(args []string, out, errw io.Writer) int {
 	x := &buildStep{out: out, errw: errw}
 	set := newFlags("build-step "+what, "<project>", errw)
 	home := set.String("home", "", "Forma's home (default: $FORMA_HOME or ~/.forma)")
+	users := set.String("git", "", gitUsage)
 	set.StringVar(&x.unit, "unit", "", "the unit's dotted name")
 	set.StringVar(&x.graph, "graph", "", "the graph hash that plan gave")
 	set.StringVar(&x.branch, "branch", "", "the build branch that plan gave")
@@ -136,6 +138,9 @@ func runBuildStep(args []string, out, errw io.Writer) int {
 		return fail(errw, fmt.Errorf("--branch is %s<number>, not %q", build.BranchPrefix, x.branch))
 	case x.base != "" && !objectName.MatchString(x.base), x.tree != "" && !objectName.MatchString(x.tree):
 		return fail(errw, errors.New("--base and --tree are full object names"))
+	}
+	if err := gitUsers(*users); err != nil {
+		return fail(errw, err)
 	}
 	var err error
 	if x.home, x.project, err = stepProject(*home, pos[0]); err != nil {

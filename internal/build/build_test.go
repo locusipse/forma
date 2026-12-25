@@ -71,12 +71,14 @@ func TestSettle(t *testing.T) {
 
 func TestACommandIsEndedWithAllItStarted(t *testing.T) {
 	t.Setenv("FORMA_HOME", "/nowhere")
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1") // as a run of Centurion has it
+	t.Setenv("GIT_DIR", "/nowhere")
 	dir := t.TempDir()
 	got := RunCommands(context.Background(), dir, Eval{Commands: [][]string{{"sh", "-c", "sleep 30 & wait"}}}, 100*time.Millisecond)
 	if got.Status != store.StatusFail || !strings.Contains(got.Detail, "did not end") {
 		t.Fatalf("%+v", got)
 	}
-	got = RunCommands(context.Background(), dir, Eval{Commands: [][]string{{"sh", "-c", "test -z \"$FORMA_HOME\""}, {"false"}, {"true"}}}, time.Minute)
+	got = RunCommands(context.Background(), dir, Eval{Commands: [][]string{{"sh", "-c", "test -z \"$FORMA_HOME$GIT_DIR\" && test \"$GIT_CONFIG_NOSYSTEM\" = 1"}, {"false"}, {"true"}}}, time.Minute)
 	if got.Status != store.StatusFail || strings.Count(got.Detail, "succeeded") != 1 || !strings.Contains(got.Detail, "`false` failed") {
 		t.Fatalf("%+v", got)
 	}

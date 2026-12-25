@@ -111,6 +111,12 @@ func runBuild(args []string, out, errw io.Writer) int {
 	command := buildCommand
 	command.before = func() (bool, int) { return planBuild(h, p, *node, out, errw) }
 	input := map[string]any{"project": p.ID, "node": *node, "max_cost_usd": *maxCost}
+	if err := withGitUsers(input, p); err != nil {
+		return fail(errw, err)
+	}
+	if env := toolCaches(); len(env) > 0 {
+		input["env"] = env
+	}
 	run, joined, code := command.joinOrStart(ctx, c, conn, h, p, input, errw)
 	if code != ExitOK || run.id == "" {
 		return code

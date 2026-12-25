@@ -2,7 +2,7 @@
 -- `forma build-step look` gives the builder of a unit (first asking for a file, then writing, then after a failure) and
 -- what it gives the judge (of code that is wrong, and of code that holds).
 --
--- The scorers check structure and facts: that a builder asks only for files there are and writes inside the repository,
+-- The checks are of structure and facts: that a builder asks only for files there are and writes inside the repository,
 -- that a judge gives a verdict for every eval and names evidence for each, and that it is not told what a builder is.
 -- None checks wording. The forma program and the workflow have the last word.
 --
@@ -58,7 +58,7 @@ return {
     "cases/judge-fails.json",
     "cases/judge-passes.json",
   },
-  scorers = {
+  checks = {
     completed = function(_, output)
       return output.outcome == "completed", output.outcome
     end,

@@ -134,7 +134,8 @@ func Settle(evals []Eval, commands, verdicts []Outcome) (results []store.Result,
 }
 
 // A command is given no variable that names a tool's home or holds a key of a
-// model's vendor.
+// model's vendor. GIT_CONFIG_NOSYSTEM stays: a run sets it to keep the
+// machine's git configuration, and its credential helper, from its commands.
 var withheld = []string{"FORMA_", "CENTURION_", "PLANAR_", "ANTHROPIC_", "CLAUDE_", "OPENAI_", "CODEX_", "GIT_"}
 
 // RunCommands runs the commands of an eval in dir, one after another, and
@@ -143,7 +144,7 @@ var withheld = []string{"FORMA_", "CENTURION_", "PLANAR_", "ANTHROPIC_", "CLAUDE
 func RunCommands(ctx context.Context, dir string, e Eval, limit time.Duration) Outcome {
 	var env []string
 	for _, v := range os.Environ() {
-		if !slices.ContainsFunc(withheld, func(p string) bool { return strings.HasPrefix(v, p) }) {
+		if strings.HasPrefix(v, "GIT_CONFIG_NOSYSTEM=") || !slices.ContainsFunc(withheld, func(p string) bool { return strings.HasPrefix(v, p) }) {
 			env = append(env, v)
 		}
 	}

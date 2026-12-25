@@ -1,0 +1,91 @@
+package project
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestWhatGitSettingsSayIsReadAndGivenAgain(t *testing.T) {
+	home := t.TempDir()
+	for name, value := range map[string]string{"HOME": home, "XDG_CONFIG_HOME": "", "GIT_CONFIG_NOSYSTEM": "1",
+		"GIT_CONFIG_GLOBAL": filepath.Join(home, ".gitconfig")} {
+		t.Setenv(name, value)
+	}
+	for _, name := range []string{"GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"} {
+		t.Setenv(name, "")
+		os.Unsetenv(name)
+	}
+	write := func(path, text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	must := func(dir string, args ...string) {
+		t.Helper()
+		if _, err := git(dir, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := filepath.Join(t.TempDir(), "code")
+	must(home, "init", "-q", dir)
+	if got := ReadGitUser(dir); got != (GitUser{}) {
+		t.Fatalf("with no settings: %+v", got)
+	}
+	// Git's default ignore file, and an identity of this repository's own.
+	ignore := filepath.Join(home, ".config", "git", "ignore")
+	write(ignore, "*.local\n")
+	write(filepath.Join(home, ".gitconfig"), "[user]\nname = Ada\nemail = ada@home.test\n")
+	must(dir, "config", "user.email", "ada@work.test")
+	want := GitUser{"Ada", "ada@work.test", "Ada", "ada@work.test", ignore}
+	got := ReadGitUser(dir)
+	if got != want {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+	named := filepath.Join(home, "patterns")
+	write(named, "*.local\n")
+	write(filepath.Join(home, ".gitconfig"), "[core]\nexcludesFile = ~/patterns\n")
+	if got := ReadGitUser(dir).Ignore; got != named {
+		t.Fatalf("ignore file %q, want %q", got, named)
+	}
+
+	// As in a run: nothing of the home is read, and what was given is used.
+	empty := t.TempDir()
+	t.Setenv("HOME", empty)
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	must(dir, "config", "--unset", "user.email")
+	write(filepath.Join(dir, "notes.local"), "x\n")
+	if CanCommit(dir) == nil {
+		t.Fatal("an identity with none given")
+	}
+	GiveGitUsers(map[string]GitUser{dir: got})
+	t.Cleanup(func() { given = nil })
+	if err := CanCommit(dir); err != nil {
+		t.Fatal(err)
+	}
+	if said, err := git(dir, "status", "--porcelain"); err != nil || said != "" {
+		t.Fatalf("status %q %v", said, err)
+	}
+	if said, err := quietGit(dir, "var", "GIT_COMMITTER_IDENT"); err != nil || said[:len("Ada <ada@work.test>")] != "Ada <ada@work.test>" {
+		t.Fatalf("committer %q %v", said, err)
+	}
+	// An email set to nothing is an identity to git, and stays one in a run.
+	given = nil
+	t.Setenv("HOME", home)
+	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(home, ".gitconfig"))
+	write(filepath.Join(home, ".gitconfig"), "[user]\nname = Ada\nemail =\n")
+	got = ReadGitUser(dir)
+	if err := CanCommit(dir); err != nil || got.AuthorName != "Ada" || got.AuthorEmail != "" {
+		t.Fatalf("with an empty email: %+v %v", got, err)
+	}
+	t.Setenv("HOME", empty)
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	GiveGitUsers(map[string]GitUser{dir: got})
+	if err := CanCommit(dir); err != nil {
+		t.Fatal(err)
+	}
+}

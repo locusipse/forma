@@ -1,5 +1,5 @@
 """The turns of a build in loops/build/: the eval's cases hold what forma gives,
-and with a Centurion the eval passes on the recordings and each scorer fails a
+and with a Centurion the eval passes on the recordings and each check fails a
 reply that has its fault. No model is called.
 """
 import json
@@ -45,9 +45,9 @@ class Eval(WithCenturion):
     def test_the_eval_passes_replayed(self):
         ran = offline.evaluate(self.program, self.tmp, record.FAKE, "build")
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
-        self.assertIn("1 eval, 5 cases: 5 passed", ran.stdout)
+        self.assertIn("5 passed, 0 failed", ran.stdout)
 
-    def test_each_scorer_fails_a_reply_that_has_its_fault(self):
+    def test_each_check_fails_a_reply_that_has_its_fault(self):
         def faults(saved):
             saved["model"]["first"]["read"] = ["nothing.txt"]
             saved["search"]["repair"]["write"][0]["path"] = "../search.txt"

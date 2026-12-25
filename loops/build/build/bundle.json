@@ -25,20 +25,16 @@
         ],
         "env": {
           "pass": [
-            "HOME",
-            "GIT_AUTHOR_NAME",
-            "GIT_AUTHOR_EMAIL",
-            "GIT_COMMITTER_NAME",
-            "GIT_COMMITTER_EMAIL",
-            "GIT_CONFIG_GLOBAL",
             "PATH",
             "TMPDIR",
-            "XDG_CONFIG_HOME",
             "XDG_CACHE_HOME",
-            "GOCACHE",
-            "GOMODCACHE",
             "GOPATH",
             "LANG"
+          ],
+          "allow": [
+            "GOCACHE",
+            "GOMODCACHE",
+            "RUSTUP_HOME"
           ]
         },
         "max_deadline_ms": 3600000,

@@ -2,7 +2,7 @@
 -- `forma extract-step task` gives of them, at each step of extract, and once with a person's correction and once after a
 -- reply the program could not use.
 --
--- The scorers check structure and facts: that every repository and path a reply names is in the facts it was given, that
+-- The checks are of structure and facts: that every repository and path a reply names is in the facts it was given, that
 -- what is required is there, that it proposes what is missing and nothing that exists, and that a choice the code leaves
 -- open is asked. None checks wording. `forma extract-step check` has the last word.
 --
@@ -69,7 +69,7 @@ return {
     "cases/parts.json",
     "cases/features.json",
   },
-  scorers = {
+  checks = {
     completed = function(_, output)
       return output.outcome == "completed", output.outcome
     end,

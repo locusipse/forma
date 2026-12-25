@@ -28,6 +28,21 @@ func writeAnswer(v any, out, errw io.Writer) int {
 	return ExitOK
 }
 
+// gitUsers reads the --git flag of a step: the JSON the run's input holds.
+func gitUsers(given string) error {
+	if given == "" {
+		return nil
+	}
+	var users map[string]project.GitUser
+	if err := json.Unmarshal([]byte(given), &users); err != nil {
+		return fmt.Errorf("--git: %w", err)
+	}
+	project.GiveGitUsers(users)
+	return nil
+}
+
+const gitUsage = "the person's git settings by folder, as JSON"
+
 // stepProject finds the project a step is run on, in the home named or the
 // default one.
 func stepProject(home, ref string) (project.Home, project.Project, error) {
