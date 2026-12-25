@@ -599,6 +599,13 @@ and a change set too long for its gate. The model step also
 runs alone, with replies that are wrong in one way each. Without a Centurion these are
 skipped, and the no-copies check of `tests/test_loops.py` covers this loop too.
 
+## Extract
+
+[Extract](../loops/README.md#extract) has an eval beside its model step,
+`loops/extract/draft/draft_eval.lua`, on replies written by hand, and whole runs
+in [tests/test_extract_loop.py](../tests/test_extract_loop.py). Both need a
+Centurion; neither calls a model.
+
 ## Adding a case
 
 Make a folder under `cases/<skill>/<name>/` with a `case.json`. A shape's case

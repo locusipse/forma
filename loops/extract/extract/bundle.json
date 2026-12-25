@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "name": "extract",
+  "version": 1,
+  "entry": "extract.lua",
+  "lua_version": "5.5",
+  "engine_version": "lua-5.5-v11",
+  "input_contract": {
+    "schema_version": 1,
+    "additional_properties": true,
+    "required": {
+      "project": "string"
+    }
+  },
+  "authorized_principals": [
+    "local"
+  ],
+  "grants": [
+    {
+      "capability": "process.exec",
+      "limits": {
+        "worktree": "/REPLACE/WITH/FORMA/HOME",
+        "programs": [
+          "/REPLACE/WITH/FORMA/PROGRAM"
+        ],
+        "env": {
+          "pass": [
+            "HOME",
+            "GIT_AUTHOR_NAME",
+            "GIT_AUTHOR_EMAIL",
+            "GIT_COMMITTER_NAME",
+            "GIT_COMMITTER_EMAIL",
+            "GIT_CONFIG_GLOBAL",
+            "PATH",
+            "TMPDIR",
+            "XDG_CONFIG_HOME"
+          ]
+        },
+        "max_deadline_ms": 600000,
+        "max_output_bytes": 1048576
+      }
+    },
+    {
+      "capability": "turn.call",
+      "limits": {
+        "vendors": [
+          "claude"
+        ],
+        "models": {
+          "claude": [
+            "sonnet"
+          ]
+        },
+        "efforts": {
+          "claude": [
+            "medium"
+          ]
+        },
+        "max_budget_usd": 1,
+        "max_deadline_ms": 600000
+      }
+    },
+    {
+      "capability": "store.put",
+      "limits": {
+        "records": [
+          "gate",
+          "gate_settlement"
+        ]
+      }
+    },
+    {
+      "capability": "store.read",
+      "limits": {
+        "records": [
+          "gate_answer",
+          "steering_note"
+        ]
+      }
+    }
+  ]
+}

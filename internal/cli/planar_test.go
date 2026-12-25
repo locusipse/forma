@@ -109,7 +109,7 @@ func committedRepo(t *testing.T, name string) string {
 	return dir
 }
 
-func commits(t *testing.T, p project.Project) string {
+func commitCount(t *testing.T, p project.Project) string {
 	return gitOut(t, p.Dir, "rev-list", "--count", "HEAD")
 }
 
@@ -155,7 +155,7 @@ func planarCases(t *testing.T, program string) {
 		web := committedRepo(t, "web")
 		quiet(t, "project", "add", "shop")
 		shop := listed(t, w.h)[0]
-		before := commits(t, shop)
+		before := commitCount(t, shop)
 
 		w.install()
 		quiet(t, "project", "list")
@@ -165,7 +165,7 @@ func planarCases(t *testing.T, program string) {
 		if p := w.registry()["shop"]; p.ID != shop.ID || p.Folder != shop.Dir {
 			t.Errorf("%+v", p)
 		}
-		if after := commits(t, shop); after != before {
+		if after := commitCount(t, shop); after != before {
 			t.Errorf("the project folder gained a commit: %s, then %s", before, after)
 		}
 		if found, _ := exec.Command("grep", "-ril", "planar", shop.Dir).Output(); len(found) > 0 {
@@ -317,12 +317,12 @@ func planarCases(t *testing.T, program string) {
 		engine := committedRepo(t, "engine")
 		quiet(t, "project", "new", "--name", "shop")
 		shop := listed(t, w.h)[0]
-		before := commits(t, shop)
+		before := commitCount(t, shop)
 		code, _, errw := run("project", "add", "shop", taken)
 		if code != ExitProblems || !strings.Contains(errw, "already belongs to project elsewhere") {
 			t.Errorf("add: exit %d %q", code, errw)
 		}
-		if got := listed(t, w.h)[0]; len(got.Repositories) != 1 || commits(t, shop) != before {
+		if got := listed(t, w.h)[0]; len(got.Repositories) != 1 || commitCount(t, shop) != before {
 			t.Errorf("something was written: %+v", got)
 		}
 		if got := w.repositories("shop"); got != want("engine", engine) {

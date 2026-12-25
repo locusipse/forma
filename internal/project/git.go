@@ -29,8 +29,9 @@ var keptVariables = []string{
 	"GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM",
 }
 
-// git runs git in dir.
-func git(dir string, args ...string) (string, error) {
+// GitCommand is git run in dir, with none of the inherited variables that
+// could name another repository.
+func GitCommand(dir string, args ...string) *exec.Cmd {
 	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
 	for _, v := range os.Environ() {
 		if name, _, _ := strings.Cut(v, "="); !strings.HasPrefix(name, "GIT_") || slices.Contains(keptVariables, name) {
@@ -40,6 +41,12 @@ func git(dir string, args ...string) (string, error) {
 	cmd.Env = append(cmd.Env, "LC_ALL=C")
 	// See holdSignals.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	return cmd
+}
+
+// git runs git in dir.
+func git(dir string, args ...string) (string, error) {
+	cmd := GitCommand(dir, args...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

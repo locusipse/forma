@@ -1,0 +1,77 @@
+{
+  "atlas": {
+    "": {
+      "first": {
+        "nodes": [
+          {"name": "orders", "kind": "system", "intent": "Keeps the orders of the shop and serves them.", "code": [{"repository": "orders", "path": ""}], "requires": []},
+          {"name": "till", "kind": "system", "intent": "Takes payment for an order.", "code": [{"repository": "till", "path": ""}], "requires": []}
+        ],
+        "questions": [
+          {"about": "till", "question": "Must the till work when the orders service is down?", "options": ["Yes, it keeps a copy.", "No, it waits."]}
+        ]
+      },
+      "corrected": {
+        "nodes": [
+          {"name": "orders", "kind": "system", "intent": "Keeps the orders of the shop and serves them.", "code": [{"repository": "orders", "path": ""}], "requires": []},
+          {"name": "register", "kind": "system", "intent": "Takes payment at the counter.", "code": [{"repository": "till", "path": ""}], "requires": []}
+        ],
+        "questions": []
+      }
+    }
+  },
+  "parts": {
+    "orders": {
+      "first": {
+        "nodes": [
+          {"name": "store", "kind": "library", "intent": "Holds the orders.", "code": [{"repository": "orders", "path": "store"}], "requires": []},
+          {"name": "ordersd", "kind": "command-line", "intent": "Serves the orders.", "code": [{"repository": "orders", "path": "cmd/ordersd"}], "requires": []}
+        ],
+        "questions": []
+      }
+    },
+    "till": {
+      "first": {
+        "nodes": [
+          {"name": "cashier", "kind": "command-line", "intent": "Prints what each open order costs.", "code": [{"repository": "till", "path": ""}], "requires": []}
+        ],
+        "questions": []
+      }
+    },
+    "register": {
+      "first": {
+        "nodes": [
+          {"name": "cashier", "kind": "command-line", "intent": "Prints what each open order costs.", "code": [{"repository": "till", "path": ""}], "requires": []}
+        ],
+        "questions": []
+      }
+    }
+  },
+  "features": {
+    "orders": {
+      "first": {
+        "nodes": [
+          {"name": "take-an-order", "kind": "feature", "audience": "product", "intent": "A customer's order is kept until it is paid.", "code": [{"repository": "orders", "path": "store"}, {"repository": "orders", "path": "cmd/ordersd"}], "requires": []}
+        ],
+        "questions": [
+          {"about": "take-an-order", "question": "Is an order kept when the service restarts?", "options": ["Yes.", "No."]}
+        ]
+      }
+    },
+    "till": {
+      "first": {
+        "nodes": [
+          {"name": "ring-up", "kind": "feature", "audience": "product", "intent": "The cashier sees what an order costs.", "code": [{"repository": "till", "path": "main.go"}], "requires": []}
+        ],
+        "questions": []
+      }
+    },
+    "register": {
+      "first": {
+        "nodes": [
+          {"name": "ring-up", "kind": "feature", "audience": "product", "intent": "The cashier sees what an order costs.", "code": [{"repository": "till", "path": "main.go"}], "requires": []}
+        ],
+        "questions": []
+      }
+    }
+  }
+}

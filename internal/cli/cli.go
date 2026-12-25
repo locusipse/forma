@@ -30,29 +30,32 @@ var commands map[string]command
 
 func init() {
 	commands = map[string]command{
-		"fmt":      {"Rewrite the graph's files in one canonical layout and assign missing node ids", runFmt},
-		"check":    {"The structure check: the imports of the code the placement file names must be ones the graph allows", runCheck},
-		"drop":     {"Put a text in the inbox: a file, or the standard input given as -, kept word for word as a drop in the graph", runDrop},
-		"diagram":  {"Draw the architecture graph, or one opened node of it, as Mermaid", runDiagram},
-		"lint":     {"Check the architecture graph in graph/: kinds, ids, references and records; or a pattern file given as a path; report every problem", runLint},
-		"id":       {"Print the node whose id ends with the given text, with or without its prefix; with --expose, mint the ID of an exposed item", runID},
-		"view":     {"Build the SQLite view of the architecture graph in .forma/view.sqlite; it refuses a graph with lint errors", runView},
-		"query":    {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, status, queue, record, inbox, gaps, shape", runQuery},
-		"explorer": {"Serve the graph of a folder and open it in the browser", runExplorer},
-		".":        {"Open the project of the current directory in the viewer; with none, ask to start one or to add to one", runHere},
-		"project":  {"Create, extend, list, open and version projects, each a folder in Forma's home: new, add, list, open, version", runProject},
-		"link":     {"Link a node to an item another project exposes, and check the links: add, list, check, move", runLink},
-		"serve":    {"Serve the graph to a page on 127.0.0.1: a JSON API over the view and the notes, and the files of a built page", runServe},
-		"evals":    {"Write the eval data file generated/evals.json for a workflow runner: every accept line, invariant, promise, budget and contract", runEvals},
-		"results":  {"Load the results file a workflow runner wrote into the view, so a node's eval status can be queried", runResults},
-		"note":     {"Add, list and export the notes on the graph's nodes, kept in .forma/notes.sqlite", runNote},
-		"render":   {"Write a quick view of the architecture graph as a document in generated/: product, as a PRD", runRender},
-		"spec":     {"Write the level four spec of every component of the architecture graph into generated/specs/; it refuses a graph with lint errors", runUnitSpecs},
-		"impact":   {"Compare the graph with a base graph in another folder and report the nodes added, removed and changed, the units that go stale and the evals to redo", runImpact},
-		"intake":   {"Print a drop with its lines numbered beside the graph, as JSON, for a model to work into the graph", runIntake},
-		"propose":  {"Keep a changed copy of the graph as an open proposal: the difference, what it touches and why; accepting it with forma record applies it", runPropose},
-		"record":   {"Move a decision, proposal, question or drop to a status its kind allows, by rewriting the status in its file; with --since <commit>, list the records whose status changed since that commit", runRecord},
-		"plan":     {"Write the build plan of the architecture graph, the components in waves with their specs and feature changes, to generated/plan.json; it refuses a graph with lint errors or a requires cycle", runUnitPlan},
+		"fmt":          {"Rewrite the graph's files in one canonical layout and assign missing node ids", runFmt},
+		"check":        {"The structure check: the imports of the code the placement file names must be ones the graph allows", runCheck},
+		"drop":         {"Put a text in the inbox: a file, or the standard input given as -, kept word for word as a drop in the graph", runDrop},
+		"diagram":      {"Draw the architecture graph, or one opened node of it, as Mermaid", runDiagram},
+		"lint":         {"Check the architecture graph in graph/: kinds, ids, references and records; or a pattern file given as a path; report every problem", runLint},
+		"id":           {"Print the node whose id ends with the given text, with or without its prefix; with --expose, mint the ID of an exposed item", runID},
+		"view":         {"Build the SQLite view of the architecture graph in .forma/view.sqlite; it refuses a graph with lint errors", runView},
+		"query":        {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, status, queue, record, inbox, gaps, shape", runQuery},
+		"workflows":    {"Write the folder of workflows that Centurion loads, such as forma/extract, into Forma's home", runWorkflows},
+		"extract":      {"Draw a project's graph from its code, in Centurion: each step stops for your approval", runExtract},
+		"extract-step": {"The steps the extract workflow runs: the facts of the code, and checking and applying a proposal", runExtractStep},
+		"explorer":     {"Serve the graph of a folder and open it in the browser", runExplorer},
+		".":            {"Open the project of the current directory in the viewer; with none, ask to start one or to add to one", runHere},
+		"project":      {"Create, extend, list, open and version projects, each a folder in Forma's home: new, add, list, open, version", runProject},
+		"link":         {"Link a node to an item another project exposes, and check the links: add, list, check, move", runLink},
+		"serve":        {"Serve the graph to a page on 127.0.0.1: a JSON API over the view and the notes, and the files of a built page", runServe},
+		"evals":        {"Write the eval data file generated/evals.json for a workflow runner: every accept line, invariant, promise, budget and contract", runEvals},
+		"results":      {"Load the results file a workflow runner wrote into the view, so a node's eval status can be queried", runResults},
+		"note":         {"Add, list and export the notes on the graph's nodes, kept in .forma/notes.sqlite", runNote},
+		"render":       {"Write a quick view of the architecture graph as a document in generated/: product, as a PRD", runRender},
+		"spec":         {"Write the level four spec of every component of the architecture graph into generated/specs/; it refuses a graph with lint errors", runUnitSpecs},
+		"impact":       {"Compare the graph with a base graph in another folder and report the nodes added, removed and changed, the units that go stale and the evals to redo", runImpact},
+		"intake":       {"Print a drop with its lines numbered beside the graph, as JSON, for a model to work into the graph", runIntake},
+		"propose":      {"Keep a changed copy of the graph as an open proposal: the difference, what it touches and why; accepting it with forma record applies it", runPropose},
+		"record":       {"Move a decision, proposal, question or drop to a status its kind allows, by rewriting the status in its file; with --since <commit>, list the records whose status changed since that commit", runRecord},
+		"plan":         {"Write the build plan of the architecture graph, the components in waves with their specs and feature changes, to generated/plan.json; it refuses a graph with lint errors or a requires cycle", runUnitPlan},
 	}
 }
 
@@ -82,7 +85,7 @@ func Run(args []string, out, errw io.Writer) int {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "forma: the architecture graph in graph/ and what is built from it. It never calls a model.")
+	fmt.Fprintln(w, "forma: the architecture graph in graph/ and what is built from it. It calls no model; extract has Centurion call one.")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Usage: forma <command> [flags] [arguments]")
 	fmt.Fprintln(w)
@@ -92,10 +95,10 @@ func usage(w io.Writer) {
 	}
 	sort.Strings(names)
 	for _, n := range names {
-		fmt.Fprintf(w, "  %-10s %s\n", n, commands[n].summary)
+		fmt.Fprintf(w, "  %-12s %s\n", n, commands[n].summary)
 	}
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Run forma <command> -h for its flags. Exit codes: 0 ok, 1 problems found, 2 usage or I/O error.")
+	fmt.Fprintln(w, "Run forma <command> -h for its flags and exit codes. Common ones: 0 ok, 1 problems found, 2 usage or I/O error.")
 }
 
 // newFlags returns a flag set that writes its usage to errw.

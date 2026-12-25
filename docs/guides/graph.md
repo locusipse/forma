@@ -1626,6 +1626,33 @@ failure names which graph it is, the one in the working tree or the one at the
 commit, and prints the problems as `forma lint` does. Exit 1 is a graph whose
 node files cannot be read; exit 2 is any other failure.
 
+## Drawing a graph from code
+
+The [extract workflow](../../loops/README.md#extract) draws the graph of a
+project from its repositories. [`forma extract`](../../loops/README.md#run-it)
+starts it and shows it; the workflow uses two more commands:
+
+| Command | What it does |
+|---|---|
+| `forma workflows [--json]` | Writes `$FORMA_HOME/workflows`, which Centurion loads, and prints its path, the workflows' versions and the `config.toml` lines |
+| `forma extract-step facts\|select\|task\|check\|apply <project>` | The steps of a run; each answers one JSON object, and a refusal is an answer with `refused` and `why` |
+
+`apply` refuses a graph with changes that are not committed, and a reply drawn
+from other commits or another graph. It applies a change set and commits it. The
+proposal's report keeps what was added, so an `apply` that was cut off and is run
+again answers the same.
+
+A node drawn from code says in `from` which code it came from: the repository's
+name, the paths in it (`.` is the whole repository) and the revision, with `; `
+between repositories:
+
+```
+orders:store, cmd/ordersd @ <commit>; till:. @ <commit>
+```
+
+An architecture node drawn this way has `"state": "kept"`. A feature takes no
+`state`.
+
 ## Skills that change a graph
 
 The plugin has five skills that write the files above, so that nobody has to
