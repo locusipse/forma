@@ -1,0 +1,72 @@
+// Package project keeps the projects of Forma's home: a folder per project
+// with its manifest and graph, and the file that says where this machine has
+// each repository a project names.
+//
+// Nothing here writes to a code repository.
+package project
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"syscall"
+)
+
+// HomeVariable names the environment variable that moves Forma's home.
+const HomeVariable = "FORMA_HOME"
+
+// Names in the home and in a project folder.
+const (
+	projectsDir      = "projects"
+	ManifestFile     = "project.json"
+	GraphDir         = "graph"
+	repositoriesFile = "repositories.json"
+	lockFile         = ".lock"
+)
+
+// A Home is Forma's home folder. It need not exist yet.
+type Home struct{ Dir string }
+
+// DefaultHome is the home named by FORMA_HOME, or ~/.forma when it is not set.
+func DefaultHome() (Home, error) {
+	if dir := os.Getenv(HomeVariable); dir != "" {
+		if !filepath.IsAbs(dir) {
+			return Home{}, fmt.Errorf("%s must be an absolute path, not %q", HomeVariable, dir)
+		}
+		return Home{filepath.Clean(dir)}, nil
+	}
+	user, err := os.UserHomeDir()
+	if err != nil {
+		return Home{}, fmt.Errorf("find the home folder (set %s): %w", HomeVariable, err)
+	}
+	if !filepath.IsAbs(user) {
+		return Home{}, fmt.Errorf("the home folder %q is not an absolute path: set %s", user, HomeVariable)
+	}
+	return Home{filepath.Join(user, ".forma")}, nil
+}
+
+func (h Home) projects() string     { return filepath.Join(h.Dir, projectsDir) }
+func (h Home) repositories() string { return filepath.Join(h.Dir, repositoriesFile) }
+
+// lock takes the home's lock and returns the function that releases it. Hold
+// it from the first read to the last write of a change.
+func (h Home) lock() (func(), error) {
+	if err := os.MkdirAll(h.Dir, 0o755); err != nil {
+		return nil, fmt.Errorf("create %s: %w", h.Dir, err)
+	}
+	f, err := os.OpenFile(filepath.Join(h.Dir, lockFile), os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return nil, fmt.Errorf("lock %s: %w", h.Dir, err)
+	}
+	for {
+		err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX)
+		if err != syscall.EINTR {
+			break
+		}
+	}
+	if err != nil {
+		f.Close()
+		return nil, fmt.Errorf("lock %s: %w", h.Dir, err)
+	}
+	return func() { f.Close() }, nil // closing releases the lock
+}

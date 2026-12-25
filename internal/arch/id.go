@@ -56,6 +56,22 @@ func Mint(kind string) (string, bool) {
 	if !ok {
 		return "", false
 	}
+	return k.Prefix + "-" + mintUUID(), true
+}
+
+// A project is not a node, so its prefix is in no kind.
+const projectPrefix = "PRJ"
+
+// MintProjectID returns a new ID for a project.
+func MintProjectID() string { return projectPrefix + "-" + mintUUID() }
+
+// IsProjectID reports whether id is the ID of a project.
+func IsProjectID(id string) bool {
+	m := idPattern.FindStringSubmatch(id)
+	return m != nil && m[1] == projectPrefix
+}
+
+func mintUUID() string {
 	var u [16]byte
 	var r [10]byte
 	mustRead(r[:])
@@ -83,7 +99,7 @@ func Mint(kind string) (string, bool) {
 	copy(u[8:], r[:8])
 	u[8] = 0x80 | u[8]&0x3f
 	h := hex.EncodeToString(u[:])
-	return k.Prefix + "-" + h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:], true
+	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
 }
 
 func mustRead(b []byte) {

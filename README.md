@@ -20,6 +20,10 @@ the plugin write, change and review the graph for you, and a
 [queue loop](loops/README.md) for Centurion drives one of them. See the
 [architecture graph guide](docs/guides/graph.md).
 
+A graph can also live outside the code, in a project folder under `~/.forma`.
+`forma .` in a repository opens its project in the viewer, or asks to start
+one. See [projects](docs/guides/projects.md).
+
 ## Status
 
 Status (2026-12-22): version 0.6.0 ships six shapes as Markdown skills, with
@@ -103,7 +107,8 @@ operations produce a new version and preserve requirement IDs.
 | [Reviewing a changed specification](docs/guides/versions.md) | Comparing amended or regenerated versions |
 | [Verify authoring through a host](docs/guides/host-authoring.md) | An installed-host trial on existing code, and its recorded result |
 | [Shopping-list example](examples/shopping-list/README.md) | A worked example across versions |
-| [The architecture graph](docs/guides/graph.md) | The `forma` program: the graph's files and every command |
+| [The architecture graph](docs/guides/graph.md) | The `forma` program: the graph's files and the graph commands |
+| [Projects](docs/guides/projects.md) | Graphs kept in Forma's home, the repositories they name, and `forma .` |
 | [Lending desk graph](examples/graph/lending-desk/) | The worked example the commands' tests use |
 | [Loops](loops/README.md) | The queue loop for Centurion: what it does, how to install and run it |
 | [Skill evals](evals/README.md) | The cases, graders and live runner of the graph skills and of the six shapes, and the evals of the queue loop |

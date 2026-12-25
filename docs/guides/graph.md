@@ -808,13 +808,23 @@ it draws; a test keeps it equal to what the command writes.
 
 `GET /api/graph?diagrams=1` includes an optional `diagrams` object keyed by node ID. Each entry holds the node's authored diagrams and any entity declarations. The response hash covers these declarations. Plain `GET /api/graph` omits the object, so a viewer can poll for hash changes cheaply.
 
-### `forma explorer [project]`
+### `forma explorer [--no-open] [--port N] [--page DIR] [dir]`
 
-With `ctrn` on PATH and a packaged viewer, run `forma explorer` inside a
-project to start or reuse the local server and open the default browser.
-Pass a project folder explicitly to choose another graph. Put `--port N`
-or `--no-open` before the folder to choose another port or print the URL
-without opening a tab. Run the command again after idle shutdown.
+Serves the graph of `dir`, by default the current folder, and opens it in the
+default browser (`open` on macOS, `xdg-open` on Linux). It runs in the
+foreground on `127.0.0.1`, prints the address, and stops after five minutes
+without a request or on Ctrl-C. Run it again to reopen. `forma .` and
+`forma project open` open a [project](projects.md) the same way.
+
+| Flag | Meaning |
+|---|---|
+| `--no-open` | Print the address and do not open the browser |
+| `--port N` | The port. Without it, 7457, or a free port when 7457 is taken. With it, a taken port is an error |
+| `--page <folder>` | A folder of a built page to serve in place of the packaged viewer |
+
+A build with no packaged viewer (`make build`) needs `--page`, and exits 2
+without it; `make build-explorer` packages the viewer. When the browser cannot
+be opened, the command says so and keeps serving.
 
 ### `forma serve [dir] [--port N] [--page <folder>] [--idle-exit duration]`
 

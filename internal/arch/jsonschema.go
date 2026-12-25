@@ -403,6 +403,10 @@ func checkDuplicateKeys(src []byte) error {
 	}
 }
 
+// DecodeJSON reads one JSON value as the readers of manifests do: a repeated
+// key and text after the value are errors, and a number is a json.Number.
+func DecodeJSON(src []byte, into any) error { return decodeJSON(src, into) }
+
 // decodeJSON reads one JSON value with numbers kept as json.Number, so an
 // integer is told from a number, and rejects text after the value.
 func decodeJSON(src []byte, into any) error {

@@ -1,0 +1,164 @@
+package project
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"syscall"
+)
+
+// ErrNoRepository is a directory that is in no Git repository.
+var ErrNoRepository = errors.New("not in a git repository")
+
+// A repository is what git says about the repository a directory is in.
+type repository struct {
+	root   string // its main working tree, links resolved; a bare one's folder
+	common string // the Git directory its working trees share: its identity
+}
+
+// The inherited GIT_* variables that git keeps: they say who commits and
+// where the configuration is. The others may name another repository or index,
+// as those a hook sets do.
+var keptVariables = []string{
+	"GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL",
+	"GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM",
+}
+
+// git runs git in dir.
+func git(dir string, args ...string) (string, error) {
+	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	for _, v := range os.Environ() {
+		if name, _, _ := strings.Cut(v, "="); !strings.HasPrefix(name, "GIT_") || slices.Contains(keptVariables, name) {
+			cmd.Env = append(cmd.Env, v)
+		}
+	}
+	cmd.Env = append(cmd.Env, "LC_ALL=C")
+	// See holdSignals.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		if msg := strings.TrimSpace(stderr.String()); msg != "" {
+			err = errors.New(msg)
+		}
+		return "", fmt.Errorf("git in %s: %w", dir, err)
+	}
+	return strings.TrimRight(string(out), "\r\n"), nil
+}
+
+// resolve returns the absolute path of a directory with links resolved.
+func resolve(dir string) (string, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return "", err
+	}
+	abs, err = filepath.EvalSymlinks(abs)
+	if err != nil {
+		return "", err
+	}
+	info, err := os.Stat(abs)
+	if err != nil {
+		return "", err
+	}
+	if !info.IsDir() {
+		return "", fmt.Errorf("%s is not a directory", dir)
+	}
+	return abs, nil
+}
+
+func sameFile(a, b string) bool {
+	x, errA := os.Stat(a)
+	y, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(x, y)
+}
+
+// locate finds the repository dir is in. A linked worktree belongs to its main
+// repository; a submodule is a repository of its own.
+func locate(dir string) (repository, error) {
+	dir, err := resolve(dir)
+	if err != nil {
+		return repository{}, err
+	}
+	out, err := git(dir, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir")
+	if err != nil {
+		if strings.Contains(err.Error(), "not a git repository") {
+			return repository{}, fmt.Errorf("%s: %w", dir, ErrNoRepository)
+		}
+		return repository{}, err
+	}
+	gitDir, common, ok := strings.Cut(out, "\n")
+	if !ok {
+		return repository{}, fmt.Errorf("git in %s: unexpected answer %q", dir, out)
+	}
+	common, err = filepath.EvalSymlinks(common)
+	if err != nil {
+		return repository{}, err
+	}
+	linked := !sameFile(gitDir, common)
+	top, topErr := git(dir, "rev-parse", "--show-toplevel") // fails outside a working tree
+	root := ""
+	switch {
+	case !linked && topErr == nil:
+		root = top
+	case filepath.Base(common) == ".git":
+		root = filepath.Dir(common)
+	default:
+		if w, err := git(common, "config", "--file", filepath.Join(common, "config"), "--get", "core.worktree"); err == nil {
+			if !filepath.IsAbs(w) {
+				w = filepath.Join(common, w)
+			}
+			root = w
+		} else if bare, _ := git(common, "config", "--file", filepath.Join(common, "config"), "--get", "core.bare"); bare == "true" || topErr != nil {
+			root = common
+		} else {
+			root = top // the main working tree of a separate Git directory is not recorded
+		}
+	}
+	root, err = resolve(root)
+	if err != nil {
+		return repository{}, err
+	}
+	return repository{root: root, common: common}, nil
+}
+
+// at returns the repository whose folder is path. ok is false when path is
+// gone or is no longer the folder of a repository.
+func at(path string) (repository, bool) {
+	if path == "" {
+		return repository{}, false
+	}
+	r, err := locate(path)
+	if err != nil || !sameFile(r.root, path) {
+		return repository{}, false
+	}
+	return r, true
+}
+
+func (r repository) is(other repository) bool { return sameFile(r.common, other.common) }
+
+// name is the folder name of the repository.
+func (r repository) name() string {
+	base := filepath.Base(r.root)
+	if base == ".git" || base == ".bare" {
+		return filepath.Base(filepath.Dir(r.root))
+	}
+	if sameFile(r.root, r.common) { // a bare repository
+		return strings.TrimSuffix(base, ".git")
+	}
+	return base
+}
+
+// remote is the URL of origin as a manifest may hold it, or "".
+func (r repository) remote() string {
+	url, err := git(r.root, "remote", "get-url", "origin")
+	if err != nil {
+		return ""
+	}
+	return publicRemote(url)
+}
