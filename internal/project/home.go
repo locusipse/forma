@@ -22,10 +22,15 @@ const (
 	GraphDir         = "graph"
 	repositoriesFile = "repositories.json"
 	lockFile         = ".lock"
+	planarFile       = "planar.json"
+	pendingFile      = "planar-pending.json"
 )
 
 // A Home is Forma's home folder. It need not exist yet.
-type Home struct{ Dir string }
+type Home struct {
+	Dir    string
+	planar *planar // nil without Planar
+}
 
 // DefaultHome is the home named by FORMA_HOME, or ~/.forma when it is not set.
 func DefaultHome() (Home, error) {
@@ -33,7 +38,7 @@ func DefaultHome() (Home, error) {
 		if !filepath.IsAbs(dir) {
 			return Home{}, fmt.Errorf("%s must be an absolute path, not %q", HomeVariable, dir)
 		}
-		return Home{filepath.Clean(dir)}, nil
+		return Home{Dir: filepath.Clean(dir)}, nil
 	}
 	user, err := os.UserHomeDir()
 	if err != nil {
@@ -42,11 +47,13 @@ func DefaultHome() (Home, error) {
 	if !filepath.IsAbs(user) {
 		return Home{}, fmt.Errorf("the home folder %q is not an absolute path: set %s", user, HomeVariable)
 	}
-	return Home{filepath.Join(user, ".forma")}, nil
+	return Home{Dir: filepath.Join(user, ".forma")}, nil
 }
 
 func (h Home) projects() string     { return filepath.Join(h.Dir, projectsDir) }
 func (h Home) repositories() string { return filepath.Join(h.Dir, repositoriesFile) }
+func (h Home) planarFile() string   { return filepath.Join(h.Dir, planarFile) }
+func (h Home) pendingFile() string  { return filepath.Join(h.Dir, pendingFile) }
 
 // lock takes the home's lock and returns the function that releases it. Hold
 // it from the first read to the last write of a change.

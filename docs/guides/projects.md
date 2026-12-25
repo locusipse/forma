@@ -196,8 +196,11 @@ A project's `graph/placement.json` names the repository each path is in, and
 `forma .` looks for the project in this order:
 
 1. The directory is inside a project folder: that project.
-2. The path of its repository is recorded for a project.
-3. The repository's `origin` remote is that of a repository in exactly one
+2. With [Planar](#planar), the project Planar names for the directory, when the
+   repository Planar holds is the one the directory is in. A submodule or clone
+   nested in that repository is not.
+3. The path of its repository is recorded for a project.
+4. The repository's `origin` remote is that of a repository in exactly one
    project. The repository's path is recorded if that name has no live path.
 
 A linked worktree belongs to its main repository. A submodule is a repository
@@ -237,6 +240,8 @@ absolute path. It must be outside the code repositories.
 <home>/projects/<project name>/project.json
 <home>/projects/<project name>/graph/
 <home>/repositories.json
+<home>/planar.json        only with Planar
+<home>/planar-pending.json  only with Planar, while a project is being made
 ```
 
 A project folder is a local git repository with no remote. It ignores
@@ -304,6 +309,68 @@ Where this machine has each repository. It is outside every project folder.
 
 An unknown key in either file, a wrong version, a bad name or a repeated name
 is an error that names the file.
+
+## Planar
+
+[Planar](https://github.com/locusipse/planar) keeps a registry of the projects
+of a machine. Forma does not need it. With none, every command does what this
+page says elsewhere. With one, the commands about projects (`.`, `project`,
+`link`, `check` of a project folder, and the viewer of one) use it too.
+
+`FORMA_PLANAR` names the Planar program by an absolute path; empty or `off`
+turns it off. Unset, `planar` is looked for on `PATH`.
+
+### What Forma tells and asks
+
+- A new project and an added repository are told before anything is written. A
+  repository that Planar holds for another project is refused, naming that
+  project, and nothing is written. `planar project forget <ID>` drops a project
+  that is gone. A `project new` that was killed before its folder was made is
+  taken back by the next command (`planar-pending.json` in the home).
+- `link add`, `check` and `move` tell what the project requires: for each other
+  project the most versions any link is behind (unknown if one cannot be
+  counted) and whether all of them resolve. `link list` tells nothing.
+- The first command that finds a Planar, or finds another registry than before,
+  tells it every project and the recorded paths of its repositories. Links
+  follow with the next `link check`. A repository that Planar holds for another
+  project is left out of what is told, and said once.
+- Planar says which project a directory belongs to, and where a project folder
+  is. A project folder that was moved is corrected with `planar project update
+  <ID> --folder <path>`; Forma then lists and opens it there.
+- A directory that no project claims in Planar is looked up in Forma's own
+  files, and gets the same question when those do not claim it.
+
+With Planar the projects listed are those of the home and those Planar knows
+elsewhere with a `project.json` of that ID, such as the projects of another
+Forma home. Their names count when a new project is named. When the home and
+Planar have two folders for one project, such as after a home was copied,
+Planar's is used, also by commands that write, and Forma says so.
+
+### Which wins
+
+`repositories.json` stays complete, so that Forma works when Planar is removed.
+`planar.json` in the home keeps what the two last agreed on. Where a path
+differs:
+
+- what Forma changed since (also while Planar was not there) is told to Planar;
+- else Planar's path is recorded in `repositories.json`, as after `planar
+  project repo set`, or after Planar found that a repository moved;
+- when they never agreed, Planar's path is taken unless only Forma's is there.
+
+The project's name, ID and repositories are Forma's: a name or repository set
+otherwise in Planar is replaced when Forma next tells the project. A project or
+repository forgotten in Planar stays forgotten until Forma changes the project
+or `forma project add` names it again.
+
+Nothing about Planar is written in a project folder, and nothing is committed
+there for it.
+
+### When Planar fails
+
+A Planar that has no registry, fails, gives an answer Forma does not know or
+takes longer than 5 seconds is reported once on the error stream, as a line
+that starts with `forma: planar:`. The command goes on with Forma's own files.
+What was not told is told by a later command.
 
 ## A repository that moved, or another machine
 

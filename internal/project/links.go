@@ -390,6 +390,7 @@ func (h Home) AddLink(ref, node, other, item string, pinned bool) (LinkStatus, e
 	if _, err := writeCommitted(p, message, []rewrite{{n.File(), rel, raw, next}}); err != nil {
 		return none, err
 	}
+	h.tellLinks(p)
 	return read.status(n, req), nil
 }
 
@@ -413,6 +414,7 @@ func (h Home) CheckLinks(ref string) (LinkReport, error) {
 	if r.Commit, err = read.move(p, r.Links, move); err != nil {
 		return r, err
 	}
+	h.tellLinks(p)
 	r.Uncommitted, err = uncommittedManifests(p, r.Links)
 	return r, err
 }
@@ -460,6 +462,7 @@ func (h Home) MoveLink(ref, node, item string) (LinkReport, error) {
 	case l.State == LinkBroken:
 		return r, fmt.Errorf("the link is broken and its record is not moved: %s", l.Problem)
 	case l.Checked == from.latest():
+		h.tellLinks(p)
 		r.Uncommitted, err = uncommittedManifests(p, r.Links)
 		return r, err
 	}
@@ -469,6 +472,7 @@ func (h Home) MoveLink(ref, node, item string) (LinkReport, error) {
 	if refused := r.Links[0].Refused; refused != "" {
 		return r, errors.New(refused)
 	}
+	h.tellLinks(p)
 	return r, nil
 }
 

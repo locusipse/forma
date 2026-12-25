@@ -183,6 +183,7 @@ type server struct {
 
 	links  project.StateCache // what linked projects expose
 	others map[string]*server // the servers of other projects, by ID
+	home   *project.Home      // set by formaHome
 	// as names the project of a server of others; results is the hash of the
 	// results file its view was built with.
 	as      *viewProject

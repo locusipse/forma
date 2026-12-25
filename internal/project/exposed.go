@@ -37,6 +37,7 @@ type Provider struct {
 // Provider finds the project with the ID. The error is ErrUnknownProject when
 // no project that can be read has it.
 func (h Home) Provider(id string) (*Provider, error) {
+	h.Sync()
 	c, err := h.scan()
 	if err != nil {
 		return nil, err

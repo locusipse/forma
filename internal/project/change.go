@@ -1,11 +1,13 @@
 package project
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/locusipse/forma/internal/arch"
@@ -14,12 +16,18 @@ import (
 
 // A HeldError refuses a repository that another project holds.
 type HeldError struct {
-	Project Project
-	Name    string // the repository's name there
-	Path    string // the folder that was to be added
+	Project  Project
+	Name     string // the repository's name there, unless ByPlanar
+	Path     string // the folder that was to be added
+	ByPlanar bool   // Planar holds it for the project, which has an ID and a name only
 }
 
 func (e *HeldError) Error() string {
+	if e.ByPlanar {
+		id := safe(e.Project.ID)
+		return fmt.Sprintf("%s already belongs to project %s (%s), which Planar holds: a repository is in one project (planar project forget %s drops a project that is gone)",
+			safe(e.Path), safe(cmp.Or(e.Project.Name, e.Project.ID)), id, id)
+	}
 	return fmt.Sprintf("%s already belongs to project %s (%s), as %s: a repository is in one project",
 		e.Path, e.Project.Name, e.Project.ID, e.Name)
 }
@@ -74,6 +82,7 @@ func within(dir, path string) bool {
 // and as the repository's; each defaults to the repository's folder name. The
 // project folder is made complete, with one commit, or not at all.
 func (h Home) Create(dir, name, as string) (Project, error) {
+	h.Sync() // first: it says where project folders are
 	repo, err := h.repositoryToAdd(dir)
 	if err != nil {
 		return Project{}, err
@@ -109,7 +118,7 @@ func (h Home) Create(dir, name, as string) (Project, error) {
 	}
 	remote := repo.remote()
 	if holders = append(holders, remoteHolders(c, remoteKey(remote))...); len(holders) > 0 {
-		return Project{}, &HeldError{holders[0].project.view(b), holders[0].name, repo.root}
+		return Project{}, &HeldError{Project: holders[0].project.view(b), Name: holders[0].name, Path: repo.root}
 	}
 	// A file system may not tell names apart by case.
 	for _, p := range c.projects {
@@ -130,11 +139,22 @@ func (h Home) Create(dir, name, as string) (Project, error) {
 		Repositories: []manifestRepository{{as, remote}},
 	}}
 	defer holdSignals()()
+	// Kept until the folder is there: a command that is killed leaves it, and a
+	// later one takes the claim back.
+	if err := h.pend(made); err != nil {
+		return Project{}, err
+	}
+	defer h.unpend(made)
+	if err := h.claim(made, map[string]string{as: repo.root}, repo.root); err != nil {
+		return Project{}, err
+	}
 	if err := h.build(made); err != nil {
+		h.unclaim(made, nil, true)
 		return Project{}, err
 	}
 	b.set(made.ID, as, repo.root)
 	if err := h.writeBindings(b); err != nil {
+		h.unclaim(made, nil, true)
 		return Project{}, errors.Join(err, os.RemoveAll(target))
 	}
 	return made.view(b), nil
@@ -254,6 +274,7 @@ type AddResult struct {
 // repository that the manifest names and this machine lacks is bound, and the
 // manifest is not written. A change of the manifest is one commit.
 func (h Home) Add(ref, dir, as string) (AddResult, error) {
+	h.Sync() // first: it says where project folders are
 	repo, err := h.repositoryToAdd(dir)
 	if err != nil {
 		return AddResult{}, err
@@ -297,11 +318,17 @@ func (h Home) Add(ref, dir, as string) (AddResult, error) {
 	matches := remoteHolders(c, remoteKey(remote))
 	for _, held := range append(holders, matches...) {
 		if held.project.ID != target.ID {
-			return AddResult{}, &HeldError{held.project.view(b), held.name, repo.root}
+			return AddResult{}, &HeldError{Project: held.project.view(b), Name: held.name, Path: repo.root}
 		}
 	}
 	if len(holders) > 0 {
 		if err := target.checkCommitted(holders[0].name); err != nil {
+			return AddResult{}, err
+		}
+		// The person asked: Planar is told again, should it have lost it.
+		paths := pathsOf(target, b)
+		paths[holders[0].name] = repo.root
+		if err := h.claim(target, paths, repo.root); err != nil {
 			return AddResult{}, err
 		}
 		return result(holders[0].name, Already), nil
@@ -342,10 +369,19 @@ func (h Home) Add(ref, dir, as string) (AddResult, error) {
 	}
 	defer holdSignals()()
 	outcome := Bound
+	before, paths := target, pathsOf(target, b)
 	if !target.has(name) {
 		outcome = Added
-		target.Repositories = append(target.Repositories, manifestRepository{name, remote})
+		target.Repositories = append(slices.Clone(target.Repositories), manifestRepository{name, remote})
+	}
+	with := pathsOf(target, b)
+	with[name] = repo.root
+	if err := h.claim(target, with, repo.root); err != nil {
+		return AddResult{}, err
+	}
+	if outcome == Added {
 		if err := target.commitManifest("Add repository " + name); err != nil {
+			h.unclaim(before, paths, false)
 			return AddResult{}, err
 		}
 	}
