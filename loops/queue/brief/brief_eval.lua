@@ -1,7 +1,7 @@
 -- The eval of the brief bundle, on records of three graphs: the backlog in evals/cases/queue/backlog/, and in
 -- loops/queue/testdata/ a small one with proposals and one with decisions. The cases hold their rows as `forma query record` gives them.
 --
--- The scorers check structure (one brief for each record, in order, within the skill's length, a choice that is one of
+-- The checks test structure (one brief for each record, in order, within the skill's length, a choice that is one of
 -- the record's options, decisions that the record was given) and facts: each brief names something its record is about. None checks wording, or whether a choice
 -- is a good one.
 --
@@ -16,37 +16,19 @@ local MAX_BRIEF_BYTES = 700
 -- The skill asks for 90 words; counting is the model's weak side, so a brief a little over still holds.
 local MAX_BRIEF_WORDS = 110
 
--- The sandbox has no string patterns, so these two compare characters.
-
 -- The set of the words in a text, in lower case. A fact is matched as a whole word: `id` is not in "Decides".
-local LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789"
 local function vocabulary(text)
-  local letter, found, word = {}, {}, ""
-  for at = 1, #LETTERS do
-    letter[string.sub(LETTERS, at, at)] = true
+  local found = {}
+  for word in regex.gmatch(string.lower(text), "[a-z0-9]+") do
+    found[word] = true
   end
-  for at = 1, #text do
-    local c = string.lower(string.sub(text, at, at))
-    if letter[c] then
-      word = word .. c
-    else
-      found[word] = true
-      word = ""
-    end
-  end
-  found[word] = true
   return found
 end
 
 local function words(text)
-  local count, inside = 0, false
-  for at = 1, #text do
-    local c = string.sub(text, at, at)
-    local space = c == " " or c == "\n" or c == "\t"
-    if not space and not inside then
-      count = count + 1
-    end
-    inside = not space
+  local count = 0
+  for _ in regex.gmatch(text, "[^ \\n\\t]+") do
+    count = count + 1
   end
   return count
 end
@@ -73,7 +55,7 @@ return {
     "cases/proposals.json",
     "cases/decisions.json",
   },
-  scorers = {
+  checks = {
     one_each = function(case, output)
       local records = case.input.records
       if #output.briefs ~= #records then
