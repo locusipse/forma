@@ -252,6 +252,9 @@ func edgesOf(n *arch.Node) []EdgeRow {
 	}
 	m := n.Manifest
 	for _, r := range m.Requires {
+		if r.IsLink() {
+			continue // an edge joins two nodes of this graph
+		}
 		e := EdgeRow{Dst: r.Node, Rel: "requires"}
 		for _, u := range r.Uses {
 			e.Uses = append(e.Uses, Use{Name: u.Name, Access: u.Access})

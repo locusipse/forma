@@ -17,6 +17,11 @@ program runs on macOS and Linux.
 | `forma project add [--as REPO] <project> [dir]` | Adds that repository to a project, given by ID or name |
 | `forma project list [--json]` | Lists the projects with their IDs, folders, repositories and paths |
 | `forma project open [--no-open] [--port N] [--page DIR] <project>` | Opens a project in the viewer |
+| `forma project version <project> [MAJOR.MINOR.PATCH]` | Reports the project's version and the next one, or sets it |
+| `forma link add [--pin] [--project P] <node> <other project> <item>` | [Links](#links-between-projects) a node to an item another project exposes |
+| `forma link list [--project P] [--json]` | Reports each link and its state |
+| `forma link check [--project P] [--json]` | Does the same and moves the records of following links whose item changed |
+| `forma link move [--project P] <node> <item>` | Moves one record to the other project's latest commit |
 
 `dir` defaults to the current directory. The project's name and the
 repository's name default to the repository's folder name. A name is letters,
@@ -24,8 +29,156 @@ digits, dots, dashes and underscores, and does not start with a dot or a dash.
 
 `forma project list` reports a project folder that cannot be read, lists the
 others and exits 1. `--json` prints a list of objects with `id`, `name`,
-`folder` and `repositories`; a repository has `name`, and `remote` and `path`
-when they are known.
+`folder`, `project_version` when it has one, and `repositories`; a repository
+has `name`, and `remote` and `path` when they are known.
+
+## The project's version
+
+A project has one version, `project_version` in `project.json`. A new project
+starts at 0.1.0. A manifest without the key has no version yet.
+
+`forma project version <project>` changes nothing. It prints the version, the
+exposed items that differ from those at the commit that set it, and the number
+it proposes:
+
+| Since the version was set | From 1.0.0 | Before 1.0.0 |
+|---|---|---|
+| An exposed item was removed or changed | new major | new minor |
+| An exposed item was added | new minor | new patch |
+| Something else in the graph changed | new patch | new patch |
+| Nothing changed | none | none |
+
+With no version yet it proposes 0.1.0. Only committed state is compared, and
+the command says when the graph has changes that are not committed.
+
+With a number, it sets that version, which must be higher than the current
+one. It is one commit that holds only `project.json`.
+
+### Exposed items
+
+An exposed item is an entry of `exposes` on a node that can be required from
+outside the graph: one that is not parked, and whose parent is a system or the
+product. A data model's item includes the entities it names. A change of the
+entry's names, promise, budget, `takes`, `gives`, `fails` or entities is a
+change of the item. A rename of its node or of the project is not.
+
+## Links between projects
+
+A node may require an item that another project of this home exposes. The
+record is an entry of the node's `requires`; the
+[graph guide](graph.md#links-to-another-project) holds its format.
+
+The commands work on the project `--project` names, by ID or name, or else on
+the project of the current directory. `<node>` is a full name or an ID ending.
+The graph of that project must lint without errors.
+
+Of the other project only committed state is read, and only its
+[exposed items](#exposed-items). Nothing is written there.
+
+### `forma link add`
+
+`<item>` is the item's ID, or a name that one exposed item of the other project
+has. The ID is what is stored, so the item needs one:
+`forma id --expose` mints it, and it counts once committed. The record holds
+the other project's last commit and its version there. `--pin` writes a pinned
+link; without it the link follows.
+
+A link to the same project is refused, and so is a second link of one node to
+the same item.
+
+### `forma link check` and `forma link list`
+
+Both report every link. `list` writes nothing in a project folder and exits 0
+whatever the states.
+
+`check` moves the record of a following link when its item differs from the one
+at the checked commit. The node has then
+changed, and if it is a unit it
+[goes stale](graph.md#records-status-and-staleness), as does every unit that
+requires it. Only units go stale: a link on a system makes nothing stale, so
+put a link on the unit that uses the item. A record whose item did not change is not touched, and a pinned link is
+never written. `check` exits 1 when a link is broken, or when a record could
+not be written.
+
+| State | Meaning |
+|---|---|
+| `current` | The item is as it was checked. Versions may have passed |
+| `changed` | The item differs and the record was not moved: a pinned link, a `list`, or a file that could not be written |
+| `moved` | This command moved the record |
+| `broken` | The other project no longer exposes the item |
+| `unresolved` | The other project is not in this home or cannot be read, or the checked commit is not in the history of its folder |
+
+A broken or unresolved link is never written by `check`. A renamed node or
+project changes no item. A renamed term of the item changes the item, and the
+link still names it.
+
+*Versions behind* counts the committed changes of the other project's
+`project_version` after the checked commit. Each is said to change the item when
+the item at its commit differs from the one at the version before, starting at
+the checked commit. A change committed after the last version shows in the
+state only.
+
+### `forma link move`
+
+Moves the record of one link, pinned or following, to the other project's last
+commit. `<item>` is the item's ID or one of its names. It also records a commit
+again after the other folder's history was rewritten. It refuses a broken link
+and a project that cannot be read.
+
+### Commits
+
+Adding a link and moving a record are each a commit in the project folder that
+holds only the `node.json` files Forma wrote; one `check` makes at most one. A
+file with changes that are not committed, staged or not, is left as it is:
+`add` and `move` refuse, and `check` says which file and moves the others.
+
+A command that was killed between its write and its commit leaves the record in
+`node.json` with no commit. The record then reads as current. `check`, and
+`move` when the record is already at the latest commit, name such a file on the
+error stream: commit or restore it.
+
+### `--json`
+
+`list` and `check` print one object:
+
+```json
+{
+  "project": "PRJ-...",
+  "commit": "<the commit this command made>",
+  "links": [
+    {
+      "node": "SVC-...",
+      "node_name": "lending.loans",
+      "other_project": "PRJ-...",
+      "other_project_name": "shop",
+      "item": "EXP-...",
+      "item_names": ["run"],
+      "follow": "pinned",
+      "checked": {"version": "0.1.0", "commit": "<full hash>"},
+      "state": "changed",
+      "resolves": true,
+      "versions_behind": 1,
+      "versions": [{"version": "0.2.0", "commit": "<full hash>", "changes_item": true}],
+      "uncommitted": false
+    }
+  ]
+}
+```
+
+| Key | Value |
+|---|---|
+| `project` | The ID of the project that holds the links |
+| `commit` | Left out when the command made no commit |
+| `other_project_name` | `""` when the project cannot be read |
+| `item_names` | The item's names now, else at the checked commit; `[]` when neither is known |
+| `checked` | The record as it is after the command; `version` is left out while the other project had none |
+| `was` | Only on a moved link: the record before |
+| `resolves` | `true` for `current`, `changed` and `moved` |
+| `versions_behind` | `null` when it cannot be counted |
+| `versions` | The versions after the checked commit, oldest first; `changes_item` is `null` when a graph there cannot be read |
+| `uncommitted` | The other graph has changes that are not committed, which are not read |
+| `problem` | Only on a broken or unresolved link: why |
+| `refused` | Only when the record could not be written: why |
 
 ## Opening the current directory
 
@@ -72,7 +225,8 @@ holds only the product node.
 ### Commits in a project folder
 
 Forma commits what it writes there: creating a project is one commit, and
-adding a repository to it is another. A commit holds only the files Forma
+adding a repository, setting the version,
+[adding a link and moving a record](#commits) are each another. A commit holds only the files Forma
 wrote. Other edits in the folder, staged or not, stay as they are. Recording a
 path writes nothing in the folder and makes no commit.
 
@@ -101,12 +255,14 @@ as their `dir`.
   "version": 1,
   "id": "PRJ-01a2a585-0d90-7689-9a19-bf85a08178b6",
   "name": "shop",
+  "project_version": "0.1.0",
   "repositories": [
     {"name": "engine", "remote": "https://example.com/shop/engine.git"}
   ]
 }
 ```
 
+`version` is the version of the format; `project_version` is the project's.
 The ID is made once and does not change. The file holds no local path. A
 `remote` is left out when the repository has no `origin`, or when `origin` is a
 local path or a `file://` URL. A password or token in the URL is not written.

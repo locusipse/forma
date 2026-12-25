@@ -16,6 +16,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/project"
 )
 
@@ -461,5 +462,50 @@ func TestChangeWarnsOfUnreadableProject(t *testing.T) {
 		if code := Run(args, &out, &errw); code != ExitOK || !strings.Contains(errw.String(), broken) {
 			t.Errorf("%v: %d, %q", args, code, errw.String())
 		}
+	}
+}
+
+func TestProjectVersionAndItemID(t *testing.T) {
+	h, _ := projectSetup(t)
+	codeRepo(t, "engine")
+	if code, _, errw := run("project", "new", "--name", "shop"); code != ExitOK {
+		t.Fatal(errw)
+	}
+	p := listed(t, h)[0]
+	code, out, errw := run("project", "version", p.Name)
+	if code != ExitOK || out != "version: 0.1.0\nexposed items: no change\nproposed: none, nothing in the graph changed\n" {
+		t.Errorf("%d %q %q", code, out, errw)
+	}
+	if code, out, errw = run("project", "version", p.Name, "0.2.0"); code != ExitOK || !strings.Contains(out, "is at version 0.2.0") {
+		t.Errorf("%d %q %q", code, out, errw)
+	}
+	if code, _, errw = run("project", "version", p.Name, "0.2.0"); code != ExitUsage || !strings.Contains(errw, "not higher") {
+		t.Errorf("%d %q", code, errw)
+	}
+
+	products, err := filepath.Glob(filepath.Join(p.Dir, "graph", "PROD-*"))
+	if err != nil || len(products) != 1 {
+		t.Fatal(products, err)
+	}
+	system, _ := arch.Mint("system")
+	folder := filepath.Join(p.Dir, "graph", system)
+	manifest := `{"forma":"node","version":1,"id":"` + system + `","kind":"system","name":"till","parent":"` +
+		filepath.Base(products[0]) + `","files":[],"exposes":[{"names":["buy"]}]}`
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "node.json"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errw = run("id", "--expose", "buy", p.Dir, "till")
+	id := strings.TrimSpace(out)
+	if code != ExitOK || !arch.IsExposureID(id) {
+		t.Fatalf("%d %q %q", code, out, errw)
+	}
+	if code, out, errw = run("id", p.Dir, "till", "--expose", "buy"); code != ExitOK || strings.TrimSpace(out) != id {
+		t.Errorf("the ID changed: %d %q %q", code, out, errw)
+	}
+	if code, _, errw = run("id", "--expose", "sell", p.Dir, "till"); code != ExitUsage || !strings.Contains(errw, "buy") {
+		t.Errorf("%d %q", code, errw)
 	}
 }

@@ -1310,10 +1310,8 @@
     },
     "require": {
       "type": "object",
+      "description": "a node of the graph, or a link to an item another project exposes",
       "additionalProperties": false,
-      "required": [
-        "node"
-      ],
       "properties": {
         "node": {
           "$ref": "#/$defs/id"
@@ -1323,6 +1321,68 @@
           "items": {
             "$ref": "#/$defs/use"
           }
+        },
+        "project": {
+          "type": "string",
+          "pattern": "^PRJ-[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "description": "the ID of the other project"
+        },
+        "item": {
+          "type": "string",
+          "pattern": "^EXP-[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "description": "the ID of an item the other project exposes"
+        },
+        "follow": {
+          "enum": [
+            "latest",
+            "pinned"
+          ]
+        },
+        "checked": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commit"
+          ],
+          "properties": {
+            "version": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$",
+              "description": "MAJOR.MINOR.PATCH"
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+              "description": "the full hash of a commit of the other project's folder"
+            }
+          }
+        }
+      },
+      "if": {
+        "description": "a link to another project",
+        "required": [
+          "project"
+        ]
+      },
+      "then": {
+        "required": [
+          "item",
+          "follow",
+          "checked"
+        ],
+        "properties": {
+          "node": false,
+          "uses": false
+        }
+      },
+      "else": {
+        "required": [
+          "node"
+        ],
+        "properties": {
+          "item": false,
+          "follow": false,
+          "checked": false
         }
       }
     },
@@ -1350,6 +1410,11 @@
         "names"
       ],
       "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^EXP-[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "description": "the ID of the exposed item, which a link from another project names; optional, made once"
+        },
         "names": {
           "type": "array",
           "items": {

@@ -15,7 +15,7 @@ import (
 // A jsonSchema checks a decoded JSON document against the subset of JSON
 // Schema (draft 2020-12) that Forma's manifests use: type, enum, const,
 // properties, required, additionalProperties, items, minItems, maxItems,
-// uniqueItems, minLength, pattern, allOf, if with then, $ref into $defs,
+// uniqueItems, minLength, pattern, allOf, if with then and else, $ref into $defs,
 // and the schemas true and false. The standard library has no validator, so
 // the schema files that are published are the ones this reads, and a
 // keyword outside the subset is an error when the schema is compiled.
@@ -39,7 +39,7 @@ var supportedKeywords = map[string]bool{
 	"properties": true, "required": true, "additionalProperties": true,
 	"items": true, "minItems": true, "maxItems": true, "uniqueItems": true,
 	"minLength": true, "pattern": true,
-	"allOf": true, "if": true, "then": true,
+	"allOf": true, "if": true, "then": true, "else": true,
 }
 
 // compileSchema reads a schema document and checks that it uses only the
@@ -88,7 +88,7 @@ func (s *jsonSchema) compile(sch any, where string) error {
 					return err
 				}
 			}
-		case "items", "additionalProperties", "if", "then":
+		case "items", "additionalProperties", "if", "then", "else":
 			if err := s.compile(v, where+"/"+k); err != nil {
 				return err
 			}
@@ -233,6 +233,8 @@ func (s *jsonSchema) check(sch, v any, path, ctx string, out *[]schemaError) {
 				}
 				s.check(then, v, path, inner, out)
 			}
+		} else if other, has := m["else"]; has {
+			s.check(other, v, path, ctx, out)
 		}
 	}
 }

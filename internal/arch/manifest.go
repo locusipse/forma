@@ -84,11 +84,34 @@ type PatternRef struct {
 	Version string `json:"version"`
 }
 
-// A Requirement is a node this one may use, and what it uses of it.
+// A Requirement is a node this one may use, and what it uses of it. A link is
+// the second form: it has no node and no uses, and names another project and
+// one item that project exposes, both by ID.
 type Requirement struct {
 	Node string `json:"node"`
 	Uses []Use  `json:"uses"`
+
+	Project string   `json:"project"`
+	Item    string   `json:"item"`
+	Follow  string   `json:"follow"` // FollowLatest or FollowPinned
+	Checked *Checked `json:"checked"`
 }
+
+// How a link follows the item it names.
+const (
+	FollowLatest = "latest"
+	FollowPinned = "pinned"
+)
+
+// Checked is what a link was last checked against: the commit of the other
+// project's folder, and its version then, "" while it had none.
+type Checked struct {
+	Version string `json:"version,omitempty"`
+	Commit  string `json:"commit"`
+}
+
+// IsLink reports whether the requirement reaches into another project.
+func (r Requirement) IsLink() bool { return r.Project != "" }
 
 // A Use is one exposed term a requirement uses.
 type Use struct {
@@ -99,6 +122,7 @@ type Use struct {
 // An Exposure is what a node shows to others under one or more terms, with
 // the contract the terms share: at most one promise and one budget.
 type Exposure struct {
+	ID      string   `json:"id"` // "" unless one was minted
 	Names   []string `json:"names"`
 	Promise string   `json:"promise"`
 	Budget  *Budget  `json:"budget"`

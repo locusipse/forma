@@ -21,9 +21,10 @@ func projectUsage(w io.Writer) {
 	fmt.Fprintln(w, "       forma project add [--as REPO] <project> [dir]")
 	fmt.Fprintln(w, "       forma project list [--json]")
 	fmt.Fprintln(w, "       forma project open [--no-open] [--port N] [--page DIR] <project>")
+	fmt.Fprintln(w, "       forma project version <project> [MAJOR.MINOR.PATCH]")
 }
 
-// runProject creates, extends, lists and opens the projects of Forma's home.
+// runProject creates, extends, lists, opens and versions the projects of Forma's home.
 func runProject(args []string, out, errw io.Writer) int {
 	if len(args) == 0 {
 		projectUsage(errw)
@@ -38,6 +39,8 @@ func runProject(args []string, out, errw io.Writer) int {
 		return runProjectList(args[1:], out, errw)
 	case "open":
 		return runProjectOpen(args[1:], out, errw)
+	case "version":
+		return runProjectVersion(args[1:], out, errw)
 	case "-h", "--help", "help":
 		projectUsage(out)
 		return ExitOK
@@ -143,6 +146,61 @@ func addRepository(h project.Home, ref, dir, as string, out, errw io.Writer) (pr
 		fmt.Fprintf(out, "project %s (%s) already has this repository as %s: nothing changed\n", p.Name, p.ID, res.Name)
 	}
 	return p, ExitOK
+}
+
+// runProjectVersion reports a project's version and the next one, or sets it.
+func runProjectVersion(args []string, out, errw io.Writer) int {
+	set := newFlags("project version", "<project> [MAJOR.MINOR.PATCH]", errw)
+	pos, code, ok := parse(set, args)
+	if !ok {
+		return code
+	}
+	if len(pos) < 1 || len(pos) > 2 {
+		set.Usage()
+		return ExitUsage
+	}
+	h, err := project.DefaultHome()
+	if err != nil {
+		return fail(errw, err)
+	}
+	if len(pos) == 2 {
+		p, err := h.SetVersion(pos[0], pos[1])
+		if err != nil {
+			return fail(errw, err)
+		}
+		fmt.Fprintf(out, "project %s (%s) is at version %s\n", p.Name, p.ID, p.Version)
+		return ExitOK
+	}
+	r, err := h.VersionReport(pos[0])
+	if err != nil {
+		return fail(errw, err)
+	}
+	current := r.Current
+	if current == "" {
+		current = "none"
+	}
+	fmt.Fprintf(out, "version: %s\n", current)
+	if len(r.Changes) == 0 {
+		fmt.Fprintln(out, "exposed items: no change")
+	} else {
+		fmt.Fprintln(out, "exposed items:")
+		for _, c := range r.Changes {
+			id := ""
+			if c.Item.ID != "" {
+				id = " (" + c.Item.ID + ")"
+			}
+			fmt.Fprintf(out, "  %-7s %s%s\n", c.What, c.Item, id)
+		}
+	}
+	proposed := r.Proposed
+	if proposed == "" {
+		proposed = "none, nothing in the graph changed"
+	}
+	fmt.Fprintf(out, "proposed: %s\n", proposed)
+	if r.Uncommitted {
+		fmt.Fprintln(out, "the graph has changes that are not committed, and they are not counted")
+	}
+	return ExitOK
 }
 
 // reportBroken names the project folders that cannot be read.

@@ -1,7 +1,10 @@
 package arch
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/locusipse/forma/internal/diag"
@@ -13,13 +16,27 @@ import (
 func (g *Graph) semantics() []diag.Problem {
 	var problems []diag.Problem
 	terms := g.terms()
+	own := projectOf(g.Dir)
+	items := map[string]*Node{}
 	for _, n := range g.Nodes {
 		m := n.Manifest
 		problems = append(problems, g.checkDiagrams(n)...)
 		for i, req := range m.Requires {
-			problems = append(problems, g.requires(n, i, req, terms)...)
+			if !req.IsLink() {
+				problems = append(problems, g.requires(n, i, req, terms)...)
+			} else if p := checkLink(n, i, own); p != nil {
+				problems = append(problems, *p)
+			}
 		}
 		for i, ex := range m.Exposes {
+			if ex.ID != "" {
+				if first := items[ex.ID]; first != nil {
+					problems = append(problems, fileErr(n.File(), fmt.Sprintf("exposes[%d].id", i), "duplicate-id",
+						"%s is the ID of an item %q exposes too: an exposed item has its own ID", ex.ID, first.Path))
+				} else {
+					items[ex.ID] = n
+				}
+			}
 			for _, list := range []struct {
 				field string
 				types []string
@@ -44,6 +61,53 @@ func (g *Graph) semantics() []diag.Problem {
 		problems = append(problems, g.gaps(n)...)
 	}
 	return problems
+}
+
+// checkLink checks a link as far as one graph can: it reaches another project, and
+// the node names each item once. The other side is not read.
+func checkLink(n *Node, i int, own string) *diag.Problem {
+	req := n.Manifest.Requires[i]
+	field := fmt.Sprintf("requires[%d]", i)
+	if req.Project == own {
+		p := fileErr(n.File(), field+".project", "own-project", "a link reaches another project: require the node of this graph by its ID")
+		return &p
+	}
+	for _, before := range n.Manifest.Requires[:i] {
+		if before.Project == req.Project && before.Item == req.Item {
+			p := fileErr(n.File(), field, "duplicate-link", "%q links to %s of %s twice", n.Path, req.Item, req.Project)
+			return &p
+		}
+	}
+	return nil
+}
+
+// projectOf is the ID of the project whose folder holds the graph folder, or
+// "" when the graph is in no project folder.
+func projectOf(graphDir string) string {
+	abs, err := filepath.Abs(graphDir)
+	if err != nil {
+		return ""
+	}
+	src, err := os.ReadFile(filepath.Join(filepath.Dir(abs), "project.json"))
+	if err != nil {
+		return ""
+	}
+	var m struct {
+		Forma string `json:"forma"`
+		ID    string `json:"id"`
+	}
+	if json.Unmarshal(src, &m) != nil || m.Forma != "project" {
+		return ""
+	}
+	return m.ID
+}
+
+// VisibleOutside reports whether what the node exposes can be required from
+// outside the graph: the node is built, and is not a part of a node other than
+// a system, as a requires within the graph may not reach into one.
+func (n *Node) VisibleOutside() bool {
+	p := n.Parent
+	return !n.Parked() && (p == nil || p.Kind == "system" || p.Kind == ProductKind)
 }
 
 // requires checks one requires entry of a node: it names an architecture or
