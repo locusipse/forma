@@ -30,7 +30,7 @@ func (e *ConflictError) Error() string {
 }
 
 func (r Repo) command(dir string, env []string, args ...string) (string, int, error) {
-	cmd := project.GitCommand(dir, append([]string{
+	cmd := project.GitCommandOf(r.Dir, dir, append([]string{
 		"-c", "user.useConfigOnly=true",
 		"-c", "core.hooksPath=/dev/null",
 		"-c", "core.fsmonitor=false",

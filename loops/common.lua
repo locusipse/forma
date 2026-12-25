@@ -2,6 +2,10 @@
 -- The script that holds this has FORMA, HOME and the input's project.
 local calls = 0
 
+-- A step has a home that is empty: what it needs of the person's comes with the input. "git" is their git settings by
+-- folder, as JSON, and "env" names where their tools keep what they build.
+local given = json.decode(workflow.input())
+
 local function next_key(what)
   calls = calls + 1
   return "s" .. calls .. "-" .. what
@@ -14,9 +18,13 @@ local function forma_step(command, project, argv, stdin, deadline_ms, again)
   for at = 2, #argv do
     run[#run + 1] = argv[at]
   end
+  if given.git then
+    run[#run + 1] = "--git"
+    run[#run + 1] = given.git
+  end
   local key = next_key(argv[1])
   local ran = json.decode(workflow.activity(key, "centurion.check@1",
-    json.encode({ name = key, argv = json.array(run), stdin = stdin, deadline_ms = deadline_ms }),
+    json.encode({ name = key, argv = json.array(run), stdin = stdin, deadline_ms = deadline_ms, env = given.env }),
     again and { retry = { max_attempts = 5 } } or nil))
   if not ran.passed then
     local said = ran.stderr.text ~= "" and ran.stderr.text or "exit " .. tostring(ran.exit_status)

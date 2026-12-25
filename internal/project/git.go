@@ -31,14 +31,23 @@ var keptVariables = []string{
 
 // GitCommand is git run in dir, with none of the inherited variables that
 // could name another repository.
-func GitCommand(dir string, args ...string) *exec.Cmd {
-	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+func GitCommand(dir string, args ...string) *exec.Cmd { return GitCommandOf(dir, dir, args...) }
+
+// GitCommandOf is GitCommand in a working tree dir of the repository in folder,
+// whose settings of GiveGitUsers it takes.
+func GitCommandOf(folder, dir string, args ...string) *exec.Cmd {
+	user, ok := givenFor(folder)
+	options := []string{"-C", dir}
+	if ok && user.Ignore != "" {
+		options = append(options, "-c", "core.excludesFile="+user.Ignore)
+	}
+	cmd := exec.Command("git", append(options, args...)...)
 	for _, v := range os.Environ() {
 		if name, _, _ := strings.Cut(v, "="); !strings.HasPrefix(name, "GIT_") || slices.Contains(keptVariables, name) {
 			cmd.Env = append(cmd.Env, v)
 		}
 	}
-	cmd.Env = append(cmd.Env, "LC_ALL=C")
+	cmd.Env = append(append(cmd.Env, user.variables()...), "LC_ALL=C")
 	// See holdSignals.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	return cmd

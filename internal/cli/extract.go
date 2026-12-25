@@ -85,7 +85,8 @@ func extractUsage(w io.Writer) {
 	fmt.Fprintln(w, "       forma extract-step task <project> --step atlas|parts|features [--system ID] [--max-bytes N]")
 	fmt.Fprintln(w, "       forma extract-step check <project> --step ... [--system ID]  (a reply on the standard input)")
 	fmt.Fprintln(w, "       forma extract-step apply <project> --step ... [--system ID]  (a reply on the standard input)")
-	fmt.Fprintln(w, "These are the steps of the extract workflow. Each takes --home DIR for Forma's home.")
+	fmt.Fprintln(w, "These are the steps of the extract workflow. Each takes --home DIR for Forma's home and --git JSON")
+	fmt.Fprintln(w, "for the person's git settings.")
 }
 
 // An extraction is one step on one project.
@@ -113,6 +114,7 @@ func runExtractStep(args []string, out, errw io.Writer) int {
 	}
 	fs := newFlags("extract-step "+what, "<project>", errw)
 	home := fs.String("home", "", "Forma's home (default: $FORMA_HOME or ~/.forma)")
+	users := fs.String("git", "", gitUsage)
 	step := fs.String("step", "", "atlas, parts or features")
 	system := fs.String("system", "", "the ID of the system that parts and features are of")
 	maxBytes := fs.Int("max-bytes", 60000, "how much of the facts one model turn is given")
@@ -124,6 +126,9 @@ func runExtractStep(args []string, out, errw io.Writer) int {
 	if len(pos) != 1 {
 		extractUsage(errw)
 		return ExitUsage
+	}
+	if err := gitUsers(*users); err != nil {
+		return fail(errw, err)
 	}
 	h, p, err := stepProject(*home, pos[0])
 	if err != nil {

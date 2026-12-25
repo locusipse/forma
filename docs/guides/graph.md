@@ -900,8 +900,9 @@ it draws; a test keeps it equal to what the command writes.
 Serves the graph of `dir`, by default the current folder, and opens it in the
 default browser (`open` on macOS, `xdg-open` on Linux). It runs in the
 foreground on `127.0.0.1`, prints the address, and stops after five minutes
-without a request or on Ctrl-C. Run it again to reopen. `forma .` and
-`forma project open` open a [project](projects.md) the same way.
+without a request or on Ctrl-C. Run it again to reopen. The
+[terminal screen](projects.md#the-terminal-screen) of a project serves it the
+same way.
 
 | Flag | Meaning |
 |---|---|
@@ -1234,7 +1235,9 @@ counts against no unit. One whose units are in more than one repository is run
 and judged by no build, and is skipped.
 
 A command runs on your machine, as you, with your files and network, and no
-sandbox. It runs in a worktree of the code a model wrote, so it can run anything
+sandbox, but its home is
+[an empty one of the run's own](../../loops/README.md#what-runs-on-your-machine).
+It runs in a worktree of the code a model wrote, so it can run anything
 that code holds: `make test` runs the builder's Makefile and tests. A build shows
 the commands before you approve it.
 

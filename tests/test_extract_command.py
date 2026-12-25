@@ -15,7 +15,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import WithCenturion, beside, record_of, tree  # noqa: E402
+from loop_runs import PERSON, WithCenturion, as_a_person, beside, record_of, tree  # noqa: E402
 from evals import tools  # noqa: E402
 import offline  # noqa: E402
 import standin_centurion as standin  # noqa: E402
@@ -111,6 +111,15 @@ class Command(unittest.TestCase):
         self.serve(ops=["run.list"])
         self.refused("needs a newer Centurion", "centurion serve stop")
 
+    def test_with_no_git_identity_it_says_so_and_starts_no_run(self):
+        for name in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"):
+            self.env.pop(name, None)
+        self.serve()
+        ran = self.forma()
+        self.assertEqual(1, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("git has no identity to commit with", ran.stderr)
+        self.assertEqual({}, self.daemon.runs)
+
     def test_without_a_terminal_it_starts_says_how_to_answer_and_answers_nothing(self):
         daemon = self.serve()
         running = subprocess.Popen([self.demo.forma, "extract", "--max-cost", "3", "--depth", "parts"],
@@ -128,6 +137,9 @@ class Command(unittest.TestCase):
         self.assertEqual([], daemon.asked("centurion.gate.answer"))
         self.assertEqual([], daemon.asked("daemon.hold"), "no screen is open")
         start, = daemon.asked("run.start_bundle")
+        git = json.loads(start["input"].pop("git"))
+        self.assertEqual({str(self.demo.folder), *map(str, self.demo.repositories.values())}, set(git))
+        self.assertEqual("demo@example.test", git[str(self.demo.folder)]["author_email"])
         self.assertEqual({"project": self.demo.id, "depth": "parts", "max_cost_usd": 3, "max_read_bytes": 60000}, start["input"])
         self.assertEqual(86400000, start["budget"]["run_deadline_ms"])
         self.assertTrue((self.folder / "extract/bundle.json").is_file())
@@ -266,6 +278,7 @@ class EndToEnd(WithCenturion):
         # The run commits as the person does, so it has no fixed date.
         self.env = {k: v for k, v in self.demo.env.items() if not k.endswith("_DATE")}
         self.env.update(CENTURION=self.program, CENTURION_DATABASE=str(self.database), CENTURION_CLAUDE=fake, CENTURION_CODEX=fake)
+        as_a_person(self.env)
         folder = json.loads(self.demo.run("workflows", "--json"))
         config = Path(self.env["CENTURION_HOME"])
         config.mkdir(parents=True, exist_ok=True)
@@ -328,6 +341,7 @@ class EndToEnd(WithCenturion):
         now = tree(self.demo.folder)
         self.assertEqual(accepted, {path: now[path] for path in accepted}, "a node of the stopped run was rewritten")
         self.assertEqual("", self.demo.git(self.demo.folder, "status", "--porcelain"))
+        self.assertEqual(PERSON, self.demo.git(self.demo.folder, "log", "-1", "--format=%an <%ae>").strip())
         for folder in self.demo.repositories.values():
             self.assertEqual("", self.demo.git(folder, "status", "--porcelain", "--ignored"), "written into " + str(folder))
 

@@ -216,7 +216,7 @@ func planarCases(t *testing.T, program string) {
 			t.Fatal(err)
 		}
 		t.Chdir(deep)
-		if out := quiet(t, ".", "--no-open"); !strings.Contains(out, "http://127.0.0.1") {
+		if out := quiet(t, ".", "--no-open"); !strings.HasPrefix(out, "Project ") {
 			t.Errorf("forma .: %q", out)
 		}
 		committedRepo(t, "nobody")
@@ -506,7 +506,7 @@ func TestPlanarFails(t *testing.T) {
 			web := codeRepo(t, "web")
 			said("project", "add", "engine", web)
 			code, out, errw := run(".", "--no-open")
-			if code != ExitOK || !strings.Contains(errw, c.says) || !strings.Contains(out, "http://") {
+			if code != ExitOK || !strings.Contains(errw, c.says) || !strings.Contains(out, "Project engine\n") {
 				t.Errorf("forma .: exit %d %q %q", code, out, errw)
 			}
 			if _, err := os.Stat(filepath.Join(w.h.Dir, "planar.json")); err == nil {

@@ -17,7 +17,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import WithCenturion, beside, record_of  # noqa: E402
+from loop_runs import PERSON, WithCenturion, as_a_person, beside, record_of  # noqa: E402
 import offline  # noqa: E402
 import standin_centurion as standin  # noqa: E402
 from terminal import Terminal  # noqa: E402
@@ -92,7 +92,10 @@ class Command(Built):
             self.assertLess(time.monotonic(), deadline, "nothing was started")
             time.sleep(0.05)
         run, = daemon.runs
-        self.assertEqual({"project": self.demo.id, "node": "search", "max_cost_usd": 3}, daemon.runs[run]["input"])
+        given = dict(daemon.runs[run]["input"])
+        git = json.loads(given.pop("git"))
+        self.assertEqual("demo@example.test", git[str(self.demo.code)]["committer_email"])
+        self.assertEqual({"project": self.demo.id, "node": "search", "max_cost_usd": 3}, given)
         self.assertEqual([["forma/build", "forma/build-unit"]], self.installed())
         daemon.ask(run, "gate-1", "Build 2 units of desk")
         out, errs = screen.communicate(timeout=60)
@@ -236,6 +239,7 @@ class EndToEnd(WithCenturion, Built):
         self.env = {k: v for k, v in self.demo.env.items() if not k.endswith("_DATE")}
         self.env.update(CENTURION=self.program, CENTURION_DATABASE=str(self.database), CENTURION_CLAUDE=str(fake),
                         CENTURION_CODEX=str(fake))
+        as_a_person(self.env)
         folder = json.loads(self.demo.run("workflows", "--json"))
         config = Path(self.env["CENTURION_HOME"])
         config.mkdir(parents=True, exist_ok=True)
@@ -301,6 +305,8 @@ class EndToEnd(WithCenturion, Built):
         self.assertEqual(0, screen.exit())
         self.assertEqual(["Build: model", "Build: search"], sorted(self.subjects()))
         self.assertEqual("find\n", self.demo.git(self.demo.code, "show", "forma/build-1:search.txt"))
+        self.assertEqual({"%s, %s" % (PERSON, PERSON)},
+                         set(self.demo.git(self.demo.code, "log", "--format=%an <%ae>, %cn <%ce>", "main..forma/build-1").splitlines()))
         # A judged pass is kept with the files the judge was given.
         log = self.demo.git(self.demo.code, "log", "--format=%B", "-1", "--grep=^Build: search", "forma/build-1")
         self.assertIn('Forma-Judged: "search.txt"', log)
@@ -469,6 +475,33 @@ class EndToEnd(WithCenturion, Built):
         self.assertEqual(([], []), (self.branches(), self.prompts()))
         self.assert_no_worktree_left()
 
+    def test_a_build_commits_as_the_person_does_in_the_repository(self):
+        self.demo.git(self.demo.code, "config", "user.email", "work@example.test")
+        # Ignored by the person's own patterns, so it is no change that is not committed, in the run either.
+        (self.demo.code / "notes.local").write_text("x\n", encoding="utf-8")
+        # What an eval's command sees: the run's own home and the toolchains, and nothing that opens the person's accounts.
+        toolchains = str(self.tmp / "toolchains")
+        Path(toolchains).mkdir()
+        self.env.update(RUSTUP_HOME=toolchains, SSH_AUTH_SOCK="/nowhere", XDG_CONFIG_HOME=str(self.tmp / "config"))
+        seen = ('test "$RUSTUP_HOME" = %s && test ! -e "$HOME/.gitconfig" && test "$HOME" != %s && '
+                'test "$GIT_CONFIG_NOSYSTEM" = 1 && test -z "$SSH_AUTH_SOCK$XDG_CONFIG_HOME$GIT_CONFIG_GLOBAL" && '
+                % (toolchains, self.env["HOME"]))
+
+        def looking(saved):
+            text = json.dumps(saved)
+            self.assertIn("test -f model.txt", text)
+            saved.clear()
+            saved.update(json.loads(text.replace("test -f model.txt", json.dumps(seen)[1:-1] + "test -f model.txt")))
+        self.replies(looking)
+        screen = self.terminal("--node", "search")
+        screen.wait_for("Approve to start.")
+        screen.approve()
+        screen.wait_for("Build is done.", timeout=180)
+        screen.wait_for("Built: model")
+        self.assertEqual(0, screen.exit())
+        self.assertEqual({"work@example.test work@example.test"},
+                         set(self.demo.git(self.demo.code, "log", "--format=%ae %ce", "main..forma/build-1").splitlines()))
+
     def test_a_stop_keeps_what_was_committed_and_removes_the_worktrees(self):
         (self.standin / "hold-search").write_text("")
         screen = self.terminal("--node", "search")
@@ -497,8 +530,15 @@ class EndToEnd(WithCenturion, Built):
 
     def test_the_daemon_killed_in_a_turn_an_eval_and_a_commit(self):
         (self.standin / "hold-search").write_text("")
+        # The eval's home is the run's own, so it finds the file by its whole path.
         slow = Path(self.env["HOME"]) / "slow-eval"
         slow.write_text("")
+
+        def whole_path(saved):
+            text = json.dumps(saved).replace("$HOME/slow-eval", str(slow))
+            saved.clear()
+            saved.update(json.loads(text))
+        self.replies(whole_path)
         screen = self.terminal("--node", "search")
         screen.wait_for("Approve to start.")
         screen.approve()

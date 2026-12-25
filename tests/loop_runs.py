@@ -149,6 +149,22 @@ class WithCenturion(unittest.TestCase):
         return root
 
 
+# What a test writes in the person's git configuration, and reads back from a commit.
+PERSON = "Ada Person <ada@example.test>"
+
+
+def as_a_person(env):
+    """The environment of a person whose identity is only in their git configuration, with a global ignore file."""
+    for name in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "GIT_CONFIG_GLOBAL",
+                 "GIT_CONFIG_NOSYSTEM"):
+        env.pop(name, None)
+    home = Path(env["HOME"])
+    (home / "ignored").write_text("*.local\n", encoding="utf-8")
+    name, email = PERSON.rstrip(">").split(" <")
+    (home / ".gitconfig").write_text("[user]\n\tname = %s\n\temail = %s\n[core]\n\texcludesFile = ~/ignored\n" % (name, email),
+                                     encoding="utf-8")
+
+
 def tree(project):
     """Every file of the project's graph with its bytes."""
     return {p.relative_to(project).as_posix(): p.read_bytes() for p in (project / "graph").rglob("*") if p.is_file()}

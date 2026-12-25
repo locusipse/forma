@@ -122,7 +122,7 @@ for number, wave in ipairs(plan.waves) do
     for at, u in ipairs(ready) do
       items[at] = { key = "u" .. at, input = json.encode({
         project = project, unit = u.unit, graph = plan.graph, branch = plan.branch, base = base[u.repository],
-        budget_usd = share,
+        budget_usd = share, git = input.git, env = input.env,
       }) }
     end
     local group = next_key("building")

@@ -17,8 +17,8 @@ import (
 	"time"
 )
 
-// forma explorer, forma . and forma project open serve a graph in the
-// foreground and open it in the browser. Tests replace these.
+// forma explorer, and the screen of forma . and forma project open, serve a
+// graph in the foreground and open it in the browser. Tests replace these.
 var (
 	viewerIdle  = 5 * time.Minute
 	viewerPort  = servePort // used without --port; a free port when it is taken
@@ -50,15 +50,23 @@ func (v viewerFlags) portGiven() bool {
 	return given
 }
 
-// check refuses, before a command changes anything, flags that could not serve.
+// check refuses, before a command changes anything, what could not serve.
 func (v viewerFlags) check() error {
+	if err := v.checkFlags(); err != nil {
+		return err
+	}
+	if *v.page == "" && packagedExplorer == nil {
+		return errors.New("this build has no packaged viewer: build one with make build-explorer, or give a built page folder with --page <folder>")
+	}
+	return nil
+}
+
+// checkFlags refuses flags that are wrong whatever the build.
+func (v viewerFlags) checkFlags() error {
 	if *v.port < 0 || *v.port > 65535 {
 		return fmt.Errorf("--port %d is not a port (0 to 65535)", *v.port)
 	}
 	if *v.page == "" {
-		if packagedExplorer == nil {
-			return errors.New("this build has no packaged viewer: build one with make build-explorer, or give a built page folder with --page <folder>")
-		}
 		return nil
 	}
 	if info, err := os.Stat(*v.page); err != nil || !info.IsDir() {
@@ -79,9 +87,9 @@ func (v viewerFlags) listen() (net.Listener, error) {
 	return ln, err
 }
 
-// serve serves the graph of the folder named until it is idle or stopped, and
-// opens the browser once the server is listening.
-func (v viewerFlags) serve(folder string, out, errw io.Writer) int {
+// serve serves the graph of the folder named until it is idle or stopped, or
+// parent ends, and opens the browser once the server is listening.
+func (v viewerFlags) serve(parent context.Context, folder string, out, errw io.Writer) int {
 	if err := v.check(); err != nil {
 		return fail(errw, err)
 	}
@@ -101,7 +109,7 @@ func (v viewerFlags) serve(folder string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	var opening sync.WaitGroup
 	defer opening.Wait()
@@ -172,5 +180,5 @@ func runExplorer(args []string, out, errw io.Writer) int {
 	if len(pos) == 1 {
 		folder = pos[0]
 	}
-	return v.serve(folder, out, errw)
+	return v.serve(context.Background(), folder, out, errw)
 }

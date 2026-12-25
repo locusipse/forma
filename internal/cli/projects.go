@@ -293,6 +293,7 @@ func runProjectList(args []string, out, errw io.Writer) int {
 func runProjectOpen(args []string, out, errw io.Writer) int {
 	set := newFlags("project open", "<project>", errw)
 	v := addViewerFlags(set)
+	screenHelp(set, errw)
 	pos, code, ok := parse(set, args)
 	if !ok {
 		return code
@@ -309,7 +310,7 @@ func runProjectOpen(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	return v.serve(p.Dir, out, errw)
+	return v.open(h, p, out, errw)
 }
 
 // runHere is forma . : it opens the project of the current directory, and
@@ -317,6 +318,7 @@ func runProjectOpen(args []string, out, errw io.Writer) int {
 func runHere(args []string, out, errw io.Writer) int {
 	set := newFlags(".", "", errw)
 	v := addViewerFlags(set)
+	screenHelp(set, errw)
 	pos, code, ok := parse(set, args)
 	if !ok {
 		return code
@@ -326,7 +328,7 @@ func runHere(args []string, out, errw io.Writer) int {
 		return ExitUsage
 	}
 	// Refuse what cannot be opened before anything is made or recorded.
-	if err := v.check(); err != nil {
+	if err := v.checkFlags(); err != nil {
 		return fail(errw, err)
 	}
 	h, err := openHome(errw)
@@ -342,7 +344,7 @@ func runHere(args []string, out, errw io.Writer) int {
 			return code
 		}
 	}
-	return v.serve(p.Dir, out, errw)
+	return v.open(h, p, out, errw)
 }
 
 // askHere puts the one question about a repository that no project claims, and

@@ -52,7 +52,8 @@ const buildUsageText = `Usage: forma build-step plan    <project> [--node NODE]
        forma build-step commit  <project> --unit U --graph H --branch B --base C --tree T  (outcomes on the standard input)
        forma build-step record  <project> --graph H --branch B                        (failures on the standard input)
        forma build-step clean   <project> [--branch B]
-These are the steps of the build workflow. Each takes --home DIR for Forma's home.
+These are the steps of the build workflow. Each takes --home DIR for Forma's home and --git JSON for
+the person's git settings.
 `
 
 var (
@@ -109,6 +110,7 @@ func runBuildStep(args []string, out, errw io.Writer) int {
 	x := &buildStep{out: out, errw: errw}
 	set := newFlags("build-step "+what, "<project>", errw)
 	home := set.String("home", "", "Forma's home (default: $FORMA_HOME or ~/.forma)")
+	users := set.String("git", "", gitUsage)
 	set.StringVar(&x.unit, "unit", "", "the unit's dotted name")
 	set.StringVar(&x.graph, "graph", "", "the graph hash that plan gave")
 	set.StringVar(&x.branch, "branch", "", "the build branch that plan gave")
@@ -136,6 +138,9 @@ func runBuildStep(args []string, out, errw io.Writer) int {
 		return fail(errw, fmt.Errorf("--branch is %s<number>, not %q", build.BranchPrefix, x.branch))
 	case x.base != "" && !objectName.MatchString(x.base), x.tree != "" && !objectName.MatchString(x.tree):
 		return fail(errw, errors.New("--base and --tree are full object names"))
+	}
+	if err := gitUsers(*users); err != nil {
+		return fail(errw, err)
 	}
 	var err error
 	if x.home, x.project, err = stepProject(*home, pos[0]); err != nil {
@@ -261,6 +266,11 @@ func (x *buildStep) load() *stepRefusal {
 		return &stepRefusal{"graph", strings.TrimSpace(said.String())}
 	}
 	x.g, x.snap = read.G, read.Snap
+	return x.units()
+}
+
+// units reads the units of the graph that is loaded, and where each is built.
+func (x *buildStep) units() *stepRefusal {
 	set, err := units.New(x.g, x.snap)
 	if err != nil {
 		return &stepRefusal{"plan", err.Error()}
@@ -369,6 +379,53 @@ func (x *buildStep) plan() int {
 	return x.answer(p)
 }
 
+// A repoState is what a build of one repository would start from, and what
+// the commits there record as built.
+type repoState struct {
+	repo          build.Repo
+	base, from    string
+	last          int
+	records       map[string]build.Built
+	buildsOnThere bool
+}
+
+// reader reads each repository once. One that cannot be built from is refused.
+func (x *buildStep) reader() func(name string) (*repoState, *stepRefusal, error) {
+	states := map[string]*repoState{}
+	return func(name string) (*repoState, *stepRefusal, error) {
+		if s := states[name]; s != nil {
+			return s, nil, nil
+		}
+		repo, refused := x.repo(name)
+		if refused != nil {
+			return nil, refused, nil
+		}
+		s := &repoState{repo: repo}
+		var err error
+		if s.base, s.from, s.last, err = repo.Base(); err != nil {
+			return nil, &stepRefusal{"repositories", name + " has no commit to build from: " + err.Error()}, nil
+		}
+		if s.records, err = repo.Records(s.base); err != nil {
+			return nil, nil, err
+		}
+		states[name] = s
+		return s, nil, nil
+	}
+}
+
+// why is why a build would build a unit, "" when it is built and current.
+func (s *repoState) why(u *build.Unit) string {
+	switch r, had := s.records[u.ID]; {
+	case holds(r, u):
+		return ""
+	case had && r.Key == u.Key:
+		return "its code was removed or reverted"
+	case had:
+		return "changed"
+	}
+	return "never built"
+}
+
 // planned says what a build would do. It writes nothing.
 func (x *buildStep) planned() (*buildPlan, *stepRefusal, error) {
 	dirty, err := project.Uncommitted(x.project.Dir, project.GraphDir)
@@ -390,33 +447,7 @@ func (x *buildStep) planned() (*buildPlan, *stepRefusal, error) {
 		}
 		selected = build.Closure(x.all, names)
 	}
-	type state struct {
-		repo          build.Repo
-		base, from    string
-		last          int
-		records       map[string]build.Built
-		buildsOnThere bool
-	}
-	states := map[string]*state{}
-	read := func(name string) (*state, *stepRefusal, error) {
-		if s := states[name]; s != nil {
-			return s, nil, nil
-		}
-		repo, refused := x.repo(name)
-		if refused != nil {
-			return nil, refused, nil
-		}
-		s := &state{repo: repo}
-		var err error
-		if s.base, s.from, s.last, err = repo.Base(); err != nil {
-			return nil, &stepRefusal{"repositories", name + " has no commit to build from: " + err.Error()}, nil
-		}
-		if s.records, err = repo.Records(s.base); err != nil {
-			return nil, nil, err
-		}
-		states[name] = s
-		return s, nil, nil
-	}
+	read := x.reader()
 	todo, built := []*build.Unit{}, []string{}
 	reasons := map[string]string{}
 	for _, u := range selected {
@@ -427,19 +458,19 @@ func (x *buildStep) planned() (*buildPlan, *stepRefusal, error) {
 			refused.Why = u.Unit + ": " + refused.Why
 			return nil, refused, nil
 		}
-		switch r, had := s.records[u.ID]; {
-		case holds(r, u):
+		why := s.why(u)
+		if why == "" {
 			built = append(built, u.Unit)
 			continue
-		case had && r.Key == u.Key:
-			reasons[u.Unit] = "its code was removed or reverted"
-		case had:
-			reasons[u.Unit] = "changed"
-		default:
-			reasons[u.Unit] = "never built"
 		}
+		reasons[u.Unit] = why
 		todo = append(todo, u)
 		s.buildsOnThere = true
+	}
+	// The repositories of the units looked at.
+	states := map[string]bool{}
+	for _, u := range selected {
+		states[u.Repository] = true
 	}
 	// A number no repository has: the branch of this name is this build's alone.
 	last := 0
@@ -448,7 +479,7 @@ func (x *buildStep) planned() (*buildPlan, *stepRefusal, error) {
 			continue
 		}
 		n, err := build.Repo{Dir: r.Path}.Last()
-		if err != nil && states[r.Name] != nil {
+		if err != nil && states[r.Name] {
 			return nil, nil, err
 		}
 		last = max(last, n)
@@ -468,7 +499,13 @@ func (x *buildStep) planned() (*buildPlan, *stepRefusal, error) {
 
 	repositories := []planRepository{}
 	for _, r := range x.project.Repositories {
-		s := states[r.Name]
+		if !states[r.Name] {
+			continue
+		}
+		s, _, err := read(r.Name)
+		if err != nil {
+			return nil, nil, err
+		}
 		if s == nil || !s.buildsOnThere {
 			continue
 		}

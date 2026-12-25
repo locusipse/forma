@@ -109,8 +109,20 @@ func runExtract(args []string, out, errw io.Writer) int {
 	}
 
 	input := map[string]any{"project": p.ID, "depth": *depth, "max_cost_usd": *maxCost, "max_read_bytes": *maxRead}
-	run, joined, code := extractCommand.joinOrStart(ctx, c, conn, h, p, input, errw)
-	if code != ExitOK {
+	// The run adds to the graph in commits of the person's.
+	command := extractCommand
+	command.before = func() (bool, int) {
+		if err := project.CanCommit(p.Dir); err != nil {
+			fmt.Fprintln(errw, "forma:", err)
+			return true, ExitProblems
+		}
+		return false, ExitOK
+	}
+	if err := withGitUsers(input, p, p.Dir); err != nil {
+		return fail(errw, err)
+	}
+	run, joined, code := command.joinOrStart(ctx, c, conn, h, p, input, errw)
+	if code != ExitOK || run.id == "" {
 		return code
 	}
 	if joined {
