@@ -900,8 +900,9 @@ it draws; a test keeps it equal to what the command writes.
 Serves the graph of `dir`, by default the current folder, and opens it in the
 default browser (`open` on macOS, `xdg-open` on Linux). It runs in the
 foreground on `127.0.0.1`, prints the address, and stops after five minutes
-without a request or on Ctrl-C. Run it again to reopen. `forma .` and
-`forma project open` open a [project](projects.md) the same way.
+without a request or on Ctrl-C. Run it again to reopen. The
+[terminal screen](projects.md#the-terminal-screen) of a project serves it the
+same way.
 
 | Flag | Meaning |
 |---|---|

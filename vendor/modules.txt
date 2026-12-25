@@ -35,7 +35,7 @@ github.com/clipperhouse/displaywidth
 # github.com/clipperhouse/uax29/v2 v2.7.0
 ## explicit; go 1.18
 github.com/clipperhouse/uax29/v2/graphemes
-# github.com/locusipse/etui-go v0.0.0-20261224103933-9b3534a7d73d
+# github.com/locusipse/etui-go v0.0.0-20261224221155-f923aa1813f9
 ## explicit; go 1.27
 github.com/locusipse/etui-go
 github.com/locusipse/etui-go/internal/look

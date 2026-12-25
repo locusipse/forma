@@ -206,23 +206,7 @@ func writeLinks(out io.Writer, r project.LinkReport) {
 		}
 		fmt.Fprintln(out)
 		if n := l.VersionsBehind; n != nil && *n > 0 {
-			var changing []string
-			for _, v := range l.Versions {
-				switch {
-				case v.ChangesItem == nil:
-					changing = append(changing, v.Version+" (unknown)")
-				case *v.ChangesItem:
-					changing = append(changing, v.Version)
-				}
-			}
-			if len(changing) == 0 {
-				changing = []string{"none"}
-			}
-			noun := "versions"
-			if *n == 1 {
-				noun = "version"
-			}
-			fmt.Fprintf(out, "  %d %s behind; changing the item: %s\n", *n, noun, strings.Join(changing, ", "))
+			fmt.Fprintf(out, "  %s\n", behindWords(l))
 		}
 		if l.Problem != "" {
 			fmt.Fprintf(out, "  %s\n", l.Problem)
@@ -231,6 +215,28 @@ func writeLinks(out io.Writer, r project.LinkReport) {
 			fmt.Fprintf(out, "  %s has changes that are not committed, and they are not read\n", name)
 		}
 	}
+}
+
+// behindWords says how far behind a link is, and which of those versions
+// change its item. The link has versions behind.
+func behindWords(l project.LinkStatus) string {
+	var changing []string
+	for _, v := range l.Versions {
+		switch {
+		case v.ChangesItem == nil:
+			changing = append(changing, v.Version+" (unknown)")
+		case *v.ChangesItem:
+			changing = append(changing, v.Version)
+		}
+	}
+	if len(changing) == 0 {
+		changing = []string{"none"}
+	}
+	noun := "versions"
+	if *l.VersionsBehind == 1 {
+		noun = "version"
+	}
+	return fmt.Sprintf("%d %s behind; changing the item: %s", *l.VersionsBehind, noun, strings.Join(changing, ", "))
 }
 
 // record is a link's record in words.

@@ -63,11 +63,16 @@ func signals() (context.Context, context.CancelFunc) {
 func (r runCommand) find(errw io.Writer) (*centurion.Centurion, int) {
 	c, err := centurion.Find("forma/" + Version)
 	if errors.Is(err, centurion.ErrNotInstalled) {
-		return nil, unavailable(errw, r.word+" needs Centurion, which is not installed: install it ("+centurionAt+"), then run forma "+r.word+" again")
+		return nil, unavailable(errw, r.needsCenturion())
 	} else if err != nil {
 		return nil, fail(errw, err)
 	}
 	return c, ExitOK
+}
+
+// needsCenturion is what is said when Centurion is not installed.
+func (r runCommand) needsCenturion() string {
+	return r.word + " needs Centurion, which is not installed: install it (" + centurionAt + "), then run forma " + r.word + " again"
 }
 
 // ready asks for all that a start needs: a Centurion that lists Forma's

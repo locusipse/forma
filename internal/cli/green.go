@@ -130,15 +130,9 @@ func runGreen(args []string, out, errw io.Writer) int {
 		}
 	}
 	for _, name := range names {
-		have, err := os.ReadFile(filepath.Join(p.root, filepath.FromSlash(units.SpecPath(name))))
-		state := ""
-		switch {
-		case errors.Is(err, os.ErrNotExist):
-			state = "missing"
-		case err != nil:
+		state, err := specState(p.root, set, name)
+		if err != nil {
 			return fail(errw, err)
-		case !bytes.Equal(have, set.Spec(set.Unit(name))):
-			state = "stale"
 		}
 		if state != "" {
 			report.Missing.Specs = append(report.Missing.Specs, greenSpec{name, units.SpecPath(name), state})
@@ -182,4 +176,19 @@ func (r greenReport) write(ref string, asJSON bool, out, errw io.Writer) int {
 	}
 	fmt.Fprintln(out, judgedNote)
 	return code
+}
+
+// specState is how the generated spec of a unit stands in the project folder
+// root: "missing", "stale", or "" when it is current.
+func specState(root string, set *units.Set, name string) (string, error) {
+	have, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(units.SpecPath(name))))
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		return "missing", nil
+	case err != nil:
+		return "", err
+	case !bytes.Equal(have, set.Spec(set.Unit(name))):
+		return "stale", nil
+	}
+	return "", nil
 }

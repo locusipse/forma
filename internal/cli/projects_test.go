@@ -18,6 +18,7 @@ import (
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/project"
+	"github.com/locusipse/forma/internal/testutil"
 )
 
 // realDir is a temporary folder with its links resolved.
@@ -238,65 +239,52 @@ func TestViewerCommandsServeAndOpen(t *testing.T) {
 	}
 	h := project.Home{Dir: os.Getenv(project.HomeVariable)}
 	folder := listed(t, h)[0].Dir
-	for _, args := range [][]string{{"."}, {"project", "open", "engine"}, {"explorer", folder}} {
-		stub.opened, stub.pages = nil, nil
-		code, out, errw := run(args...)
-		if code != ExitOK || len(stub.opened) != 1 || !strings.Contains(out, "serving at "+stub.opened[0]) {
-			t.Fatalf("%v: exit %d opened %v %q %q", args, code, stub.opened, out, errw)
-		}
-		if !strings.HasPrefix(stub.opened[0], "http://127.0.0.1:") || len(stub.pages) != 1 || stub.pages[0] != "viewer" {
-			t.Errorf("%v: %v served %q", args, stub.opened, stub.pages)
-		}
+	code, out, errw := run("explorer", folder)
+	if code != ExitOK || len(stub.opened) != 1 || !strings.Contains(out, "serving at "+stub.opened[0]) {
+		t.Fatalf("exit %d opened %v %q %q", code, stub.opened, out, errw)
 	}
+	if !strings.HasPrefix(stub.opened[0], "http://127.0.0.1:") || len(stub.pages) != 1 || stub.pages[0] != "viewer" {
+		t.Errorf("%v served %q", stub.opened, stub.pages)
+	}
+	// Without a terminal the commands of the screen serve nothing and open no
+	// browser, whatever flags the viewer is given.
 	stub.opened = nil
-	code, out, errw := run("project", "open", "--no-open", "engine")
-	if code != ExitOK || len(stub.opened) != 0 || !strings.Contains(out, "serving at http://127.0.0.1:") {
-		t.Errorf("--no-open: exit %d %v %q %q", code, stub.opened, out, errw)
-	}
-	page := realDir(t)
-	if err := os.WriteFile(filepath.Join(page, "index.html"), []byte("my page"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	packagedExplorer, stub.pages = nil, nil
-	if code, _, errw := run(".", "--page", page); code != ExitOK || len(stub.pages) != 1 || stub.pages[0] != "my page" {
-		t.Errorf("--page: exit %d %q %q", code, stub.pages, errw)
+	for _, args := range [][]string{{"."}, {"project", "open", "engine"}, {"project", "open", "--no-open", "engine"}, {".", "--port", "0"}} {
+		code, out, errw := run(args...)
+		if code != ExitOK || len(stub.opened) != 0 || !strings.Contains(out, "Project engine\n") || strings.Contains(out, "serving at") || errw != "" {
+			t.Errorf("%v: exit %d %v %q %q", args, code, stub.opened, out, errw)
+		}
 	}
 }
 
 func TestViewerTakenPort(t *testing.T) {
 	_, stub := projectSetup(t)
-	codeRepo(t, "engine")
-	if code, _, errw := run("project", "new"); code != ExitOK {
-		t.Fatal(errw)
-	}
+	folder := testutil.Copy(t, graphExample)
 	busy, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer busy.Close()
 	viewerPort = busy.Addr().(*net.TCPAddr).Port
-	code, _, errw := run(".")
+	code, _, errw := run("explorer", folder)
 	if code != ExitOK || len(stub.opened) != 1 || stub.opened[0] == "http://"+busy.Addr().String()+"/" {
 		t.Errorf("usual port taken: exit %d %v %q", code, stub.opened, errw)
 	}
 	stub.opened = nil
-	code, _, errw = run(".", "--port", strconv.Itoa(viewerPort))
+	code, _, errw = run("explorer", folder, "--port", strconv.Itoa(viewerPort))
 	if code != ExitUsage || len(stub.opened) != 0 || !strings.Contains(errw, "in use") {
 		t.Errorf("given port taken: exit %d %v %q", code, stub.opened, errw)
 	}
-	if code, _, errw := run(".", "--port", "70000"); code != ExitUsage || !strings.Contains(errw, "not a port") {
+	if code, _, errw := run("explorer", folder, "--port", "70000"); code != ExitUsage || !strings.Contains(errw, "not a port") {
 		t.Errorf("bad port: exit %d %q", code, errw)
 	}
 }
 
 func TestViewerFailingBrowser(t *testing.T) {
 	projectSetup(t)
-	codeRepo(t, "engine")
-	if code, _, errw := run("project", "new"); code != ExitOK {
-		t.Fatal(errw)
-	}
+	folder := testutil.Copy(t, graphExample)
 	openBrowser = func(string) error { return errors.New("no display") }
-	code, out, errw := run(".")
+	code, out, errw := run("explorer", folder)
 	if code != ExitOK || !strings.Contains(out, "serving at http://") || !strings.Contains(out, "stopping after inactivity") {
 		t.Errorf("exit %d %q", code, out)
 	}
@@ -339,7 +327,7 @@ func TestViewerNotPackaged(t *testing.T) {
 	packagedExplorer = nil
 	isTerminal = func() bool { return true }
 	stdin = strings.NewReader("n\n")
-	for _, args := range [][]string{{"."}, {"explorer"}} {
+	for _, args := range [][]string{{"explorer"}} {
 		code, out, errw := run(args...)
 		if code != ExitUsage || out != "" || !strings.Contains(errw, "make build-explorer") || !strings.Contains(errw, "--page") {
 			t.Errorf("%v: exit %d %q %q", args, code, out, errw)
@@ -357,10 +345,11 @@ func TestHereAsksToStartAProject(t *testing.T) {
 	isTerminal = func() bool { return true }
 	stdin = strings.NewReader("n\n")
 	code, out, errw := run(".")
-	if code != ExitOK || !strings.Contains(out, "n  start a new project") || !strings.Contains(out, "started project engine") {
+	if code != ExitOK || !strings.Contains(out, "n  start a new project") || !strings.Contains(out, "started project engine") ||
+		!strings.Contains(out, "Project engine\n") {
 		t.Fatalf("exit %d %q %q", code, out, errw)
 	}
-	if len(listed(t, h)) != 1 || len(stub.opened) != 1 {
+	if len(listed(t, h)) != 1 || len(stub.opened) != 0 {
 		t.Errorf("projects %v, opened %v", listed(t, h), stub.opened)
 	}
 }
@@ -381,7 +370,8 @@ func TestHereAsksToAddToAProject(t *testing.T) {
 		t.Fatalf("exit %d %q %q", code, out, errw)
 	}
 	got := listed(t, h)
-	if len(got[0].Repositories) != 1 || len(got[1].Repositories) != 2 || got[1].Repositories[1].Path != web || len(stub.opened) != 1 {
+	if len(got[0].Repositories) != 1 || len(got[1].Repositories) != 2 || got[1].Repositories[1].Path != web || len(stub.opened) != 0 ||
+		!strings.Contains(out, "Project beta\n") {
 		t.Errorf("%+v %v", got, stub.opened)
 	}
 }

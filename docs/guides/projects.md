@@ -12,11 +12,11 @@ program runs on macOS and Linux.
 
 | Command | What it does |
 |---|---|
-| `forma .` | Opens the project of the current directory in the viewer |
+| `forma .` | Opens the project of the current directory on the [terminal screen](#the-terminal-screen) |
 | `forma project new [--name N] [--as REPO] [dir]` | Creates a project from the repository `dir` is in |
 | `forma project add [--as REPO] <project> [dir]` | Adds that repository to a project, given by ID or name |
 | `forma project list [--json]` | Lists the projects with their IDs, folders, repositories and paths |
-| `forma project open [--no-open] [--port N] [--page DIR] <project>` | Opens a project in the viewer |
+| `forma project open [--no-open] [--port N] [--page DIR] <project>` | Opens a project on the [terminal screen](#the-terminal-screen) |
 | `forma project version <project> [MAJOR.MINOR.PATCH]` | Reports the project's version and the next one, or sets it |
 | `forma link add [--pin] [--project P] <node> <other project> <item>` | [Links](#links-between-projects) a node to an item another project exposes |
 | `forma link list [--project P] [--json]` | Reports each link and its state |
@@ -219,12 +219,51 @@ repositories, one approval at a time. It needs
 project claims it asks what `forma .` asks. See
 [extract](../../loops/README.md#extract).
 
+## The terminal screen
+
+`forma .` and `forma project open <project>` show one project as lists and
+trees. The screen draws no graph; the web viewer does. It accepts, rejects and
+edits nothing.
+
+| View | Shows |
+|---|---|
+| Thread | The project's nodes as a tree. For the selected node: the system it is in, what uses it, what it relies on (`forma query thread` for a feature, `closure` for the others, with the depth), the [links](#links-between-projects) it relies on with their state, the specs generated from it (the first 40) and the records about it with their status |
+| Decisions | The open questions and proposals in the order of `forma query queue`, oldest first: the text, the answers, the nodes each is about, the decisions that bind it and, of a proposal, its edits and the nodes they touched when it was proposed |
+| Stale | The units `forma build` would build and why, nodes with results of another version of the graph, specs that are missing or differ from the graph, broken links and links to check. Links that are behind are listed apart: nothing is stale because of them |
+
+Move with the arrows, open a branch with right, read the detail with Enter,
+change the view with Tab, filter with `/`. `r` reads what is on disk again,
+`?` lists the keys and `q` leaves.
+
+| Key | Action |
+|---|---|
+| `o` | Serve the project to the web viewer, with the `--no-open`, `--port` and `--page` flags of the command. Ctrl-C returns to the screen |
+| `e` | [`forma extract`](../../loops/README.md#extract) of the project, after `y` |
+| `b` | [`forma build`](../../loops/README.md#build) of the project, after `y` |
+
+Extract and build run as they do from the command line, with their own run
+screen and approvals. When the command ends or you leave its run, press Enter
+to return. An action that cannot work, such as build with no Centurion
+installed, says why.
+
+A graph that does not load, or a repository that is not on this machine, shows
+its error where its content would be; the rest of the screen works.
+
+Without a terminal, or with `TERM=dumb`, both commands draw nothing, serve
+nothing and open no browser. They print what waits on you and what is stale, at
+most ten lines of each kind.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The screen was left, or the overview was printed, whatever waits or is stale |
+| 1 | A part of the overview cannot be read: a graph with errors, a repository that is not on this machine or a link that cannot be read |
+| 2 | Bad usage, or the project cannot be read |
+
 ## The viewer
 
-`forma .`, `forma project open` and
+The screen's `o` action and
 [`forma explorer`](graph.md#forma-explorer---no-open---port-n---page-dir-dir)
-serve in the foreground in the same way and take the same `--no-open`, `--port`
-and `--page` flags. For a project the server also says what each link's state
+serve the viewer in the foreground in the same way. For a project the server also says what each link's state
 is and serves the linked projects' graphs, read-only
 ([other projects](graph.md#other-projects)).
 

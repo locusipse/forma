@@ -5,7 +5,7 @@ go 1.27
 toolchain go1.27.5
 
 require (
-	github.com/locusipse/etui-go v0.0.0-20261224103933-9b3534a7d73d
+	github.com/locusipse/etui-go v0.0.0-20261224221155-f923aa1813f9
 	github.com/ncruces/go-sqlite3 v0.39.0
 )
 
