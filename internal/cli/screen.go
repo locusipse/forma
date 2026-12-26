@@ -3,7 +3,7 @@ package cli
 // The terminal screen of a project, which forma . and forma project open show,
 // and the plain overview they print without a terminal. The screen accepts,
 // rejects and edits nothing: it opens the web viewer and hands the terminal to
-// forma extract and forma build, with their own approvals.
+// forma extract, with its own approvals.
 
 import (
 	"bufio"
@@ -101,9 +101,7 @@ func (s *screenSource) Index(context.Context) (etui.Index, error) {
 	ix := etui.Index{Views: []etui.View{{ID: viewThread, Title: "Thread"}, {ID: viewQueue, Title: "Decisions"}, {ID: viewStale, Title: "Stale"}}}
 	if f.err == nil {
 		ix.Actions = []etui.Action{s.viewerAction(f.project), runAction("e", extractCommand, runExtract, f.project,
-			"It starts an extract of "+f.project.Name+" in Centurion, or joins the one that is active. A model is called, for at most 10 USD, and each step stops for your approval."),
-			runAction("b", buildCommand, runBuild, f.project,
-				"It starts a build of "+f.project.Name+" in Centurion, or joins the one that is active. You approve before it builds. Its model turns cost at most 10 USD.")}
+			"It starts an extract of "+f.project.Name+" in Centurion, or joins the one that is active. A model is called, for at most 10 USD, and each step stops for your approval.")}
 	}
 	return ix, nil
 }
@@ -125,7 +123,7 @@ func (s *screenSource) viewerAction(p project.Project) etui.Action {
 	}}
 }
 
-// runAction hands the terminal to forma extract or forma build.
+// runAction hands the terminal to a command that runs a workflow.
 func runAction(key string, r runCommand, run func([]string, io.Writer, io.Writer) int, p project.Project, confirm string) etui.Action {
 	if _, err := centurion.Find("forma/" + Version); errors.Is(err, centurion.ErrNotInstalled) {
 		return cannot(key, r.word, errors.New(r.needsCenturion()))

@@ -28,7 +28,7 @@
       "path": "model",
       "language": "go",
       "waits": [],
-      "after": [],
+      "covers": [],
       "evals": [
         {
           "id": "DM-01a27f54-e1bd-77ff-b96b-000000000001:invariant:1",
@@ -48,7 +48,6 @@
           "needs": []
         }
       ],
-      "covers": [],
       "shared": [],
       "spec": "# model\n\nThe level four spec of one unit, generated from the graph. Change the graph, not this file.\n\n## Node\n\n- Name: `model`\n- ID: `DM-01a27f54-e1bd-77ff-b96b-000000000001`\n- Short ID: `DM-00000001`\n- Kind: data-model\n\n## Intent\n\nIt is model.\n\n## Pattern\n\n`plain`, version `1`. Patterns are kept in another repository and this program does not read them yet.\n\n## Invariants\n\n- `test -f model/book.go` succeeds\n\n## Exposes\n\n### `Book`\n\nNothing is said of it.\n\n## Evals\n\n- `DM-01a27f54-e1bd-77ff-b96b-000000000001:invariant:1` invariant: `test -f model/book.go` succeeds\n\n## Features landing here\n\nNone.\n\n## Decisions\n\nNone. No accepted decision is about this unit, the nodes it is nested in, its system or the product.\n\n## Not decided\n\nNone. No open question or open proposal is about this unit, the nodes it is nested in, its system or the product.\n\n## Requires\n\nNothing.\n",
       "built": {
@@ -71,7 +70,9 @@
       "waits": [
         "model"
       ],
-      "after": [],
+      "covers": [
+        "model"
+      ],
       "evals": [
         {
           "id": "LIB-01a27f54-e1bd-7800-a951-000000000002:invariant:1",
@@ -127,9 +128,6 @@
           "why": "",
           "needs": []
         }
-      ],
-      "covers": [
-        "model"
       ],
       "shared": [
         {
@@ -193,7 +191,10 @@
       "waits": [
         "search"
       ],
-      "after": [],
+      "covers": [
+        "search",
+        "model"
+      ],
       "evals": [
         {
           "id": "SVC-01a27f54-f150-72c7-b4e4-000000000003:contract:LIB-01a27f54-e1bd-7800-a951-000000000002",
@@ -254,10 +255,6 @@
             "search"
           ]
         }
-      ],
-      "covers": [
-        "search",
-        "model"
       ],
       "shared": [],
       "built": {

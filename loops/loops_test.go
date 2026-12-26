@@ -36,7 +36,7 @@ func TestAVersionFollowsWhatItsWorkflowHolds(t *testing.T) {
 	}
 	// Every mark of a script is filled in.
 	scripts, err := filepath.Glob(filepath.Join(home, FolderName, "*", "*.lua"))
-	if err != nil || len(scripts) != 4 {
+	if err != nil || len(scripts) != 2 {
 		t.Fatal(scripts, err)
 	}
 	for _, file := range scripts {
@@ -44,9 +44,6 @@ func TestAVersionFollowsWhatItsWorkflowHolds(t *testing.T) {
 		if err != nil || strings.Contains(string(b), "--[[") || strings.Contains(string(b), "/REPLACE/") {
 			t.Error(file, err, "holds a mark")
 		}
-	}
-	if !strings.Contains(turnText(), "local function model_turn(") {
-		t.Error("the turn's script has no turn between its marks")
 	}
 	if _, err := Write(home, "forma"); err == nil {
 		t.Error("a path that is not absolute was granted")

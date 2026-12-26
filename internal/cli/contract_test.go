@@ -43,10 +43,10 @@ func contractProject(t *testing.T) (project.Project, string) {
 			{"node":"` + modelID + `","repository":"desk","path":"model/","language":"go"},
 			{"node":"` + searchID + `","repository":"desk","path":"search/","language":"go"}]}`,
 	})
-	addBuildNode(t, p, modelID, "data-model", "model", ",\"exposes\":[{\"names\":[\"Book\"]}],\"invariants\":[\"`test -f model/book.go` succeeds\"]")
-	addBuildNode(t, p, searchID, "library", "search", `,"requires":[{"node":"`+modelID+`","uses":[{"name":"Book"}]}],"exposes":[{"names":["find"],"budget":{"measure":"One search","under":"5ms"}}],"invariants":["Search never writes."]`)
-	addBuildNode(t, p, loansID, "service", "loans", `,"requires":[{"node":"`+searchID+`","uses":[{"name":"find"}]}],"exposes":[{"names":["lend"]}]`)
-	addBuildNode(t, p, featureID, "feature", "borrow", `,"audience":"product","requires":[{"node":"`+searchID+`","uses":[{"name":"find"}]},{"node":"`+loansID+`","uses":[{"name":"lend"}]}],"accept":[{"name":"A loan is made.","given":["a book"],"when":["it is borrowed"],"then":["there is a loan"]}]`)
+	addDesignNode(t, p, modelID, "data-model", "model", ",\"exposes\":[{\"names\":[\"Book\"]}],\"invariants\":[\"`test -f model/book.go` succeeds\"]")
+	addDesignNode(t, p, searchID, "library", "search", `,"requires":[{"node":"`+modelID+`","uses":[{"name":"Book"}]}],"exposes":[{"names":["find"],"budget":{"measure":"One search","under":"5ms"}}],"invariants":["Search never writes."]`)
+	addDesignNode(t, p, loansID, "service", "loans", `,"requires":[{"node":"`+searchID+`","uses":[{"name":"find"}]}],"exposes":[{"names":["lend"]}]`)
+	addDesignNode(t, p, featureID, "feature", "borrow", `,"audience":"product","requires":[{"node":"`+searchID+`","uses":[{"name":"find"}]},{"node":"`+loansID+`","uses":[{"name":"lend"}]}],"accept":[{"name":"A loan is made.","given":["a book"],"when":["it is borrowed"],"then":["there is a loan"]}]`)
 	mustRun(t, "lint", p.Dir)
 	gitIn(t, p.Dir, "add", "-A")
 	gitIn(t, p.Dir, "commit", "-qm", "graph")

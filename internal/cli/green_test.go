@@ -9,7 +9,7 @@ import (
 )
 
 func TestGreen(t *testing.T) {
-	p, _ := buildProject(t)
+	p, _ := designProject(t)
 	green := func(node string) (int, map[string]any) {
 		t.Helper()
 		code, out, errs := run("green", p.Dir, node, "--json")
@@ -36,7 +36,7 @@ func TestGreen(t *testing.T) {
 	if code, answer := green("borrow"); code != ExitProblems || missing(answer, "gaps") != 1 {
 		t.Fatalf("borrow: %d %v", code, answer)
 	}
-	addBuildNode(t, p, "Q-01a27f54-f150-72c9-a144-000000000005", "question", "which",
+	addDesignNode(t, p, "Q-01a27f54-f150-72c9-a144-000000000005", "question", "which",
 		`,"status":"open","about":["`+searchID+`"],"options":["a","b"]`)
 	if code, answer := green("borrow"); code != ExitProblems || missing(answer, "records") != 1 {
 		t.Fatalf("a question about a unit of the feature: %d %v", code, answer)
@@ -61,7 +61,7 @@ func TestGreen(t *testing.T) {
 }
 
 func TestGreenOfTheWholeGraph(t *testing.T) {
-	p, _ := buildProject(t)
+	p, _ := designProject(t)
 	whole := func(args ...string) (int, greenReport) {
 		t.Helper()
 		code, out, errs := run(append([]string{"green", "--json"}, args...)...)
@@ -75,7 +75,7 @@ func TestGreenOfTheWholeGraph(t *testing.T) {
 	if code != ExitProblems || a.Green || a.Node != nil || a.Graph == "" || len(a.Missing.Specs) != 3 || len(a.Missing.Gaps) == 0 {
 		t.Fatalf("%d %+v", code, a)
 	}
-	addBuildNode(t, p, "Q-01a27f54-f150-72c9-a144-000000000005", "question", "which",
+	addDesignNode(t, p, "Q-01a27f54-f150-72c9-a144-000000000005", "question", "which",
 		`,"status":"open","about":["`+modelID+`"],"options":["a","b"]`)
 	mustRun(t, "spec", p.Dir)
 	_, b := whole(p.Dir)

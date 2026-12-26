@@ -1,5 +1,5 @@
 """The terminal screen of forma . as a person has it, in a pseudo-terminal, with
-its handovers to the web viewer, extract and build, and the plain overview
+its handovers to the web viewer and extract, and the plain overview
 without a terminal. Centurion is the stand-in and the browser a program of the
 test's own: no model is called and no browser is opened.
 """
@@ -66,11 +66,11 @@ class Screen(unittest.TestCase):
             self.assertEqual("", ran.stderr)
         self.assertFalse(self.opened.exists())
 
-    def test_the_screen_hands_over_to_the_viewer_extract_and_build(self):
+    def test_the_screen_hands_over_to_the_viewer_and_extract(self):
         daemon = standin.Daemon(self.database)
         self.addCleanup(daemon.stop)
         screen = self.screen(".", "--page", str(self.page), "--port", "0")
-        for words in ("forma: demo", "Thread", "Decisions", "web viewer", "extract", "build"):
+        for words in ("forma: demo", "Thread", "Decisions", "web viewer", "extract"):
             screen.wait_for(words)
             screen.seen = 0
         screen.send("\t")
@@ -105,13 +105,6 @@ class Screen(unittest.TestCase):
             "project": self.demo.id, "state": "done", "added": [], "questions": [], "applied": [], "rejected": [],
             "failed": [], "notes": [], "left_out": [], "code_changes": [], "cost_usd": 0.5, "max_cost_usd": 10})
         screen.wait_for("Extract is done.")
-        screen.wait_for("Press Enter to return to the screen.")
-        screen.send("\r")
-        screen.wait_for("Never built or stale (0)")
-
-        screen.pause()
-        self.confirm(screen, "b", "It starts a build of demo")
-        screen.wait_for("Nothing to build")
         screen.wait_for("Press Enter to return to the screen.")
         screen.send("\r")
         screen.wait_for("Never built or stale (0)")

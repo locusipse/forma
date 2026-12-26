@@ -45,13 +45,9 @@ type runCommand struct {
 	stopped  string // what follows "Stopped the <word> of <project> (run <id>). "
 	steps    map[string]string
 	progress string
-	budget   map[string]any // the limits of a run that differ from the usual
 	// before is asked, with the home's lock held, before a run is started when
 	// none is active. done says there is nothing to start. Optional.
 	before func() (done bool, code int)
-	// ending is called after the runs are cancelled and before they are said to
-	// be stopped. Optional.
-	ending func()
 }
 
 // signals ends the context on an interrupt.
@@ -171,7 +167,7 @@ func (r runCommand) joinOrStart(ctx context.Context, c *centurion.Centurion, con
 	if err := c.Install(ctx, names...); err != nil {
 		return run, false, unavailable(errw, "Centurion did not take Forma's "+r.word+": "+err.Error())
 	}
-	made, err := c.Start(ctx, r.workflow, version, input, r.budget)
+	made, err := c.Start(ctx, r.workflow, version, input)
 	if err != nil {
 		return run, false, fail(errw, fmt.Errorf("start %s: %w", r.word, err))
 	}
@@ -262,9 +258,6 @@ func (r runCommand) stop(ctx context.Context, c *centurion.Centurion, conn *cent
 		if err := c.Cancel(ctx, run.ID, "forma "+r.word+" --stop"); err != nil {
 			return fail(errw, fmt.Errorf("stop %s: %w", run.ID, err))
 		}
-	}
-	if r.ending != nil {
-		r.ending()
 	}
 	for _, run := range active {
 		fmt.Fprintf(out, "Stopped the %s of %s (run %s). %s\n", r.word, p.Name, run.ID, r.stopped)

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -13,6 +14,67 @@ import (
 	"github.com/locusipse/forma/internal/project"
 	"github.com/locusipse/forma/internal/testutil"
 )
+
+const (
+	modelID   = "DM-01a27f54-e1bd-77ff-b96b-000000000001"
+	searchID  = "LIB-01a27f54-e1bd-7800-a951-000000000002"
+	loansID   = "SVC-01a27f54-f150-72c7-b4e4-000000000003"
+	featureID = "FEAT-01a27f54-f150-72c8-a144-000000000004"
+)
+
+// addDesignNode writes a node of the project's graph, a child of its product.
+func addDesignNode(t *testing.T, p project.Project, id, kind, name, more string) {
+	t.Helper()
+	products, err := filepath.Glob(filepath.Join(p.Dir, "graph", "PROD-*"))
+	if err != nil || len(products) != 1 {
+		t.Fatal(products, err)
+	}
+	dir := filepath.Join(p.Dir, "graph", id)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	head := fmt.Sprintf(`{"forma":"node","version":1,"id":%q,"kind":%q,"name":%q`, id, kind, name)
+	switch kind {
+	case "question":
+		head += fmt.Sprintf(`,"parent":%q,"intent":"It asks.","files":[],"undo":"cheap"`, filepath.Base(products[0]))
+	case "feature":
+		head += fmt.Sprintf(`,"parent":%q,"intent":"It is %s.","files":[]`, filepath.Base(products[0]), name)
+	default:
+		head += fmt.Sprintf(`,"parent":%q,"intent":"It is %s.","files":[],"pattern":{"name":"plain","version":"1"}`, filepath.Base(products[0]), name)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "node.json"), []byte(head+more+"}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// designProject is a project of one repository with three units: search
+// requires model and loans requires search, and a feature lands on search and
+// loans.
+func designProject(t *testing.T) (project.Project, string) {
+	t.Helper()
+	h, _ := projectSetup(t)
+	code := filepath.Join(realDir(t), "desk")
+	gitIn(t, realDir(t), "init", "-q", code)
+	gitIn(t, code, "commit", "-qm", "start", "--allow-empty")
+	p, err := h.Create(code, "desk", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	node := func(id, kind, name, more string) {
+		t.Helper()
+		addDesignNode(t, p, id, kind, name, more)
+	}
+	node(modelID, "data-model", "model", ",\"exposes\":[{\"names\":[\"Book\"]}],\"invariants\":[\"`test -f model.txt` succeeds\"]")
+	node(searchID, "library", "search", `,"requires":[{"node":"`+modelID+`","uses":[{"name":"Book"}]}],"exposes":[{"names":["find"]}],"invariants":["Search never writes."]`)
+	node(loansID, "service", "loans", `,"requires":[{"node":"`+searchID+`","uses":[{"name":"find"}]}],"exposes":[{"names":["lend"]}]`)
+	node(featureID, "feature", "borrow", `,"audience":"product","requires":[{"node":"`+searchID+`","uses":[{"name":"find"}]},{"node":"`+loansID+`","uses":[{"name":"lend"}]}],"accept":[{"name":"A loan is made.","given":["a book"],"when":["it is borrowed"],"then":["there is a loan"]}]`)
+	if exit, out, errs := run("lint", p.Dir); exit != ExitOK {
+		t.Fatalf("lint: %s%s", out, errs)
+	}
+	gitIn(t, p.Dir, "add", "-A")
+	gitIn(t, p.Dir, "commit", "-qm", "graph")
+	return p, code
+}
 
 func unitNamed(t *testing.T, a unitsReport, name string) unitsUnit {
 	t.Helper()
@@ -97,7 +159,7 @@ func refusedUnits(t *testing.T, kind string, args ...string) string {
 }
 
 func TestUnitsSelectsANodeAndWhatItRequires(t *testing.T) {
-	p, _ := buildProject(t)
+	p, _ := designProject(t)
 	for node, want := range map[string]string{
 		"": "model search loans", "model": "model", "search": "model search", "borrow": "model search loans", "desk": "model search loans",
 		searchID: "model search",
@@ -117,7 +179,7 @@ func TestUnitsSelectsANodeAndWhatItRequires(t *testing.T) {
 }
 
 func TestUnitsGivesTheSpecOfTheUnitNamed(t *testing.T) {
-	p, _ := buildProject(t)
+	p, _ := designProject(t)
 	a := unitsAnswer(t, "--spec", "loans", p.ID)
 	for _, u := range a.Units {
 		if has := strings.HasPrefix(u.Spec, "# loans\n"); has != (u.Unit.Unit == "loans") || !has && u.Spec != "" {
@@ -130,7 +192,7 @@ func TestUnitsGivesTheSpecOfTheUnitNamed(t *testing.T) {
 }
 
 func TestUnitsWritesNothing(t *testing.T) {
-	p, code := buildProject(t)
+	p, code := designProject(t)
 	before := gitIn(t, p.Dir, "status", "--porcelain", "--ignored", "--untracked-files=all")
 	refs := gitIn(t, code, "for-each-ref")
 	a := unitsAnswer(t, p.ID)
@@ -156,7 +218,7 @@ func TestUnitsWritesNothing(t *testing.T) {
 }
 
 func TestUnitsReadsWhatIsBuiltFromTheCommits(t *testing.T) {
-	p, code := buildProject(t)
+	p, code := designProject(t)
 	head := strings.TrimSpace(gitIn(t, code, "rev-parse", "HEAD"))
 	first := commitUnit(t, p, code, "model", commitOf{branch: "forma/build-1", files: map[string]string{"model.txt": "model\n"},
 		read: []string{"model.txt", "a \"b\".txt"}})
@@ -198,7 +260,7 @@ func TestUnitsReadsWhatIsBuiltFromTheCommits(t *testing.T) {
 }
 
 func TestUnitsAmendedUndoneAndChanged(t *testing.T) {
-	p, code := buildProject(t)
+	p, code := designProject(t)
 	made := commitUnit(t, p, code, "model", commitOf{branch: "forma/build-1", files: map[string]string{"model.txt": "model\n"}})
 	gitIn(t, code, "merge", "-q", "--ff-only", "forma/build-1")
 
@@ -271,7 +333,7 @@ func secondRepository(t *testing.T, p project.Project, code string, two ...strin
 }
 
 func TestUnitsOfSeveralRepositories(t *testing.T) {
-	p, code := buildProject(t)
+	p, code := designProject(t)
 	second := secondRepository(t, p, code, loansID)
 	commitUnit(t, p, code, "model", commitOf{branch: "forma/build-1", files: map[string]string{"model.txt": "model\n"}})
 	commitUnit(t, p, second, "loans", commitOf{branch: "forma/build-3", files: map[string]string{"loans.txt": "lend\n"}})
@@ -299,7 +361,7 @@ func TestUnitsOfSeveralRepositories(t *testing.T) {
 }
 
 func TestUnitsRefusals(t *testing.T) {
-	p, code := buildProject(t)
+	p, code := designProject(t)
 	for _, args := range [][]string{
 		{}, {"nothing"}, {"--at", "desk", p.ID}, {"--at", "other=HEAD", p.ID}, {"--at", "desk=HEAD", "--at", "desk=HEAD", p.ID},
 		{"--at", "desk=-x", p.ID}, {p.ID, "more"},
@@ -309,7 +371,7 @@ func TestUnitsRefusals(t *testing.T) {
 		}
 	}
 	refusedUnits(t, "node", "--node", "nothing", p.ID)
-	addBuildNode(t, p, "Q-01a27f54-f150-72c9-a144-000000000005", "question", "which",
+	addDesignNode(t, p, "Q-01a27f54-f150-72c9-a144-000000000005", "question", "which",
 		`,"status":"open","about":["`+searchID+`"],"options":["a","b"]`)
 	if why := refusedUnits(t, "node", "--node", "which", p.ID); !strings.Contains(why, "has no unit") {
 		t.Fatal(why)
@@ -350,10 +412,85 @@ func TestUnitsRefusals(t *testing.T) {
 }
 
 func TestUnitsWithDamagedResults(t *testing.T) {
-	p, _ := buildProject(t)
+	p, _ := designProject(t)
 	testutil.Write(t, p.Dir, map[string]string{".forma/results.json": "{"})
 	code, out, errs := run("units", p.ID)
 	if code != ExitOK || !strings.Contains(out, `"results": null`) || !strings.Contains(errs, "is damaged") {
 		t.Fatalf("%d %q", code, errs)
+	}
+}
+
+// A change that was put back counts as much as a file that was removed.
+func TestUnitsRevertedCodeIsUndone(t *testing.T) {
+	p, code := designProject(t)
+	testutil.Write(t, code, map[string]string{"shared.txt": "before\n"})
+	gitIn(t, code, "add", "-A")
+	gitIn(t, code, "commit", "-qm", "before")
+	commitUnit(t, p, code, "model", commitOf{branch: "forma/build-1", files: map[string]string{"shared.txt": "model\n"}})
+	gitIn(t, code, "merge", "-q", "--ff-only", "forma/build-1")
+	testutil.Write(t, code, map[string]string{"shared.txt": "before\n"})
+	gitIn(t, code, "commit", "-qam", "back")
+	if b := unitNamed(t, unitsAnswer(t, p.ID), "model").Built; b.State != "undone" || !slices.Equal(b.Undone, []string{"shared.txt"}) {
+		t.Fatalf("%+v", b)
+	}
+}
+
+// What an earlier build of a unit wrote is still the unit's, and what a person
+// removed before the unit was built again is not missed for good.
+func TestUnitsNoticesCodeOfAnEarlierBuild(t *testing.T) {
+	p, code := designProject(t)
+	build := func(branch string, files map[string]string) {
+		t.Helper()
+		commitUnit(t, p, code, "model", commitOf{branch: branch, files: files})
+		gitIn(t, code, "merge", "-q", "--ff-only", branch)
+	}
+	remove := func(file string) {
+		t.Helper()
+		gitIn(t, code, "rm", "-q", file)
+		gitIn(t, code, "commit", "-qm", "remove "+file)
+	}
+	model := func() unitState { return unitNamed(t, unitsAnswer(t, p.ID), "model").Built }
+
+	build("forma/build-1", map[string]string{"model.txt": "model\n"})
+	build("forma/build-2", map[string]string{"notes.txt": "n\n"})
+	if b := model(); b.State != "built" || !slices.Equal(b.Files, []string{"notes.txt", "model.txt"}) {
+		t.Fatalf("both builds: %+v", b)
+	}
+	remove("model.txt")
+	if b := model(); b.State != "undone" || !slices.Equal(b.Undone, []string{"model.txt"}) {
+		t.Fatalf("a file of the first build: %+v", b)
+	}
+	build("forma/build-3", map[string]string{"model.txt": "model\n"})
+	remove("notes.txt")
+	build("forma/build-4", map[string]string{"model.txt": "model\nagain\n"})
+	if b := model(); b.State != "built" {
+		t.Fatalf("built again for good: %+v", b)
+	}
+}
+
+// An accept line of a feature on units in two repositories is run by no build,
+// whether it names a command or not.
+func TestUnitsAcceptLineAcrossRepositories(t *testing.T) {
+	for _, line := range []string{"`test -f model.txt` succeeds", "The two work together."} {
+		p, code := designProject(t)
+		addDesignNode(t, p, "LIB-01a27f54-f150-72ca-a144-000000000006", "library", "shelf", `,"exposes":[{"names":["put"]}]`)
+		addDesignNode(t, p, "FEAT-01a27f54-f150-72cc-a144-000000000008", "feature", "both",
+			`,"audience":"product","requires":[{"node":"`+modelID+`","uses":[{"name":"Book"}]},{"node":"LIB-01a27f54-f150-72ca-a144-000000000006","uses":[{"name":"put"}]}],`+
+				`"accept":[{"name":"Both.","given":["a"],"when":["b"],"then":["`+line+`"]}]`)
+		secondRepository(t, p, code, "LIB-01a27f54-f150-72ca-a144-000000000006")
+		found := 0
+		for _, u := range unitsAnswer(t, p.ID).Units {
+			for _, e := range slices.Concat(u.Evals, u.Shared) {
+				if e.Node == "FEAT-01a27f54-f150-72cc-a144-000000000008" {
+					found++
+					if e.Method != "skip" || len(e.Commands) != 0 || len(e.Needs) != 0 || !strings.Contains(e.Why, "more than one repository") {
+						t.Errorf("%s: %+v", line, e)
+					}
+				}
+			}
+		}
+		if found == 0 {
+			t.Error("the accept line is in no unit")
+		}
 	}
 }

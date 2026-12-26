@@ -146,7 +146,7 @@ func TestScreenThreadAndQueueAreTheQueries(t *testing.T) {
 	h, p, _ := lendingProject(t)
 	s := screenOf(t, h, p)
 	ix := s.index()
-	if len(ix.Views) != 3 || len(ix.Actions) != 3 {
+	if len(ix.Views) != 3 || len(ix.Actions) != 2 {
 		t.Fatalf("%+v", ix)
 	}
 
@@ -208,7 +208,7 @@ func TestScreenThreadAndQueueAreTheQueries(t *testing.T) {
 	}
 }
 
-func TestScreenStaleIsWhatBuildWouldBuild(t *testing.T) {
+func TestScreenStaleIsWhatUnitsSaysIsNotBuilt(t *testing.T) {
 	h, p, _ := lendingProject(t)
 	s := screenOf(t, h, p)
 	s.index()
@@ -216,18 +216,20 @@ func TestScreenStaleIsWhatBuildWouldBuild(t *testing.T) {
 	shows(t, sections, "Never built or stale (", "Stale results (0) [none]", "Specs not current (", "Broken links (0) [none]",
 		"Behind, not stale (0) [none]")
 
-	var plan struct{ Reasons map[string]string }
-	out := mustRun(t, "build-step", "plan", p.ID, "--home", h.Dir)
-	if err := json.Unmarshal([]byte(out), &plan); err != nil || len(plan.Reasons) == 0 {
-		t.Fatal(err, out)
+	words := map[string]string{"never": "never built", "changed": "changed", "undone": "its code was removed or reverted"}
+	want := map[string]string{}
+	for _, u := range unitsAnswer(t, p.ID).Units {
+		if u.Built.State != "built" {
+			want[u.Unit.Unit] = words[u.Built.State]
+		}
 	}
 	items := s.items(viewStale, "build")
-	if len(items) != len(plan.Reasons) {
-		t.Errorf("%d items, the plan has %d", len(items), len(plan.Reasons))
+	if len(want) == 0 || len(items) != len(want) {
+		t.Errorf("%d items, forma units has %d", len(items), len(want))
 	}
 	for _, i := range items {
-		if plan.Reasons[i.Title] != i.Status {
-			t.Errorf("%s: %q, the plan says %q", i.Title, i.Status, plan.Reasons[i.Title])
+		if want[i.Title] != i.Status {
+			t.Errorf("%s: %q, forma units says %q", i.Title, i.Status, want[i.Title])
 		}
 		shows(t, s.detail(viewStale, i.ID), "Why: "+i.Status)
 	}
@@ -409,7 +411,10 @@ func TestScreenActionsThatCannotWorkSayWhy(t *testing.T) {
 	t.Setenv("PATH", gitOnly(t))
 	s := screenOf(t, h, p)
 	actions := s.index().Actions
-	want := map[string]string{"o": "make build-explorer", "e": "extract needs Centurion", "b": "build needs Centurion"}
+	want := map[string]string{"o": "make build-explorer", "e": "extract needs Centurion"}
+	if len(actions) != len(want) {
+		t.Fatalf("%+v", actions)
+	}
 	for _, a := range actions {
 		if a.Run == nil || a.Handover != nil || a.Confirm != "" {
 			t.Fatalf("%+v", a)
