@@ -232,7 +232,7 @@ edits nothing.
 |---|---|
 | Thread | The project's nodes as a tree. For the selected node: the system it is in, what uses it, what it relies on (`forma query thread` for a feature, `closure` for the others, with the depth), the [links](#links-between-projects) it relies on with their state, the specs generated from it (the first 40) and the records about it with their status |
 | Decisions | The open questions and proposals in the order of `forma query queue`, oldest first: the text, the answers, the nodes each is about, the decisions that bind it and, of a proposal, its edits and the nodes they touched when it was proposed |
-| Stale | The units that no build holds as they are now, and why ([`forma units`](graph.md#forma-units)), nodes with results of another version of the graph, specs that are missing or differ from the graph, broken links and links to check. Links that are behind are listed apart: nothing is stale because of them |
+| Stale | The units that no build holds as they are now, and why, with those of which [it cannot be told](graph.md#a-repository-that-cannot-be-read) ([`forma units`](graph.md#forma-units)), nodes with results of another version of the graph, specs that are missing or differ from the graph, broken links and links to check. Links that are behind are listed apart: nothing is stale because of them |
 
 Move with the arrows, open a branch with right, read the detail with Enter,
 change the view with Tab, filter with `/`. `r` reads what is on disk again,

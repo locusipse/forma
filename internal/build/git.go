@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"maps"
 	"os/exec"
 	"slices"
 	"strconv"
@@ -20,8 +21,14 @@ const BranchPrefix = "forma/build-"
 // working tree. It is only read.
 type Repo struct{ Dir string }
 
-func (r Repo) command(args ...string) (string, int, error) {
+func (r Repo) command(args ...string) (string, int, error) { return r.fed("", args...) }
+
+// fed is command with input on git's standard input.
+func (r Repo) fed(input string, args ...string) (string, int, error) {
 	cmd := project.GitCommand(r.Dir, append([]string{"-c", "core.fsmonitor=false"}, args...)...)
+	if input != "" {
+		cmd.Stdin = strings.NewReader(input)
+	}
 	var out, said bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &said
 	err := cmd.Run()
@@ -127,23 +134,19 @@ func (r Repo) Base() (commit, from string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	numbers, err := r.numbers()
+	// The build branches that hold what is checked out, and their commits.
+	out, err := r.git("for-each-ref", "--contains="+head, "--format=%(refname:strip=2) %(objectname)", "refs/heads/"+BranchPrefix+"*")
 	if err != nil {
 		return "", "", err
 	}
-	for i := len(numbers) - 1; i >= 0; i-- {
-		name := BranchPrefix + strconv.Itoa(numbers[i])
-		tip, err := r.tip(name)
-		if err != nil {
-			return "", "", err
-		}
-		if ok, err := r.contains(tip, head); err != nil {
-			return "", "", err
-		} else if ok && tip != head {
-			return tip, name, nil
+	commit, latest := head, 0
+	for _, line := range strings.Split(out, "\n") {
+		name, tip, _ := strings.Cut(line, " ")
+		if n, err := strconv.Atoi(strings.TrimPrefix(name, BranchPrefix)); err == nil && n > latest && tip != head {
+			commit, from, latest = tip, name, n
 		}
 	}
-	return head, "", nil
+	return commit, from, nil
 }
 
 // A Built is what the commits that built a unit say of it. Key, Commit and
@@ -170,6 +173,7 @@ const (
 	StateChanged = "changed" // it was built as it no longer is
 	StateUndone  = "undone"  // its code was removed or reverted
 	StateNever   = "never"
+	StateUnknown = "unknown" // its repository cannot be read
 )
 
 // State says how u stands against the records Records read.
@@ -194,33 +198,11 @@ const (
 	readTrailer = "Forma-Judged: " // a quoted name of a file the judge was given
 )
 
-// diff is the files that differ between two commits, each with git's letter
-// for how: A, M, D or T.
-func (r Repo) diff(from, to string) (map[string]string, []string, error) {
-	out, err := r.git("diff-tree", "-r", "-z", "--no-renames", from, to)
-	if err != nil {
-		return nil, nil, err
-	}
-	// ":<mode> <mode> <object> <object> <letter>", NUL, the name, NUL.
-	parts := strings.Split(out, "\x00")
-	how, names := map[string]string{}, []string{}
-	for i := 0; i+1 < len(parts); i += 2 {
-		if fields := strings.Fields(parts[i]); len(fields) == 5 {
-			how[parts[i+1]] = fields[4]
-			names = append(names, parts[i+1])
-		}
-	}
-	return how, names, nil
-}
-
-// ErrCutShort is what Records gives of a history that stops short of its first
-// commits, as in a shallow clone: what was built before cannot be told.
-var ErrCutShort = errors.New("its history is cut short")
-
-// whole reports whether the history of tip goes back to commits that have no
-// parent. git takes the last commit of a shallow clone for one of those; the
-// commit itself still names its parent.
-func (r Repo) whole(tip string) (bool, error) {
+// Whole reports whether the history of tip goes back to commits that have no
+// parent: of one that stops short, as in a shallow clone, what was built before
+// cannot be told. git takes the last commit of a shallow clone for one with no
+// parent; the commit itself still names its parent.
+func (r Repo) Whole(tip string) (bool, error) {
 	out, err := r.git("rev-list", "--max-parents=0", tip, "--")
 	if err != nil {
 		return false, err
@@ -238,85 +220,147 @@ func (r Repo) whole(tip string) (bool, error) {
 	return true, nil
 }
 
-// parent is the first parent of a commit, or the empty tree when it has none.
-func (r Repo) parent(commit string) (string, error) {
-	out, err := r.git("rev-list", "--parents", "-n", "1", commit, "--")
-	if err != nil {
-		return "", err
+// What a tree holds at a path is its mode and object, or "" for nothing.
+type change struct{ path, before, after string }
+
+// held is a mode and object as git writes them, or "" when the mode says that
+// there is none.
+func held(mode, object string) string {
+	if strings.Trim(mode, "0") == "" {
+		return ""
 	}
-	if fields := strings.Fields(out); len(fields) > 1 {
-		return fields[1], nil
-	}
-	// git is given nothing on its standard input.
-	return r.git("hash-object", "-t", "tree", "--stdin")
+	return mode + " " + object
 }
 
-// wrote reads the commits that built a unit, the latest first: every file they
-// added, changed or removed, and those of them whose change is gone at tip, or
-// is as it was before. What the latest build of a file did is what counts, and
-// a change that was gone already when the unit was last built is not held
-// against it.
-func (r Repo) wrote(commits []string, tip string) (files, undone []string, err error) {
-	seen := map[string]bool{}
-	for i, commit := range commits {
-		parent, err := r.parent(commit)
-		if err != nil {
-			return nil, nil, err
-		}
-		made, names, err := r.diff(parent, commit)
-		if err != nil {
-			return nil, nil, err
-		}
-		since, _, err := r.diff(commit, tip)
-		if err != nil {
-			return nil, nil, err
-		}
-		before, _, err := r.diff(parent, tip)
-		if err != nil {
-			return nil, nil, err
-		}
-		var atLatest, beforeAtLatest map[string]string
-		if i > 0 {
-			if atLatest, _, err = r.diff(commit, commits[0]); err != nil {
-				return nil, nil, err
-			}
-			if beforeAtLatest, _, err = r.diff(parent, commits[0]); err != nil {
-				return nil, nil, err
-			}
-		}
-		for _, path := range names {
-			if seen[path] {
-				continue
-			}
-			seen[path] = true
-			files = append(files, path)
-			if made[path] == "D" || i > 0 && (atLatest[path] == "D" || beforeAtLatest[path] == "") {
-				continue
-			}
-			if how, ok := since[path]; ok && (how == "D" || before[path] == "") {
-				undone = append(undone, path)
-			}
+// changes reads, in one git process, what each first commit of the lines
+// changed of the second, in git's order. A line with one commit is of a commit
+// with no parent, which changed the empty tree.
+func (r Repo) changes(lines []string) (map[string][]change, error) {
+	out, _, err := r.fed(strings.Join(lines, "\n")+"\n", "diff-tree", "--stdin", "--always", "--root", "-r", "-z", "--no-renames")
+	if err != nil {
+		return nil, err
+	}
+	// Each commit's name, NUL; then for each path ":<mode> <mode> <object>
+	// <object> <letter>", NUL, the path, NUL.
+	of, commit := map[string][]change{}, ""
+	parts := strings.Split(out, "\x00")
+	for i := 0; i < len(parts); i++ {
+		if fields := strings.Fields(strings.TrimPrefix(parts[i], ":")); strings.HasPrefix(parts[i], ":") && len(fields) == 5 && i+1 < len(parts) {
+			i++
+			of[commit] = append(of[commit], change{parts[i], held(fields[0], fields[2]), held(fields[1], fields[3])})
+		} else if parts[i] != "" {
+			commit = strings.TrimSpace(parts[i])
 		}
 	}
-	return files, undone, nil
+	return of, nil
+}
+
+// tree reads, in one git process, what a commit holds at each path.
+func (r Repo) tree(commit string) (map[string]string, error) {
+	out, err := r.git("ls-tree", "-r", "-z", "--full-tree", commit)
+	if err != nil {
+		return nil, err
+	}
+	at := map[string]string{}
+	for _, entry := range strings.Split(out, "\x00") {
+		// "<mode> <type> <object>", a tab, the path.
+		about, path, _ := strings.Cut(entry, "\t")
+		if fields := strings.Fields(about); len(fields) == 3 {
+			at[path] = held(fields[0], fields[2])
+		}
+	}
+	return at, nil
+}
+
+// wrote sets, of the records of units, every file their builds added, changed
+// or removed, and those of them whose change is gone at tip, or is as it was
+// before. What the latest build of a file did is what counts, and a change that
+// was gone already when the unit was last built is not held against it. parents
+// is the first parent of each commit that built a unit, or "".
+func (r Repo) wrote(records map[string]Built, parents map[string]string, tip string) error {
+	if len(records) == 0 {
+		return nil
+	}
+	var lines []string
+	for _, commit := range slices.Sorted(maps.Keys(parents)) {
+		lines = append(lines, strings.TrimSpace(commit+" "+parents[commit]))
+	}
+	made, err := r.changes(lines)
+	if err != nil {
+		return err
+	}
+	now, err := r.tree(tip)
+	if err != nil {
+		return err
+	}
+	// How the latest commit of each unit that was built before differs from tip.
+	var again []string
+	for _, b := range records {
+		if len(b.earlier) > 0 {
+			again = append(again, b.Commit+" "+tip)
+		}
+	}
+	since := map[string][]change{}
+	if len(again) > 0 {
+		slices.Sort(again)
+		if since, err = r.changes(again); err != nil {
+			return err
+		}
+	}
+	for unit, b := range records {
+		// What the latest commit holds: as tip does, but where they differ.
+		differs := map[string]string{}
+		for _, c := range since[b.Commit] {
+			differs[c.path] = c.after
+		}
+		seen := map[string]bool{}
+		for i, commit := range append([]string{b.Commit}, b.earlier...) {
+			for _, c := range made[commit] {
+				if seen[c.path] {
+					continue
+				}
+				seen[c.path] = true
+				b.Files = append(b.Files, c.path)
+				if c.after == "" {
+					continue
+				}
+				if i > 0 {
+					latest, ok := differs[c.path]
+					if !ok {
+						latest = now[c.path]
+					}
+					if latest == "" || latest == c.before {
+						continue
+					}
+				}
+				if is := now[c.path]; is == "" || is == c.before {
+					b.Undone = append(b.Undone, c.path)
+				}
+			}
+		}
+		records[unit] = b
+	}
+	return nil
 }
 
 // Records reads, by unit ID, the builds of each unit in the history of a
-// commit, and what of them is undone there.
+// commit, and what of them is undone there. It starts git a few times, however
+// many units were built. The history must be whole: see Whole.
 func (r Repo) Records(tip string) (map[string]Built, error) {
-	if whole, err := r.whole(tip); err != nil {
-		return nil, err
-	} else if !whole {
-		return nil, ErrCutShort
-	}
-	out, err := r.git("log", "--no-show-signature", "--grep=^"+unitTrailer, "--format=%x1e%H %T%n%B", tip, "--")
+	out, err := r.git("log", "--no-show-signature", "--grep=^"+unitTrailer, "--format=%x1e%H %T %P%n%B", tip, "--")
 	if err != nil {
 		return nil, err
 	}
-	records := map[string]Built{}
+	records, parents := map[string]Built{}, map[string]string{}
 	for _, entry := range strings.Split(out, "\x1e") {
 		lines := strings.Split(entry, "\n")
-		commit, tree, _ := strings.Cut(lines[0], " ")
+		var commit, tree, parent string
+		if first := strings.Fields(lines[0]); len(first) > 1 {
+			commit, tree = first[0], first[1]
+			if len(first) > 2 {
+				parent = first[2]
+			}
+		}
 		b, unit, built := NoBuild(), "", ""
 		b.Commit = commit
 		for _, l := range lines[1:] {
@@ -338,20 +382,16 @@ func (r Repo) Records(tip string) (map[string]Built, error) {
 			}
 		}
 		b.Amended = built != tree
+		if unit == "" {
+			continue
+		}
+		parents[b.Commit] = parent
 		if latest, newer := records[unit]; newer {
 			latest.earlier = append(latest.earlier, b.Commit)
 			records[unit] = latest
-		} else if unit != "" {
+		} else {
 			records[unit] = b
 		}
 	}
-	for unit, b := range records {
-		files, undone, err := r.wrote(append([]string{b.Commit}, b.earlier...), tip)
-		if err != nil {
-			return nil, err
-		}
-		b.Files, b.Undone = append(b.Files, files...), append(b.Undone, undone...)
-		records[unit] = b
-	}
-	return records, nil
+	return records, r.wrote(records, parents, tip)
 }

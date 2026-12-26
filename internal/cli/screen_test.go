@@ -258,6 +258,18 @@ func TestScreenStaleIsWhatUnitsSaysIsNotBuilt(t *testing.T) {
 	s.index()
 	shows(t, titles(s.items(viewStale, "results")), "[stale, had failed]")
 
+	// A repository with no commit checked out is not said to be never built.
+	head := strings.TrimSpace(gitIn(t, p.Repositories[0].Path, "symbolic-ref", "HEAD"))
+	gitIn(t, p.Repositories[0].Path, "symbolic-ref", "HEAD", "refs/heads/none")
+	s.index()
+	for _, i := range s.items(viewStale, "build") {
+		if i.Status != "cannot tell" {
+			t.Fatalf("%+v", i)
+		}
+		shows(t, s.detail(viewStale, i.ID), "it has no commit to build from")
+	}
+	gitIn(t, p.Repositories[0].Path, "symbolic-ref", "HEAD", head)
+
 	// A repository that is gone says so, and the rest still works.
 	if err := os.RemoveAll(p.Repositories[0].Path); err != nil {
 		t.Fatal(err)

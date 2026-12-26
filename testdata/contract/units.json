@@ -6,7 +6,7 @@
     "name": "desk",
     "folder": "/abs/desk-project"
   },
-  "graph": "54ef20efd91a1c4e47aa03d21ed7edcf53fa845793a7a076ddbce0d4ce5a3464",
+  "graph": "52de2056bf4e8da7fcfa83ca2547b44f03199275a026a61b2a65caf4a0dec448",
   "committed": true,
   "repositories": [
     {
@@ -17,6 +17,16 @@
       "from": "forma/build-1",
       "left": "",
       "last": 1
+    },
+    {
+      "name": "two",
+      "path": "/abs/two",
+      "head": "",
+      "base": "",
+      "from": "",
+      "left": "",
+      "last": 0,
+      "problem": "it has no commit to build from"
     }
   ],
   "units": [
@@ -52,6 +62,39 @@
       "spec": "# model\n\nThe level four spec of one unit, generated from the graph. Change the graph, not this file.\n\n## Node\n\n- Name: `model`\n- ID: `DM-01a27f54-e1bd-77ff-b96b-000000000001`\n- Short ID: `DM-00000001`\n- Kind: data-model\n\n## Intent\n\nIt is model.\n\n## Pattern\n\n`plain`, version `1`. Patterns are kept in another repository and this program does not read them yet.\n\n## Invariants\n\n- `test -f model/book.go` succeeds\n\n## Exposes\n\n### `Book`\n\nNothing is said of it.\n\n## Evals\n\n- `DM-01a27f54-e1bd-77ff-b96b-000000000001:invariant:1` invariant: `test -f model/book.go` succeeds\n\n## Features landing here\n\nNone.\n\n## Decisions\n\nNone. No accepted decision is about this unit, the nodes it is nested in, its system or the product.\n\n## Not decided\n\nNone. No open question or open proposal is about this unit, the nodes it is nested in, its system or the product.\n\n## Requires\n\nNothing.\n",
       "built": {
         "state": "never",
+        "commit": "",
+        "amended": false,
+        "files": [],
+        "read": [],
+        "undone": [],
+        "results": []
+      }
+    },
+    {
+      "unit": "shelf",
+      "id": "LIB-01a27f54-f150-72ca-a144-000000000006",
+      "key": "a0d30590d9b4fefbf1cdd627681ac8ef3e7f3e0770481b8519e538661d63f120",
+      "repository": "two",
+      "path": "shelf",
+      "language": "go",
+      "waits": [],
+      "covers": [],
+      "evals": [
+        {
+          "id": "LIB-01a27f54-f150-72ca-a144-000000000006:invariant:1",
+          "node": "LIB-01a27f54-f150-72ca-a144-000000000006",
+          "name": "shelf",
+          "kind": "invariant",
+          "text": "A shelf holds one book once.",
+          "method": "judge",
+          "commands": [],
+          "why": "",
+          "needs": []
+        }
+      ],
+      "shared": [],
+      "built": {
+        "state": "unknown",
         "commit": "",
         "amended": false,
         "files": [],
@@ -184,10 +227,10 @@
     {
       "unit": "loans",
       "id": "SVC-01a27f54-f150-72c7-b4e4-000000000003",
-      "key": "af08e7755272934bc5883b31868b87600840cce058cf7100b7eb0ccfd0be5f10",
+      "key": "209e8c3b70bebbb2b8962ea36ada8d4f4b05f075cd0ffcb3245e4bf459fd469d",
       "repository": "desk",
-      "path": "",
-      "language": "",
+      "path": "loans",
+      "language": "go",
       "waits": [
         "search"
       ],
@@ -270,6 +313,7 @@
   ],
   "selected": [
     "model",
+    "shelf",
     "search",
     "loans"
   ],
@@ -280,7 +324,7 @@
   "results": {
     "forma": "results",
     "version": 1,
-    "graph": "54ef20efd91a1c4e47aa03d21ed7edcf53fa845793a7a076ddbce0d4ce5a3464",
+    "graph": "52de2056bf4e8da7fcfa83ca2547b44f03199275a026a61b2a65caf4a0dec448",
     "runner": "a builder",
     "results": [
       {

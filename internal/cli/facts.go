@@ -245,29 +245,31 @@ func (f *facts) unbuilt() ([]entry, error) {
 	if refused != nil {
 		return nil, errors.New(refused.Why)
 	}
-	states, refusals := map[string]*codeState{}, map[string]*stepRefusal{} // by repository
+	states := map[string]*codeState{} // by repository
 	var out []entry
 	for _, u := range all {
-		s, refused := states[u.Repository], refusals[u.Repository]
-		if s == nil && refused == nil {
+		why := "" // why it cannot be told
+		s := states[u.Repository]
+		if s == nil {
 			i := slices.IndexFunc(f.project.Repositories, func(r project.Repository) bool { return r.Name == u.Repository })
 			switch {
 			case u.Repository == "":
-				refused = &stepRefusal{"repositories", unplacedWhy}
+				why = unplacedWhy
 			case i < 0 || f.project.Repositories[i].Path == "":
-				refused = &stepRefusal{"repositories", fmt.Sprintf(absentWhy, u.Repository)}
+				why = fmt.Sprintf(absentWhy, u.Repository)
 			default:
-				if s, refused, err = readRepository(f.project.Repositories[i], "", true); err != nil {
-					return nil, err
-				}
+				s, _ = readRepository(f.project.Repositories[i], "", true) // no commit is named: nothing is refused
+				states[u.Repository] = s
 			}
-			states[u.Repository], refusals[u.Repository] = s, refused
+		}
+		if s != nil && s.Problem != "" {
+			why = u.Repository + ": " + s.Problem
 		}
 		e := entry{id: u.ID, title: u.Unit, tone: etui.Attention}
 		switch {
-		case refused != nil:
+		case why != "":
 			e.status, e.tone, e.unknown = "cannot tell", etui.Bad, true
-			e.detail = "Whether it is built cannot be told: " + refused.Why + "."
+			e.detail = "Whether it is built cannot be told: " + why + "."
 		default:
 			state := u.State(s.records)
 			if state == build.StateBuilt {

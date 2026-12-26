@@ -1736,7 +1736,7 @@ what it writes and what Forma reads back.
 ### `forma units`
 
 ```
-forma units [--node NODE] [--at NAME=COMMIT]... [--spec UNIT] <project>
+forma units [--node NODE] [--at NAME=COMMIT]... [--spec UNIT]... <project>
 ```
 
 `<project>` is the ID or name of a [project](projects.md). The command writes one
@@ -1746,7 +1746,7 @@ JSON object and changes nothing in the graph or a repository.
 |---|---|
 | `--node` | Select the units of this node or cluster, and all they require. Without it, all |
 | `--at` | Read what is built in the repository `NAME` from the history of `COMMIT`, not from `base`. Once for each repository |
-| `--spec` | Give the spec of this unit |
+| `--spec` | Give the spec of this unit. Repeat it for several |
 
 | Field | Holds |
 |---|---|
@@ -1754,7 +1754,7 @@ JSON object and changes nothing in the graph or a repository.
 | `project` | `id`, `name` and `folder` |
 | `graph` | The hash of the graph, as in the eval data file and a results file |
 | `committed` | Whether every change of the graph is committed, as `git` answers you: your settings, such as a global ignore file, apply |
-| `repositories` | Each repository of the project: `name`; `path`, empty when it is not on this machine; `head`; `base`, the commit a build starts from; `from`, the build branch that commit is of, or empty; `left`, the latest build branch when it is not merged and `base` is not of it, or empty; `last`, the highest number of a build branch, or 0. Of a repository that is not here all but `name` and `path` are empty. Of one with nothing checked out, `head`, `base`, `from` and `left` are empty |
+| `repositories` | Each repository of the project: `name`; `path`, empty when it is not on this machine; `head`; `base`, the commit a build starts from; `from`, the build branch that commit is of, or empty; `left`, the latest build branch when it is not merged and `base` is not of it, or empty; `last`, the highest number of a build branch, or 0; `problem`, only of one that [cannot be built from](#a-repository-that-cannot-be-read). Of a repository that is not here all but `name` and `path` are empty |
 | `units` | All units of the graph, each after those it waits on |
 | `selected` | The names of the units of `--node` and all they require; without `--node`, of every unit |
 | `unowned` | The IDs of the evals of nodes that are no unit, which no build runs |
@@ -1782,7 +1782,8 @@ its own), `evals`, `shared`, `spec` (only the unit `--spec` names) and `built`.
 | `built` | A commit built the unit with the `key` it has now, and its code is there |
 | `changed` | It was built with another key |
 | `undone` | It was built with this key, and a file a build added or changed was removed or put back since. `undone` names those files |
-| `never` | No commit in the history built it. Also a unit of a repository that is not on this machine |
+| `never` | No commit in the history built it |
+| `unknown` | It cannot be told: its repository is not on this machine or [cannot be read](#a-repository-that-cannot-be-read), or the unit is placed in none. The rest of `built` is empty |
 
 A command that stops passing does not by itself make a unit stale. A file that
 was gone already when the unit was last built is not held against it.
@@ -1790,15 +1791,23 @@ was gone already when the unit was last built is not held against it.
 It refuses with `{"forma":"units","version":1,"refused":...,"why":...}` and exit
 code 1: `graph` (it does not load), `node` (there is none, or it has no unit),
 `plan` (units cannot be ordered, as when they require each other in a ring) and
-`repositories` (a selected unit is placed in none, a repository has no commit, or
-`--at` cannot be read). A repository that is not on this machine is no refusal.
-Bad usage and I/O errors exit 2 with text on standard error.
+`repositories`, which is about `--at` alone: its repository is not on this
+machine, or has no such commit. Bad usage and I/O errors exit 2 with text on
+standard error.
 
-A shallow clone does not show all that was built, so a repository whose history
-is cut short is refused as `repositories`: run `git fetch --unshallow` in it.
-Neither that nor a repository with nothing checked out refuses the answer when
-no selected unit is placed there and no `--at` names it. Its units are then
-listed as `never`, with a warning on standard error.
+### A repository that cannot be read
+
+A repository that is here and cannot be built from has a `problem`, one line
+that says why: it has no commit, git cannot read it, or its history is cut
+short, as in a shallow clone, which `git fetch --unshallow` in it mends. A
+shallow clone does not show all that was built, so what it does show is not
+read. Its `head`, `base`, `from` and `left` are empty, and `last` is given when
+it can be read.
+
+That refuses nothing. The units of such a repository, of one that is not on
+this machine and of none are `unknown`, neither built nor never built. A
+builder stops when a unit it is to build, or one that unit waits on, is
+`unknown`, and not otherwise.
 
 ### The commit of a built unit
 

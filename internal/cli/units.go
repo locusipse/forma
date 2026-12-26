@@ -20,7 +20,8 @@ import (
 // forma units is what a builder reads of a project: the units of its graph,
 // how each eval is run, and what the commits of its repositories say is built.
 // It builds nothing. A refusal is an answer, with exit code 1; the kinds are
-// graph, node, plan and repositories.
+// graph, node, plan and repositories, the last of --at alone. A repository that
+// cannot be built from is no refusal: the answer says its problem.
 
 const (
 	unitsKind    = "units"
@@ -54,6 +55,9 @@ type unitsRepository struct {
 	From string `json:"from"` // the build branch that commit is of
 	Left string `json:"left"` // a build branch that is not merged and not gone on from
 	Last int    `json:"last"` // the highest number of a build branch
+	// Why a repository that is here cannot be built from, on one line. Its
+	// commit fields are then empty.
+	Problem string `json:"problem,omitempty"`
 }
 
 type unitsUnit struct {
@@ -113,46 +117,61 @@ type codeState struct {
 
 // readRepository reads a repository of the project that is on this machine.
 // With recorded, it reads what was built too: the records in the history of at,
-// or of the commit a build starts from when at is "". One that cannot be built
-// from is refused. What could be read is given also with a refusal or an error.
-func readRepository(r project.Repository, at string, recorded bool) (*codeState, *stepRefusal, error) {
+// or of the commit a build starts from when at is "". A repository that cannot
+// be built from has a problem, and of its commits nothing is given. An at that
+// is no commit of it is refused.
+func readRepository(r project.Repository, at string, recorded bool) (*codeState, *stepRefusal) {
 	repo := build.Repo{Dir: r.Path}
-	s := &codeState{unitsRepository: unitsRepository{Name: r.Name, Path: r.Path}}
-	var err error
-	// Build branches are numbered over all repositories, so this one is read
-	// also where nothing is checked out.
-	if s.Last, err = repo.Last(); err != nil {
-		return s, nil, err
-	}
-	if s.Head, err = repo.Head(); err != nil {
-		return s, &stepRefusal{"repositories", r.Name + " has no commit to build from: " + err.Error()}, nil
-	}
-	if s.Base, s.From, err = repo.Base(); err != nil {
-		return s, nil, err
-	}
-	if s.Left, err = repo.Left(s.Last, s.From); err != nil {
-		return s, nil, err
-	}
-	tip := s.Base
+	tip := ""
 	if at != "" {
+		var err error
 		if tip, err = repo.Commit(at); err != nil {
-			return s, &stepRefusal{"repositories", r.Name + " has no commit " + at}, nil
+			return nil, &stepRefusal{"repositories", r.Name + " has no commit " + at}
 		}
 	}
-	if !recorded {
-		return s, nil, nil
+	s := &codeState{unitsRepository: unitsRepository{Name: r.Name, Path: r.Path}}
+	if err := s.read(repo, tip, recorded); err != nil {
+		s.unitsRepository = unitsRepository{Name: r.Name, Path: r.Path, Last: s.Last,
+			Problem: strings.Join(strings.Fields(err.Error()), " ")}
+		s.records = nil
 	}
-	s.records, err = repo.Records(tip)
-	if errors.Is(err, build.ErrCutShort) {
-		return s, &stepRefusal{"repositories", r.Name + " is a shallow clone, so what was built in it cannot be told: run git fetch --unshallow in " + r.Path}, nil
+	return s, nil
+}
+
+func (s *codeState) read(repo build.Repo, tip string, recorded bool) (err error) {
+	// Build branches are numbered over all repositories, so this one is read
+	// also where nothing else can be.
+	if s.Last, err = repo.Last(); err != nil {
+		return err
 	}
-	return s, nil, err
+	if s.Head, err = repo.Head(); err != nil {
+		return errors.New("it has no commit to build from")
+	}
+	if s.Base, s.From, err = repo.Base(); err != nil {
+		return err
+	}
+	if s.Left, err = repo.Left(s.Last, s.From); err != nil {
+		return err
+	}
+	if tip == "" {
+		tip = s.Base
+	}
+	if whole, err := repo.Whole(tip); err != nil {
+		return err
+	} else if !whole {
+		return fmt.Errorf("it is a shallow clone, so what was built in it cannot be told: run git fetch --unshallow in %s", repo.Dir)
+	}
+	if recorded {
+		s.records, err = repo.Records(tip)
+	}
+	return err
 }
 
 func runUnits(args []string, out, errw io.Writer) int {
 	set := newFlags("units", "<project>", errw)
 	node := set.String("node", "", "select only the units of this node or cluster, and what they require")
-	spec := set.String("spec", "", "give the spec of this unit")
+	var specs multi
+	set.Var(&specs, "spec", "give the spec of this unit; may be repeated")
 	var at multi
 	set.Var(&at, "at", "NAME=COMMIT: read what is built in the repository NAME from this commit's history; may be repeated")
 	usage := set.Usage
@@ -181,7 +200,7 @@ func runUnits(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	report, refused, err := unitsOf(p, *node, *spec, commits, errw)
+	report, refused, err := unitsOf(p, *node, specs, commits, errw)
 	switch {
 	case err != nil:
 		return fail(errw, err)
@@ -212,7 +231,7 @@ func commitsAt(at []string, p project.Project) (map[string]string, error) {
 	return out, nil
 }
 
-func unitsOf(p project.Project, node, spec string, at map[string]string, errw io.Writer) (*unitsReport, *stepRefusal, error) {
+func unitsOf(p project.Project, node string, specs []string, at map[string]string, errw io.Writer) (*unitsReport, *stepRefusal, error) {
 	gp, err := openGraphProject(p.Dir)
 	if err != nil {
 		return nil, &stepRefusal{"graph", err.Error()}, nil
@@ -229,8 +248,10 @@ func unitsOf(p project.Project, node, spec string, at map[string]string, errw io
 	if err != nil {
 		return nil, &stepRefusal{"graph", err.Error()}, nil
 	}
-	if spec != "" && !slices.ContainsFunc(all, func(u *build.Unit) bool { return u.Unit == spec }) {
-		return nil, nil, fmt.Errorf("--spec: the graph has no unit %q", spec)
+	for _, spec := range specs {
+		if !slices.ContainsFunc(all, func(u *build.Unit) bool { return u.Unit == spec }) {
+			return nil, nil, fmt.Errorf("--spec: the graph has no unit %q", spec)
+		}
 	}
 	selected := all
 	if node != "" {
@@ -248,46 +269,29 @@ func unitsOf(p project.Project, node, spec string, at map[string]string, errw io
 		Project: unitsProject{p.ID, p.Name, p.Dir}, Graph: snap.Built, Committed: !dirty,
 		Repositories: []unitsRepository{}, Units: []unitsUnit{}, Selected: []string{}, Unowned: []string{}}
 
-	needed := map[string]bool{} // repositories of the selected units
 	for _, u := range selected {
-		if u.Repository == "" {
-			return nil, &stepRefusal{"repositories", u.Unit + ": " + unplacedWhy}, nil
-		}
-		needed[u.Repository] = true
 		report.Selected = append(report.Selected, u.Unit)
 	}
 	placed := map[string]bool{} // repositories that hold a unit
 	for _, u := range all {
 		placed[u.Repository] = true
 	}
-	records := map[string]map[string]build.Built{} // by repository
+	// What was built, of each repository that can be read.
+	records := map[string]map[string]build.Built{}
 	for _, r := range p.Repositories {
 		listed := unitsRepository{Name: r.Name, Path: r.Path}
 		switch {
 		case r.Path == "" && at[r.Name] != "":
 			return nil, &stepRefusal{"repositories", fmt.Sprintf(absentWhy, r.Name)}, nil
 		case r.Path != "":
-			asked := at[r.Name] != ""
-			s, refused, err := readRepository(r, at[r.Name], placed[r.Name] || asked)
-			// A repository that no selected unit needs and no --at names does not
-			// stop the answer. Its units are not said to be built.
-			switch must := needed[r.Name] || asked; {
-			case err != nil && must:
-				return nil, nil, err
-			case refused != nil && must:
+			s, refused := readRepository(r, at[r.Name], placed[r.Name])
+			if refused != nil {
 				return nil, refused, nil
-			case err == nil && refused == nil:
-				records[r.Name] = s.records
-			case placed[r.Name]:
-				why := ""
-				if err != nil {
-					why = err.Error()
-				} else {
-					why = refused.Why
-				}
-				fmt.Fprintf(errw, "forma: warning: the units of %s are listed as never built: %s\n", r.Name, why)
 			}
 			listed = s.unitsRepository
+			if s.Problem == "" {
+				records[r.Name] = s.records
+			}
 		}
 		report.Repositories = append(report.Repositories, listed)
 	}
@@ -297,12 +301,14 @@ func unitsOf(p project.Project, node, spec string, at map[string]string, errw io
 		for _, e := range u.Evals {
 			owned[e.ID] = true
 		}
-		state := unitState{u.State(records[u.Repository]), build.NoBuild()}
-		if state.State != build.StateNever {
-			state.Built = records[u.Repository][u.ID]
+		state := unitState{build.StateUnknown, build.NoBuild()}
+		if of, read := records[u.Repository]; read {
+			if state.State = u.State(of); state.State != build.StateNever {
+				state.Built = of[u.ID]
+			}
 		}
 		one := unitsUnit{Unit: u, Built: state}
-		if u.Unit == spec {
+		if slices.Contains(specs, u.Unit) {
 			one.Spec = string(set.Spec(set.Unit(u.Unit)))
 		}
 		report.Units = append(report.Units, one)

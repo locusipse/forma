@@ -180,13 +180,13 @@ func TestUnitsSelectsANodeAndWhatItRequires(t *testing.T) {
 
 func TestUnitsGivesTheSpecOfTheUnitNamed(t *testing.T) {
 	p, _ := designProject(t)
-	a := unitsAnswer(t, "--spec", "loans", p.ID)
+	a := unitsAnswer(t, "--spec", "loans", "--spec", "model", p.ID)
 	for _, u := range a.Units {
-		if has := strings.HasPrefix(u.Spec, "# loans\n"); has != (u.Unit.Unit == "loans") || !has && u.Spec != "" {
+		if has := strings.HasPrefix(u.Spec, "# "+u.Unit.Unit+"\n"); has != (u.Unit.Unit != "search") || !has && u.Spec != "" {
 			t.Errorf("%s: %q", u.Unit.Unit, u.Spec)
 		}
 	}
-	if code, out, errs := run("units", "--spec", "nothing", p.ID); code != ExitUsage || out != "" || !strings.Contains(errs, "no unit") {
+	if code, out, errs := run("units", "--spec", "model", "--spec", "nothing", p.ID); code != ExitUsage || out != "" || !strings.Contains(errs, "no unit") {
 		t.Fatalf("%d %q %q", code, out, errs)
 	}
 }
@@ -354,14 +354,14 @@ func TestUnitsOfSeveralRepositories(t *testing.T) {
 		t.Fatal(err)
 	}
 	a = unitsAnswer(t, p.ID)
-	if r := a.Repositories[1]; r != (unitsRepository{Name: "two"}) || states(a) != "model built, search never, loans never" {
+	if r := a.Repositories[1]; r != (unitsRepository{Name: "two"}) || states(a) != "model built, search never, loans unknown" {
 		t.Fatalf("%+v %s", r, states(a))
 	}
 	refusedUnits(t, "repositories", "--at", "two=HEAD", p.ID)
 }
 
 func TestUnitsRefusals(t *testing.T) {
-	p, code := designProject(t)
+	p, _ := designProject(t)
 	for _, args := range [][]string{
 		{}, {"nothing"}, {"--at", "desk", p.ID}, {"--at", "other=HEAD", p.ID}, {"--at", "desk=HEAD", "--at", "desk=HEAD", p.ID},
 		{"--at", "desk=-x", p.ID}, {p.ID, "more"},
@@ -371,25 +371,10 @@ func TestUnitsRefusals(t *testing.T) {
 		}
 	}
 	refusedUnits(t, "node", "--node", "nothing", p.ID)
+	refusedUnits(t, "repositories", "--at", "desk=nothing", p.ID)
 	addDesignNode(t, p, "Q-01a27f54-f150-72c9-a144-000000000005", "question", "which",
 		`,"status":"open","about":["`+searchID+`"],"options":["a","b"]`)
 	if why := refusedUnits(t, "node", "--node", "which", p.ID); !strings.Contains(why, "has no unit") {
-		t.Fatal(why)
-	}
-
-	// A repository with no commit.
-	gitIn(t, code, "update-ref", "-d", "HEAD")
-	if why := refusedUnits(t, "repositories", p.ID); !strings.Contains(why, "no commit") {
-		t.Fatal(why)
-	}
-	gitIn(t, code, "commit", "-qm", "start", "--allow-empty")
-
-	// A unit that the graph places nowhere, in a project of two repositories.
-	second := secondRepository(t, p, code)
-	if err := os.Remove(filepath.Join(p.Dir, "graph", "placement.json")); err != nil {
-		t.Fatal(err)
-	}
-	if why := refusedUnits(t, "repositories", p.ID); !strings.Contains(why, "placement.json") || second == "" {
 		t.Fatal(why)
 	}
 
@@ -503,38 +488,88 @@ func TestUnitsRepositoryThatNoUnitNeeds(t *testing.T) {
 	// Its first commit has the trailer of a unit, and is not read.
 	gitIn(t, second, "commit", "-q", "--amend", "--allow-empty", "-m", "start\n\nForma-Unit: "+modelID)
 	gitIn(t, second, "branch", "forma/build-7")
-	check := func(head bool) {
+	read := func() unitsRepository {
 		t.Helper()
 		exit, out, errs := run("units", p.ID)
 		if exit != ExitOK || errs != "" {
 			t.Fatalf("%d %s %s", exit, out, errs)
 		}
-		r := unitsAnswer(t, p.ID).Repositories[1]
-		if r.Name != "two" || r.Path != second || r.Last != 7 || (r.Head != "") != head || (r.Base != "") != head {
-			t.Fatalf("%+v", r)
-		}
+		return unitsAnswer(t, p.ID).Repositories[1]
 	}
-	check(true)
+	if r := read(); r.Problem != "" || r.Head == "" || r.Base != r.Head || r.Last != 7 {
+		t.Fatalf("%+v", r)
+	}
 	gitIn(t, second, "symbolic-ref", "HEAD", "refs/heads/none")
-	check(false)
+	if r := read(); r != (unitsRepository{Name: "two", Path: second, Last: 7, Problem: "it has no commit to build from"}) {
+		t.Fatalf("%+v", r)
+	}
+	// Only a commit that is named and not found is refused.
 	refusedUnits(t, "repositories", "--at", "two=HEAD", p.ID)
+	if r := unitsAnswer(t, "--at", "two=forma/build-7", p.ID).Repositories[1]; r.Problem == "" {
+		t.Fatalf("%+v", r)
+	}
 }
 
-// A unit's repository that no selected unit needs does not stop the answer.
-func TestUnitsUnreadableRepositoryOfAUnitNotSelected(t *testing.T) {
+// A repository that cannot be built from refuses nothing: its units are not
+// said to be built or never built, and the others are read.
+func TestUnitsOfARepositoryThatCannotBeReadAreUnknown(t *testing.T) {
 	p, code := designProject(t)
 	second := secondRepository(t, p, code, loansID)
-	gitIn(t, second, "branch", "forma/build-2")
+	commitUnit(t, p, code, "model", commitOf{branch: "forma/build-1", files: map[string]string{"model.txt": "model\n"}})
+	commitUnit(t, p, second, "loans", commitOf{branch: "forma/build-2", files: map[string]string{"loans.txt": "lend\n"}})
+	check := func(why string) {
+		t.Helper()
+		for _, args := range [][]string{{p.ID}, {"--node", "search", p.ID}, {"--at", "desk=HEAD", p.ID}} {
+			a := unitsAnswer(t, args...)
+			r := a.Repositories[1]
+			if !strings.Contains(r.Problem, why) || strings.Contains(r.Problem, "\n") ||
+				r != (unitsRepository{Name: "two", Path: second, Last: 2, Problem: r.Problem}) {
+				t.Fatalf("%v: %+v", args, r)
+			}
+			if !strings.HasSuffix(states(a), "search never, loans unknown") {
+				t.Fatalf("%v: %s", args, states(a))
+			}
+			if b := unitNamed(t, a, "loans").Built; b.Commit != "" || len(b.Files)+len(b.Results) != 0 {
+				t.Fatalf("%+v", b)
+			}
+		}
+	}
+	// git fails to read it.
+	head := strings.TrimSpace(gitIn(t, second, "rev-parse", "HEAD"))
+	object := filepath.Join(second, ".git", "objects", head[:2], head[2:])
+	kept := readFile(t, object)
+	if err := os.Remove(object); err != nil {
+		t.Fatal(err)
+	}
+	check("")
+	if err := os.WriteFile(object, []byte(kept), 0o444); err != nil {
+		t.Fatal(err)
+	}
 	gitIn(t, second, "symbolic-ref", "HEAD", "refs/heads/none")
-	exit, out, errs := run("units", "--node", "search", p.ID)
-	var a unitsReport
-	if err := json.Unmarshal([]byte(out), &a); err != nil || exit != ExitOK {
-		t.Fatalf("%d %v %s", exit, err, errs)
+	check("no commit")
+}
+
+// A folder that is no repository has a problem. A project takes such a folder
+// for one that is not here, so this is of one that changes under the command.
+func TestUnitsReadsAFolderThatIsNoRepositoryAsAProblem(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(dir))
+	s, refused := readRepository(project.Repository{Name: "desk", Path: dir}, "", true)
+	if refused != nil || !strings.Contains(s.Problem, "not a git repository") || s.records != nil {
+		t.Fatalf("%+v %+v", refused, s)
 	}
-	if states(a) != "model never, search never, loans never" || a.Repositories[1].Last != 2 || !strings.Contains(errs, "units of two are listed as never built") {
-		t.Fatalf("%s %+v %q", states(a), a.Repositories, errs)
+}
+
+func TestUnitsOfAUnitThatIsPlacedNowhereAreUnknown(t *testing.T) {
+	p, code := designProject(t)
+	secondRepository(t, p, code)
+	if err := os.Remove(filepath.Join(p.Dir, "graph", "placement.json")); err != nil {
+		t.Fatal(err)
 	}
-	refusedUnits(t, "repositories", p.ID)
+	a := unitsAnswer(t, p.ID)
+	if got := states(a); got != "model unknown, search unknown, loans unknown" || len(a.Selected) != 3 {
+		t.Fatal(got, a.Selected)
+	}
 }
 
 // A unit's commit that has no parent is compared with the empty tree.
@@ -578,8 +613,15 @@ func TestUnitsShallowClone(t *testing.T) {
 			t.Fatal(err)
 		}
 		gitIn(t, filepath.Dir(code), "clone", "-q", "--depth", depth, "file://"+full, code)
-		if why := refusedUnits(t, "repositories", p.ID); !strings.Contains(why, "shallow") {
-			t.Fatalf("depth %s: %s", depth, why)
+		for _, args := range [][]string{{p.ID}, {"--at", "desk=HEAD", p.ID}} {
+			a := unitsAnswer(t, args...)
+			r := a.Repositories[0]
+			if !strings.Contains(r.Problem, "shallow") || r.Head+r.Base+r.From+r.Left != "" || r.Last != 0 && depth == "1" {
+				t.Fatalf("depth %s: %+v", depth, r)
+			}
+			if got := states(a); got != "model unknown, search unknown, loans unknown" {
+				t.Fatalf("depth %s: %s", depth, got)
+			}
 		}
 	}
 	gitIn(t, code, "fetch", "-q", "--unshallow")

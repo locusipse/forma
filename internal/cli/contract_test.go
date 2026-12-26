@@ -18,11 +18,15 @@ import (
 // builder must write or read.
 const contractDir = "../../testdata/contract"
 
-const contractProductID = "PROD-01a27f54-e1b4-7c16-8ac0-000000000000"
+const (
+	contractProductID = "PROD-01a27f54-e1b4-7c16-8ac0-000000000000"
+	shelfID           = "LIB-01a27f54-f150-72ca-a144-000000000006"
+)
 
 // contractProject is a project whose graph, code and commits are the same in
-// every run, but for the project's ID and the folders.
-func contractProject(t *testing.T) (project.Project, string) {
+// every run, but for the project's ID and the folders: desk, and two, which has
+// no commit and so a problem. The second folder returned is two's.
+func contractProject(t *testing.T) (project.Project, string, string) {
 	t.Helper()
 	h, _ := projectSetup(t)
 	t.Setenv("GIT_AUTHOR_DATE", "2026-01-02T03:04:05Z")
@@ -34,6 +38,11 @@ func contractProject(t *testing.T) (project.Project, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	second := filepath.Join(filepath.Dir(code), "two")
+	gitIn(t, filepath.Dir(code), "init", "-q", "-b", "main", second)
+	if _, err := h.Add(p.ID, second, "two"); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.RemoveAll(filepath.Join(p.Dir, "graph")); err != nil {
 		t.Fatal(err)
 	}
@@ -41,20 +50,23 @@ func contractProject(t *testing.T) (project.Project, string) {
 		"graph/" + contractProductID + "/node.json": `{"forma":"node","version":1,"id":"` + contractProductID + `","kind":"product","name":"desk","files":[]}`,
 		"graph/placement.json": `{"forma":"placement","version":1,"places":[
 			{"node":"` + modelID + `","repository":"desk","path":"model/","language":"go"},
-			{"node":"` + searchID + `","repository":"desk","path":"search/","language":"go"}]}`,
+			{"node":"` + searchID + `","repository":"desk","path":"search/","language":"go"},
+			{"node":"` + loansID + `","repository":"desk","path":"loans/","language":"go"},
+			{"node":"` + shelfID + `","repository":"two","path":"shelf/","language":"go"}]}`,
 	})
 	addDesignNode(t, p, modelID, "data-model", "model", ",\"exposes\":[{\"names\":[\"Book\"]}],\"invariants\":[\"`test -f model/book.go` succeeds\"]")
 	addDesignNode(t, p, searchID, "library", "search", `,"requires":[{"node":"`+modelID+`","uses":[{"name":"Book"}]}],"exposes":[{"names":["find"],"budget":{"measure":"One search","under":"5ms"}}],"invariants":["Search never writes."]`)
 	addDesignNode(t, p, loansID, "service", "loans", `,"requires":[{"node":"`+searchID+`","uses":[{"name":"find"}]}],"exposes":[{"names":["lend"]}]`)
+	addDesignNode(t, p, shelfID, "library", "shelf", `,"exposes":[{"names":["put"]}],"invariants":["A shelf holds one book once."]`)
 	addDesignNode(t, p, featureID, "feature", "borrow", `,"audience":"product","requires":[{"node":"`+searchID+`","uses":[{"name":"find"}]},{"node":"`+loansID+`","uses":[{"name":"lend"}]}],"accept":[{"name":"A loan is made.","given":["a book"],"when":["it is borrowed"],"then":["there is a loan"]}]`)
 	mustRun(t, "lint", p.Dir)
 	gitIn(t, p.Dir, "add", "-A")
 	gitIn(t, p.Dir, "commit", "-qm", "graph")
-	return p, code
+	return p, code, second
 }
 
 func TestTheContractWithABuilder(t *testing.T) {
-	p, code := contractProject(t)
+	p, code, second := contractProject(t)
 	message := readFile(t, filepath.Join(contractDir, "commit.txt"))
 	gitIn(t, code, "checkout", "-q", "-b", "forma/build-1")
 	testutil.Write(t, code, map[string]string{"search/find.go": "package search\n"})
@@ -81,7 +93,7 @@ func TestTheContractWithABuilder(t *testing.T) {
 		t.Fatalf("exit %d: %s", exit, errs)
 	}
 	// What differs from run to run.
-	got := strings.NewReplacer(p.ID, "PRJ-00000000-0000-0000-0000-000000000000", p.Dir, "/abs/desk-project", code, "/abs/desk").Replace(out)
+	got := strings.NewReplacer(p.ID, "PRJ-00000000-0000-0000-0000-000000000000", p.Dir, "/abs/desk-project", code, "/abs/desk", second, "/abs/two").Replace(out)
 	kept := filepath.Join(contractDir, "units.json")
 	if *update {
 		if err := os.WriteFile(kept, []byte(got), 0o644); err != nil {
@@ -108,8 +120,9 @@ func TestTheContractWithABuilder(t *testing.T) {
 	}
 	for _, u := range answer.Units {
 		if u.Unit != "search" {
-			if u.Built.State != "never" {
-				t.Errorf("%s is %s", u.Unit, u.Built.State)
+			want := map[string]string{"model": "never", "loans": "never", "shelf": "unknown"}[u.Unit]
+			if u.Built.State != want {
+				t.Errorf("%s is %s, not %s", u.Unit, u.Built.State, want)
 			}
 			continue
 		}
