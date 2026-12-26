@@ -1748,10 +1748,10 @@ JSON object and changes nothing in the graph or a repository.
 | `forma`, `version` | `"units"` and `1` |
 | `project` | `id`, `name` and `folder` |
 | `graph` | The hash of the graph, as in the eval data file and a results file |
-| `committed` | Whether every change of the graph is committed |
-| `repositories` | Each repository of the project: `name`; `path`, empty when it is not on this machine; `head`; `base`, the commit a build starts from; `from`, the build branch that commit is of, or empty; `left`, the latest build branch when it is not merged and `base` is not of it, or empty; `last`, the highest number of a build branch, or 0. Of a repository that is not here all but `name` and `path` are empty |
+| `committed` | Whether every change of the graph is committed, as `git` answers you: your settings, such as a global ignore file, apply |
+| `repositories` | Each repository of the project: `name`; `path`, empty when it is not on this machine; `head`; `base`, the commit a build starts from; `from`, the build branch that commit is of, or empty; `left`, the latest build branch when it is not merged and `base` is not of it, or empty; `last`, the highest number of a build branch, or 0. Of a repository that is not here all but `name` and `path` are empty. Of one with nothing checked out, `head`, `base`, `from` and `left` are empty |
 | `units` | All units of the graph, each after those it waits on |
-| `selected` | The names of the units to look at |
+| `selected` | The names of the units of `--node` and all they require; without `--node`, of every unit |
 | `unowned` | The IDs of the evals of nodes that are no unit, which no build runs |
 | `results` | The [results file](#forma-results-dir-file) loaded now, or null |
 
@@ -1789,6 +1789,12 @@ code 1: `graph` (it does not load), `node` (there is none, or it has no unit),
 `--at` cannot be read). A repository that is not on this machine is no refusal.
 Bad usage and I/O errors exit 2 with text on standard error.
 
+A shallow clone does not show all that was built, so a repository whose history
+is cut short is refused as `repositories`: run `git fetch --unshallow` in it.
+Neither that nor a repository with nothing checked out refuses the answer when
+no selected unit is placed there and no `--at` names it. Its units are then
+listed as `never`, with a warning on standard error.
+
 ### The commit of a built unit
 
 A builder commits to branches named `forma/build-<n>`, numbered over all
@@ -1813,7 +1819,7 @@ Forma finds these commits by the `Forma-Unit:` line in the history it reads, and
 takes the latest of each unit. A commit whose tree is not `Forma-Tree`, as after
 an amend or a rebase onto other code, is `amended`: the unit still counts as
 built, and what passed of it should not be taken to hold. Merge a build branch;
-do not squash it, or all but one unit of it is read as not built.
+do not squash it, or most or all units of it are read as not built.
 
 The next build starts from the latest build branch that holds all that is checked
 out, else from `HEAD`.
@@ -1829,7 +1835,9 @@ replaces the last. It names itself in `runner` and takes `graph` from the answer
 - When `results` has the same `graph`, keep of it each result the builder has
   nothing to say of, apart from a `pass` it loaded itself before. Keep a `pass`
   or `fail` of an eval whose method is `skip`: another runner found it.
-- The evals in `unowned`, and those that are skipped, are `skip`.
+- An eval in `unowned`, and one that is skipped, is `skip`, unless `results`,
+  of the same `graph`, has a `pass` or `fail` of it from another runner, which is
+  kept.
 - An eval ID appears once. An accept line can have a result from several
   units: a `fail` wins over a `pass`, and a `pass` over a `skip`.
 

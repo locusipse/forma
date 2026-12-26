@@ -16,9 +16,9 @@ import (
 )
 
 // forma green says whether a cluster, a node and all under it, or with no node
-// the whole graph, is ready to be built from: no gap of forma query gaps, no open question or proposal, and
-// specs that are generated and current. It is a mechanical check: the judged
-// gaps are not part of it.
+// the whole graph, is ready to be built from: no gap of forma query gaps, no
+// open question or proposal, and specs that are generated and current. It is a
+// mechanical check: the judged gaps are not part of it.
 
 const judgedNote = "The judged gaps are not part of this check."
 
@@ -67,6 +67,7 @@ func runGreen(args []string, out, errw io.Writer) int {
 	fs.Usage = func() {
 		usage()
 		fmt.Fprintln(errw, "\nWith no node, the whole graph. One argument that is a folder with a graph is the folder.")
+		fmt.Fprintln(errw, "For a node of that name, give both: forma green <dir> <node>.")
 		fmt.Fprintln(errw, judgedNote+" Exit codes: 0 green, 1 not, 2 usage or I/O error.")
 	}
 	pos, code, ok := parse(fs, args)

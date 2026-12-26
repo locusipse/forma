@@ -283,9 +283,9 @@ as you, what the steps need and puts it in the run's input:
 |---|---|---|
 | `git` | For the project folder and each repository: the author and committer `git var` gives there, and the path of your ignore file (`core.excludesFile`, else git's default) | The commits, and what counts as a change that is not committed |
 
-A step is also passed `PATH` and `TMPDIR`, as Centurion's daemon has them. Nothing else of your git
-configuration applies in a run: a setting you have only there, such as the
-filters of Git LFS or `core.autocrlf`, is not in effect.
+A step is also passed `PATH` and `TMPDIR`, as Centurion's daemon has them.
+Nothing else of your git configuration applies in a run: a setting you have only
+there, such as the filters of Git LFS or `core.autocrlf`, is not in effect.
 
 ### Gates
 
