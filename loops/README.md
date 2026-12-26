@@ -263,15 +263,16 @@ the screen is open.
 ### The workflow
 
 `forma extract` runs `forma/extract` from the folder `$FORMA_HOME/workflows`,
-which `forma workflows` also writes by itself. An installer can point Centurion
-at that folder. The workflow can be run without the command, with
-`centurion delivery start forma/extract --input '{"project": "PRJ-..."}'`
-and `centurion gate`; its inputs are `project`, `depth`, `max_cost_usd`,
-`max_read_bytes` and `git`. `delivery start` gives the run the same day.
-`git` is what the command reads of your git settings, as a JSON string by
-folder: `{"<folder>": {"author_name": "", "author_email": "",
-"committer_name": "", "committer_email": "", "ignore": ""}}`. A run started
-without it has no git identity and ends with `graph`.
+which `forma workflows` also writes by itself. It removes the `build` and
+`build-unit` folders that an earlier Forma wrote there. An installer can point
+Centurion at that folder. The workflow can be run without the command, with
+`centurion delivery start forma/extract --input '{"project": "PRJ-..."}'` and
+`centurion gate`; its inputs are `project`, `depth`, `max_cost_usd`,
+`max_read_bytes` and `git`. `delivery start` gives the run the same day. `git`
+is what the command reads of your git settings, as a JSON string by folder:
+`{"<folder>": {"author_name": "", "author_email": "", "committer_name": "",
+"committer_email": "", "ignore": ""}}`. A run started without it has no git
+identity and ends with `graph`.
 
 ### What a step has of yours
 

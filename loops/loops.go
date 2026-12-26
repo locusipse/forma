@@ -109,8 +109,8 @@ func removeRetired(dir string) error {
 
 // Write writes the folder into the home, for the forma program. Both paths are
 // absolute, have no symbolic link and exist. A file that is as it should be is
-// left alone, and the folders of workflows that are no more are removed. The caller holds the home's lock, so that two runs do not mix
-// their files.
+// left alone, and the folders of workflows that are no more are removed. The
+// caller holds the home's lock, so that two runs do not mix their files.
 func Write(home, program string) (Folder, error) {
 	for _, p := range []string{home, program} {
 		if !filepath.IsAbs(p) || strings.ContainsFunc(p, unicode.IsControl) {

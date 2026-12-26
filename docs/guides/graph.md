@@ -11,11 +11,16 @@ a pattern folder), `forma fmt` on a graph, `forma id`, the derived SQLite view
 with `forma view`, `forma query` and `forma note`, the server of the viewer
 with `forma serve`, the structure check, `forma check` with
 `graph/placement.json`, the eval data file and results file with `forma evals`
-and `forma results`, and the level four specs and the build plan with `forma
-spec` and `forma plan`, the projections `forma render` and
-`forma diagram`, and the two commands for changing a graph, `forma impact`
-and `forma record`; `forma record --since` only reads, listing what changed
-status since a commit. These are all of the program's commands.
+and `forma results`, the level four specs and the build plan with `forma
+spec` and `forma plan`, what a builder reads with `forma units` and `forma
+green`, the projections `forma render` and `forma diagram`, drawing a graph
+from code with `forma extract` (with `forma extract-step`, its workflow's
+steps, and `forma workflows`, which writes its folder), and the commands for
+changing a graph: `forma impact`, `forma record`, `forma drop`, `forma intake`
+and `forma propose`. `forma record --since` only reads, listing what changed
+status since a commit. The other commands are about projects, and the
+[projects guide](projects.md) covers them: `forma .`, `forma project`,
+`forma link` and `forma explorer`. These are all of the program's commands.
 
 ## The files
 
