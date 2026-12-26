@@ -1,9 +1,13 @@
 package loops
 
 import (
+	"crypto/sha256"
+	"encoding/binary"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -53,21 +57,32 @@ func TestAVersionFollowsWhatItsWorkflowHolds(t *testing.T) {
 // Centurion loads every folder, so those of workflows that are no more go, and
 // nothing else does.
 func TestWriteRemovesTheFoldersOfWorkflowsThatAreNoMore(t *testing.T) {
-	bundle := func(name, entry string) string {
-		return `{"schema_version": 1, "name": "` + name + `", "version": 3, "entry": "` + entry + `"}`
+	// The two files of a workflow as they were written: the version is of both.
+	written := func(name, script, source string) map[string]string {
+		bundle := `{"schema_version": 1, "name": "` + name + `", "version": 1, "entry": "` + script + `", "programs": ["/opt/old/forma"]}`
+		sum := sha256.Sum256([]byte(bundle + "\x00" + source))
+		version := strconv.FormatUint(binary.BigEndian.Uint64(sum[:8])>>16|1, 10)
+		return map[string]string{script: source, "bundle.json": strings.Replace(bundle, `"version": 1,`, `"version": `+version+`,`, 1)}
 	}
-	build := map[string]string{"build.lua": "return 1", "bundle.json": bundle("build", "build.lua")}
-	unit := map[string]string{"unit.lua": "return 1", "bundle.json": bundle("build-unit", "unit.lua")}
+	build := written("build", "build.lua", `local FORMA = "/opt/old/forma"`)
+	unit := written("build-unit", "unit.lua", "return 1")
+	with := func(file, text string) map[string]string {
+		files := maps.Clone(build)
+		files[file] = text
+		return files
+	}
 	for _, c := range []struct {
 		name  string
 		files map[string]string // of the folder "build"
 		goes  bool
 	}{
 		{"as written", build, true},
-		{"with a file of a person", map[string]string{"build.lua": "", "bundle.json": build["bundle.json"], "notes.txt": ""}, false},
-		{"of another workflow", map[string]string{"build.lua": "", "bundle.json": bundle("mine", "build.lua")}, false},
-		{"with another script", map[string]string{"main.lua": "", "bundle.json": build["bundle.json"]}, false},
-		{"with a bundle that is not JSON", map[string]string{"build.lua": "", "bundle.json": "{"}, false},
+		{"with an edited script", with("build.lua", `local FORMA = "/opt/old/forma" -- mine`), false},
+		{"with an edited bundle", with("bundle.json", strings.Replace(build["bundle.json"], "/opt/old", "/opt/new", 1)), false},
+		{"with a file of a person", with("notes.txt", ""), false},
+		{"of another workflow", written("mine", "build.lua", "return 1"), false},
+		{"with another script", written("build", "main.lua", "return 1"), false},
+		{"with a bundle that is not JSON", with("bundle.json", "{"), false},
 		{"with no bundle", map[string]string{"build.lua": ""}, false},
 	} {
 		home := t.TempDir()

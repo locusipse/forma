@@ -71,10 +71,19 @@ func (f Folder) Config() string {
 // same name, and its script.
 var retired = map[string]string{"build": "build.lua", "build-unit": "unit.lua"}
 
+// versionOf is the version written into a manifest, of the manifest with the
+// version 1 and the script beside it, both as written.
+func versionOf(manifest, script []byte) uint64 {
+	sum := sha256.Sum256(append(append(bytes.Clone(manifest), 0), script...))
+	// 48 bits: a whole number every reader of JSON holds, and never 0.
+	return binary.BigEndian.Uint64(sum[:8])>>16 | 1
+}
+
 // removeRetired removes the folder of a workflow that is no longer written,
 // which Centurion would still load. A folder that is not what was written there
-// is left alone: one that holds anything but its two files, or whose bundle
-// names another workflow.
+// is left alone: one that holds anything but its two files, whose bundle names
+// another workflow, or where either file was changed since. The version in the
+// bundle is of both files as they were written, whatever paths they hold.
 func removeRetired(dir string) error {
 	for name, script := range retired {
 		folder := filepath.Join(dir, name)
@@ -96,8 +105,19 @@ func removeRetired(dir string) error {
 		if err != nil {
 			return err
 		}
-		var bundle struct{ Name, Entry string }
+		var bundle struct {
+			Name, Entry string
+			Version     uint64
+		}
 		if json.Unmarshal(data, &bundle) != nil || bundle.Name != name || bundle.Entry != script {
+			continue
+		}
+		source, err := os.ReadFile(filepath.Join(folder, script))
+		if err != nil {
+			return err
+		}
+		written := []byte(`"version": ` + strconv.FormatUint(bundle.Version, 10) + `,`)
+		if versionOf(bytes.Replace(data, written, []byte(`"version": 1,`), 1), source) != bundle.Version {
 			continue
 		}
 		if err := os.RemoveAll(folder); err != nil {
@@ -132,9 +152,7 @@ func Write(home, program string) (Folder, error) {
 	}
 	manifest := func(source []byte, script []byte) ([]byte, uint64) {
 		out := []byte(strings.NewReplacer(programMark, jsonText(program), homeMark, jsonText(home)).Replace(string(source)))
-		sum := sha256.Sum256(append(append(bytes.Clone(out), 0), script...))
-		// 48 bits: a whole number every reader of JSON holds, and never 0.
-		version := binary.BigEndian.Uint64(sum[:8])>>16 | 1
+		version := versionOf(out, script)
 		return bytes.Replace(out, []byte(`"version": 1,`), []byte(`"version": `+strconv.FormatUint(version, 10)+`,`), 1), version
 	}
 
