@@ -9,9 +9,9 @@ import (
 	"github.com/locusipse/forma/internal/project"
 )
 
-// What the step commands of a workflow share: extract-step and build-step.
-// Each step answers one JSON object on the standard output. A refusal is an
-// answer, with "refused" and why, and exit code 0.
+// What the step commands of a workflow have: extract-step. Each step answers
+// one JSON object on the standard output. A refusal is an answer, with
+// "refused" and why, and exit code 0.
 
 // A stepRefusal says why a step did nothing.
 type stepRefusal struct {

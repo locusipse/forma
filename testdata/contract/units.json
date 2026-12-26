@@ -1,0 +1,336 @@
+{
+  "forma": "units",
+  "version": 1,
+  "project": {
+    "id": "PRJ-00000000-0000-0000-0000-000000000000",
+    "name": "desk",
+    "folder": "/abs/desk-project"
+  },
+  "graph": "52de2056bf4e8da7fcfa83ca2547b44f03199275a026a61b2a65caf4a0dec448",
+  "committed": true,
+  "repositories": [
+    {
+      "name": "desk",
+      "path": "/abs/desk",
+      "head": "cf4c1002631705a5b24b88dc11ddb24b76d63548",
+      "base": "b6c4c80b640c1974d0bde394027dc071cb7fb460",
+      "from": "forma/build-1",
+      "left": "",
+      "last": 1
+    },
+    {
+      "name": "two",
+      "path": "/abs/two",
+      "head": "",
+      "base": "",
+      "from": "",
+      "left": "",
+      "last": 0,
+      "problem": "it has no commit to build from"
+    }
+  ],
+  "units": [
+    {
+      "unit": "model",
+      "id": "DM-01a27f54-e1bd-77ff-b96b-000000000001",
+      "key": "452b1520b4381cc23c54a7f006d910e08fb9aec06410f7af4d11bd05a24e135d",
+      "repository": "desk",
+      "path": "model",
+      "language": "go",
+      "waits": [],
+      "covers": [],
+      "evals": [
+        {
+          "id": "DM-01a27f54-e1bd-77ff-b96b-000000000001:invariant:1",
+          "node": "DM-01a27f54-e1bd-77ff-b96b-000000000001",
+          "name": "model",
+          "kind": "invariant",
+          "text": "`test -f model/book.go` succeeds",
+          "method": "command",
+          "commands": [
+            [
+              "test",
+              "-f",
+              "model/book.go"
+            ]
+          ],
+          "why": "",
+          "needs": []
+        }
+      ],
+      "shared": [],
+      "spec": "# model\n\nThe level four spec of one unit, generated from the graph. Change the graph, not this file.\n\n## Node\n\n- Name: `model`\n- ID: `DM-01a27f54-e1bd-77ff-b96b-000000000001`\n- Short ID: `DM-00000001`\n- Kind: data-model\n\n## Intent\n\nIt is model.\n\n## Pattern\n\n`plain`, version `1`. Patterns are kept in another repository and this program does not read them yet.\n\n## Invariants\n\n- `test -f model/book.go` succeeds\n\n## Exposes\n\n### `Book`\n\nNothing is said of it.\n\n## Evals\n\n- `DM-01a27f54-e1bd-77ff-b96b-000000000001:invariant:1` invariant: `test -f model/book.go` succeeds\n\n## Features landing here\n\nNone.\n\n## Decisions\n\nNone. No accepted decision is about this unit, the nodes it is nested in, its system or the product.\n\n## Not decided\n\nNone. No open question or open proposal is about this unit, the nodes it is nested in, its system or the product.\n\n## Requires\n\nNothing.\n",
+      "built": {
+        "state": "never",
+        "commit": "",
+        "amended": false,
+        "files": [],
+        "read": [],
+        "undone": [],
+        "results": []
+      }
+    },
+    {
+      "unit": "shelf",
+      "id": "LIB-01a27f54-f150-72ca-a144-000000000006",
+      "key": "a0d30590d9b4fefbf1cdd627681ac8ef3e7f3e0770481b8519e538661d63f120",
+      "repository": "two",
+      "path": "shelf",
+      "language": "go",
+      "waits": [],
+      "covers": [],
+      "evals": [
+        {
+          "id": "LIB-01a27f54-f150-72ca-a144-000000000006:invariant:1",
+          "node": "LIB-01a27f54-f150-72ca-a144-000000000006",
+          "name": "shelf",
+          "kind": "invariant",
+          "text": "A shelf holds one book once.",
+          "method": "judge",
+          "commands": [],
+          "why": "",
+          "needs": []
+        }
+      ],
+      "shared": [],
+      "built": {
+        "state": "unknown",
+        "commit": "",
+        "amended": false,
+        "files": [],
+        "read": [],
+        "undone": [],
+        "results": []
+      }
+    },
+    {
+      "unit": "search",
+      "id": "LIB-01a27f54-e1bd-7800-a951-000000000002",
+      "key": "5e7207d565c2a99bc0fb532967926d2baa793d9e0ee6301bfd82ec7a6c675c10",
+      "repository": "desk",
+      "path": "search",
+      "language": "go",
+      "waits": [
+        "model"
+      ],
+      "covers": [
+        "model"
+      ],
+      "evals": [
+        {
+          "id": "LIB-01a27f54-e1bd-7800-a951-000000000002:invariant:1",
+          "node": "LIB-01a27f54-e1bd-7800-a951-000000000002",
+          "name": "search",
+          "kind": "invariant",
+          "text": "Search never writes.",
+          "method": "judge",
+          "commands": [],
+          "why": "",
+          "needs": []
+        },
+        {
+          "id": "LIB-01a27f54-e1bd-7800-a951-000000000002:budget:1",
+          "node": "LIB-01a27f54-e1bd-7800-a951-000000000002",
+          "name": "search",
+          "kind": "budget",
+          "text": "One search",
+          "subject": [
+            "find"
+          ],
+          "under": "5ms",
+          "method": "skip",
+          "commands": [],
+          "why": "it names no command, so nothing is measured",
+          "needs": []
+        },
+        {
+          "id": "LIB-01a27f54-e1bd-7800-a951-000000000002:contract:DM-01a27f54-e1bd-77ff-b96b-000000000001",
+          "node": "LIB-01a27f54-e1bd-7800-a951-000000000002",
+          "name": "search",
+          "kind": "contract",
+          "text": "search uses Book of model",
+          "provider": "DM-01a27f54-e1bd-77ff-b96b-000000000001",
+          "provider_name": "model",
+          "uses": [
+            {
+              "name": "Book"
+            }
+          ],
+          "exposes": [
+            {
+              "name": "Book",
+              "takes": [],
+              "gives": [],
+              "fails": [],
+              "promises": [],
+              "budgets": []
+            }
+          ],
+          "method": "judge",
+          "commands": [],
+          "why": "",
+          "needs": []
+        }
+      ],
+      "shared": [
+        {
+          "id": "FEAT-01a27f54-f150-72c8-a144-000000000004:accept:1",
+          "node": "FEAT-01a27f54-f150-72c8-a144-000000000004",
+          "name": "borrow",
+          "kind": "accept",
+          "text": "A loan is made.",
+          "given": [
+            "a book"
+          ],
+          "when": [
+            "it is borrowed"
+          ],
+          "then": [
+            "there is a loan"
+          ],
+          "lands": [
+            "LIB-01a27f54-e1bd-7800-a951-000000000002",
+            "SVC-01a27f54-f150-72c7-b4e4-000000000003"
+          ],
+          "method": "judge",
+          "commands": [],
+          "why": "",
+          "needs": [
+            "loans"
+          ]
+        }
+      ],
+      "built": {
+        "state": "built",
+        "commit": "b6c4c80b640c1974d0bde394027dc071cb7fb460",
+        "amended": false,
+        "files": [
+          "search/find.go"
+        ],
+        "read": [
+          "model/a \"quoted\" name.go",
+          "search/find.go"
+        ],
+        "undone": [],
+        "results": [
+          {
+            "id": "LIB-01a27f54-e1bd-7800-a951-000000000002:invariant:1",
+            "status": "pass"
+          },
+          {
+            "id": "LIB-01a27f54-e1bd-7800-a951-000000000002:budget:1",
+            "status": "skip"
+          }
+        ]
+      }
+    },
+    {
+      "unit": "loans",
+      "id": "SVC-01a27f54-f150-72c7-b4e4-000000000003",
+      "key": "209e8c3b70bebbb2b8962ea36ada8d4f4b05f075cd0ffcb3245e4bf459fd469d",
+      "repository": "desk",
+      "path": "loans",
+      "language": "go",
+      "waits": [
+        "search"
+      ],
+      "covers": [
+        "search",
+        "model"
+      ],
+      "evals": [
+        {
+          "id": "SVC-01a27f54-f150-72c7-b4e4-000000000003:contract:LIB-01a27f54-e1bd-7800-a951-000000000002",
+          "node": "SVC-01a27f54-f150-72c7-b4e4-000000000003",
+          "name": "loans",
+          "kind": "contract",
+          "text": "loans uses find of search",
+          "provider": "LIB-01a27f54-e1bd-7800-a951-000000000002",
+          "provider_name": "search",
+          "uses": [
+            {
+              "name": "find"
+            }
+          ],
+          "exposes": [
+            {
+              "name": "find",
+              "takes": [],
+              "gives": [],
+              "fails": [],
+              "promises": [],
+              "budgets": [
+                {
+                  "text": "One search",
+                  "under": "5ms"
+                }
+              ]
+            }
+          ],
+          "method": "judge",
+          "commands": [],
+          "why": "",
+          "needs": []
+        },
+        {
+          "id": "FEAT-01a27f54-f150-72c8-a144-000000000004:accept:1",
+          "node": "FEAT-01a27f54-f150-72c8-a144-000000000004",
+          "name": "borrow",
+          "kind": "accept",
+          "text": "A loan is made.",
+          "given": [
+            "a book"
+          ],
+          "when": [
+            "it is borrowed"
+          ],
+          "then": [
+            "there is a loan"
+          ],
+          "lands": [
+            "LIB-01a27f54-e1bd-7800-a951-000000000002",
+            "SVC-01a27f54-f150-72c7-b4e4-000000000003"
+          ],
+          "method": "judge",
+          "commands": [],
+          "why": "",
+          "needs": [
+            "search"
+          ]
+        }
+      ],
+      "shared": [],
+      "built": {
+        "state": "never",
+        "commit": "",
+        "amended": false,
+        "files": [],
+        "read": [],
+        "undone": [],
+        "results": []
+      }
+    }
+  ],
+  "selected": [
+    "model",
+    "shelf",
+    "search",
+    "loans"
+  ],
+  "unowned": [
+    "FEAT-01a27f54-f150-72c8-a144-000000000004:contract:LIB-01a27f54-e1bd-7800-a951-000000000002",
+    "FEAT-01a27f54-f150-72c8-a144-000000000004:contract:SVC-01a27f54-f150-72c7-b4e4-000000000003"
+  ],
+  "results": {
+    "forma": "results",
+    "version": 1,
+    "graph": "52de2056bf4e8da7fcfa83ca2547b44f03199275a026a61b2a65caf4a0dec448",
+    "runner": "a builder",
+    "results": [
+      {
+        "id": "LIB-01a27f54-e1bd-7800-a951-000000000002:invariant:1",
+        "status": "pass"
+      }
+    ]
+  }
+}

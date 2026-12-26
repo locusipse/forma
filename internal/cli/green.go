@@ -15,10 +15,10 @@ import (
 	"github.com/locusipse/forma/internal/units"
 )
 
-// forma green says whether a cluster, a node and all under it, is ready to be
-// built from: no gap of forma query gaps, no open question or proposal, and
-// specs that are generated and current. It is a mechanical check: the judged
-// gaps are not part of it.
+// forma green says whether a cluster, a node and all under it, or with no node
+// the whole graph, is ready to be built from: no gap of forma query gaps, no
+// open question or proposal, and specs that are generated and current. It is a
+// mechanical check: the judged gaps are not part of it.
 
 const judgedNote = "The judged gaps are not part of this check."
 
@@ -26,7 +26,7 @@ const judgedNote = "The judged gaps are not part of this check."
 type greenReport struct {
 	Forma      string       `json:"forma"` // "green"
 	Version    int          `json:"version"`
-	Node       *greenNode   `json:"node"` // null for a graph with errors
+	Node       *greenNode   `json:"node"` // null for the whole graph and for a graph with errors
 	Graph      string       `json:"graph"`
 	Green      bool         `json:"green"`
 	Missing    greenMissing `json:"missing"`
@@ -61,12 +61,14 @@ type greenSpec struct {
 }
 
 func runGreen(args []string, out, errw io.Writer) int {
-	fs := newFlags("green", "[dir] <node>", errw)
+	fs := newFlags("green", "[dir] [node]", errw)
 	asJSON := fs.Bool("json", false, "write the answer as JSON")
 	usage := fs.Usage
 	fs.Usage = func() {
 		usage()
-		fmt.Fprintln(errw, "\n"+judgedNote+" Exit codes: 0 green, 1 not, 2 usage or I/O error.")
+		fmt.Fprintln(errw, "\nWith no node, the whole graph. One argument that is a folder with a graph is the folder.")
+		fmt.Fprintln(errw, "For a node of that name, give both: forma green <dir> <node>.")
+		fmt.Fprintln(errw, judgedNote+" Exit codes: 0 green, 1 not, 2 usage or I/O error.")
 	}
 	pos, code, ok := parse(fs, args)
 	if !ok {
@@ -74,8 +76,13 @@ func runGreen(args []string, out, errw io.Writer) int {
 	}
 	root, ref := ".", ""
 	switch len(pos) {
+	case 0:
 	case 1:
-		ref = pos[0]
+		if _, err := arch.Dir(pos[0]); err == nil {
+			root = pos[0]
+		} else {
+			ref = pos[0]
+		}
 	case 2:
 		root, ref = pos[0], pos[1]
 	default:
@@ -102,16 +109,24 @@ func runGreen(args []string, out, errw io.Writer) int {
 		return fail(errw, err)
 	}
 	report.Graph = snap.Built
-	n, err := g.Resolve(ref)
-	if err != nil {
-		return fail(errw, err)
-	}
-	report.Node = &greenNode{n.ID, n.Path, n.Kind}
 	set, err := units.New(g, snap)
 	if err != nil {
 		return fail(errw, err)
 	}
-	nodes, names := build.Cluster(n, set)
+	nodes := g.Nodes
+	var names []string
+	if ref == "" {
+		for _, u := range set.Units {
+			names = append(names, u.Name)
+		}
+	} else {
+		n, err := g.Resolve(ref)
+		if err != nil {
+			return fail(errw, err)
+		}
+		report.Node = &greenNode{n.ID, n.Path, n.Kind}
+		nodes, names = build.Cluster(n, set)
+	}
 	in := map[string]bool{}
 	for _, c := range nodes {
 		in[c.ID] = true
@@ -154,8 +169,11 @@ func (r greenReport) write(ref string, asJSON bool, out, errw io.Writer) int {
 		}
 		return code
 	}
-	if r.Node != nil {
+	switch {
+	case r.Node != nil:
 		ref = r.Node.Name
+	case ref == "":
+		ref = "the graph"
 	}
 	if r.Green {
 		fmt.Fprintf(out, "%s is green. %s\n", ref, judgedNote)
