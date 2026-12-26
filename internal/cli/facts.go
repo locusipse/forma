@@ -257,7 +257,7 @@ func (f *facts) unbuilt() ([]entry, error) {
 			case i < 0 || f.project.Repositories[i].Path == "":
 				refused = &stepRefusal{"repositories", fmt.Sprintf(absentWhy, u.Repository)}
 			default:
-				if s, refused, err = readRepository(f.project.Repositories[i], ""); err != nil {
+				if s, refused, err = readRepository(f.project.Repositories[i], "", true); err != nil {
 					return nil, err
 				}
 			}

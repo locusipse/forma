@@ -109,36 +109,41 @@ func (r Repo) numbers() ([]int, error) {
 	return numbers, nil
 }
 
+// Last is the highest number of a build branch, or 0. It needs no commit to be
+// checked out.
+func (r Repo) Last() (int, error) {
+	numbers, err := r.numbers()
+	if err != nil || len(numbers) == 0 {
+		return 0, err
+	}
+	return numbers[len(numbers)-1], nil
+}
+
 // Base is the commit a new build branch starts from: the latest build branch
 // that holds all that is checked out, so that what was built and is not merged
-// yet is built on, and HEAD otherwise. from is that branch, or "". last is the
-// highest number of a build branch.
-func (r Repo) Base() (commit, from string, last int, err error) {
+// yet is built on, and HEAD otherwise. from is that branch, or "".
+func (r Repo) Base() (commit, from string, err error) {
 	head, err := r.Head()
 	if err != nil {
-		return "", "", 0, err
+		return "", "", err
 	}
 	numbers, err := r.numbers()
 	if err != nil {
-		return "", "", 0, err
+		return "", "", err
 	}
-	if len(numbers) == 0 {
-		return head, "", 0, nil
-	}
-	last = numbers[len(numbers)-1]
 	for i := len(numbers) - 1; i >= 0; i-- {
 		name := BranchPrefix + strconv.Itoa(numbers[i])
 		tip, err := r.tip(name)
 		if err != nil {
-			return "", "", 0, err
+			return "", "", err
 		}
 		if ok, err := r.contains(tip, head); err != nil {
-			return "", "", 0, err
+			return "", "", err
 		} else if ok && tip != head {
-			return tip, name, last, nil
+			return tip, name, nil
 		}
 	}
-	return head, "", last, nil
+	return head, "", nil
 }
 
 // A Built is what the commits that built a unit say of it. Key, Commit and
@@ -208,6 +213,44 @@ func (r Repo) diff(from, to string) (map[string]string, []string, error) {
 	return how, names, nil
 }
 
+// ErrCutShort is what Records gives of a history that stops short of its first
+// commits, as in a shallow clone: what was built before cannot be told.
+var ErrCutShort = errors.New("its history is cut short")
+
+// whole reports whether the history of tip goes back to commits that have no
+// parent. git takes the last commit of a shallow clone for one of those; the
+// commit itself still names its parent.
+func (r Repo) whole(tip string) (bool, error) {
+	out, err := r.git("rev-list", "--max-parents=0", tip, "--")
+	if err != nil {
+		return false, err
+	}
+	for _, commit := range strings.Fields(out) {
+		raw, err := r.git("cat-file", "commit", commit)
+		if err != nil {
+			return false, err
+		}
+		header, _, _ := strings.Cut(raw, "\n\n")
+		if strings.Contains(header, "\nparent ") {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// parent is the first parent of a commit, or the empty tree when it has none.
+func (r Repo) parent(commit string) (string, error) {
+	out, err := r.git("rev-list", "--parents", "-n", "1", commit, "--")
+	if err != nil {
+		return "", err
+	}
+	if fields := strings.Fields(out); len(fields) > 1 {
+		return fields[1], nil
+	}
+	// git is given nothing on its standard input.
+	return r.git("hash-object", "-t", "tree", "--stdin")
+}
+
 // wrote reads the commits that built a unit, the latest first: every file they
 // added, changed or removed, and those of them whose change is gone at tip, or
 // is as it was before. What the latest build of a file did is what counts, and
@@ -216,7 +259,11 @@ func (r Repo) diff(from, to string) (map[string]string, []string, error) {
 func (r Repo) wrote(commits []string, tip string) (files, undone []string, err error) {
 	seen := map[string]bool{}
 	for i, commit := range commits {
-		made, names, err := r.diff(commit+"^", commit)
+		parent, err := r.parent(commit)
+		if err != nil {
+			return nil, nil, err
+		}
+		made, names, err := r.diff(parent, commit)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -224,7 +271,7 @@ func (r Repo) wrote(commits []string, tip string) (files, undone []string, err e
 		if err != nil {
 			return nil, nil, err
 		}
-		before, _, err := r.diff(commit+"^", tip)
+		before, _, err := r.diff(parent, tip)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -233,7 +280,7 @@ func (r Repo) wrote(commits []string, tip string) (files, undone []string, err e
 			if atLatest, _, err = r.diff(commit, commits[0]); err != nil {
 				return nil, nil, err
 			}
-			if beforeAtLatest, _, err = r.diff(commit+"^", commits[0]); err != nil {
+			if beforeAtLatest, _, err = r.diff(parent, commits[0]); err != nil {
 				return nil, nil, err
 			}
 		}
@@ -257,6 +304,11 @@ func (r Repo) wrote(commits []string, tip string) (files, undone []string, err e
 // Records reads, by unit ID, the builds of each unit in the history of a
 // commit, and what of them is undone there.
 func (r Repo) Records(tip string) (map[string]Built, error) {
+	if whole, err := r.whole(tip); err != nil {
+		return nil, err
+	} else if !whole {
+		return nil, ErrCutShort
+	}
 	out, err := r.git("log", "--no-show-signature", "--grep=^"+unitTrailer, "--format=%x1e%H %T%n%B", tip, "--")
 	if err != nil {
 		return nil, err

@@ -93,4 +93,16 @@ func TestGreenOfTheWholeGraph(t *testing.T) {
 	if _, d := whole("model"); d.Node == nil || d.Node.Name != "model" {
 		t.Fatalf("a node of the current folder: %+v", d)
 	}
+
+	// A name that is also a folder with a graph is the folder; with the folder
+	// given too, it is the node.
+	if err := os.CopyFS(filepath.Join(p.Dir, "model", "graph"), os.DirFS(filepath.Join(p.Dir, "graph"))); err != nil {
+		t.Fatal(err)
+	}
+	if _, e := whole("model"); e.Node != nil {
+		t.Fatalf("the folder: %+v", e.Node)
+	}
+	if _, f := whole(".", "model"); f.Node == nil || f.Node.Name != "model" {
+		t.Fatalf("the node: %+v", f.Node)
+	}
 }

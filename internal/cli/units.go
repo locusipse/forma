@@ -112,28 +112,40 @@ type codeState struct {
 }
 
 // readRepository reads a repository of the project that is on this machine.
-// The records are those in the history of at, or of the commit a build starts
-// from when at is "". One that cannot be built from is refused.
-func readRepository(r project.Repository, at string) (*codeState, *stepRefusal, error) {
+// With recorded, it reads what was built too: the records in the history of at,
+// or of the commit a build starts from when at is "". One that cannot be built
+// from is refused. What could be read is given also with a refusal or an error.
+func readRepository(r project.Repository, at string, recorded bool) (*codeState, *stepRefusal, error) {
 	repo := build.Repo{Dir: r.Path}
 	s := &codeState{unitsRepository: unitsRepository{Name: r.Name, Path: r.Path}}
 	var err error
-	if s.Head, err = repo.Head(); err != nil {
-		return nil, &stepRefusal{"repositories", r.Name + " has no commit to build from: " + err.Error()}, nil
+	// Build branches are numbered over all repositories, so this one is read
+	// also where nothing is checked out.
+	if s.Last, err = repo.Last(); err != nil {
+		return s, nil, err
 	}
-	if s.Base, s.From, s.Last, err = repo.Base(); err != nil {
-		return nil, nil, err
+	if s.Head, err = repo.Head(); err != nil {
+		return s, &stepRefusal{"repositories", r.Name + " has no commit to build from: " + err.Error()}, nil
+	}
+	if s.Base, s.From, err = repo.Base(); err != nil {
+		return s, nil, err
 	}
 	if s.Left, err = repo.Left(s.Last, s.From); err != nil {
-		return nil, nil, err
+		return s, nil, err
 	}
 	tip := s.Base
 	if at != "" {
 		if tip, err = repo.Commit(at); err != nil {
-			return nil, &stepRefusal{"repositories", r.Name + " has no commit " + at}, nil
+			return s, &stepRefusal{"repositories", r.Name + " has no commit " + at}, nil
 		}
 	}
+	if !recorded {
+		return s, nil, nil
+	}
 	s.records, err = repo.Records(tip)
+	if errors.Is(err, build.ErrCutShort) {
+		return s, &stepRefusal{"repositories", r.Name + " is a shallow clone, so what was built in it cannot be told: run git fetch --unshallow in " + r.Path}, nil
+	}
 	return s, nil, err
 }
 
@@ -244,6 +256,10 @@ func unitsOf(p project.Project, node, spec string, at map[string]string, errw io
 		needed[u.Repository] = true
 		report.Selected = append(report.Selected, u.Unit)
 	}
+	placed := map[string]bool{} // repositories that hold a unit
+	for _, u := range all {
+		placed[u.Repository] = true
+	}
 	records := map[string]map[string]build.Built{} // by repository
 	for _, r := range p.Repositories {
 		listed := unitsRepository{Name: r.Name, Path: r.Path}
@@ -251,15 +267,27 @@ func unitsOf(p project.Project, node, spec string, at map[string]string, errw io
 		case r.Path == "" && at[r.Name] != "":
 			return nil, &stepRefusal{"repositories", fmt.Sprintf(absentWhy, r.Name)}, nil
 		case r.Path != "":
-			s, refused, err := readRepository(r, at[r.Name])
-			switch {
-			case err != nil:
+			asked := at[r.Name] != ""
+			s, refused, err := readRepository(r, at[r.Name], placed[r.Name] || asked)
+			// A repository that no selected unit needs and no --at names does not
+			// stop the answer. Its units are not said to be built.
+			switch must := needed[r.Name] || asked; {
+			case err != nil && must:
 				return nil, nil, err
-			case refused != nil && (needed[r.Name] || at[r.Name] != ""):
+			case refused != nil && must:
 				return nil, refused, nil
-			case refused == nil:
-				listed, records[r.Name] = s.unitsRepository, s.records
+			case err == nil && refused == nil:
+				records[r.Name] = s.records
+			case placed[r.Name]:
+				why := ""
+				if err != nil {
+					why = err.Error()
+				} else {
+					why = refused.Why
+				}
+				fmt.Fprintf(errw, "forma: warning: the units of %s are listed as never built: %s\n", r.Name, why)
 			}
+			listed = s.unitsRepository
 		}
 		report.Repositories = append(report.Repositories, listed)
 	}

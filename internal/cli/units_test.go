@@ -494,3 +494,96 @@ func TestUnitsAcceptLineAcrossRepositories(t *testing.T) {
 		}
 	}
 }
+
+// Build branches are numbered over all repositories of a project, so one that
+// holds no unit and has nothing checked out still says its highest number.
+func TestUnitsRepositoryThatNoUnitNeeds(t *testing.T) {
+	p, code := designProject(t)
+	second := secondRepository(t, p, code)
+	// Its first commit has the trailer of a unit, and is not read.
+	gitIn(t, second, "commit", "-q", "--amend", "--allow-empty", "-m", "start\n\nForma-Unit: "+modelID)
+	gitIn(t, second, "branch", "forma/build-7")
+	check := func(head bool) {
+		t.Helper()
+		exit, out, errs := run("units", p.ID)
+		if exit != ExitOK || errs != "" {
+			t.Fatalf("%d %s %s", exit, out, errs)
+		}
+		r := unitsAnswer(t, p.ID).Repositories[1]
+		if r.Name != "two" || r.Path != second || r.Last != 7 || (r.Head != "") != head || (r.Base != "") != head {
+			t.Fatalf("%+v", r)
+		}
+	}
+	check(true)
+	gitIn(t, second, "symbolic-ref", "HEAD", "refs/heads/none")
+	check(false)
+	refusedUnits(t, "repositories", "--at", "two=HEAD", p.ID)
+}
+
+// A unit's repository that no selected unit needs does not stop the answer.
+func TestUnitsUnreadableRepositoryOfAUnitNotSelected(t *testing.T) {
+	p, code := designProject(t)
+	second := secondRepository(t, p, code, loansID)
+	gitIn(t, second, "branch", "forma/build-2")
+	gitIn(t, second, "symbolic-ref", "HEAD", "refs/heads/none")
+	exit, out, errs := run("units", "--node", "search", p.ID)
+	var a unitsReport
+	if err := json.Unmarshal([]byte(out), &a); err != nil || exit != ExitOK {
+		t.Fatalf("%d %v %s", exit, err, errs)
+	}
+	if states(a) != "model never, search never, loans never" || a.Repositories[1].Last != 2 || !strings.Contains(errs, "units of two are listed as never built") {
+		t.Fatalf("%s %+v %q", states(a), a.Repositories, errs)
+	}
+	refusedUnits(t, "repositories", p.ID)
+}
+
+// A unit's commit that has no parent is compared with the empty tree.
+func TestUnitsBuiltByACommitWithNoParent(t *testing.T) {
+	p, code := designProject(t)
+	made := commitUnit(t, p, code, "model", commitOf{branch: "forma/build-1", files: map[string]string{"model.txt": "model\n"}})
+	root := strings.TrimSpace(gitIn(t, code, "commit-tree", made+"^{tree}", "-m", strings.TrimSpace(gitIn(t, code, "log", "-1", "--format=%B", made))))
+	gitIn(t, code, "update-ref", "refs/heads/forma/build-1", root)
+	gitIn(t, code, "reset", "-q", "--hard", root)
+	if b := unitNamed(t, unitsAnswer(t, p.ID), "model").Built; b.State != "built" || b.Commit != root || !slices.Equal(b.Files, []string{"model.txt"}) {
+		t.Fatalf("%+v", b)
+	}
+	gitIn(t, code, "rm", "-q", "model.txt")
+	gitIn(t, code, "commit", "-qm", "remove")
+	if b := unitNamed(t, unitsAnswer(t, p.ID), "model").Built; b.State != "undone" || !slices.Equal(b.Undone, []string{"model.txt"}) {
+		t.Fatalf("%+v", b)
+	}
+}
+
+// A shallow clone does not show all that was built: the parent it lacks is not
+// taken for none, which would say a unit is built whose code is gone.
+func TestUnitsShallowClone(t *testing.T) {
+	p, code := designProject(t)
+	build := func(branch string, files map[string]string) {
+		t.Helper()
+		commitUnit(t, p, code, "model", commitOf{branch: branch, files: files})
+		gitIn(t, code, "merge", "-q", "--ff-only", branch)
+	}
+	build("forma/build-1", map[string]string{"model.txt": "model\n"})
+	gitIn(t, code, "rm", "-q", "model.txt")
+	gitIn(t, code, "commit", "-qm", "remove")
+	build("forma/build-2", map[string]string{"notes.txt": "n\n"})
+
+	full := code + "-full"
+	if err := os.Rename(code, full); err != nil {
+		t.Fatal(err)
+	}
+	// At depth 1 the clone ends at the unit's commit; at 2, below it.
+	for _, depth := range []string{"1", "2"} {
+		if err := os.RemoveAll(code); err != nil {
+			t.Fatal(err)
+		}
+		gitIn(t, filepath.Dir(code), "clone", "-q", "--depth", depth, "file://"+full, code)
+		if why := refusedUnits(t, "repositories", p.ID); !strings.Contains(why, "shallow") {
+			t.Fatalf("depth %s: %s", depth, why)
+		}
+	}
+	gitIn(t, code, "fetch", "-q", "--unshallow")
+	if got := states(unitsAnswer(t, p.ID)); got != "model built, search never, loans never" {
+		t.Fatal(got)
+	}
+}
