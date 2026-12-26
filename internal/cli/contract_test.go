@@ -21,6 +21,8 @@ const contractDir = "../../testdata/contract"
 const (
 	contractProductID = "PROD-01a27f54-e1b4-7c16-8ac0-000000000000"
 	shelfID           = "LIB-01a27f54-f150-72ca-a144-000000000006"
+	deskID            = "LIB-01a27f54-f150-72cd-a144-000000000009"
+	questionID        = "Q-01a27f54-f150-72c9-a144-000000000005"
 )
 
 // contractProject is a project whose graph, code and commits are the same in
@@ -145,4 +147,48 @@ func unitsAnswer(t *testing.T, args ...string) unitsReport {
 		t.Fatal(err)
 	}
 	return answer
+}
+
+// A builder reads forma green --json too. green.json is of a cluster that is not
+// green, with a gap, an open record and a stale spec; green-yes.json is of one
+// that is.
+func TestTheContractOfGreen(t *testing.T) {
+	p, _, _ := contractProject(t)
+	// A library with no eval is a gap, and a question about it is open.
+	addDesignNode(t, p, deskID, "library", "desk-rules", `,"exposes":[{"names":["allow"]}]`)
+	mustRun(t, "spec", p.Dir)
+	check := func(file string, want int, node string) greenReport {
+		t.Helper()
+		exit, out, errs := run("green", "--json", p.Dir, node)
+		if exit != want || errs != "" {
+			t.Fatalf("green %s: exit %d: %s%s", node, exit, out, errs)
+		}
+		kept := filepath.Join(contractDir, file)
+		if *update {
+			if err := os.WriteFile(kept, []byte(out), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if answer := readFile(t, kept); out != answer {
+			t.Errorf("forma green answers otherwise than %s (-update rewrites it):\n%s", kept, out)
+		}
+		var report greenReport
+		if err := json.Unmarshal([]byte(out), &report); err != nil {
+			t.Fatal(err)
+		}
+		return report
+	}
+	if r := check("green-yes.json", ExitOK, "model"); !r.Green || r.Node == nil {
+		t.Errorf("%+v", r)
+	}
+
+	addDesignNode(t, p, questionID, "question", "which", `,"status":"open","about":["`+deskID+`"],"options":["a","b"]`)
+	rules := filepath.Join(p.Dir, "graph", deskID, "node.json")
+	if err := os.WriteFile(rules, []byte(strings.Replace(readFile(t, rules), "It is desk-rules.", "It says who may borrow.", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := check("green.json", ExitProblems, "desk-rules")
+	if r.Green || len(r.Missing.Gaps) == 0 || len(r.Missing.Records) != 1 || len(r.Missing.Specs) != 1 || r.Missing.Specs[0].State != "stale" {
+		t.Errorf("%+v", r.Missing)
+	}
 }
