@@ -111,6 +111,18 @@ class Command(unittest.TestCase):
         self.serve(ops=["run.list"])
         self.refused("needs a newer Centurion", "centurion serve stop")
 
+    def test_it_asks_planar_where_a_project_is(self):
+        calls, planar = self.tmp / "calls", self.tmp / "planar"
+        planar.write_text("#!/bin/sh\necho \"$*\" >> '%s'\nexit 1\n" % calls, encoding="utf-8")
+        planar.chmod(0o755)
+        self.env["FORMA_PLANAR"] = str(planar)
+        self.serve()
+        for command in ("extract", "build"):
+            calls.unlink(missing_ok=True)
+            subprocess.run([self.demo.forma, command, "--stop"], cwd=self.demo.repositories["orders"], env=self.env,
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+            self.assertTrue(calls.exists(), command)
+
     def test_with_no_git_identity_it_says_so_and_starts_no_run(self):
         for name in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"):
             self.env.pop(name, None)

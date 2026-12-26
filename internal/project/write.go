@@ -27,17 +27,23 @@ func CanCommit(dir string) error { return checkIdentity(dir) }
 // of nothing else there. The commit runs no hook and is not signed. It does
 // nothing when the paths hold no change.
 func Commit(dir, message string, paths ...string) error {
-	changed := false
+	var changed []string // git refuses a path that it does not hold and that is not there
 	for _, p := range paths {
 		dirty, err := Uncommitted(dir, p)
 		if err != nil {
 			return err
 		}
-		changed = changed || dirty
+		if dirty {
+			changed = append(changed, p)
+		}
 	}
-	if !changed {
+	if len(changed) == 0 {
 		return nil
 	}
 	defer holdSignals()()
-	return commit(dir, message, paths...)
+	return commit(dir, message, changed...)
 }
+
+// HoldSignals keeps an interrupt from stopping the program between a write of
+// another package and its commit, until the function it returns is called.
+func HoldSignals() (release func()) { return holdSignals() }

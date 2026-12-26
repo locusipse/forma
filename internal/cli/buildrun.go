@@ -68,7 +68,7 @@ func runBuild(args []string, out, errw io.Writer) int {
 	case !(*maxCost >= 0.05 && *maxCost <= 50):
 		return fail(errw, errors.New("--max-cost is from 0.05 to 50"))
 	}
-	h, err := project.DefaultHome()
+	h, err := openHome(errw)
 	if err != nil {
 		return fail(errw, err)
 	}
