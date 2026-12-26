@@ -18,6 +18,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -66,9 +67,49 @@ func (f Folder) Config() string {
 	return "[workflow_folder.\"" + Prefix + "\"]\npath = " + strconv.Quote(f.Path)
 }
 
+// retired is the workflows the folder held once: the folder of each, under the
+// same name, and its script.
+var retired = map[string]string{"build": "build.lua", "build-unit": "unit.lua"}
+
+// removeRetired removes the folder of a workflow that is no longer written,
+// which Centurion would still load. A folder that is not what was written there
+// is left alone: one that holds anything but its two files, or whose bundle
+// names another workflow.
+func removeRetired(dir string) error {
+	for name, script := range retired {
+		folder := filepath.Join(dir, name)
+		if info, err := os.Lstat(folder); errors.Is(err, fs.ErrNotExist) || err == nil && !info.IsDir() {
+			continue
+		} else if err != nil {
+			return err
+		}
+		entries, err := os.ReadDir(folder)
+		if err != nil {
+			return err
+		}
+		if len(entries) != 2 || slices.ContainsFunc(entries, func(e fs.DirEntry) bool {
+			return !e.Type().IsRegular() || e.Name() != script && e.Name() != "bundle.json"
+		}) {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(folder, "bundle.json"))
+		if err != nil {
+			return err
+		}
+		var bundle struct{ Name, Entry string }
+		if json.Unmarshal(data, &bundle) != nil || bundle.Name != name || bundle.Entry != script {
+			continue
+		}
+		if err := os.RemoveAll(folder); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Write writes the folder into the home, for the forma program. Both paths are
 // absolute, have no symbolic link and exist. A file that is as it should be is
-// left alone. The caller holds the home's lock, so that two runs do not mix
+// left alone, and the folders of workflows that are no more are removed. The caller holds the home's lock, so that two runs do not mix
 // their files.
 func Write(home, program string) (Folder, error) {
 	for _, p := range []string{home, program} {
@@ -127,6 +168,9 @@ func Write(home, program string) (Folder, error) {
 		if err := atomicfile.Write(file, f.content); err != nil {
 			return Folder{}, fmt.Errorf("write %s: %w", file, err)
 		}
+	}
+	if err := removeRetired(dir); err != nil {
+		return Folder{}, fmt.Errorf("remove the workflows that are no more: %w", err)
 	}
 	return Folder{Path: dir, Prefix: Prefix, Workflows: []Workflow{{Extract, extractVersion}, {draft, draftVersion}}}, nil
 }

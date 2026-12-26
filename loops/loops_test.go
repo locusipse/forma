@@ -49,3 +49,46 @@ func TestAVersionFollowsWhatItsWorkflowHolds(t *testing.T) {
 		t.Error("a path that is not absolute was granted")
 	}
 }
+
+// Centurion loads every folder, so those of workflows that are no more go, and
+// nothing else does.
+func TestWriteRemovesTheFoldersOfWorkflowsThatAreNoMore(t *testing.T) {
+	bundle := func(name, entry string) string {
+		return `{"schema_version": 1, "name": "` + name + `", "version": 3, "entry": "` + entry + `"}`
+	}
+	build := map[string]string{"build.lua": "return 1", "bundle.json": bundle("build", "build.lua")}
+	unit := map[string]string{"unit.lua": "return 1", "bundle.json": bundle("build-unit", "unit.lua")}
+	for _, c := range []struct {
+		name  string
+		files map[string]string // of the folder "build"
+		goes  bool
+	}{
+		{"as written", build, true},
+		{"with a file of a person", map[string]string{"build.lua": "", "bundle.json": build["bundle.json"], "notes.txt": ""}, false},
+		{"of another workflow", map[string]string{"build.lua": "", "bundle.json": bundle("mine", "build.lua")}, false},
+		{"with another script", map[string]string{"main.lua": "", "bundle.json": build["bundle.json"]}, false},
+		{"with a bundle that is not JSON", map[string]string{"build.lua": "", "bundle.json": "{"}, false},
+		{"with no bundle", map[string]string{"build.lua": ""}, false},
+	} {
+		home := t.TempDir()
+		folder := filepath.Join(home, FolderName)
+		for dir, files := range map[string]map[string]string{"build": c.files, "build-unit": unit, "kept": build} {
+			if err := os.MkdirAll(filepath.Join(folder, dir), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			for name, text := range files {
+				if err := os.WriteFile(filepath.Join(folder, dir, name), []byte(text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if _, err := Write(home, "/opt/forma"); err != nil {
+			t.Fatal(err)
+		}
+		for dir, goes := range map[string]bool{"build": c.goes, "build-unit": true, "kept": false, "extract": false} {
+			if _, err := os.Stat(filepath.Join(folder, dir)); os.IsNotExist(err) != goes {
+				t.Errorf("%s: %s: %v", c.name, dir, err)
+			}
+		}
+	}
+}
