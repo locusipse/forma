@@ -44,7 +44,7 @@ func init() {
 		"extract-step": {"The steps the extract workflow runs: the facts of the code, and checking and applying a proposal", runExtractStep},
 		"build-step":   {"The steps the build workflow runs: what to build, the branch, the evals' commands, the commit and the results", runBuildStep},
 		"units":        {"Write what a builder needs of a project as JSON: its units, their evals, what the commits say is built and the results loaded", runUnits},
-		"green":        {"Say whether a node and all under it has no mechanical gap, no open question or proposal, and current specs; the judged gaps are not part of it", runGreen},
+		"green":        {"Say whether a node and all under it, or the whole graph, has no mechanical gap, no open question or proposal, and current specs; the judged gaps are not part of it", runGreen},
 		"explorer":     {"Serve the graph of a folder and open it in the browser", runExplorer},
 		".":            {"Open the project of the current directory in the terminal screen; with none, ask to start one or to add to one", runHere},
 		"project":      {"Create, extend, list, open (on the terminal screen) and version projects, each a folder in Forma's home: new, add, list, open, version", runProject},
