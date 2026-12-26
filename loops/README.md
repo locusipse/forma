@@ -3,14 +3,13 @@
 A loop drives the plugin's skills when no author is at the prompt. It is a
 workflow file for [Centurion](https://github.com/locusipse/centurion), which
 runs it: Forma runs no workflow, and the `forma` program and the plugin need
-no Centurion. There are four: the [queue](#the-queue-loop) prepares open questions
+no Centurion. There are three: the [queue](#the-queue-loop) prepares open questions
 for a decision, [intake](#the-intake-loop) works what you drop into the graph,
-[extract](#extract) draws a graph from existing code, and [build](#build) builds
-code from a graph.
+and [extract](#extract) draws a graph from existing code. None of them builds
+code: see [building from a design](../docs/guides/graph.md#building-from-a-design).
 
 The queue and intake are installed with [install.py](install.py), each for one
-graph. Extract and build are loaded by Centurion from a folder that `forma`
-writes.
+graph. Extract is loaded by Centurion from a folder that `forma` writes.
 
 ## The queue loop
 
@@ -283,10 +282,8 @@ as you, what the steps need and puts it in the run's input:
 | Input | What | Where it is used |
 |---|---|---|
 | `git` | For the project folder and each repository: the author and committer `git var` gives there, and the path of your ignore file (`core.excludesFile`, else git's default) | The commits, and what counts as a change that is not committed |
-| `env` | Build only: `GOCACHE`, `GOMODCACHE` and `RUSTUP_HOME` | The commands of the evals |
 
-A step is also passed `PATH` and `TMPDIR`, and in a build `XDG_CACHE_HOME`,
-`GOPATH` and `LANG`, as Centurion's daemon has them. Nothing else of your git
+A step is also passed `PATH` and `TMPDIR`, as Centurion's daemon has them. Nothing else of your git
 configuration applies in a run: a setting you have only there, such as the
 filters of Git LFS or `core.autocrlf`, is not in effect.
 
@@ -367,179 +364,3 @@ that loads workflow folders; otherwise those tests are skipped.
 [tests/test_extract_command.py](../tests/test_extract_command.py) drives
 `forma extract` through a pseudo-terminal against a stand-in daemon, and end to
 end when `CENTURION` is set.
-
-## Build
-
-`forma build` builds the units of a project's graph, wave by wave of its
-[build plan](../docs/guides/graph.md#specs-and-the-build-plan), and commits each
-unit that passes its evals to a new branch of its repository.
-
-```sh
-forma build                      # in a repository of the project
-forma build <project>            # from anywhere
-forma build --node <node>        # the units of a node or cluster, and what they require
-```
-
-You need what [extract](#extract) needs: Centurion with workflow folders and
-Forma's folder listed, a git identity and Claude Code signed in. The command
-also behaves as extract's does: it starts a build or joins the active one, `q`
-leaves it running, `--run <id>` shows one, `--stop` stops it, and the
-exit codes are the same as [extract's](#extract). A build where some units passed and others
-failed exits 0; one where none passed exits 1.
-
-| Flag | Holds | Default |
-|---|---|---|
-| `--max-cost` | The most the model turns may cost in USD, 0.05 to 50 | 10 |
-| `--node` | A node or cluster: only its units, and what they require | all |
-
-Only units that are stale or were never built are built. With nothing to build
-it says so and starts no run. A unit counts as built when the history a build
-starts from holds a commit that built it as the graph now describes it. A change
-to its spec, its placement or a unit it requires makes it stale, and so does a
-later change that removes a file one of its builds added or changed, or puts it
-back as it was. A file that was gone already when the unit was last built does
-not count. A command that stops passing on the branch is reported, and does not
-by itself make the unit stale.
-
-The record of what was built is in the commit messages, one commit for each unit.
-Merge a build branch; do not squash it. A squashed commit is read as the build of
-one unit only, and the others are built, and paid for, again.
-
-An accept line of a feature that lands on several units is run only once all of
-them are built. Until then it is not run, it counts against no unit, and the gate
-says which unit is missing. The build of the last missing unit runs it, and a
-unit that fails it there is not committed.
-
-An accept line of a feature that lands on units in more than one repository is
-run by no build, because no build has their code in one place. It is not judged
-either. It is a `skip` that says so, it counts against no unit, and the gate
-names the first five and counts the rest. A result that another runner reported
-for it, loaded with `forma results`, stays when a build of the same graph records
-its own. The same holds for a budget that names no command.
-
-### What happens
-
-1. The plan and the evals are read by `forma`, and the run stops at one gate,
-   `begin-1`. It shows the units by wave, the repositories, the branch, the
-   commands the evals run and the most the models may cost. Until you approve it,
-   nothing is written in a repository and no model is called.
-2. The units of one wave are built at the same time, four at most. Each has a
-   worktree of its own under `$FORMA_HOME/builds`, detached at the build branch.
-3. The builder is one model turn after another. It is given the unit's spec, the
-   names of the repository's files and the files it asks for, and answers with
-   files to write. It is not given a file whose closest placed folder, or whose
-   placed file, in `placement.json` is that of a unit it requires or is judged
-   with. A unit placed at the repository's root hides nothing, and with no
-   placement the builder can read the whole repository. It has no tool: `forma` writes them, in that worktree only,
-   through no link and into no `.git`.
-4. The commands the evals name run on the result, each in a worktree that is
-   removed again. When the branch has moved since, they run again on what would
-   be committed. A unit whose commit would remove or revert what an earlier
-   build added or changed is not committed. The other evals go to a judge: separate turns with their own
-   instructions, which read files and write nothing. A pass with no evidence is a
-   fail.
-5. A unit with no failing eval is one commit, `Build: <unit>`. A unit that fails
-   goes back to the builder with what failed, three attempts in all. A unit that
-   keeps failing stops the units that require it, and no other.
-6. The commands of the units built before the branch's last commit run again on
-   it, and their results are what they do there. A judge's pass is kept in the
-   unit's commit with the names of the files the judge was given, also those it
-   asked for that were not there. It is a `skip` once one of those files or the
-   unit's code changes, and it is not judged again. The unit's code is the files
-   whose closest placed folder is that of the unit or of one it requires or is
-   judged with, and
-   the files any build of those wrote. For a unit with no folder, it is also
-   every file that was in the repository and is changed or removed. This holds
-   too when another unit of the same wave changes it before the commit.
-
-   The commit also names the tree the build committed. When the commit holds
-   another tree, as after an amend, a rebase onto other code or a squash, its
-   judge's passes are a `skip` and its commands run again. The unit still counts
-   as built. An amended message alone changes nothing.
-7. The results are loaded as [`forma results`](../docs/guides/graph.md#forma-results-dir-file)
-   does, so the graph shows them, and the worktrees are removed. An eval that
-   did not run is a `skip`, and so are the evals of nodes that are no unit, such
-   as a system: no build runs them.
-
-The branch is `forma/build-<n>`, from your `HEAD`, or from an earlier build
-branch that holds it. Your checkout and your branches are not touched, and
-nothing is merged, pushed or deleted. A repository with changes that are not
-committed, and a graph with changes that are not committed or that changed after
-the plan, are refused before anything is written.
-
-### What runs on your machine
-
-- **The builder runs nothing.** It cannot run a command or a test.
-- **The evals' commands run its code, as you, with your files and your network,
-  and no sandbox.** Their `HOME` is the run's own, empty at its start and kept
-  for the run, and `GIT_CONFIG_NOSYSTEM` is set
-  ([what a step has of yours](#what-a-step-has-of-yours)). What a tool keeps or
-  is set up with under your home is not there: a package installed with
-  `pip install --user`, settings written by `go env -w` or in `~/.npmrc`,
-  cargo's downloaded crates, your git identity (a test that commits sets its
-  own) and logins to private module or package servers. Go's two caches and
-  rustup's toolchains are yours, by the `env` input. `make test` runs whatever Makefile and tests the builder
-  wrote, so a builder can also change what a command eval checks. Read the
-  commands at the gate. They get no variable whose name starts with `FORMA_`,
-  `CENTURION_`, `PLANAR_`, `ANTHROPIC_`, `CLAUDE_`, `OPENAI_`, `CODEX_` or
-  `GIT_`, apart from `GIT_CONFIG_NOSYSTEM`; each has five minutes. A command that outlives its run, as when the
-  daemon is killed, is not ended, and no further one starts when the step is
-  signalled to stop. `--stop` waits a minute at most for them before it removes
-  the worktrees.
-- The run itself may execute one program, `forma`, and call the model. Text of
-  the graph and of the code reaches a model only as data: it cannot approve,
-  widen a grant or name a command. The commands are those the graph's evals name.
-
-### Limits
-
-- A model turn costs at most 1 USD and takes at most ten minutes. The units of a
-  wave share what is left of `--max-cost`, and a turn that reports no cost is
-  counted as its whole limit.
-- Placed paths are compared as they are written, apart from letter case. A path
-  that goes through a link, or whose accents are stored in another Unicode form
-  than the repository's, does not match its files: they are not hidden from a
-  builder, and a change to them does not make a judge's pass a `skip`.
-- A turn is given at most 40 KB of spec and 60 KB of files. A file over 40 KB is
-  not given and not written over.
-- One build takes 60 units at most; use `--node` for a part of a larger graph.
-  So does a build whose commands and waves do not fit the gate.
-- With `--node`, when the commands of everything built do not fit the gate, only
-  those of the part's units run again. The gate says so, and the others are
-  recorded as `skip`.
-- A build ends a day after it started, time at the gate included.
-- The daemon may die and be started again: the run goes on. A turn that was in
-  flight is lost, counted as its whole limit, and tried again.
-- When a run is stopped or fails while no `forma build` shows it, its worktrees
-  stay until the next `forma build` of the project records what it committed and
-  removes them.
-
-### The workflow
-
-| Workflow | What it does |
-|---|---|
-| `forma/build` | Plans, asks, runs the waves, records and cleans up. Inputs `project`, `node`, `max_cost_usd`, `git`, `env` ([what a step has of yours](#what-a-step-has-of-yours)) |
-| `forma/build-unit` | Builds one unit: the builder's turns, the evals, the judge's turns and the commit |
-
-Both run the steps of `forma build-step` (`forma build-step help` lists them).
-The result of a run has `state` (`done`, `stopped_at_cost`, `not_started` or
-`nothing`), `branch`, `built`, `failed`, `blocked`, `notes`, the counts `pass`,
-`fail` and `skip`, and `cost_usd`.
-
-### Its evals
-
-The builder's turn and the judge's are one script,
-[build/turn/turn.lua](build/turn/turn.lua), with
-[turn_eval.lua](build/turn/turn_eval.lua) beside it.
-
-```sh
-cd loops
-centurion --daemon never eval --out <a new folder> ./build/...
-python3 build/testdata/record.py --centurion <program>    # after a change to the turn or to a task
-```
-
-**The recordings do not come from a model.** They were made with the stand-in
-`build/testdata/claude`. One live build has been run, of two small units.
-[tests/test_build_loop.py](../tests/test_build_loop.py) replays the eval and
-[tests/test_build_command.py](../tests/test_build_command.py) drives the command
-and whole runs; those that need a Centurion are skipped unless `CENTURION` names
-one.

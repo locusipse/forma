@@ -1216,30 +1216,20 @@ when it has evals and every one passed and is current. A `skip` is not a pass.
 
 ### Evals that name a command
 
-A build runs an eval as a command when commands that succeed are all it claims:
-every `then` line of an accept line, or the whole text of another eval, reads
+[`forma units`](#forma-units) says of each eval how it is run. It is a command
+when commands that succeed are all it claims: every `then` line of an accept
+line, or the whole text of another eval, reads
 
 ```
 `go test ./...` succeeds
 ```
 
-The command is split at spaces and run without a shell, so one that holds a
-quote, a pipe, a redirect, `$` or a pattern is not run and its eval is skipped.
-A budget that names no command is skipped: nothing measures it. Every other eval
-is judged by an agent that reads the code, and passes only when its verdict
-names evidence. A contract is always judged.
-
-An accept line of a feature that lands on several units is run only when all of
-them are built, by the build that completes them. Until then it is not run and
-counts against no unit. One whose units are in more than one repository is run
-and judged by no build, and is skipped.
-
-A command runs on your machine, as you, with your files and network, and no
-sandbox, but its home is
-[an empty one of the run's own](../../loops/README.md#what-runs-on-your-machine).
-It runs in a worktree of the code a model wrote, so it can run anything
-that code holds: `make test` runs the builder's Makefile and tests. A build shows
-the commands before you approve it.
+The command is split at spaces and is for running without a shell, so one that
+holds a quote, a pipe, a redirect, `$` or a pattern is not run and its eval is
+skipped. A budget that names no command is skipped: nothing measures it. Every
+other eval is for a judge that reads the code. A contract is always judged. An
+accept line of a feature whose units are in more than one repository is skipped:
+no build has their code in one place. Forma runs no command.
 
 ## Specs and the build plan
 
@@ -1334,7 +1324,7 @@ command exits 1, naming the ring (`forma: the units require each other in a
 cycle: a -> b -> c -> a`). `forma spec` still works on such a graph, because a
 spec needs no order.
 
-### `forma green [--json] [dir] <node>`
+### `forma green [--json] [dir] [node]`
 
 Says whether a cluster, a node and all under it (for a feature, the units it
 lands on too), is ready to be built from:
@@ -1343,6 +1333,11 @@ lands on too), is ready to be built from:
   no node counts for every cluster;
 - no open question or proposal is about one of its nodes, or written in one;
 - the spec of every unit in it is there and is what `forma spec` would write now.
+
+With no node it checks the whole graph: every gap, every open question and
+proposal and every unit's spec. `dir` is the current folder when it is not
+given; a single argument that is a folder with a graph is `dir`, and any other
+is a node.
 
 It is a mechanical check. The judged gaps, which the `gap-check` skill finds, are
 not part of it. It exits 0 when green, 1 when not, listing what is missing, and 2
@@ -1367,8 +1362,8 @@ program may rely on it:
 ```
 
 Every list is there, empty when nothing is missing. `state` is `missing` or
-`stale`. A graph with lint errors is not green: `errors` holds them, `node` is
-null and `graph` is empty.
+`stale`. For the whole graph `node` is null. A graph with lint errors is not
+green: `errors` holds them, `node` is null and `graph` is empty.
 
 ## Changing a graph
 
@@ -1720,12 +1715,123 @@ orders:store, cmd/ordersd @ <commit>; till:. @ <commit>
 An architecture node drawn this way has `"state": "kept"`. A feature takes no
 `state`.
 
-## Building from the graph
+## Building from a design
 
-[`forma build`](../../loops/README.md#build) builds the units of the build plan
-in Centurion and commits each that passes its evals to a new branch. You approve
-what it will do before anything is written or a model is called, and the results
-are loaded as [`forma results`](#forma-results-dir-file) does.
+Forma runs no build: it runs no code of a project and commits to no code
+repository. A builder is a program that does. This section is what it reads,
+what it writes and what Forma reads back.
+
+1. [`forma green`](#forma-green---json-dir-node) says whether a part of the
+   design is ready.
+2. [`forma units`](#forma-units) gives the units, their specs and evals, and
+   what is built.
+3. The builder [commits each unit](#the-commit-of-a-built-unit) it built.
+4. [`forma results`](#forma-results-dir-file) loads what the evals gave.
+
+### `forma units`
+
+```
+forma units [--node NODE] [--at NAME=COMMIT]... [--spec UNIT] <project>
+```
+
+`<project>` is the ID or name of a [project](projects.md). The command writes one
+JSON object and changes nothing in the graph or a repository.
+
+| Flag | Holds |
+|---|---|
+| `--node` | Select the units of this node or cluster, and all they require. Without it, all |
+| `--at` | Read what is built in the repository `NAME` from the history of `COMMIT`, not from `base`. Once for each repository |
+| `--spec` | Give the spec of this unit |
+
+| Field | Holds |
+|---|---|
+| `forma`, `version` | `"units"` and `1` |
+| `project` | `id`, `name` and `folder` |
+| `graph` | The hash of the graph, as in the eval data file and a results file |
+| `committed` | Whether every change of the graph is committed |
+| `repositories` | Each repository of the project: `name`; `path`, empty when it is not on this machine; `head`; `base`, the commit a build starts from; `from`, the build branch that commit is of, or empty; `left`, the latest build branch when it is not merged and `base` is not of it, or empty; `last`, the highest number of a build branch, or 0. Of a repository that is not here all but `name` and `path` are empty |
+| `units` | All units of the graph, each after those it waits on |
+| `selected` | The names of the units to look at |
+| `unowned` | The IDs of the evals of nodes that are no unit, which no build runs |
+| `results` | The [results file](#forma-results-dir-file) loaded now, or null |
+
+A unit has `unit` (its dotted name), `id`, `key`, `repository`, `path` and
+`language` (from [`placement.json`](#placementjson), else empty), `waits` (the
+units it requires), `covers` (the units whose code its evals are about, beside
+its own), `evals`, `shared`, `spec` (only the unit `--spec` names) and `built`.
+
+- **`key`** changes when the unit must be built again: with its spec apart from
+  what is not decided, with where it is placed, and with the key of a unit it
+  requires.
+- **An eval** has every field of [the eval data file](#forma-evals-dir), and
+  `method` (`command`, `judge` or `skip`), `commands` (each a list of words),
+  `why` (of one that is skipped) and `needs`: the other units an accept line of a
+  feature is about. It can be run only when they are built.
+- **`shared`** holds the accept lines of a feature the unit lands on that are
+  another unit's. A build of this unit runs one when all else it needs is built.
+- **`built`** has `state`, and of the latest commit that built the unit:
+  `commit`, `amended`, `files`, `read`, `undone` and `results`.
+
+| `built.state` | Means |
+|---|---|
+| `built` | A commit built the unit with the `key` it has now, and its code is there |
+| `changed` | It was built with another key |
+| `undone` | It was built with this key, and a file a build added or changed was removed or put back since. `undone` names those files |
+| `never` | No commit in the history built it. Also a unit of a repository that is not on this machine |
+
+A command that stops passing does not by itself make a unit stale. A file that
+was gone already when the unit was last built is not held against it.
+
+It refuses with `{"forma":"units","version":1,"refused":...,"why":...}` and exit
+code 1: `graph` (it does not load), `node` (there is none, or it has no unit),
+`plan` (units cannot be ordered, as when they require each other in a ring) and
+`repositories` (a selected unit is placed in none, a repository has no commit, or
+`--at` cannot be read). A repository that is not on this machine is no refusal.
+Bad usage and I/O errors exit 2 with text on standard error.
+
+### The commit of a built unit
+
+A builder commits to branches named `forma/build-<n>`, numbered over all
+repositories of the project. Each unit that is built is one commit, also when it
+changes nothing: the commit is what says the unit is built. Its message is
+
+```text
+Build: <unit>
+
+Forma-Unit: <unit ID>
+Forma-Key: <key>
+Forma-Tree: <tree the commit was made of>
+Forma-Eval: <eval ID> <pass|skip>      (one line each)
+Forma-Judged: "<quoted file name>"     (one line each, sorted, no doubles)
+```
+
+A `Forma-Judged` name is a file the judge was given, quoted as a Go string.
+[testdata/contract/](../../testdata/contract/) holds such a message and the
+`forma units` answer to it; a builder can test against them.
+
+Forma finds these commits by the `Forma-Unit:` line in the history it reads, and
+takes the latest of each unit. A commit whose tree is not `Forma-Tree`, as after
+an amend or a rebase onto other code, is `amended`: the unit still counts as
+built, and what passed of it should not be taken to hold. Merge a build branch;
+do not squash it, or all but one unit of it is read as not built.
+
+The next build starts from the latest build branch that holds all that is checked
+out, else from `HEAD`.
+
+### Loading what was found
+
+A builder writes a whole [results file](#forma-results-dir-file), because a load
+replaces the last. It names itself in `runner` and takes `graph` from the answer.
+
+- A `pass` is only of code that is there: of a command that ran on it, or of a
+  judge while what it judged is unchanged. `built.files` and `built.read` say
+  what that code was.
+- When `results` has the same `graph`, keep of it each result the builder has
+  nothing to say of, apart from a `pass` it loaded itself before. Keep a `pass`
+  or `fail` of an eval whose method is `skip`: another runner found it.
+- The evals in `unowned`, and those that are skipped, are `skip`.
+- An eval ID appears once. An accept line can have a result from several
+  units: a `fail` wins over a `pass`, and a `pass` over a `skip`.
 
 ## Skills that change a graph
 
