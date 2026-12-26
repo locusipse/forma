@@ -232,7 +232,7 @@ edits nothing.
 |---|---|
 | Thread | The project's nodes as a tree. For the selected node: the system it is in, what uses it, what it relies on (`forma query thread` for a feature, `closure` for the others, with the depth), the [links](#links-between-projects) it relies on with their state, the specs generated from it (the first 40) and the records about it with their status |
 | Decisions | The open questions and proposals in the order of `forma query queue`, oldest first: the text, the answers, the nodes each is about, the decisions that bind it and, of a proposal, its edits and the nodes they touched when it was proposed |
-| Stale | The units `forma build` would build and why, nodes with results of another version of the graph, specs that are missing or differ from the graph, broken links and links to check. Links that are behind are listed apart: nothing is stale because of them |
+| Stale | The units that no build holds as they are now, and why, with those of which [it cannot be told](graph.md#a-repository-that-cannot-be-read) ([`forma units`](graph.md#forma-units)), nodes with results of another version of the graph, specs that are missing or differ from the graph, broken links and links to check. Links that are behind are listed apart: nothing is stale because of them |
 
 Move with the arrows, open a branch with right, read the detail with Enter,
 change the view with Tab, filter with `/`. `r` reads what is on disk again,
@@ -242,12 +242,10 @@ change the view with Tab, filter with `/`. `r` reads what is on disk again,
 |---|---|
 | `o` | Serve the project to the web viewer, with the `--no-open`, `--port` and `--page` flags of the command. Ctrl-C returns to the screen |
 | `e` | [`forma extract`](../../loops/README.md#extract) of the project, after `y` |
-| `b` | [`forma build`](../../loops/README.md#build) of the project, after `y` |
 
-Extract and build run as they do from the command line, with their own run
-screen and approvals. When the command ends or you leave its run, press Enter
-to return. An action that cannot work, such as build with no Centurion
-installed, says why.
+Extract runs as it does from the command line, with its own run screen and
+approvals. When the command ends or you leave its run, press Enter to return. An
+action that cannot work, such as extract with no Centurion installed, says why.
 
 A graph that does not load, or a repository that is not on this machine, shows
 its error where its content would be; the rest of the screen works.

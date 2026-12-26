@@ -1,0 +1,18 @@
+{
+  "forma": "green",
+  "version": 1,
+  "node": {
+    "id": "DM-01a27f54-e1bd-77ff-b96b-000000000001",
+    "name": "model",
+    "kind": "data-model"
+  },
+  "graph": "fa31477c9bccf6ab96aa44c62330405d842952abc9309b6f9b910e85d95b438c",
+  "green": true,
+  "missing": {
+    "errors": [],
+    "gaps": [],
+    "records": [],
+    "specs": []
+  },
+  "judged_gaps": "not checked"
+}

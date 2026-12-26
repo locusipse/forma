@@ -117,9 +117,9 @@ class Command(unittest.TestCase):
         planar.chmod(0o755)
         self.env["FORMA_PLANAR"] = str(planar)
         self.serve()
-        for command in ("extract", "build"):
+        for command in (("extract", "--stop"), ("units", "demo")):
             calls.unlink(missing_ok=True)
-            subprocess.run([self.demo.forma, command, "--stop"], cwd=self.demo.repositories["orders"], env=self.env,
+            subprocess.run([self.demo.forma, *command], cwd=self.demo.repositories["orders"], env=self.env,
                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
             self.assertTrue(calls.exists(), command)
 

@@ -1,0 +1,38 @@
+{
+  "forma": "green",
+  "version": 1,
+  "node": {
+    "id": "LIB-01a27f54-f150-72cd-a144-000000000009",
+    "name": "desk-rules",
+    "kind": "library"
+  },
+  "graph": "65488907720a1291f505fd8cb546ad1df0a6db3b16d4e0c7bee55783444ed380",
+  "green": false,
+  "missing": {
+    "errors": [],
+    "gaps": [
+      {
+        "file": "LIB-01a27f54-f150-72cd-a144-000000000009/node.json",
+        "line": 1,
+        "col": 1,
+        "code": "no-evals",
+        "message": "\"desk-rules\" has no accept, invariant, budget or promise"
+      }
+    ],
+    "records": [
+      {
+        "id": "Q-01a27f54-f150-72c9-a144-000000000005",
+        "name": "which",
+        "kind": "question"
+      }
+    ],
+    "specs": [
+      {
+        "unit": "desk-rules",
+        "path": "generated/specs/desk-rules.md",
+        "state": "stale"
+      }
+    ]
+  },
+  "judged_gaps": "not checked"
+}

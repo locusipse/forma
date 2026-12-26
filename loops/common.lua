@@ -3,7 +3,7 @@
 local calls = 0
 
 -- A step has a home that is empty: what it needs of the person's comes with the input. "git" is their git settings by
--- folder, as JSON, and "env" names where their tools keep what they build.
+-- folder, as JSON.
 local given = json.decode(workflow.input())
 
 local function next_key(what)
@@ -11,9 +11,8 @@ local function next_key(what)
   return "s" .. calls .. "-" .. what
 end
 
--- command is "extract-step" or "build-step", argv the step and its flags. With again, a step that was cut off, as by the
--- daemon dying, is run again; only a step that gives the same end when it is run twice may be given it.
-local function forma_step(command, project, argv, stdin, deadline_ms, again)
+-- command is "extract-step", argv the step and its flags.
+local function forma_step(command, project, argv, stdin)
   local run = { FORMA, command, argv[1], project, "--home", HOME }
   for at = 2, #argv do
     run[#run + 1] = argv[at]
@@ -24,8 +23,7 @@ local function forma_step(command, project, argv, stdin, deadline_ms, again)
   end
   local key = next_key(argv[1])
   local ran = json.decode(workflow.activity(key, "centurion.check@1",
-    json.encode({ name = key, argv = json.array(run), stdin = stdin, deadline_ms = deadline_ms, env = given.env }),
-    again and { retry = { max_attempts = 5 } } or nil))
+    json.encode({ name = key, argv = json.array(run), stdin = stdin })))
   if not ran.passed then
     local said = ran.stderr.text ~= "" and ran.stderr.text or "exit " .. tostring(ran.exit_status)
     return wf.fail("forma_failed", "forma " .. command .. " " .. argv[1] .. " failed: " .. said)

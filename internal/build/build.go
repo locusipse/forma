@@ -1,14 +1,12 @@
-// Package build is what forma build does without a model: which units of a
-// graph to build and in what order, how their evals are settled, and the
-// branch a unit that passes is committed to. A commit's trailers are the only
-// record of what was built.
+// Package build is what Forma tells a builder of a graph's units, and reads of
+// what one built. A builder commits each unit it built to a branch; the
+// commit's trailers are the only record of what was built.
 package build
 
 import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -17,54 +15,27 @@ import (
 	"github.com/locusipse/forma/internal/units"
 )
 
-// A Unit is one unit of a graph as a build sees it.
+// A Unit is one unit of a graph as a builder sees it.
 type Unit struct {
 	Unit       string   `json:"unit"`
 	ID         string   `json:"id"`
 	Key        string   `json:"key"`        // changes when the unit must be built again
 	Repository string   `json:"repository"` // "" when the graph does not say
-	Path       string   `json:"path,omitempty"`
-	Language   string   `json:"language,omitempty"`
-	Wave       int      `json:"-"`     // its wave in the plan, from 0
+	Path       string   `json:"path"`
+	Language   string   `json:"language"`
 	Waits      []string `json:"waits"` // the units it requires: it is not built unless they are
-	After      []string `json:"after"` // units it is built after and does not depend on
-	Evals      []Eval   `json:"evals"`
 	// The units whose code its evals are about, beside its own: all it requires,
 	// and those a feature it judges lands on.
-	Covers []string `json:"-"`
+	Covers []string `json:"covers"`
+	Evals  []Eval   `json:"evals"`
 	// Accept lines of a feature it lands on that are another unit's. A build of
 	// this unit runs one when all else the feature lands on is built already.
-	Shared []Eval `json:"-"`
+	Shared []Eval `json:"shared"`
 }
 
-// Apart is why an accept line of a feature whose units are in more than one
-// repository is not run.
-const Apart = "it is about units in more than one repository, and no build has their code in one place"
-
-// Within reports whether a file is at a placed path or under it. Letter case is
-// not told apart, as some file systems do not.
-func Within(file, path string) bool {
-	return len(file) >= len(path) && strings.EqualFold(file[:len(path)], path) && (len(file) == len(path) || file[len(path)] == '/')
-}
-
-// Owns reports whether a file of u's repository is at or under the path of u,
-// with no other unit placed closer above it. Units placed at the same path both
-// own what is there. A unit placed at the repository's root owns nothing.
-func Owns(all []*Unit, u *Unit, file string) bool {
-	return u.Path != "" && Within(file, u.Path) && !slices.ContainsFunc(all, func(w *Unit) bool {
-		return w.Repository == u.Repository && len(w.Path) > len(u.Path) && Within(file, w.Path)
-	})
-}
-
-// Hidden reports of a file of u's repository whether it is the code of a unit
-// that u requires or is judged with, and not u's own.
-func Hidden(all []*Unit, u *Unit) func(file string) bool {
-	return func(file string) bool {
-		return !Owns(all, u, file) && slices.ContainsFunc(all, func(w *Unit) bool {
-			return w.Repository == u.Repository && slices.Contains(u.Covers, w.Unit) && Owns(all, w, file)
-		})
-	}
-}
+// Why an accept line of a feature whose units are in more than one repository
+// is not run.
+const apartWhy = "it is about units in more than one repository, and no build has their code in one place"
 
 // All reads every unit of a graph, in the order of the plan. places may be
 // nil; with one repository, a unit that is not placed is in it.
@@ -72,7 +43,7 @@ func Hidden(all []*Unit, u *Unit) func(file string) bool {
 // Each eval belongs to one unit. An accept line of a feature that lands on
 // several belongs to the last of them in the plan, and can be run only when
 // the others are built: see Eval.Needs. One whose units are in more than one
-// repository is not run: see Apart.
+// repository is not run, and its eval says why.
 func All(snap store.Snapshot, set *units.Set, places *arch.Placement, repositories []string) ([]*Unit, error) {
 	plan, err := set.Plan(snap.Built)
 	if err != nil {
@@ -84,9 +55,9 @@ func All(snap store.Snapshot, set *units.Set, places *arch.Placement, repositori
 	}
 	var all []*Unit
 	byName, byID := map[string]*Unit{}, map[string]*Unit{}
-	for wave, list := range plan.Waves {
+	for _, list := range plan.Waves {
 		for _, p := range list {
-			u := &Unit{Unit: p.Unit, ID: p.ID, Wave: wave, Waits: p.Waits, After: []string{}, Evals: []Eval{}}
+			u := &Unit{Unit: p.Unit, ID: p.ID, Waits: p.Waits, Covers: []string{}, Evals: []Eval{}, Shared: []Eval{}}
 			if len(repositories) == 1 {
 				u.Repository = repositories[0]
 			}
@@ -120,12 +91,12 @@ func All(snap store.Snapshot, set *units.Set, places *arch.Placement, repositori
 			own := classify(e)
 			apart := e.Kind == "accept" && slices.ContainsFunc(lands[e.Node], func(u *Unit) bool { return u.Repository != owner.Repository })
 			if apart {
-				own.Method, own.Commands, own.Why = NotRun, nil, Apart
+				own.Method, own.Commands, own.Why = NotRun, [][]string{}, apartWhy
 			}
 			if e.Kind == "accept" {
 				for _, u := range lands[e.Node] {
 					each := own
-					each.Needs = nil
+					each.Needs = []string{}
 					for _, other := range lands[e.Node] {
 						if other != u && !apart {
 							each.Needs = append(each.Needs, other.Unit)
@@ -229,63 +200,5 @@ func Closure(all []*Unit, names []string) []*Unit {
 		}
 	}
 	slices.Reverse(out)
-	return out
-}
-
-// Order sets what each unit to build is built after: the last of those a
-// feature lands on comes after the others, so that their code is there when
-// its accept lines run. todo is in the order of the plan.
-func Order(todo []*Unit) {
-	at := map[string]int{}
-	for i, u := range todo {
-		at[u.Unit] = i + 1
-	}
-	for i, u := range todo {
-		for _, e := range slices.Concat(u.Evals, u.Shared) {
-			if slices.ContainsFunc(e.Needs, func(n string) bool { return at[n] > i+1 }) {
-				continue // another of them is built later
-			}
-			for _, n := range e.Needs {
-				if at[n] > 0 && !slices.Contains(u.After, n) {
-					u.After = append(u.After, n)
-				}
-			}
-		}
-	}
-}
-
-// Waves orders the units to build: each is in the first wave after those of
-// the units among them that it waits on or is built after.
-func Waves(todo []*Unit) [][]*Unit {
-	level := map[string]int{}
-	in := map[string]bool{}
-	for _, u := range todo {
-		in[u.Unit] = true
-	}
-	out := [][]*Unit{}
-	for left := todo; len(left) > 0; {
-		var ready, rest []*Unit
-		for _, u := range left {
-			ok := true
-			for _, w := range slices.Concat(u.Waits, u.After) {
-				if _, done := level[w]; in[w] && !done {
-					ok = false
-				}
-			}
-			if ok {
-				ready = append(ready, u)
-			} else {
-				rest = append(rest, u)
-			}
-		}
-		if len(ready) == 0 { // After only points from a later name to an earlier one of a wave
-			panic(fmt.Sprintf("build: no unit of %d is ready", len(left)))
-		}
-		for _, u := range ready {
-			level[u.Unit] = len(out)
-		}
-		out = append(out, ready)
-		left = rest
-	}
 	return out
 }
