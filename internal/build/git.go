@@ -61,6 +61,11 @@ func (r Repo) git(args ...string) (string, error) {
 	return out, err
 }
 
+// Commit is the commit a name stands for.
+func (r Repo) Commit(name string) (string, error) {
+	return r.git("rev-parse", "--verify", name+"^{commit}")
+}
+
 // Head is the commit that is checked out in the person's working tree.
 func (r Repo) Head() (string, error) { return r.git("rev-parse", "--verify", "HEAD^{commit}") }
 
@@ -176,14 +181,40 @@ func (r Repo) Base() (commit, from string, last int, err error) {
 // A Built is what the commits that built a unit say of it. Key, Commit and
 // Results are of the latest.
 type Built struct {
-	Key     string
-	Commit  string
-	Results []store.Result // pass and skip
-	Read    []string       // what the judge of the latest was given, by name
-	Amended bool           // the latest commit's tree is not the one the build committed
-	Files   []string       // every file a build of the unit added, changed or removed
-	Undone  []string       // files of those whose change is gone again
+	Key     string         `json:"-"`
+	Commit  string         `json:"commit"`
+	Amended bool           `json:"amended"` // the latest commit's tree is not the one the build committed
+	Files   []string       `json:"files"`   // every file a build of the unit added, changed or removed
+	Read    []string       `json:"read"`    // what the judge of the latest was given, by name
+	Undone  []string       `json:"undone"`  // files of those whose change is gone again
+	Results []store.Result `json:"results"` // pass and skip
 	earlier []string       // the commits of its builds before, the latest first
+}
+
+// NoBuild is the record of a unit that no commit built.
+func NoBuild() Built {
+	return Built{Files: []string{}, Read: []string{}, Undone: []string{}, Results: []store.Result{}}
+}
+
+// How a unit stands against the commits that built it.
+const (
+	StateBuilt   = "built"
+	StateChanged = "changed" // it was built as it no longer is
+	StateUndone  = "undone"  // its code was removed or reverted
+	StateNever   = "never"
+)
+
+// State says how u stands against the records Records read.
+func (u *Unit) State(records map[string]Built) string {
+	switch r, had := records[u.ID]; {
+	case had && r.Key == u.Key && len(r.Undone) == 0:
+		return StateBuilt
+	case had && r.Key == u.Key:
+		return StateUndone
+	case had:
+		return StateChanged
+	}
+	return StateNever
 }
 
 // The trailers of a build's commit.
@@ -289,7 +320,8 @@ func (r Repo) Records(tip string) (map[string]Built, error) {
 	for _, entry := range strings.Split(out, "\x1e") {
 		lines := strings.Split(entry, "\n")
 		commit, tree, _ := strings.Cut(lines[0], " ")
-		b, unit, built := Built{Commit: commit}, "", ""
+		b, unit, built := NoBuild(), "", ""
+		b.Commit = commit
 		for _, l := range lines[1:] {
 			if v, ok := strings.CutPrefix(l, unitTrailer); ok {
 				unit = v
@@ -317,9 +349,11 @@ func (r Repo) Records(tip string) (map[string]Built, error) {
 		}
 	}
 	for unit, b := range records {
-		if b.Files, b.Undone, err = r.wrote(append([]string{b.Commit}, b.earlier...), tip); err != nil {
+		files, undone, err := r.wrote(append([]string{b.Commit}, b.earlier...), tip)
+		if err != nil {
 			return nil, err
 		}
+		b.Files, b.Undone = append(b.Files, files...), append(b.Undone, undone...)
 		records[unit] = b
 	}
 	return records, nil

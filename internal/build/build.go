@@ -23,18 +23,18 @@ type Unit struct {
 	ID         string   `json:"id"`
 	Key        string   `json:"key"`        // changes when the unit must be built again
 	Repository string   `json:"repository"` // "" when the graph does not say
-	Path       string   `json:"path,omitempty"`
-	Language   string   `json:"language,omitempty"`
+	Path       string   `json:"path"`
+	Language   string   `json:"language"`
 	Wave       int      `json:"-"`     // its wave in the plan, from 0
 	Waits      []string `json:"waits"` // the units it requires: it is not built unless they are
 	After      []string `json:"after"` // units it is built after and does not depend on
 	Evals      []Eval   `json:"evals"`
 	// The units whose code its evals are about, beside its own: all it requires,
 	// and those a feature it judges lands on.
-	Covers []string `json:"-"`
+	Covers []string `json:"covers"`
 	// Accept lines of a feature it lands on that are another unit's. A build of
 	// this unit runs one when all else the feature lands on is built already.
-	Shared []Eval `json:"-"`
+	Shared []Eval `json:"shared"`
 }
 
 // Apart is why an accept line of a feature whose units are in more than one
@@ -86,7 +86,7 @@ func All(snap store.Snapshot, set *units.Set, places *arch.Placement, repositori
 	byName, byID := map[string]*Unit{}, map[string]*Unit{}
 	for wave, list := range plan.Waves {
 		for _, p := range list {
-			u := &Unit{Unit: p.Unit, ID: p.ID, Wave: wave, Waits: p.Waits, After: []string{}, Evals: []Eval{}}
+			u := &Unit{Unit: p.Unit, ID: p.ID, Wave: wave, Waits: p.Waits, After: []string{}, Covers: []string{}, Evals: []Eval{}, Shared: []Eval{}}
 			if len(repositories) == 1 {
 				u.Repository = repositories[0]
 			}
@@ -120,12 +120,12 @@ func All(snap store.Snapshot, set *units.Set, places *arch.Placement, repositori
 			own := classify(e)
 			apart := e.Kind == "accept" && slices.ContainsFunc(lands[e.Node], func(u *Unit) bool { return u.Repository != owner.Repository })
 			if apart {
-				own.Method, own.Commands, own.Why = NotRun, nil, Apart
+				own.Method, own.Commands, own.Why = NotRun, [][]string{}, Apart
 			}
 			if e.Kind == "accept" {
 				for _, u := range lands[e.Node] {
 					each := own
-					each.Needs = nil
+					each.Needs = []string{}
 					for _, other := range lands[e.Node] {
 						if other != u && !apart {
 							each.Needs = append(each.Needs, other.Unit)

@@ -27,11 +27,11 @@ const (
 type Eval struct {
 	store.EvalEntry
 	Method   string     `json:"method"`
-	Commands [][]string `json:"commands,omitempty"`
-	Why      string     `json:"why,omitempty"` // of one that is not run
+	Commands [][]string `json:"commands"`
+	Why      string     `json:"why"` // of one that is not run
 	// The other units a feature's accept line is about. It is run only when
 	// they are built.
-	Needs []string `json:"needs,omitempty"`
+	Needs []string `json:"needs"`
 }
 
 // An eval names a command when all it claims is that commands succeed: every
@@ -43,7 +43,7 @@ var claim = regexp.MustCompile("^`([^`]+)` succeeds\\.?$")
 const shellMarks = "\"'\\$|&;<>*?~(){}#\n"
 
 func classify(e store.EvalEntry) Eval {
-	out := Eval{EvalEntry: e, Method: ByJudge}
+	out := Eval{EvalEntry: e, Method: ByJudge, Commands: [][]string{}, Needs: []string{}}
 	lines := []string{e.Text}
 	if e.Kind == "accept" {
 		lines = e.Then

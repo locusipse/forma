@@ -1,0 +1,359 @@
+package cli
+
+import (
+	"encoding/json"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/locusipse/forma/internal/project"
+	"github.com/locusipse/forma/internal/testutil"
+)
+
+func unitNamed(t *testing.T, a unitsReport, name string) unitsUnit {
+	t.Helper()
+	for _, u := range a.Units {
+		if u.Unit.Unit == name {
+			return u
+		}
+	}
+	t.Fatalf("no unit %s", name)
+	return unitsUnit{}
+}
+
+// states is each unit and how it stands, in the order of the answer.
+func states(a unitsReport) string {
+	var out []string
+	for _, u := range a.Units {
+		out = append(out, u.Unit.Unit+" "+u.Built.State)
+	}
+	return strings.Join(out, ", ")
+}
+
+// A commitOf is one unit's commit as a builder writes it: files written, and
+// those with no content removed, on a branch made at base when there is none.
+type commitOf struct {
+	branch, base string // of a branch that is not there yet; base "" is HEAD
+	files        map[string]string
+	read         []string
+}
+
+// commitUnit commits a unit of the project as a builder does, and returns the
+// commit. The checkout is not touched.
+func commitUnit(t *testing.T, p project.Project, code, name string, c commitOf) string {
+	t.Helper()
+	u := unitNamed(t, unitsAnswer(t, p.ID), name)
+	work := filepath.Join(t.TempDir(), "w")
+	base := c.base
+	if gitIn(t, code, "for-each-ref", "refs/heads/"+c.branch) != "" {
+		base = c.branch
+	} else if base == "" {
+		base = "HEAD"
+	}
+	gitIn(t, code, "worktree", "add", "-q", "--detach", work, base)
+	for file, content := range c.files {
+		if content == "" {
+			gitIn(t, work, "rm", "-q", file)
+		} else {
+			testutil.Write(t, work, map[string]string{file: content})
+		}
+	}
+	gitIn(t, work, "add", "-A")
+	message := "Build: " + name + "\n\nForma-Unit: " + u.ID + "\nForma-Key: " + u.Key +
+		"\nForma-Tree: " + strings.TrimSpace(gitIn(t, work, "write-tree")) + "\n"
+	for _, e := range u.Evals {
+		status := "pass"
+		if e.Method == "skip" {
+			status = "skip"
+		}
+		message += "Forma-Eval: " + e.ID + " " + status + "\n"
+	}
+	for _, file := range c.read {
+		message += "Forma-Judged: " + strconv.Quote(file) + "\n"
+	}
+	gitIn(t, work, "commit", "-q", "--allow-empty", "-m", message)
+	made := strings.TrimSpace(gitIn(t, work, "rev-parse", "HEAD"))
+	gitIn(t, code, "update-ref", "refs/heads/"+c.branch, made)
+	gitIn(t, code, "worktree", "remove", "--force", work)
+	return made
+}
+
+// refusedUnits runs forma units, which must refuse with this kind.
+func refusedUnits(t *testing.T, kind string, args ...string) string {
+	t.Helper()
+	code, out, errs := run(append([]string{"units"}, args...)...)
+	var answer unitsRefused
+	if err := json.Unmarshal([]byte(out), &answer); err != nil {
+		t.Fatalf("units %v: %d %v %s %s", args, code, err, out, errs)
+	}
+	if code != ExitProblems || answer.Forma != "units" || answer.Version != 1 || answer.Refused != kind || answer.Why == "" {
+		t.Fatalf("units %v: %d %+v, want a refusal of kind %s", args, code, answer, kind)
+	}
+	return answer.Why
+}
+
+func TestUnitsSelectsANodeAndWhatItRequires(t *testing.T) {
+	p, _ := buildProject(t)
+	for node, want := range map[string]string{
+		"": "model search loans", "model": "model", "search": "model search", "borrow": "model search loans", "desk": "model search loans",
+		searchID: "model search",
+	} {
+		args := []string{p.ID}
+		if node != "" {
+			args = []string{"--node", node, p.Name}
+		}
+		a := unitsAnswer(t, args...)
+		if got := strings.Join(a.Selected, " "); got != want {
+			t.Errorf("--node %q: %q, want %q", node, got, want)
+		}
+		if got := states(a); got != "model never, search never, loans never" {
+			t.Errorf("--node %q: all units are listed: %s", node, got)
+		}
+	}
+}
+
+func TestUnitsGivesTheSpecOfTheUnitNamed(t *testing.T) {
+	p, _ := buildProject(t)
+	a := unitsAnswer(t, "--spec", "loans", p.ID)
+	for _, u := range a.Units {
+		if has := strings.HasPrefix(u.Spec, "# loans\n"); has != (u.Unit.Unit == "loans") || !has && u.Spec != "" {
+			t.Errorf("%s: %q", u.Unit.Unit, u.Spec)
+		}
+	}
+	if code, out, errs := run("units", "--spec", "nothing", p.ID); code != ExitUsage || out != "" || !strings.Contains(errs, "no unit") {
+		t.Fatalf("%d %q %q", code, out, errs)
+	}
+}
+
+func TestUnitsWritesNothing(t *testing.T) {
+	p, code := buildProject(t)
+	before := gitIn(t, p.Dir, "status", "--porcelain", "--ignored", "--untracked-files=all")
+	refs := gitIn(t, code, "for-each-ref")
+	a := unitsAnswer(t, p.ID)
+	if !a.Committed || a.Results != nil || a.Project != (unitsProject{p.ID, "desk", p.Dir}) {
+		t.Fatalf("%+v", a)
+	}
+	r := a.Repositories[0]
+	head := strings.TrimSpace(gitIn(t, code, "rev-parse", "HEAD"))
+	if r != (unitsRepository{Name: "desk", Path: code, Head: head, Base: head}) {
+		t.Fatalf("%+v", r)
+	}
+	if after := gitIn(t, p.Dir, "status", "--porcelain", "--ignored", "--untracked-files=all"); after != before {
+		t.Errorf("the project folder changed: %q", after)
+	}
+	if gitIn(t, code, "for-each-ref") != refs || gitIn(t, code, "status", "--porcelain", "--ignored") != "" {
+		t.Error("the repository changed")
+	}
+
+	testutil.Write(t, p.Dir, map[string]string{"graph/note.txt": "x\n"})
+	if unitsAnswer(t, p.ID).Committed {
+		t.Error("a graph with a file that is not committed is said to be committed")
+	}
+}
+
+func TestUnitsReadsWhatIsBuiltFromTheCommits(t *testing.T) {
+	p, code := buildProject(t)
+	head := strings.TrimSpace(gitIn(t, code, "rev-parse", "HEAD"))
+	first := commitUnit(t, p, code, "model", commitOf{branch: "forma/build-1", files: map[string]string{"model.txt": "model\n"},
+		read: []string{"model.txt", "a \"b\".txt"}})
+
+	a := unitsAnswer(t, p.ID)
+	if got := states(a); got != "model built, search never, loans never" {
+		t.Fatal(got)
+	}
+	built := unitNamed(t, a, "model").Built
+	if built.Commit != first || built.Amended || !slices.Equal(built.Files, []string{"model.txt"}) ||
+		!slices.Equal(built.Read, []string{"model.txt", "a \"b\".txt"}) || len(built.Undone) != 0 ||
+		len(built.Results) != 1 || built.Results[0].ID != modelID+":invariant:1" || built.Results[0].Status != "pass" {
+		t.Fatalf("%+v", built)
+	}
+	r := a.Repositories[0]
+	if r.Head != head || r.Base != first || r.From != "forma/build-1" || r.Left != "" || r.Last != 1 {
+		t.Fatalf("%+v", r)
+	}
+
+	// From a commit the person names, not the one a build would start from.
+	if got := states(unitsAnswer(t, "--at", "desk="+head, p.ID)); got != "model never, search never, loans never" {
+		t.Fatalf("at the start: %s", got)
+	}
+	gitIn(t, code, "branch", "-q", "elsewhere", first)
+	// A branch the checkout has moved past is not gone on from, and said so.
+	gitIn(t, code, "commit", "-qm", "mine", "--allow-empty")
+	a = unitsAnswer(t, p.ID)
+	r = a.Repositories[0]
+	if r.From != "" || r.Left != "forma/build-1" || r.Base != r.Head || states(a) != "model never, search never, loans never" {
+		t.Fatalf("moved: %+v %s", r, states(a))
+	}
+	if got := states(unitsAnswer(t, "--at", "desk=elsewhere", p.ID)); got != "model built, search never, loans never" {
+		t.Fatalf("at a branch: %s", got)
+	}
+	why := refusedUnits(t, "repositories", "--at", "desk=nothing", p.ID)
+	if !strings.Contains(why, "desk has no commit nothing") {
+		t.Fatal(why)
+	}
+}
+
+func TestUnitsAmendedUndoneAndChanged(t *testing.T) {
+	p, code := buildProject(t)
+	made := commitUnit(t, p, code, "model", commitOf{branch: "forma/build-1", files: map[string]string{"model.txt": "model\n"}})
+	gitIn(t, code, "merge", "-q", "--ff-only", "forma/build-1")
+
+	// The message alone amended: the tree is the build's.
+	gitIn(t, code, "commit", "-q", "--amend", "-m", gitIn(t, code, "log", "-1", "--format=%B")+"\nMore.\n")
+	if b := unitNamed(t, unitsAnswer(t, p.ID), "model").Built; b.State != "built" || b.Amended || b.Commit == made {
+		t.Fatalf("message amended: %+v", b)
+	}
+	testutil.Write(t, code, map[string]string{"model.txt": "mine\n"})
+	gitIn(t, code, "commit", "-qa", "--amend", "--no-edit")
+	if b := unitNamed(t, unitsAnswer(t, p.ID), "model").Built; b.State != "built" || !b.Amended {
+		t.Fatalf("files amended: %+v", b)
+	}
+
+	// Its code removed.
+	gitIn(t, code, "rm", "-q", "model.txt")
+	gitIn(t, code, "commit", "-qm", "remove")
+	b := unitNamed(t, unitsAnswer(t, p.ID), "model").Built
+	if b.State != "undone" || !slices.Equal(b.Undone, []string{"model.txt"}) {
+		t.Fatalf("removed: %+v", b)
+	}
+
+	// Built again, then the graph says another thing of it.
+	commitUnit(t, p, code, "model", commitOf{branch: "forma/build-2", files: map[string]string{"model.txt": "model\n"}})
+	commitUnit(t, p, code, "search", commitOf{branch: "forma/build-2", files: map[string]string{"search.txt": "find\n"}})
+	if got := states(unitsAnswer(t, p.ID)); got != "model built, search built, loans never" {
+		t.Fatal(got)
+	}
+	node := filepath.Join(p.Dir, "graph", modelID, "node.json")
+	src := readFile(t, node)
+	if err := os.WriteFile(node, []byte(strings.Replace(src, "It is model.", "It holds books.", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a := unitsAnswer(t, p.ID)
+	// What requires it is built on the changed unit, so it changed too.
+	if got := states(a); got != "model changed, search changed, loans never" {
+		t.Fatal(got)
+	}
+	if b := unitNamed(t, a, "model").Built; b.Commit == "" {
+		t.Fatalf("changed: %+v", b)
+	}
+}
+
+// secondRepository adds a repository to the project and places its units: all
+// in desk but those named for two.
+func secondRepository(t *testing.T, p project.Project, code string, two ...string) string {
+	t.Helper()
+	second := filepath.Join(filepath.Dir(code), "two")
+	gitIn(t, filepath.Dir(code), "init", "-q", second)
+	gitIn(t, second, "commit", "-qm", "start", "--allow-empty")
+	h, err := project.DefaultHome()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.Add(p.ID, second, "two"); err != nil {
+		t.Fatal(err)
+	}
+	ids := map[string]string{modelID: "desk", searchID: "desk", loansID: "desk"}
+	for _, id := range two {
+		ids[id] = "two"
+	}
+	var places []string
+	for _, id := range slices.Sorted(maps.Keys(ids)) {
+		places = append(places, `{"node":"`+id+`","repository":"`+ids[id]+`","path":"`+strings.ToLower(id[:3])+`/","language":"go"}`)
+	}
+	testutil.Write(t, p.Dir, map[string]string{"graph/placement.json": `{"forma":"placement","version":1,"places":[` + strings.Join(places, ",") + `]}`})
+	gitIn(t, p.Dir, "add", "-A")
+	gitIn(t, p.Dir, "commit", "-qm", "placed")
+	return second
+}
+
+func TestUnitsOfSeveralRepositories(t *testing.T) {
+	p, code := buildProject(t)
+	second := secondRepository(t, p, code, loansID)
+	commitUnit(t, p, code, "model", commitOf{branch: "forma/build-1", files: map[string]string{"model.txt": "model\n"}})
+	commitUnit(t, p, second, "loans", commitOf{branch: "forma/build-3", files: map[string]string{"loans.txt": "lend\n"}})
+	a := unitsAnswer(t, p.ID)
+	if got := states(a); got != "model built, search never, loans built" {
+		t.Fatal(got)
+	}
+	if len(a.Repositories) != 2 || a.Repositories[0].Last != 1 || a.Repositories[1].Last != 3 || a.Repositories[1].Path != second {
+		t.Fatalf("%+v", a.Repositories)
+	}
+	start := strings.TrimSpace(gitIn(t, second, "rev-parse", "HEAD"))
+	if got := states(unitsAnswer(t, "--at", "two="+start, "--at", "desk=HEAD", p.ID)); got != "model never, search never, loans never" {
+		t.Fatalf("at both starts: %s", got)
+	}
+
+	// A repository that is not on this machine is not a refusal.
+	if err := os.RemoveAll(second); err != nil {
+		t.Fatal(err)
+	}
+	a = unitsAnswer(t, p.ID)
+	if r := a.Repositories[1]; r != (unitsRepository{Name: "two"}) || states(a) != "model built, search never, loans never" {
+		t.Fatalf("%+v %s", r, states(a))
+	}
+	refusedUnits(t, "repositories", "--at", "two=HEAD", p.ID)
+}
+
+func TestUnitsRefusals(t *testing.T) {
+	p, code := buildProject(t)
+	for _, args := range [][]string{
+		{}, {"nothing"}, {"--at", "desk", p.ID}, {"--at", "other=HEAD", p.ID}, {"--at", "desk=HEAD", "--at", "desk=HEAD", p.ID},
+		{"--at", "desk=-x", p.ID}, {p.ID, "more"},
+	} {
+		if exit, out, errs := run(append([]string{"units"}, args...)...); exit != ExitUsage || out != "" || errs == "" {
+			t.Errorf("units %v: %d %q %q", args, exit, out, errs)
+		}
+	}
+	refusedUnits(t, "node", "--node", "nothing", p.ID)
+	addBuildNode(t, p, "Q-01a27f54-f150-72c9-a144-000000000005", "question", "which",
+		`,"status":"open","about":["`+searchID+`"],"options":["a","b"]`)
+	if why := refusedUnits(t, "node", "--node", "which", p.ID); !strings.Contains(why, "has no unit") {
+		t.Fatal(why)
+	}
+
+	// A repository with no commit.
+	gitIn(t, code, "update-ref", "-d", "HEAD")
+	if why := refusedUnits(t, "repositories", p.ID); !strings.Contains(why, "no commit") {
+		t.Fatal(why)
+	}
+	gitIn(t, code, "commit", "-qm", "start", "--allow-empty")
+
+	// A unit that the graph places nowhere, in a project of two repositories.
+	second := secondRepository(t, p, code)
+	if err := os.Remove(filepath.Join(p.Dir, "graph", "placement.json")); err != nil {
+		t.Fatal(err)
+	}
+	if why := refusedUnits(t, "repositories", p.ID); !strings.Contains(why, "placement.json") || second == "" {
+		t.Fatal(why)
+	}
+
+	// A cycle of requires lines.
+	model := filepath.Join(p.Dir, "graph", modelID, "node.json")
+	src := readFile(t, model)
+	cycle := strings.Replace(src, `"files":[]`, `"files":[],"requires":[{"node":"`+loansID+`","uses":[{"name":"lend"}]}]`, 1)
+	if err := os.WriteFile(model, []byte(cycle), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if why := refusedUnits(t, "plan", p.ID); !strings.Contains(why, "cycle") {
+		t.Fatal(why)
+	}
+
+	// A graph with errors.
+	if err := os.WriteFile(model, []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	refusedUnits(t, "graph", p.ID)
+}
+
+func TestUnitsWithDamagedResults(t *testing.T) {
+	p, _ := buildProject(t)
+	testutil.Write(t, p.Dir, map[string]string{".forma/results.json": "{"})
+	code, out, errs := run("units", p.ID)
+	if code != ExitOK || !strings.Contains(out, `"results": null`) || !strings.Contains(errs, "is damaged") {
+		t.Fatalf("%d %q", code, errs)
+	}
+}

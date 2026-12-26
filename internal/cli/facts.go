@@ -2,8 +2,8 @@ package cli
 
 // What the terminal screen and the plain overview of a project show. It is
 // computed by the code of the commands: the queries of forma query, the links
-// of forma link list, the specs forma green checks and the units forma build
-// would build. Nothing here changes the graph.
+// of forma link list, the specs forma green checks and the units as forma units
+// states them. Nothing here changes the graph.
 
 import (
 	"bytes"
@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -210,7 +211,7 @@ func (f *facts) readSections() []*section {
 		s.entries, s.err = read()
 		out = append(out, s)
 	}
-	add("build", "Never built or stale", "The units forma build would build, and why.", f.unbuilt)
+	add("build", "Never built or stale", "Units that no build holds as they are now, and why.", f.unbuilt)
 	add("results", "Stale results", "Nodes with results of evals that are of another version of the graph.", f.staleResults)
 	add("specs", "Specs not current", "Generated specs that are missing or differ from the graph. forma spec writes them.", f.staleSpecs)
 	add("broken", "Broken links", "Links to an item the other project no longer exposes.",
@@ -226,26 +227,41 @@ func (f *facts) readSections() []*section {
 	return out
 }
 
+// unbuiltWords says why a unit that is not built is listed.
+var unbuiltWords = map[string]string{
+	build.StateNever:   "never built",
+	build.StateChanged: "changed",
+	build.StateUndone:  "its code was removed or reverted",
+}
+
+// unbuilt is the units that no commit of a build holds as they are now, as
+// forma units states them.
 func (f *facts) unbuilt() ([]entry, error) {
 	l, err := f.graph()
 	if err != nil {
 		return nil, err
 	}
-	x := buildOf(f.home, f.project, "", io.Discard, io.Discard)
-	x.g, x.snap = l.g, l.snap
-	if refused := x.units(); refused != nil {
+	_, all, refused := readUnits(l.g, l.snap, f.project)
+	if refused != nil {
 		return nil, errors.New(refused.Why)
 	}
-	read := x.reader()
-	refusals := map[string]*stepRefusal{} // by repository
+	states, refusals := map[string]*codeState{}, map[string]*stepRefusal{} // by repository
 	var out []entry
-	for _, u := range x.all {
-		s, refused := (*repoState)(nil), refusals[u.Repository]
-		if refused == nil {
-			if s, refused, err = read(u.Repository); err != nil {
-				return nil, err
+	for _, u := range all {
+		s, refused := states[u.Repository], refusals[u.Repository]
+		if s == nil && refused == nil {
+			i := slices.IndexFunc(f.project.Repositories, func(r project.Repository) bool { return r.Name == u.Repository })
+			switch {
+			case u.Repository == "":
+				refused = &stepRefusal{"repositories", unplacedWhy}
+			case i < 0 || f.project.Repositories[i].Path == "":
+				refused = &stepRefusal{"repositories", fmt.Sprintf(absentWhy, u.Repository)}
+			default:
+				if s, refused, err = readRepository(f.project.Repositories[i], ""); err != nil {
+					return nil, err
+				}
 			}
-			refusals[u.Repository] = refused
+			states[u.Repository], refusals[u.Repository] = s, refused
 		}
 		e := entry{id: u.ID, title: u.Unit, tone: etui.Attention}
 		switch {
@@ -253,10 +269,11 @@ func (f *facts) unbuilt() ([]entry, error) {
 			e.status, e.tone, e.unknown = "cannot tell", etui.Bad, true
 			e.detail = "Whether it is built cannot be told: " + refused.Why + "."
 		default:
-			e.status = s.why(u)
-			if e.status == "" {
+			state := u.State(s.records)
+			if state == build.StateBuilt {
 				continue
 			}
+			e.status = unbuiltWords[state]
 			e.detail = unbuiltDetail(u, e.status)
 		}
 		out = append(out, e)
