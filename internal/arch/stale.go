@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 // HashTree is the hash of everything in a folder: the names of its files
@@ -18,13 +19,28 @@ import (
 // wherever they are.
 func HashTree(dir string) (string, error) { return hashTree(dir, nil) }
 
-// BuiltHash is the hash of a graph folder without its drops and proposals, which
-// nothing is built from: a new one leaves the results of a runner and the plan
-// current. For a graph with neither it is the HashTree of the folder.
+// BuiltHash is the hash of a graph folder without its drops, proposals and
+// questions, which nothing is built from: asking or answering one leaves the
+// results of a runner and the plan current. It is what results, the eval data
+// file, the plan, units and green carry. For a graph with none of them it is the
+// HashTree of the folder.
 func BuiltHash(graphDir string) (string, error) {
-	return hashTree(graphDir, func(rel string) bool {
+	return hashWithout(graphDir, dropPrefix, proposalPrefix, questionPrefix)
+}
+
+// ReadHash is the hash of the nodes a model reads to edit a graph: the folder
+// without its drops and proposals. It holds edits, which may change a question,
+// to the graph they were made for.
+func ReadHash(graphDir string) (string, error) {
+	return hashWithout(graphDir, dropPrefix, proposalPrefix)
+}
+
+// hashWithout is HashTree without the node folders whose ID has one of the
+// prefixes.
+func hashWithout(dir string, prefixes ...string) (string, error) {
+	return hashTree(dir, func(rel string) bool {
 		prefix, _, ok := ParseID(rel)
-		return ok && (prefix == dropPrefix || prefix == proposalPrefix)
+		return ok && slices.Contains(prefixes, prefix)
 	})
 }
 

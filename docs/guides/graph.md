@@ -16,8 +16,8 @@ spec` and `forma plan`, what a builder reads with `forma units` and `forma
 green`, the projections `forma render` and `forma diagram`, drawing a graph
 from code with `forma extract` (with `forma extract-step`, its workflow's
 steps, and `forma workflows`, which writes its folder), and the commands for
-changing a graph: `forma impact`, `forma record`, `forma drop`, `forma intake`
-and `forma propose`. `forma record --since` only reads, listing what changed
+changing a graph: `forma impact`, `forma record`, `forma drop`, `forma ask`,
+`forma intake` and `forma propose`. `forma record --since` only reads, listing what changed
 status since a commit. The other commands are about projects, and the
 [projects guide](projects.md) covers them: `forma .`, `forma project`,
 `forma link` and `forma explorer`. These are all of the program's commands.
@@ -112,6 +112,11 @@ is the scope it was written in. The schema holds the template of each kind:
 | `decision` | `accepted` or `superseded` | `about`; `supersededBy` when superseded, and not otherwise. May have `supersedes` |
 | `proposal` | `open`, `accepted` or `rejected` | `about`. May have `undo`, a change set, and once rejected `notes` |
 | `question` | `open` or `answered` | `about`, `options` (at least one), `undo` (`cheap`, `costly` or `one-way`). May have one `recommend`, a string, and once answered an `answer`, one of the `options` word for word |
+
+A question is written by hand or by a skill like any node, by
+[`forma extract`](#drawing-a-graph-from-code) with what the code does not
+answer, or by [`forma ask`](#forma-ask---json-dir-file---), which takes one as
+JSON and writes its folder.
 
 A fourth kind of record, the `drop`, is material and nothing to decide
 ([The inbox](#forma-drop---name-name-dir-file---)).
@@ -739,7 +744,7 @@ their bytes) and the version of its own tables.
 | `results` | The status a runner reported for an eval |
 | `gaps` | A warning of `forma lint` |
 | `shape` | A finding about the shape of the whole graph: an orphan, an unlanded feature, a cross-system requirement or a hub |
-| `meta` | The graph hash, the hash of the graph without its drops and proposals, the schema version, and the graph hash and runner of the loaded results |
+| `meta` | The graph hash, the hash of the graph without its drops, proposals and questions, the schema version, and the graph hash and runner of the loaded results |
 
 A node's *parent* is the node its `parent` field names; the product has none.
 Its *system* is the system it is under; a node under the product only, such as
@@ -1127,7 +1132,7 @@ file is generated: a runner reads it and nobody edits it.
 {
   "forma": "evals",
   "version": 1,
-  "graph": "<hash of the graph files, drops and proposals left out>",
+  "graph": "<hash of the graph files, drops, proposals and questions left out>",
   "evals": [
     {
       "id": "<node ID>:accept:1",
@@ -1198,12 +1203,16 @@ A runner may add fields of its own; Forma ignores them.
   (`[unknown-eval]`) and ignored. When every ID is unknown, nothing is loaded
   and the program exits 1.
 - **A file of another graph** (its `graph` is not the hash of the graph files
-  now, drops and proposals left out) loads, a warning says so, and each of its results is `stale` in
+  now, drops, proposals and questions left out) loads, a warning says so, and each of its results is `stale` in
   `evals` and counted as `stale`, not as its status, in `status` and `node`.
   A stale result never makes a node pass, and one whose status was `fail` is
   also counted in `stale_fail`, so a failure is not lost when the graph
   changes; it still does not make the node `fail`. The same happens when the graph
   changes after the results were loaded: `stale` is decided when a query runs.
+- **Questions are not in the hash**, open or answered, as drops and proposals
+  are not: nothing is built from them. Versions before this one kept questions in
+  it, so the results loaded for a graph that has a question are stale once:
+  write the eval data file again and run it.
 - **A load replaces the last.** The results of an earlier file are dropped.
 - **A graph with lint errors** loads nothing, as for `forma view`.
 
@@ -1303,7 +1312,7 @@ indented by two spaces and ends in a newline:
 {
   "forma": "plan",
   "version": 1,
-  "graph": "<hash of the graph files, drops and proposals left out>",
+  "graph": "<hash of the graph files, drops, proposals and questions left out>",
   "waves": [
     [
       {
@@ -1354,7 +1363,7 @@ program may rely on it:
   "forma": "green",
   "version": 1,
   "node": {"id": "LIB-...", "name": "catalog.search", "kind": "library"},
-  "graph": "<hash of the graph files, drops and proposals left out>",
+  "graph": "<hash of the graph files, drops, proposals and questions left out>",
   "green": false,
   "missing": {
     "errors": [],
@@ -1482,6 +1491,68 @@ makes one `processed`, and sending that proposal back makes it `new` again.
 A drop makes nothing stale: no unit, no result of a runner and no build plan
 changes. The page of `forma serve` does not show it.
 
+### `forma ask [--json] [dir] <file | ->`
+
+Adds one open question to the graph. The input is one JSON object, read from a
+file or, with `-`, from the standard input:
+
+```json
+{
+  "name": "zero-length",
+  "text": "What is the direction of a zero vector?",
+  "about": ["engine.math.vector"],
+  "options": ["It has none.", "It points up."],
+  "recommend": "It has none.",
+  "undo": "cheap"
+}
+```
+
+| Key | Needed | What it is |
+|---|---|---|
+| `about` | yes | At least one node, each by its full name or an ending of its ID |
+| `options` | yes | At least one answer, none twice |
+| `undo` | yes | `cheap`, `costly` or `one-way` |
+| `name` | no | The question's name; without it, `question-` and the end of its ID |
+| `text` | no | The prose, kept byte for byte in `text.md` |
+| `recommend` | no | A recommendation |
+
+```
+$ forma ask question.json
+zero-length: open (graph/Q-01a2a4d0-77a1-7e02-9b1c-2f5d0c9be114)
+```
+
+The question is a new node folder under the product, as a drop and a proposal
+are. No other node changes. It is listed by `forma query queue` and
+`forma query record`, `forma green` is not green for a node it is about, and
+[`forma record --answer`](#forma-record---by-ref---answer-option---notes-text---if-hash-hash-dir-ref-status) answers it. It
+makes no unit stale. The spec of a unit it is about, and of the units under
+such a node, lists it under Not decided, so that spec is stale until
+[`forma spec`](#forma-spec-dir) runs; one written while the question is open is
+stale again once it is answered. No question is part of the
+[graph's hash](#forma-results-dir-file), so results loaded before one is asked or
+answered stay current. The command does not commit, in a project folder either.
+
+Asked again with the same content, it gives the question that is there and adds
+none, also when that one is answered by now or stands under another node than
+the product; its `name` is then the dotted one. Without a `name`, a question of
+any name with that content counts, and with another `name` the same content is
+another question. Newlines at the end of the text are not compared. Asks at once
+wait for one another, and for `forma extract` and a `forma record` that commits
+in a project folder, on the lock of Forma's home (`FORMA_HOME`). It refuses:
+
+| `refused` | When |
+|---|---|
+| `input` | The input is not such an object: an unknown key, an empty value, a repeated option, a needed key that is not there |
+| `about` | A name or ending finds no one node, or finds a drop or another record |
+| `name` | The name is not one a node can have, or is used by something with other content |
+| `graph` | The graph has lint errors, or would have them |
+
+A refusal writes nothing, prints the reason on the error stream and exits 1.
+`--json` writes `id`, `name`, `folder`, `status` (`open` or `answered`) and
+`existed`, which is true when the question was there already, and for a refusal
+`{"refused": "...", "why": "..."}`. Bad usage, and a folder or file that cannot
+be read, exit 2.
+
 ### `forma propose [--base <folder>] [--from <drop>] [--undo <cost>] [dir] <changed>`
 
 Keeps a changed copy of the graph as a proposal, for a person to accept or send
@@ -1544,7 +1615,8 @@ queue` lists them.
 Prints, as JSON, what a model needs to work a drop into the graph with no tool of
 its own: the drop's `lines`, numbered from 1; every node but the drops and the
 proposals, with its `manifest` as text; the change sets from this drop that were
-sent back, with their notes (`sent_back`); and `graph`, the hash of those nodes.
+sent back, with their notes (`sent_back`); and `graph`, the hash of those nodes,
+which, unlike the hash results carry, asking or answering a question changes.
 It changes nothing.
 
 ### `forma propose --edits <file | -> --from <drop> [--json] [dir]`

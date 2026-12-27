@@ -19,8 +19,9 @@ import (
 )
 
 // SchemaVersion changes whenever the tables of the view or the answers of a
-// query change shape. A view built under another version is rebuilt.
-const SchemaVersion = "7"
+// query change shape, or a hash it keeps is taken
+// another way. A view built under another version is rebuilt.
+const SchemaVersion = "8"
 
 // Folder is the name of the folder beside graph/ that holds both databases.
 const Folder = ".forma"
