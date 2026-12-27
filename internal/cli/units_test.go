@@ -102,6 +102,7 @@ type commitOf struct {
 	branch, base string // of a branch that is not there yet; base "" is HEAD
 	files        map[string]string
 	read         []string
+	findings     []string // of a commit that answers findings of a review
 }
 
 // commitUnit commits a unit of the project as a builder does, and returns the
@@ -136,6 +137,9 @@ func commitUnit(t *testing.T, p project.Project, code, name string, c commitOf) 
 	}
 	for _, file := range c.read {
 		message += "Forma-Judged: " + strconv.Quote(file) + "\n"
+	}
+	for _, finding := range c.findings {
+		message += "Forma-Finding: " + strconv.Quote(finding) + "\n"
 	}
 	gitIn(t, work, "commit", "-q", "--allow-empty", "-m", message)
 	made := strings.TrimSpace(gitIn(t, work, "rev-parse", "HEAD"))
@@ -301,6 +305,47 @@ func TestUnitsAmendedUndoneAndChanged(t *testing.T) {
 	}
 	if b := unitNamed(t, a, "model").Built; b.Commit == "" {
 		t.Fatalf("changed: %+v", b)
+	}
+}
+
+// A commit that answers a finding of a review is a commit of the unit like any
+// other: the unit is the newest one, and its Forma-Finding lines are skipped.
+func TestUnitsReadsAFixCommitAsTheUnit(t *testing.T) {
+	p, code := designProject(t)
+	first := commitUnit(t, p, code, "search", commitOf{branch: "forma/build-1",
+		files: map[string]string{"search.txt": "find\n"}, read: []string{"search.txt"}})
+	fix := commitUnit(t, p, code, "search", commitOf{branch: "forma/build-1",
+		files: map[string]string{"empty.txt": "nothing\n"}, read: []string{"empty.txt", "search.txt"},
+		findings: []string{`find returns "nothing" for an empty shelf`, "find\nForma-Key: other"}})
+
+	with := mustRun(t, "units", p.ID)
+	u := unitNamed(t, unitsAnswer(t, p.ID), "search")
+	b := u.Built
+	if b.State != "built" || b.Commit != fix || fix == first || b.Amended ||
+		!slices.Equal(b.Files, []string{"empty.txt", "search.txt"}) ||
+		!slices.Equal(b.Read, []string{"empty.txt", "search.txt"}) || len(b.Undone) != 0 {
+		t.Fatalf("%+v", b)
+	}
+	var evals, results []string
+	for _, e := range u.Evals {
+		evals = append(evals, e.ID)
+	}
+	for _, r := range b.Results {
+		results = append(results, r.ID)
+	}
+	if len(evals) < 2 || !slices.Equal(results, evals) {
+		t.Fatalf("results of %v, evals %v", results, evals)
+	}
+
+	// The same commit without the lines: the answer differs in its hash alone.
+	message, _, found := strings.Cut(gitIn(t, code, "log", "-1", "--format=%B", fix), "Forma-Finding: ")
+	if !found {
+		t.Fatal("the fix commit has no Forma-Finding line")
+	}
+	plain := strings.TrimSpace(gitIn(t, code, "commit-tree", fix+"^{tree}", "-p", first, "-m", message))
+	gitIn(t, code, "update-ref", "refs/heads/forma/build-1", plain)
+	if without := mustRun(t, "units", p.ID); without != strings.ReplaceAll(with, fix, plain) {
+		t.Errorf("the lines changed the answer:\n%s\nwithout them:\n%s", with, without)
 	}
 }
 
