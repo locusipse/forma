@@ -7,9 +7,12 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/locusipse/forma/internal/arch"
+	"github.com/locusipse/forma/internal/project"
 	"github.com/locusipse/forma/internal/testutil"
 )
 
@@ -326,5 +329,119 @@ func TestAskInAProjectMakesNoCommit(t *testing.T) {
 	}
 	if _, err := os.Stat(a.Folder); err != nil {
 		t.Error(err)
+	}
+}
+
+// Asks at once wait for one another: one question is new, the others are told it
+// is there, and the graph has no error.
+func TestAsksAtOnce(t *testing.T) {
+	askHome(t)
+	for _, change := range []map[string]any{nil, {"name": nil}} {
+		dir := gameEngineCopy(t)
+		file := questionFile(t, change)
+		const n = 8
+		answers := make([]askedAnswer, n)
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		for i := range answers {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				_, out, _ := run("ask", "--json", dir, file)
+				_ = json.Unmarshal([]byte(out), &answers[i])
+			}()
+		}
+		close(start)
+		wg.Wait()
+		added := 0
+		for _, a := range answers {
+			if a.ID == "" || a.ID != answers[0].ID {
+				t.Errorf("%v: %+v, not %s", change, a, answers[0].ID)
+			}
+			if !a.Existed {
+				added++
+			}
+		}
+		if code, out, _ := run("lint", dir); added != 1 || code != ExitOK {
+			t.Errorf("%v: %d were added, lint exit %d %s", change, added, code, out)
+		}
+	}
+}
+
+// The lock is the home's, which the other commands that lock a graph take, and
+// it is held from before the graph is read.
+func TestAskWaitsForTheHomesLock(t *testing.T) {
+	askHome(t)
+	dir := gameEngineCopy(t)
+	file := questionFile(t, nil)
+	h, err := project.DefaultHome()
+	if err != nil {
+		t.Fatal(err)
+	}
+	unlock, err := h.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan int, 1)
+	go func() {
+		code, _, _ := run("ask", dir, file)
+		done <- code
+	}()
+	select {
+	case <-done:
+		t.Error("asked while the lock was held")
+		unlock()
+		return
+	case <-time.After(500 * time.Millisecond):
+	}
+	unlock()
+	if code := <-done; code != ExitOK {
+		t.Errorf("exit %d", code)
+	}
+}
+
+// A question that a person wrote under another node, or that was moved there, is
+// the question that is there.
+func TestAskFindsAQuestionUnderAnotherNode(t *testing.T) {
+	askHome(t)
+	dir := gameEngineCopy(t)
+	const id = "Q-01a27fdb-b6e4-71fe-8370-f0a67aaffb31"
+	addNode(t, dir, id, "question", "zero-length", "engine", map[string]any{
+		"status": "open", "about": []any{"@engine.math.vector"}, "options": []any{"none", "up"},
+		"recommend": "none", "undo": "cheap",
+	}, "What is the direction of a zero vector?\n")
+	before := graphBytes(t, dir)
+	a := askJSON(t, ExitOK, dir, questionFile(t, nil))
+	if a.ID != id || !a.Existed || a.Name != "engine.zero-length" || !reflect.DeepEqual(before, graphBytes(t, dir)) {
+		t.Errorf("%+v", a)
+	}
+	// with other content the name is free under the product
+	if a := askJSON(t, ExitOK, dir, questionFile(t, map[string]any{"text": "Other?"})); a.Existed || a.Name != "zero-length" {
+		t.Errorf("other content: %+v", a)
+	}
+}
+
+// The order of about, and newlines at the end of the text, are no other content.
+func TestAskAgainInAnotherSpelling(t *testing.T) {
+	askHome(t)
+	dir := gameEngineCopy(t)
+	// stored as given, which here is not the order of the IDs
+	given := []any{"engine.math.vector", "engine.ecs.storage"}
+	if idOf(t, dir, "engine.math.vector") < idOf(t, dir, "engine.ecs.storage") {
+		slices.Reverse(given)
+	}
+	two := map[string]any{"about": given}
+	turned := slices.Clone(given)
+	slices.Reverse(turned)
+	first := askJSON(t, ExitOK, dir, questionFile(t, two))
+	for _, change := range []map[string]any{
+		{"about": turned},
+		{"about": two["about"], "text": "What is the direction of a zero vector?"},
+		{"about": two["about"], "text": "What is the direction of a zero vector?\n\n", "name": nil},
+	} {
+		if a := askJSON(t, ExitOK, dir, questionFile(t, change)); a.ID != first.ID || !a.Existed {
+			t.Errorf("%v: %+v", change, a)
+		}
 	}
 }

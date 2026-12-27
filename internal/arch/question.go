@@ -143,8 +143,9 @@ type Asked struct {
 }
 
 // Ask writes an open question under the product. A question that is there with
-// the same content, open or answered, is returned instead, so that a caller can
-// ask again; with no name, one of any name is. It changes no other node, and
+// the same content, open or answered, is returned instead, wherever it is in the
+// graph, so that a caller can ask again; with no name, one of any name is. Its
+// Name is the dotted one. It changes no other node, and
 // writes nothing to a graph that has lint errors or would have them. The folder
 // appears whole or not at all. What it refuses is a *Refusal.
 func (g *Graph) Ask(q Question, problems []diag.Problem) (Asked, error) {
@@ -167,35 +168,28 @@ func (g *Graph) Ask(q Question, problems []diag.Problem) (Asked, error) {
 			about = append(about, n.ID)
 		}
 	}
-	there := g.Nodes
-	if q.Name != "" {
-		if !nodeName.MatchString(q.Name) {
-			return Asked{}, refuse(RefusedName, "%q cannot be a name, which has no dot, no control character and no space at either end", q.Name)
-		}
-		there = nil
-		if other := g.byPath[q.Name]; other != nil {
-			there = []*Node{other}
-		}
+	if q.Name != "" && !nodeName.MatchString(q.Name) {
+		return Asked{}, refuse(RefusedName, "%q cannot be a name, which has no dot, no control character and no space at either end", q.Name)
 	}
-	for _, n := range there {
+	for _, n := range g.Nodes {
+		if q.Name != "" && n.Name != q.Name {
+			continue
+		}
 		same, err := n.asks(q, about)
 		if err != nil {
 			return Asked{}, err
 		}
 		if same {
-			return Asked{ID: n.ID, Name: n.Name, Status: n.Manifest.Status, Existed: true}, nil
+			return Asked{ID: n.ID, Name: n.Path, Status: n.Manifest.Status, Existed: true}, nil
 		}
-	}
-	if q.Name != "" && len(there) > 0 {
-		return Asked{}, refuse(RefusedName, "the name %q is already used by %s", q.Name, there[0].ID)
 	}
 	id, _ := Mint(questionKind)
 	name := q.Name
 	if name == "" {
 		name = questionKind + "-" + strings.ToLower(strings.TrimPrefix(Short(id), "Q-"))
-		if other := g.byPath[name]; other != nil {
-			return Asked{}, refuse(RefusedName, "the name %q is already used by %s", name, other.ID)
-		}
+	}
+	if other := g.byPath[name]; other != nil {
+		return Asked{}, refuse(RefusedName, "the name %q is already used by %s", name, other.ID)
 	}
 	m := questionManifest{
 		Forma: "node", Version: 1, ID: id, Kind: questionKind, Name: name, Parent: product.ID, Status: StatusOpen,
@@ -229,7 +223,7 @@ func (n *Node) asks(q Question, about []string) (bool, error) {
 		return false, nil
 	}
 	text, err := n.Prose()
-	return text == q.Text, err
+	return strings.TrimRight(text, "\r\n") == strings.TrimRight(q.Text, "\r\n"), err
 }
 
 // tryFolder adds the folder to a copy of the graph and lints that, so that a

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/locusipse/forma/internal/arch"
+	"github.com/locusipse/forma/internal/project"
 )
 
 // An askAnswer is the answer of forma ask --json. Another program reads it.
@@ -20,7 +21,9 @@ type askAnswer struct {
 }
 
 // runAsk adds one open question to the graph and changes no other node. It does
-// not commit.
+// not commit. It holds the home's lock from reading the graph to writing it, as
+// accepting a change in a project folder and extract do, so that none of them
+// writes in between.
 func runAsk(args []string, out, errw io.Writer) int {
 	fs := newFlags("ask", "[dir] <file | ->", errw)
 	asJSON := fs.Bool("json", false, "write the answer as JSON")
@@ -62,6 +65,15 @@ func runAsk(args []string, out, errw io.Writer) int {
 	q, err := arch.ReadQuestion(raw)
 	var asked arch.Asked
 	if err == nil {
+		h, homeErr := project.DefaultHome()
+		if homeErr != nil {
+			return fail(errw, homeErr)
+		}
+		unlock, lockErr := h.Lock() // released by the system when the process ends
+		if lockErr != nil {
+			return fail(errw, lockErr)
+		}
+		defer unlock()
 		g, problems, loadErr := arch.Load(dir)
 		if loadErr != nil {
 			return fail(errw, loadErr)

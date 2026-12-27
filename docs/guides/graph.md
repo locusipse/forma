@@ -1521,14 +1521,21 @@ The question is a new node folder under the product, as a drop and a proposal
 are. No other node changes. It is listed by `forma query queue` and
 `forma query record`, `forma green` is not green for a node it is about, and
 [`forma record --answer`](#forma-record---by-ref---answer-option---notes-text---if-hash-hash-dir-ref-status) answers it. It
-makes no unit stale. Like any new node file it changes the graph's hash, so
+makes no unit stale. The spec of a unit it is about, and of the units under
+such a node, lists it under Not decided, so that spec is stale until
+[`forma spec`](#forma-spec-dir) runs; one written while the question is open is
+stale again once it is answered. Like any new node file it changes the graph's hash, so
 results loaded before it are marked [stale](#forma-results-dir-file) until the
 runner runs the new eval data file. The command does not commit, in a project
 folder either.
 
 Asked again with the same content, it gives the question that is there and adds
-none, also when that one is answered by now; without a `name`, a question of any
-name with that content counts. It refuses:
+none, also when that one is answered by now or stands under another node than
+the product; its `name` is then the dotted one. Without a `name`, a question of
+any name with that content counts, and with another `name` the same content is
+another question. Newlines at the end of the text are not compared. Asks at once
+wait for one another, and for `forma extract` and a `forma record` that commits
+in a project folder, on the lock of Forma's home (`FORMA_HOME`). It refuses:
 
 | `refused` | When |
 |---|---|
