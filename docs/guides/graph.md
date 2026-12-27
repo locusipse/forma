@@ -16,8 +16,8 @@ spec` and `forma plan`, what a builder reads with `forma units` and `forma
 green`, the projections `forma render` and `forma diagram`, drawing a graph
 from code with `forma extract` (with `forma extract-step`, its workflow's
 steps, and `forma workflows`, which writes its folder), and the commands for
-changing a graph: `forma impact`, `forma record`, `forma drop`, `forma intake`
-and `forma propose`. `forma record --since` only reads, listing what changed
+changing a graph: `forma impact`, `forma record`, `forma drop`, `forma ask`,
+`forma intake` and `forma propose`. `forma record --since` only reads, listing what changed
 status since a commit. The other commands are about projects, and the
 [projects guide](projects.md) covers them: `forma .`, `forma project`,
 `forma link` and `forma explorer`. These are all of the program's commands.
@@ -112,6 +112,11 @@ is the scope it was written in. The schema holds the template of each kind:
 | `decision` | `accepted` or `superseded` | `about`; `supersededBy` when superseded, and not otherwise. May have `supersedes` |
 | `proposal` | `open`, `accepted` or `rejected` | `about`. May have `undo`, a change set, and once rejected `notes` |
 | `question` | `open` or `answered` | `about`, `options` (at least one), `undo` (`cheap`, `costly` or `one-way`). May have one `recommend`, a string, and once answered an `answer`, one of the `options` word for word |
+
+A question is written by hand or by a skill like any node, by
+[`forma extract`](#drawing-a-graph-from-code) with what the code does not
+answer, or by [`forma ask`](#forma-ask---json-dir-file---), which takes one as
+JSON and writes its folder.
 
 A fourth kind of record, the `drop`, is material and nothing to decide
 ([The inbox](#forma-drop---name-name-dir-file---)).
@@ -1481,6 +1486,62 @@ A drop is `new`, `processed` or `set-aside`. `forma query inbox` lists them all,
 makes one `processed`, and sending that proposal back makes it `new` again.
 A drop makes nothing stale: no unit, no result of a runner and no build plan
 changes. The page of `forma serve` does not show it.
+
+### `forma ask [--json] [dir] <file | ->`
+
+Adds one open question to the graph. The input is one JSON object, read from a
+file or, with `-`, from the standard input:
+
+```json
+{
+  "name": "zero-length",
+  "text": "What is the direction of a zero vector?",
+  "about": ["engine.math.vector"],
+  "options": ["It has none.", "It points up."],
+  "recommend": "It has none.",
+  "undo": "cheap"
+}
+```
+
+| Key | Needed | What it is |
+|---|---|---|
+| `about` | yes | At least one node, each by its full name or an ending of its ID |
+| `options` | yes | At least one answer, none twice |
+| `undo` | yes | `cheap`, `costly` or `one-way` |
+| `name` | no | The question's name; without it, `question-` and the end of its ID |
+| `text` | no | The prose, kept byte for byte in `text.md` |
+| `recommend` | no | A recommendation |
+
+```
+$ forma ask question.json
+zero-length: open (graph/Q-01a2a4d0-77a1-7e02-9b1c-2f5d0c9be114)
+```
+
+The question is a new node folder under the product, as a drop and a proposal
+are. No other node changes. It is listed by `forma query queue` and
+`forma query record`, `forma green` is not green for a node it is about, and
+[`forma record --answer`](#forma-record---by-ref---answer-option---notes-text---if-hash-hash-dir-ref-status) answers it. It
+makes no unit stale. Like any new node file it changes the graph's hash, so
+results loaded before it are marked [stale](#forma-results-dir-file) until the
+runner runs the new eval data file. The command does not commit, in a project
+folder either.
+
+Asked again with the same content, it gives the question that is there and adds
+none, also when that one is answered by now; without a `name`, a question of any
+name with that content counts. It refuses:
+
+| `refused` | When |
+|---|---|
+| `input` | The input is not such an object: an unknown key, an empty value, a repeated option, a needed key that is not there |
+| `about` | A name or ending finds no one node, or finds a drop or another record |
+| `name` | The name is not one a node can have, or is used by something with other content |
+| `graph` | The graph has lint errors, or would have them |
+
+A refusal writes nothing, prints the reason on the error stream and exits 1.
+`--json` writes `id`, `name`, `folder`, `status` (`open` or `answered`) and
+`existed`, which is true when the question was there already, and for a refusal
+`{"refused": "...", "why": "..."}`. Bad usage, and a folder or file that cannot
+be read, exit 2.
 
 ### `forma propose [--base <folder>] [--from <drop>] [--undo <cost>] [dir] <changed>`
 

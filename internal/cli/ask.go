@@ -1,0 +1,94 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	"github.com/locusipse/forma/internal/arch"
+)
+
+// An askAnswer is the answer of forma ask --json. Another program reads it.
+type askAnswer struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Folder  string `json:"folder"`
+	Status  string `json:"status"`
+	Existed bool   `json:"existed"` // the question was there, and nothing was written
+}
+
+// runAsk adds one open question to the graph and changes no other node. It does
+// not commit.
+func runAsk(args []string, out, errw io.Writer) int {
+	fs := newFlags("ask", "[dir] <file | ->", errw)
+	asJSON := fs.Bool("json", false, "write the answer as JSON")
+	usage := fs.Usage
+	fs.Usage = func() {
+		usage()
+		fmt.Fprintln(errw, "\nThe input is one JSON object:")
+		fmt.Fprintln(errw, `  {"name": "...", "text": "...", "about": ["<name or ID ending>"], "options": ["..."], "recommend": "...", "undo": "cheap|costly|one-way"}`)
+		fmt.Fprintln(errw, "about, options and undo are needed; name, text and recommend are not.")
+		fmt.Fprintln(errw, "Exit codes: 0 asked, or it was there, 1 refused, 2 usage or I/O error.")
+	}
+	pos, code, ok := parse(fs, args)
+	if !ok {
+		return code
+	}
+	root, from := ".", ""
+	switch len(pos) {
+	case 1:
+		from = pos[0]
+	case 2:
+		root, from = pos[0], pos[1]
+	default:
+		fs.Usage()
+		return ExitUsage
+	}
+	dir, err := arch.Dir(root)
+	if err != nil {
+		return fail(errw, err)
+	}
+	var raw []byte
+	if from == "-" {
+		raw, err = io.ReadAll(stdin)
+	} else {
+		raw, err = os.ReadFile(from)
+	}
+	if err != nil {
+		return fail(errw, fmt.Errorf("read the question: %w", err))
+	}
+	q, err := arch.ReadQuestion(raw)
+	var asked arch.Asked
+	if err == nil {
+		g, problems, loadErr := arch.Load(dir)
+		if loadErr != nil {
+			return fail(errw, loadErr)
+		}
+		asked, err = g.Ask(q, problems)
+	}
+	var refused *arch.Refusal
+	switch {
+	case errors.As(err, &refused):
+		if *asJSON {
+			if code := writeAnswer(refusal{refused.Kind, refused.Why}, out, errw); code != ExitOK {
+				return code
+			}
+		}
+		fmt.Fprintf(errw, "forma: %s\n", refused.Why)
+		return ExitProblems
+	case err != nil:
+		return fail(errw, err)
+	}
+	answer := askAnswer{asked.ID, asked.Name, filepath.Join(dir, asked.ID), asked.Status, asked.Existed}
+	if *asJSON {
+		return writeAnswer(answer, out, errw)
+	}
+	before := ""
+	if answer.Existed {
+		before = ", asked before"
+	}
+	fmt.Fprintf(out, "%s: %s%s (%s)\n", answer.Name, answer.Status, before, answer.Folder)
+	return ExitOK
+}
