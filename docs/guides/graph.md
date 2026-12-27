@@ -1895,7 +1895,14 @@ Forma-Key: <key>
 Forma-Tree: <tree the commit was made of>
 Forma-Eval: <eval ID> <pass|skip>      (one line each)
 Forma-Judged: "<quoted file name>"     (one line each, sorted, no doubles)
+Forma-Finding: "<quoted text>"         (of a fix commit, one line each)
 ```
+
+A fix commit answers one or more findings of a review of the build, and has a
+`Forma-Finding` line for each, its text quoted as a Go string. It is otherwise a
+commit of a unit like any other, with the unit's key, its tree and a line for
+every eval, also those not run again. Forma skips the line, and `forma units`
+does not give it.
 
 A `Forma-Judged` name is a file the judge was given, quoted as a Go string.
 [testdata/contract/](../../testdata/contract/) holds such a message and the
