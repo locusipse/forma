@@ -13,7 +13,10 @@ import (
 	"github.com/locusipse/forma/internal/diag"
 )
 
-const questionKind = "question"
+const (
+	questionKind   = "question"
+	questionPrefix = "Q"
+)
 
 // Why a question is not asked.
 const (
@@ -186,7 +189,7 @@ func (g *Graph) Ask(q Question, problems []diag.Problem) (Asked, error) {
 	id, _ := Mint(questionKind)
 	name := q.Name
 	if name == "" {
-		name = questionKind + "-" + strings.ToLower(strings.TrimPrefix(Short(id), "Q-"))
+		name = questionKind + "-" + strings.ToLower(strings.TrimPrefix(Short(id), questionPrefix+"-"))
 	}
 	if other := g.byPath[name]; other != nil {
 		return Asked{}, refuse(RefusedName, "the name %q is already used by %s", name, other.ID)

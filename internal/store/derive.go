@@ -18,7 +18,7 @@ type Snapshot struct {
 	// It is derived from manifests and needs no persistent view tables.
 	Diagrams map[string]DiagramRow
 	Hash     string // of the graph folder it was derived from
-	Built    string // of the same folder without its drops and proposals: what results and plans are of
+	Built    string // of the same folder without its drops, proposals and questions: what results and plans are of
 	Nodes    []NodeRow
 	Records  []RecordRow
 	Drops    []DropRow

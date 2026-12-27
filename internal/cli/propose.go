@@ -323,7 +323,7 @@ func proposeEdits(root, file, from string, asJSON bool, out, errw io.Writer) int
 	if !slices.Contains(arch.Undos, set.Undo) {
 		return refuse("edits", fmt.Sprintf("undo is one of %s, not %q", strings.Join(arch.Undos, ", "), set.Undo))
 	}
-	now, err := arch.BuiltHash(dir)
+	now, err := arch.ReadHash(dir)
 	if err != nil {
 		return fail(errw, err)
 	}

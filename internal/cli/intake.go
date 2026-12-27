@@ -85,7 +85,7 @@ func runIntake(args []string, out, errw io.Writer) int {
 	for i, l := range arch.DropLines(text) {
 		a.Drop.Lines = append(a.Drop.Lines, intakeLine{i + 1, l})
 	}
-	if a.Graph, err = arch.BuiltHash(g.Dir); err != nil {
+	if a.Graph, err = arch.ReadHash(g.Dir); err != nil {
 		return fail(errw, err)
 	}
 	if a.Nodes, err = g.Design(); err != nil {

@@ -340,7 +340,7 @@ func (x extraction) task(g *arch.Graph, facts *extract.Facts, step extract.Step,
 	if tooLarge != "" {
 		return writeAnswer(stepRefusal{"too-large", tooLarge}, out, x.errw)
 	}
-	hash, err := arch.BuiltHash(x.graph)
+	hash, err := arch.ReadHash(x.graph)
 	if err != nil {
 		return fail(x.errw, err)
 	}
@@ -461,7 +461,7 @@ func (x extraction) draw(apply bool, facts *extract.Facts, step extract.Step, ra
 	if !maps.Equal(in.Revisions, facts.Revisions()) {
 		return refuse("code-changed", changedCode(in.Revisions, facts.Revisions()))
 	}
-	now, err := arch.BuiltHash(x.graph)
+	now, err := arch.ReadHash(x.graph)
 	if err != nil {
 		return fail(x.errw, err)
 	}
