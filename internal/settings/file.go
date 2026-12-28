@@ -219,6 +219,15 @@ func (f *file) set(name, written string) ([]byte, error) {
 	return f.written(name, lines)
 }
 
+// line is the line that sets name, with a comment on it; "" when none does.
+func (f *file) line(name string) string {
+	e, there := f.entries[name]
+	if !there {
+		return ""
+	}
+	return strings.TrimSpace(f.lines[e.line])
+}
+
 // unset returns the file without the line of name. A file that does not set it
 // comes back as it is.
 func (f *file) unset(name string) ([]byte, error) {

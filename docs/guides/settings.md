@@ -11,7 +11,7 @@ that a test compares with what the program writes.
 |---|---|
 | `forma config list [--json]` | Every setting, its value and where that is set |
 | `forma config set <name> <value>` | Checks the value, then writes it |
-| `forma config unset <name>` | Returns a setting to its default by removing its line; the rest of the file stays. What the file does not set is said so, with exit 0 |
+| `forma config unset <name>` | Returns a setting to its default by removing its line, a comment on that line too, and shows the line; the rest of the file stays. What the file does not set is said so, with exit 0 |
 | `forma config check [--json]` | Checks every value of the file and of the environment |
 
 | Exit code | Meaning |
@@ -33,15 +33,16 @@ A Forma without `config` exits 2.
 | `extract.max_read` | integer | `60000` | 8000 to 150000 (bytes) | `--max-read` | no |
 | `planar` | program | looked for on `PATH` | an absolute path of a program, or `off` | `FORMA_PLANAR` | yes |
 
+The `extract` settings stand for a flag that is not given to `forma extract`.
+
 ## Installed defaults
 
 What installs Forma may name the Centurion of that install in
 `FORMA_INSTALLED_CENTURION`. It stands below the file and above the search on
 `PATH`, so a `centurion` setting of yours holds in an install. `CENTURION`,
 which you set yourself, wins over both. `list` shows such a value with the
-source `installed`.
-
-The `extract` settings stand for a flag that is not given to `forma extract`.
+source `installed`. `check` reports one that names no program only when neither
+the file nor `CENTURION` stands above it.
 
 ## Widening
 

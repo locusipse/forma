@@ -247,7 +247,11 @@ func Check(home string) (Report, error) {
 		return report, err
 	}
 	for _, s := range all {
-		if value := s.fromInstall(); value != "" {
+		// An installed default is used only when nothing of the person's
+		// stands above it.
+		_, inFile := f.entries[s.name]
+		_, inEnv := s.fromEnv()
+		if value := s.fromInstall(); value != "" && !inFile && !inEnv {
 			if _, err := exec.LookPath(value); err != nil {
 				report.Problems = append(report.Problems, Problem{s.name, "installed",
 					fmt.Sprintf("%s names %q, which is not a program that can be run", s.installed, value)})
@@ -288,6 +292,8 @@ type Change struct {
 
 	path, written string
 	unset         bool
+	// Line is what an unset removes, a comment on that line with it.
+	Line string
 }
 
 // Prepare checks a value and writes nothing.
@@ -331,6 +337,7 @@ func Unset(home, name string) (change Change, set bool, err error) {
 	if _, set = f.entries[name]; !set {
 		return c, false, nil
 	}
+	c.Line = f.line(name)
 	if _, _, err := c.next(); err != nil {
 		return Change{}, false, err
 	}

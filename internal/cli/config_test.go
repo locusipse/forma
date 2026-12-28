@@ -239,8 +239,11 @@ func TestConfigUnsetRemovesTheLineAndKeepsTheRest(t *testing.T) {
 	if err := os.WriteFile(file, []byte(written), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	// A setting that widens nothing needs nobody.
-	mustRun(t, "config", "unset", "extract.max_read")
+	// A setting that widens nothing needs nobody. The comment on the line goes
+	// with it, and is shown.
+	if _, out, _ := run("config", "unset", "extract.max_read"); !strings.Contains(out, "with any comment on it: max_read = 9000 # per turn") {
+		t.Errorf("said %q", out)
+	}
 	want := strings.Replace(written, "max_read = 9000 # per turn\n", "", 1)
 	if got := readFile(t, file); got != want {
 		t.Errorf("file:\n%s\nwant:\n%s", got, want)
@@ -316,7 +319,14 @@ func TestConfigAnInstalledCenturionRanksBelowTheFile(t *testing.T) {
 	uses(mine, "file")
 	t.Setenv("CENTURION", variable)
 	uses(variable, "env CENTURION")
+	// A missing installed default is a problem only when it is the one in use.
 	t.Setenv("FORMA_INSTALLED_CENTURION", filepath.Join(bin, "gone"))
+	mustRun(t, "config", "check")
+	os.Unsetenv("CENTURION")
+	mustRun(t, "config", "check")
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
 	if code, out, _ := run("config", "check"); code != ExitProblems || !strings.Contains(out, "refused (installed)") {
 		t.Errorf("check: exit %d %q", code, out)
 	}

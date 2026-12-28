@@ -125,7 +125,7 @@ func runConfig(args []string, out, errw io.Writer) int {
 	// What a person types to make the change, and what they are asked.
 	words, question := "", ""
 	if pos[0] == "unset" {
-		words, question = "unset "+change.Name, "Return it to its default?"
+		words, question = "unset "+change.Name, fmt.Sprintf("Remove the line %q, with any comment on it?", change.Line)
 	} else {
 		words = "set " + change.Name + " " + shellWord(change.Value)
 		question = fmt.Sprintf("Set it to %q?", change.Value)
@@ -149,7 +149,7 @@ func runConfig(args []string, out, errw io.Writer) int {
 		return refused(err)
 	}
 	if pos[0] == "unset" {
-		fmt.Fprintf(out, "unset %s in %s\n", change.Name, path)
+		fmt.Fprintf(out, "unset %s in %s\nremoved the line, with any comment on it: %s\n", change.Name, path, plain(change.Line))
 	} else {
 		fmt.Fprintf(out, "set %s = %s in %s\n", change.Name, plain(change.Value), path)
 	}
