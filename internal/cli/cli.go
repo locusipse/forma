@@ -31,6 +31,7 @@ var commands map[string]command
 func init() {
 	commands = map[string]command{
 		"fmt":          {"Rewrite the graph's files in one canonical layout and assign missing node ids", runFmt},
+		"config":       {"List, set and check what a person can set for Forma on this machine", runConfig},
 		"check":        {"The structure check: the imports of the code the placement file names must be ones the graph allows", runCheck},
 		"ask":          {"Add one open question to the graph, given as JSON in a file or on the standard input given as -", runAsk},
 		"drop":         {"Put a text in the inbox: a file, or the standard input given as -, kept word for word as a drop in the graph", runDrop},

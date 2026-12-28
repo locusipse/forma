@@ -239,7 +239,8 @@ leave it out, give `drop`.
 | `--max-cost` | The most the extract may cost in USD, 0.05 to 50 | 10 |
 | `--max-read` | The most bytes of facts one model turn is given, 8000 to 150000 | 60000 |
 
-The flags set what a new extract is started with; an active one keeps its own.
+The flags set what a new extract is started with; an active one keeps its own. The default of each can be changed with
+[`forma config`](../docs/guides/settings.md).
 
 Without a terminal it prints the run's ID, plain progress lines and how to
 answer, and exits when an answer is needed. It answers nothing: answers are

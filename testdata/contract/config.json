@@ -1,0 +1,72 @@
+{
+  "format": "config.v1",
+  "file": "HOME/config.toml",
+  "settings": [
+    {
+      "name": "centurion",
+      "kind": "program",
+      "default": "",
+      "value": "",
+      "source": "default",
+      "env": "CENTURION",
+      "allowed": {
+        "note": "an absolute path of a program"
+      },
+      "widens": true
+    },
+    {
+      "name": "extract.depth",
+      "kind": "choice",
+      "default": "features",
+      "value": "features",
+      "source": "default",
+      "env": "",
+      "allowed": {
+        "choices": [
+          "systems",
+          "parts",
+          "features"
+        ]
+      },
+      "widens": false
+    },
+    {
+      "name": "extract.max_cost",
+      "kind": "money",
+      "default": "10",
+      "value": "20",
+      "source": "file",
+      "env": "",
+      "allowed": {
+        "min": 0.05,
+        "max": 50
+      },
+      "widens": true
+    },
+    {
+      "name": "extract.max_read",
+      "kind": "integer",
+      "default": "60000",
+      "value": "60000",
+      "source": "default",
+      "env": "",
+      "allowed": {
+        "min": 8000,
+        "max": 150000
+      },
+      "widens": false
+    },
+    {
+      "name": "planar",
+      "kind": "program",
+      "default": "",
+      "value": "off",
+      "source": "env",
+      "env": "FORMA_PLANAR",
+      "allowed": {
+        "note": "an absolute path of a program, or off"
+      },
+      "widens": true
+    }
+  ]
+}

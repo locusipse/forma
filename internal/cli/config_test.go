@@ -1,0 +1,182 @@
+package cli
+
+import (
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/locusipse/forma/internal/settings"
+)
+
+// configHome is a home of its own with no override set and nobody at a
+// terminal. It returns the settings file.
+func configHome(t *testing.T) string {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("FORMA_HOME", home)
+	for _, name := range []string{"FORMA_PLANAR", "CENTURION"} {
+		t.Setenv(name, "")
+		os.Unsetenv(name)
+	}
+	answers(t, "")
+	return filepath.Join(home, settings.FileName)
+}
+
+// answers puts a person at the terminal who types text, or nobody for "".
+func answers(t *testing.T, text string) {
+	t.Helper()
+	old := person
+	t.Cleanup(func() { person = old })
+	person = func() io.Reader {
+		if text == "" {
+			return nil
+		}
+		return strings.NewReader(text)
+	}
+}
+
+const written = `# kept
+note = "mine" # an unknown key
+
+[extract]
+max_read = 9000 # per turn
+# about what follows
+
+[other]
+x = [
+  "a",
+]
+`
+
+func TestConfigSetKeepsTheRestOfTheFile(t *testing.T) {
+	file := configHome(t)
+	if err := os.WriteFile(file, []byte(written), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	mustRun(t, "config", "set", "extract.max_read", "12000")
+	mustRun(t, "config", "set", "extract.depth", "parts")
+	want := strings.Replace(written, "max_read = 9000 # per turn\n", "max_read = 12000 # per turn\ndepth = \"parts\"\n", 1)
+	if got := readFile(t, file); got != want {
+		t.Errorf("file:\n%s\nwant:\n%s", got, want)
+	}
+	if info, err := os.Stat(file); err != nil || info.Mode().Perm() != 0o600 {
+		t.Errorf("mode %v %v", info.Mode(), err)
+	}
+}
+
+func TestConfigRefusedValueChangesNothing(t *testing.T) {
+	file := configHome(t)
+	answers(t, "yes\n")
+	for _, c := range [][2]string{
+		{"extract.max_cost", "51"}, {"extract.max_cost", "NaN"}, {"extract.max_read", "9000.5"},
+		{"extract.depth", "all"}, {"planar", "planar"}, {"centurion", "off"}, {"nothing", "1"},
+	} {
+		code, _, errw := run("config", "set", c[0], c[1])
+		if code != ExitProblems || !strings.Contains(errw, "nothing was changed") {
+			t.Errorf("%v: exit %d %q", c, code, errw)
+		}
+	}
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Errorf("a file was written: %v", err)
+	}
+}
+
+func TestConfigWideningNeedsAPerson(t *testing.T) {
+	file := configHome(t)
+	code, _, errw := run("config", "set", "extract.max_cost", "20")
+	if code != ExitWaiting || !strings.Contains(errw, "forma config set extract.max_cost 20") {
+		t.Errorf("nobody there: exit %d %q", code, errw)
+	}
+	answers(t, "y\n")
+	if code, _, _ := run("config", "set", "extract.max_cost", "20"); code != ExitProblems {
+		t.Errorf("not agreed: exit %d", code)
+	}
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Errorf("a file was written: %v", err)
+	}
+	answers(t, "yes\n")
+	mustRun(t, "config", "set", "extract.max_cost", "20")
+	if got := readFile(t, file); got != "[extract]\nmax_cost = 20\n" {
+		t.Errorf("file %q", got)
+	}
+}
+
+// The listing is a contract with programs that read it: testdata/contract holds
+// one, and a change to it changes what they must read.
+func TestTheContractOfTheSettings(t *testing.T) {
+	file := configHome(t)
+	t.Setenv("FORMA_PLANAR", "off")
+	if err := os.WriteFile(file, []byte("[extract]\nmax_cost = 20\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errw := run("config", "list", "--json")
+	if code != ExitOK {
+		t.Fatalf("exit %d %q", code, errw)
+	}
+	out = strings.ReplaceAll(out, file, "HOME/config.toml")
+	golden := filepath.Join(contractDir, "config.json")
+	if *update {
+		if err := os.WriteFile(golden, []byte(out), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if want := readFile(t, golden); out != want {
+		t.Errorf("config list:\n%s\nwant:\n%s", out, want)
+	}
+}
+
+func TestConfigCheck(t *testing.T) {
+	file := configHome(t)
+	mustRun(t, "config", "check")
+	if err := os.WriteFile(file, []byte("planar = \"here\"\nnew = 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, _ := run("config", "check", "--json")
+	if code != ExitProblems || !strings.Contains(out, `"name": "planar"`) || !strings.Contains(out, `"new"`) {
+		t.Errorf("exit %d %s", code, out)
+	}
+	// A file that cannot be read is not exit 2, which says the command is not
+	// known.
+	if err := os.WriteFile(file, []byte("a = \"\"\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, errw := run("config", "list"); code != ExitProblems || !strings.Contains(errw, "multi-line") {
+		t.Errorf("exit %d %q", code, errw)
+	}
+}
+
+func TestConfigStandsForFlagsNotGiven(t *testing.T) {
+	file := configHome(t)
+	if err := os.WriteFile(file, []byte("[extract]\nmax_cost = 20\ndepth = 'parts'\nmax_read = 9000\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	depth, cost, read := "features", 10.0, 60000
+	if err := extractSettings(map[string]bool{"max-read": true}, &depth, &cost, &read); err != nil {
+		t.Fatal(err)
+	}
+	if depth != "parts" || cost != 20 || read != 60000 {
+		t.Errorf("%s %v %v", depth, cost, read)
+	}
+}
+
+func TestConfigPlanarIsUsedWithoutTheVariable(t *testing.T) {
+	file := configHome(t)
+	bin := t.TempDir()
+	said := filepath.Join(bin, "ran")
+	if err := os.WriteFile(filepath.Join(bin, "planar"), []byte("#!/bin/sh\n: > '"+said+"'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	for _, value := range []string{"off", "not a path"} {
+		if err := os.WriteFile(file, []byte("planar = \""+value+"\"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		mustRun(t, "project", "list")
+		if _, err := os.Stat(said); !os.IsNotExist(err) {
+			t.Fatalf("planar = %q: planar was run", value)
+		}
+	}
+}

@@ -15,6 +15,7 @@ import (
 
 	"github.com/locusipse/forma/internal/centurion"
 	"github.com/locusipse/forma/internal/project"
+	"github.com/locusipse/forma/internal/settings"
 	"github.com/locusipse/forma/loops"
 )
 
@@ -37,11 +38,40 @@ var extractCommand = runCommand{
 	progress: "a model is working from the facts of the code",
 }
 
+// extractSettings puts what config.toml of Forma's home sets in the place of
+// each flag that was not named.
+func extractSettings(named map[string]bool, depth *string, maxCost *float64, maxRead *int) error {
+	h, err := project.DefaultHome()
+	if err != nil {
+		return err
+	}
+	for name, set := range map[string]struct {
+		flag string
+		take func(string)
+	}{
+		settings.Depth:   {"depth", func(v string) { *depth = v }},
+		settings.MaxCost: {"max-cost", func(v string) { *maxCost, _ = strconv.ParseFloat(v, 64) }},
+		settings.MaxRead: {"max-read", func(v string) { *maxRead, _ = strconv.Atoi(v) }},
+	} {
+		if named[set.flag] {
+			continue
+		}
+		value, err := settings.Value(h.Dir, name)
+		if err != nil {
+			return err
+		}
+		if value != "" {
+			set.take(value)
+		}
+	}
+	return nil
+}
+
 func runExtract(args []string, out, errw io.Writer) int {
 	set := newFlags("extract", "[project]", errw)
-	depth := set.String("depth", "features", "how far to draw: systems, parts or features")
-	maxCost := set.Float64("max-cost", 10, "the most the extract may cost, in USD, from 0.05 to 50")
-	maxRead := set.Int("max-read", 60000, "how many bytes of facts one model turn is given, from 8000 to 150000")
+	depth := set.String("depth", "features", "how far to draw: systems, parts or features; unless given, the extract.depth setting")
+	maxCost := set.Float64("max-cost", 10, "the most the extract may cost, in USD, from 0.05 to 50; unless given, the extract.max_cost setting")
+	maxRead := set.Int("max-read", 60000, "how many bytes of facts one model turn is given, from 8000 to 150000; unless given, the extract.max_read setting")
 	runID := set.String("run", "", "show the extract with this run ID, also one that has ended")
 	stop := set.Bool("stop", false, "stop the active extract; what was approved stays in the graph")
 	usage := set.Usage
@@ -56,7 +86,18 @@ func runExtract(args []string, out, errw io.Writer) int {
 		return code
 	}
 	given := false
-	set.Visit(func(f *flag.Flag) { given = given || f.Name == "depth" || f.Name == "max-cost" || f.Name == "max-read" })
+	named := map[string]bool{}
+	set.Visit(func(f *flag.Flag) {
+		named[f.Name] = true
+		given = given || f.Name == "depth" || f.Name == "max-cost" || f.Name == "max-read"
+	})
+	// What the person has set stands for a flag that was not given to a run
+	// that may start.
+	if *runID == "" && !*stop {
+		if err := extractSettings(named, depth, maxCost, maxRead); err != nil {
+			return fail(errw, err)
+		}
+	}
 	switch {
 	case len(pos) > 1 || *runID != "" && (len(pos) > 0 || *stop):
 		set.Usage()
