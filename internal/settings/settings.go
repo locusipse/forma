@@ -4,10 +4,8 @@
 package settings
 
 import (
-	"errors"
 	"fmt"
 	"maps"
-	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/locusipse/forma/internal/atomicfile"
 )
@@ -88,7 +87,7 @@ func find(name string) (setting, error) {
 // check refuses a value the settings file may not hold.
 func (s setting) check(value string) error {
 	refused := fmt.Errorf("%s takes %s, not %q", s.name, s.allowed, value)
-	if strings.ContainsFunc(value, unicode.IsControl) {
+	if strings.ContainsFunc(value, unicode.IsControl) || !utf8.ValidString(value) {
 		return refused
 	}
 	switch s.kind {
@@ -98,7 +97,7 @@ func (s setting) check(value string) error {
 		}
 	case "money", "integer":
 		v, err := strconv.ParseFloat(value, 64)
-		if err != nil || math.IsNaN(v) || v < s.allowed.Min || v > s.allowed.Max {
+		if !wholeNumber.MatchString(value) || err != nil || v < s.allowed.Min || v > s.allowed.Max {
 			return refused
 		}
 		if _, err := strconv.Atoi(value); s.kind == "integer" && err != nil {
@@ -230,9 +229,6 @@ func Check(home string) (Report, error) {
 	if err != nil {
 		return report, err
 	}
-	for _, name := range f.twice {
-		report.Problems = append(report.Problems, Problem{name, "file", name + " is written more than once"})
-	}
 	for _, s := range all {
 		if e, set := f.entries[s.name]; set {
 			if err := s.check(e.value); err != nil {
@@ -276,32 +272,50 @@ func Prepare(home, name, value string) (Change, error) {
 	}
 	c := Change{Name: name, Value: value, Widens: s.widens, path: Path(home), written: value}
 	if s.kind != "money" && s.kind != "integer" {
-		c.written = strconv.Quote(value)
+		c.written = quote(value)
 	}
 	if _, set := s.fromEnv(); set {
 		c.Overridden = s.env
 	}
-	f, err := load(c.path)
-	if err != nil {
+	// What would stop the write is found now, before anyone is asked.
+	if _, _, err := c.next(); err != nil {
 		return Change{}, err
-	}
-	if slices.Contains(f.twice, name) {
-		return Change{}, errors.New(c.path + " writes " + name + " more than once: mend it by hand")
 	}
 	return c, nil
 }
 
-// Write writes the change and returns the file.
-func (c Change) Write() (string, error) {
-	// A file that is a link stays one.
-	path := c.path
-	if real, err := filepath.EvalSymlinks(path); err == nil {
-		path = real
+// next is the file the change writes, which for a link is where it leads, and
+// what it then holds.
+func (c Change) next() (string, []byte, error) {
+	path, err := target(c.path)
+	if err != nil {
+		return "", nil, err
 	}
 	f, err := load(path)
 	if err != nil {
+		return "", nil, err
+	}
+	data, err := f.set(c.Name, c.written)
+	return path, data, err
+}
+
+// Write writes the change and returns the file.
+func (c Change) Write() (string, error) {
+	if err := os.MkdirAll(filepath.Dir(c.path), 0o755); err != nil {
 		return "", err
 	}
-	f.set(c.Name, c.written)
-	return c.path, atomicfile.Write(path, f.bytes())
+	path, err := target(c.path)
+	if err != nil {
+		return "", err
+	}
+	unlock, err := lock(path)
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
+	path, data, err := c.next()
+	if err != nil {
+		return "", err
+	}
+	return c.path, atomicfile.Write(path, data)
 }

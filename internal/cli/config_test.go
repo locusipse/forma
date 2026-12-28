@@ -46,9 +46,7 @@ max_read = 9000 # per turn
 # about what follows
 
 [other]
-x = [
-  "a",
-]
+x = "a"
 `
 
 func TestConfigSetKeepsTheRestOfTheFile(t *testing.T) {

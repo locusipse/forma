@@ -36,11 +36,12 @@ The `extract` settings stand for a flag that is not given to `forma extract`.
 
 ## Widening
 
-A setting that widens what a run may do (a program Forma runs, or the money it
-may spend) is set only by a person at a terminal, who types `yes`. This holds
-for every change of it, a lower limit too. Without a terminal, as for a script
-or an agent, `set` stops and prints the command for the person to run. An
-environment variable or a flag is not gated.
+`config set` changes a setting that widens what a run may do (a program Forma
+runs, or the money it may spend) only when a person at a terminal types `yes`.
+This holds for every change of it, a lower limit too. Without a terminal, as
+for a script or an agent, `set` stops and prints the command for the person to
+run. Only `set` is gated: an environment variable, a flag and an edit of the
+file are not.
 
 ## The file
 
@@ -53,12 +54,20 @@ planar = "off"
 max_cost = 20
 ```
 
-It may be edited by hand: it holds tables, keys, strings, numbers and comments.
-Multi-line strings are not read. `set` rewrites the one value, and keeps the
-comments and the keys it does not know. To return a setting to its default,
-remove its line. A value in the file that is not allowed stops `forma extract`
-and the commands that start Centurion; a `planar` value that is not allowed is reported once
-and Planar is not used.
+It may be edited by hand. It takes a part of TOML, one line at a time:
+`[table]` lines, `key = value` lines and comments. A key is letters, digits,
+`_` and `-`, with dots between parts, and a value is a string on one line, a
+decimal number, `true` or `false`. Anything else, such as an array, an inline
+or quoted table, a multi-line string or a key written twice, is refused with
+the file and the line: nothing is then read from the file or written to it.
+`set` rewrites the one value and keeps the comments and the keys it does not
+know; of two at once, the second waits for the first. A `config.toml` that is a
+link is written where it leads, and a link that leads nowhere is refused. To
+return a setting to its default, remove its line.
+
+A value that is not allowed, or a line that is not read, stops `forma extract`
+and the commands that start Centurion; for Planar it is reported once and
+Planar is not used.
 
 ## The documents
 
