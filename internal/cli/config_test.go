@@ -180,3 +180,56 @@ func TestConfigPlanarIsUsedWithoutTheVariable(t *testing.T) {
 		}
 	}
 }
+
+// A set that cannot be written without breaking the file is refused before
+// anyone is asked, and changes nothing.
+func TestConfigSetThatWouldBreakTheFileIsRefused(t *testing.T) {
+	file := configHome(t)
+	answers(t, "yes\n")
+	for _, text := range []string{"extract = 5\n", "x = [\n[\"b\"]\n]\n", "extract = { max_cost = 5 }\n"} {
+		if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		code, _, errw := run("config", "set", "extract.max_cost", "20")
+		if code != ExitProblems || !strings.Contains(errw, "nothing was changed") || strings.Contains(errw, "Type yes") {
+			t.Errorf("%q: exit %d %q", text, code, errw)
+		}
+		if got := readFile(t, file); got != text {
+			t.Errorf("%q became %q", text, got)
+		}
+	}
+}
+
+// A number that TOML does not have is refused: written, the file could not be
+// read again.
+func TestConfigRefusesANumberTomlDoesNotHave(t *testing.T) {
+	file := configHome(t)
+	answers(t, "yes\n")
+	for _, c := range [][2]string{{"extract.max_cost", ".5"}, {"extract.max_cost", "0x1p3"}, {"extract.max_read", "09000"}} {
+		if code, _, errw := run("config", "set", c[0], c[1]); code != ExitProblems {
+			t.Errorf("%v: exit %d %q", c, code, errw)
+		}
+	}
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Errorf("a file was written: %v", err)
+	}
+}
+
+// The planar the settings name is the one forma runs.
+func TestConfigPlanarNamesTheProgramThatIsRun(t *testing.T) {
+	file := configHome(t)
+	bin := t.TempDir()
+	said := filepath.Join(bin, "ran")
+	program := filepath.Join(bin, "other-planar")
+	if err := os.WriteFile(program, []byte("#!/bin/sh\n: > '"+said+"'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", t.TempDir()+string(os.PathListSeparator)+"/usr/bin:/bin")
+	if err := os.WriteFile(file, []byte("planar = \""+program+"\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mustRun(t, "project", "list")
+	if _, err := os.Stat(said); err != nil {
+		t.Errorf("the named planar was not run: %v", err)
+	}
+}
