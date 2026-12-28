@@ -274,6 +274,7 @@ The home is `~/.forma`, or the folder `FORMA_HOME` names, which must be an
 absolute path. It must be outside the code repositories.
 
 ```
+<home>/config.toml          the settings, when any is set
 <home>/projects/<project name>/project.json
 <home>/projects/<project name>/graph/
 <home>/repositories.json
@@ -356,7 +357,8 @@ page says elsewhere. With one, the commands about projects (`.`, `project`,
 `link`, `check` of a project folder, and the viewer of one) use it too.
 
 `FORMA_PLANAR` names the Planar program by an absolute path; empty or `off`
-turns it off. Unset, `planar` is looked for on `PATH`.
+turns it off. Unset, the [`planar` setting](settings.md) says the same, and with
+none `planar` is looked for on `PATH`.
 
 ### What Forma tells and asks
 

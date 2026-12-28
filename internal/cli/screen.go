@@ -125,7 +125,7 @@ func (s *screenSource) viewerAction(p project.Project) etui.Action {
 
 // runAction hands the terminal to a command that runs a workflow.
 func runAction(key string, r runCommand, run func([]string, io.Writer, io.Writer) int, p project.Project, confirm string) etui.Action {
-	if _, err := centurion.Find("forma/" + Version); errors.Is(err, centurion.ErrNotInstalled) {
+	if _, err := findCenturion(); errors.Is(err, centurion.ErrNotInstalled) {
 		return cannot(key, r.word, errors.New(r.needsCenturion()))
 	}
 	return etui.Action{Key: key, Label: r.word, Confirm: confirm, Handover: func(ctx context.Context, in, out *os.File) error {
