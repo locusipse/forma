@@ -207,11 +207,6 @@ func read(rest string) (string, int, error) {
 	return strings.ReplaceAll(value, "_", ""), len(value), nil
 }
 
-// quote is a value without control characters as a TOML string.
-func quote(value string) string {
-	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(value) + `"`
-}
-
 // set returns the file with the written form of a value under name. It refuses
 // a result that could not be read back.
 func (f *file) set(name, written string) ([]byte, error) {
@@ -270,9 +265,9 @@ func (f *file) add(lines []string, name, written string) []string {
 // target is the file that path names: itself, or where its link leads. A link
 // that leads nowhere is refused: a write would put a plain file in its place.
 func target(path string) (string, error) {
-	real, err := filepath.EvalSymlinks(path)
+	to, err := filepath.EvalSymlinks(path)
 	if err == nil {
-		return real, nil
+		return to, nil
 	}
 	if info, lerr := os.Lstat(path); lerr == nil && info.Mode()&fs.ModeSymlink != 0 {
 		return "", fmt.Errorf("%s is a link that leads nowhere: mend it by hand", path)

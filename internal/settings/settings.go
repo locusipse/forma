@@ -249,6 +249,11 @@ func Check(home string) (Report, error) {
 	return report, nil
 }
 
+// quote is a value without control characters as a TOML string.
+func quote(value string) string {
+	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(value) + `"`
+}
+
 // A Change is one value that was checked and is not written yet.
 type Change struct {
 	Name, Value string
