@@ -23,6 +23,7 @@ import (
 
 	"github.com/locusipse/forma/internal/centurion"
 	"github.com/locusipse/forma/internal/project"
+	"github.com/locusipse/forma/internal/settings"
 	"github.com/locusipse/forma/loops"
 )
 
@@ -57,13 +58,31 @@ func signals() (context.Context, context.CancelFunc) {
 
 // find is this machine's Centurion, or why there is none.
 func (r runCommand) find(errw io.Writer) (*centurion.Centurion, int) {
-	c, err := centurion.Find("forma/" + Version)
+	c, err := findCenturion()
 	if errors.Is(err, centurion.ErrNotInstalled) {
 		return nil, unavailable(errw, r.needsCenturion())
 	} else if err != nil {
 		return nil, fail(errw, err)
 	}
 	return c, ExitOK
+}
+
+// findCenturion is Centurion, with the program the person has set for it.
+func findCenturion() (*centurion.Centurion, error) {
+	configured := ""
+	if os.Getenv("CENTURION") == "" {
+		h, err := project.DefaultHome()
+		if err != nil {
+			return nil, err
+		}
+		if configured, err = settings.Value(h.Dir, settings.Centurion); err != nil {
+			return nil, err
+		}
+		if configured == "" {
+			configured = os.Getenv(settings.InstalledCenturion)
+		}
+	}
+	return centurion.Find("forma/"+Version, configured)
 }
 
 // needsCenturion is what is said when Centurion is not installed.

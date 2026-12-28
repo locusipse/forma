@@ -132,6 +132,32 @@ class Command(unittest.TestCase):
         self.assertIn("git has no identity to commit with", ran.stderr)
         self.assertEqual({}, self.daemon.runs)
 
+    def settings(self, text):
+        self.demo.home.mkdir(parents=True, exist_ok=True)
+        (self.demo.home / "config.toml").write_text(text, encoding="utf-8")
+
+    def test_the_centurion_setting_names_the_program_that_is_run(self):
+        self.env.pop("CENTURION")
+        self.env["CENTURION_HOME"] = str(self.tmp / "no-centurion")
+        self.settings('centurion = "%s"\n' % (self.bin / "centurion"))
+        # The named program's daemon does not start: forma got as far as it.
+        ran = self.forma()
+        self.assertIn("Centurion's daemon did not start", ran.stderr)
+        self.assertIn('"workflow"', (self.bin / "commands").read_text())
+
+    def test_the_extract_settings_are_what_an_extract_is_started_with(self):
+        self.settings('[extract]\nmax_cost = 3\ndepth = "parts"\nmax_read = 9000\n')
+        daemon = self.serve()
+        running = subprocess.Popen([self.demo.forma, "extract"], cwd=self.demo.repositories["orders"], env=self.env,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(running.kill)
+        run = self.started()
+        daemon.ask(run, "gate-1", "Approve to start.")
+        running.communicate(timeout=60)
+        given = daemon.runs[run]["input"]
+        given = json.loads(given) if isinstance(given, str) else given
+        self.assertEqual(("parts", 3, 9000), (given["depth"], given["max_cost_usd"], given["max_read_bytes"]))
+
     def test_without_a_terminal_it_starts_says_how_to_answer_and_answers_nothing(self):
         daemon = self.serve()
         running = subprocess.Popen([self.demo.forma, "extract", "--max-cost", "3", "--depth", "parts"],

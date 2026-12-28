@@ -53,14 +53,18 @@ func (c *Centurion) ConfigFile() string {
 	return filepath.Join(dir, "config.toml")
 }
 
-// Find looks for the centurion command: $CENTURION, else on the PATH, else in
-// Centurion's home, where its installer puts it.
-func Find(client string) (*Centurion, error) {
+// Find looks for the centurion command: $CENTURION, else configured, the
+// program the person has set or else the installed default, else on the PATH,
+// else in Centurion's home, where its installer puts it.
+func Find(client, configured string) (*Centurion, error) {
 	dir, err := home()
 	if err != nil {
 		return nil, err
 	}
 	program := os.Getenv("CENTURION")
+	if program == "" {
+		program = configured
+	}
 	if program == "" {
 		program = "centurion"
 		if _, err := exec.LookPath(program); err != nil {

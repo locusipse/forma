@@ -26,10 +26,13 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/locusipse/forma/internal/settings"
 )
 
 // PlanarVariable names the Planar executable by an absolute path. Empty or
-// "off" turns Planar off; unset, "planar" is looked for on PATH.
+// "off" turns Planar off. Unset, the planar setting of the home says the same,
+// and with none "planar" is looked for on PATH.
 const PlanarVariable = "FORMA_PLANAR"
 
 // PlanarTimeout bounds one call of Planar. Tests shorten it.
@@ -92,8 +95,16 @@ var errPlanarOff = errors.New("planar is not used")
 func (h Home) WithPlanar(warn io.Writer) Home {
 	program, set := os.LookupEnv(PlanarVariable)
 	p := &planar{warn: warn, said: map[string]bool{}}
+	var unusable error
+	if !set {
+		program, unusable = settings.Value(h.Dir, settings.Planar)
+		set = program != ""
+	}
 	switch {
-	case set && (program == "" || program == "off"):
+	case unusable != nil:
+		// The file may say off: nothing is run in its place.
+		p.fail(unusable.Error())
+	case set && (program == "" || program == settings.Off):
 		return h
 	case set:
 		p.program = program
