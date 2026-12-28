@@ -123,3 +123,9 @@ operations produce a new version and preserve requirement IDs.
 
 The [Planar license notice](licenses/planar.txt) accompanies the adapted
 Baseline method.
+
+`make build` and `make build-explorer` write `bin/THIRD-PARTY-NOTICES.txt`, the
+licences of the third-party code in the program, with `scripts/notices.sh`. It
+goes with the program wherever the program is distributed. A vendored module
+without a licence stops it. Code or data that no vendored licence file covers
+is in [licenses/third-party/](licenses/third-party).

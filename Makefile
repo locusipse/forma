@@ -14,9 +14,11 @@ go-check:
 	go vet ./...
 	go test -timeout 30m ./...
 
-# make build: a static forma binary in bin/.
+# make build: a static forma binary in bin/, with the licences of the
+# third-party code in it beside it.
 build:
 	CGO_ENABLED=0 go build -trimpath -o bin/forma ./cmd/forma
+	sh scripts/notices.sh bin/THIRD-PARTY-NOTICES.txt
 
 host-test:
 	@test -n "$(HOST_IMAGE)" || { echo 'Set HOST_IMAGE to a local image containing both hosts'; exit 2; }
@@ -44,3 +46,4 @@ build-explorer: check-explorer
 	mkdir -p internal/cli/explorer_dist
 	cp "$(EXPLORER_DIR)/dist/index.html" "$(EXPLORER_DIR)/dist/prototype.js" internal/cli/explorer_dist/
 	CGO_ENABLED=0 go build -trimpath -tags explorer -o bin/forma ./cmd/forma
+	sh scripts/notices.sh bin/THIRD-PARTY-NOTICES.txt "$(EXPLORER_DIR)/dist/THIRD-PARTY-NOTICES.txt"
