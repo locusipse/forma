@@ -44,8 +44,24 @@ class Notices(unittest.TestCase):
             self.assertTrue(files, module)
             for file in files:
                 self.assertIn(file.read_text(), notices, module)
-        for text in ("The Go Authors", "UNICODE LICENSE V3", "SQLite is in the public domain"):
+        for text in ("The Go Authors", "UNICODE LICENSE V3", "SQLite is in the public domain",
+                     "Alexei Boronine", "Nicholas Marriott", "Vita Nuova"):
             self.assertIn(text, notices)
+
+    def test_a_sqlite_text_for_another_version_is_refused(self):
+        copy = self.dir / "copy"
+        for part in ("scripts", "licenses"):
+            shutil.copytree(ROOT / part, copy / part)
+        shutil.copy(ROOT / "go.mod", copy / "go.mod")
+        (copy / "vendor").mkdir()
+        text = (ROOT / "vendor" / "modules.txt").read_text()
+        (copy / "vendor" / "modules.txt").write_text(
+            text.replace("go-sqlite3-wasm/v6 v", "go-sqlite3-wasm/v6 v9")
+        )
+        result = run(copy, self.out)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("another go-sqlite3-wasm", result.stderr)
+        self.assertFalse(self.out.exists())
 
     def test_a_module_without_a_licence_is_refused(self):
         copy = self.dir / "copy"

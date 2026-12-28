@@ -1,7 +1,7 @@
 SQLite, and the C library it is translated with
 
 forma holds SQLite and some of its extensions, translated to Go and vendored as
-github.com/ncruces/go-sqlite3-wasm. SQLite is in the public domain
+github.com/ncruces/go-sqlite3-wasm/v6 v6.8.35500. SQLite is in the public domain
 (https://sqlite.org/copyright.html). The C library translated with it is
 libc-gen, of github.com/ncruces/wasm2go, under this licence (the LICENSE file of
 its tag v0.4.25, the version that made the translation):
