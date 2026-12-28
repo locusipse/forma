@@ -254,7 +254,9 @@ given on the screen.
 | 3 | Centurion or Claude Code cannot be used: not installed, too old, the folder not listed, or a daemon that does not start. Nothing of Forma's is changed |
 | 4 | It waits for an answer and there is no terminal |
 
-`forma` finds Centurion as `$CENTURION`, else `centurion` on the `PATH`, else
+`forma` finds Centurion as `$CENTURION`, else the
+[`centurion` setting](../docs/guides/settings.md), else the installed default
+`$FORMA_INSTALLED_CENTURION`, else `centurion` on the `PATH`, else
 `bin/centurion` in Centurion's home. It reads the run and answers it over the
 daemon's socket
 ([Centurion's run contract](https://github.com/locusipse/centurion/blob/main/docs/run-contract.md)),

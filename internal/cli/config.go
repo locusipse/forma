@@ -28,12 +28,13 @@ var person = func() io.Reader {
 }
 
 func runConfig(args []string, out, errw io.Writer) int {
-	set := newFlags("config", "list | set <name> <value> | check", errw)
+	set := newFlags("config", "list | set <name> <value> | unset <name> | check", errw)
 	asJSON := set.Bool("json", false, "list and check: print one JSON document")
 	usage := set.Usage
 	set.Usage = func() {
 		usage()
 		fmt.Fprintln(errw, "\nSettings are in config.toml of Forma's home; an environment variable overrides it.")
+		fmt.Fprintln(errw, "unset returns a setting to its default by removing its line.")
 		fmt.Fprintln(errw, "Exit codes: 0 done, 1 a value is refused or the file cannot be used, 2 bad usage,")
 		fmt.Fprintln(errw, "4 the setting widens what a run may do and there is no person at a terminal.")
 	}
@@ -41,7 +42,7 @@ func runConfig(args []string, out, errw io.Writer) int {
 	if !ok {
 		return code
 	}
-	if len(pos) == 0 || !(pos[0] == "set" && len(pos) == 3 && !*asJSON || (pos[0] == "list" || pos[0] == "check") && len(pos) == 1) {
+	if len(pos) == 0 || !(pos[0] == "set" && len(pos) == 3 && !*asJSON || pos[0] == "unset" && len(pos) == 2 && !*asJSON || (pos[0] == "list" || pos[0] == "check") && len(pos) == 1) {
 		set.Usage()
 		return ExitUsage
 	}
@@ -72,8 +73,11 @@ func runConfig(args []string, out, errw io.Writer) int {
 				widens = "yes"
 			}
 			source := e.Source
-			if source == "env" {
+			switch source {
+			case "env":
 				source += " " + e.Env
+			case "installed":
+				source += " " + e.InstalledEnv
 			}
 			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", e.Name, plain(e.Value), source, plain(e.Default), widens, e.Allowed)
 		}
@@ -104,21 +108,39 @@ func runConfig(args []string, out, errw io.Writer) int {
 		}
 		return code
 	}
-	change, err := settings.Prepare(h.Dir, pos[1], pos[2])
+	var change settings.Change
+	inFile := true
+	if pos[0] == "unset" {
+		change, inFile, err = settings.Unset(h.Dir, pos[1])
+	} else {
+		change, err = settings.Prepare(h.Dir, pos[1], pos[2])
+	}
 	if err != nil {
 		return refused(err)
+	}
+	if !inFile {
+		fmt.Fprintf(out, "%s is not set in %s; nothing was changed\n", change.Name, settings.Path(h.Dir))
+		return ExitOK
+	}
+	// What a person types to make the change, and what they are asked.
+	words, question := "", ""
+	if pos[0] == "unset" {
+		words, question = "unset "+change.Name, "Return it to its default?"
+	} else {
+		words = "set " + change.Name + " " + shellWord(change.Value)
+		question = fmt.Sprintf("Set it to %q?", change.Value)
 	}
 	if change.Widens != "" {
 		in := person()
 		if in == nil {
 			fmt.Fprintf(errw, "forma: %s widens what a run may do (%s), so only a person at a terminal sets it; nothing was changed.\n"+
-				"Ask the person to run, in a terminal: forma config set %s %s\n", change.Name, change.Widens, change.Name, shellWord(change.Value))
+				"Ask the person to run, in a terminal: forma config %s\n", change.Name, change.Widens, words)
 			return ExitWaiting
 		}
-		fmt.Fprintf(errw, "%s widens what a run may do: %s.\nSet it to %q? Type yes: ", change.Name, change.Widens, change.Value)
+		fmt.Fprintf(errw, "%s widens what a run may do: %s.\n%s Type yes: ", change.Name, change.Widens, question)
 		answer, _ := bufio.NewReader(in).ReadString('\n')
 		if strings.TrimSpace(answer) != "yes" {
-			fmt.Fprintln(errw, "forma: not set; nothing was changed")
+			fmt.Fprintln(errw, "forma: not agreed; nothing was changed")
 			return ExitProblems
 		}
 	}
@@ -126,7 +148,11 @@ func runConfig(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return refused(err)
 	}
-	fmt.Fprintf(out, "set %s = %s in %s\n", change.Name, plain(change.Value), path)
+	if pos[0] == "unset" {
+		fmt.Fprintf(out, "unset %s in %s\n", change.Name, path)
+	} else {
+		fmt.Fprintf(out, "set %s = %s in %s\n", change.Name, plain(change.Value), path)
+	}
 	if change.Overridden != "" {
 		fmt.Fprintf(errw, "forma: %s is set and wins over the file\n", change.Overridden)
 	}

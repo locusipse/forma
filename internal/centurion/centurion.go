@@ -54,8 +54,8 @@ func (c *Centurion) ConfigFile() string {
 }
 
 // Find looks for the centurion command: $CENTURION, else configured, the
-// program the person has set, else on the PATH, else in Centurion's home, where
-// its installer puts it.
+// program the person has set or else the installed default, else on the PATH,
+// else in Centurion's home, where its installer puts it.
 func Find(client, configured string) (*Centurion, error) {
 	dir, err := home()
 	if err != nil {

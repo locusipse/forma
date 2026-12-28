@@ -11,13 +11,14 @@ that a test compares with what the program writes.
 |---|---|
 | `forma config list [--json]` | Every setting, its value and where that is set |
 | `forma config set <name> <value>` | Checks the value, then writes it |
+| `forma config unset <name>` | Returns a setting to its default by removing its line; the rest of the file stays. What the file does not set is said so, with exit 0 |
 | `forma config check [--json]` | Checks every value of the file and of the environment |
 
 | Exit code | Meaning |
 |---|---|
 | 0 | Done |
 | 1 | A value is refused, `check` found a problem, a change was not agreed, or the file cannot be used. Nothing was changed |
-| 2 | Bad usage: the command line is not one of the three |
+| 2 | Bad usage: the command line is not one of these |
 | 4 | The setting widens what a run may do and there is no person at a terminal. Nothing was changed |
 
 A Forma without `config` exits 2.
@@ -32,15 +33,23 @@ A Forma without `config` exits 2.
 | `extract.max_read` | integer | `60000` | 8000 to 150000 (bytes) | `--max-read` | no |
 | `planar` | program | looked for on `PATH` | an absolute path of a program, or `off` | `FORMA_PLANAR` | yes |
 
+## Installed defaults
+
+What installs Forma may name the Centurion of that install in
+`FORMA_INSTALLED_CENTURION`. It stands below the file and above the search on
+`PATH`, so a `centurion` setting of yours holds in an install. `CENTURION`,
+which you set yourself, wins over both. `list` shows such a value with the
+source `installed`.
+
 The `extract` settings stand for a flag that is not given to `forma extract`.
 
 ## Widening
 
-`config set` changes a setting that widens what a run may do (a program Forma
+`config set` and `config unset` change a setting that widens what a run may do (a program Forma
 runs, or the money it may spend) only when a person at a terminal types `yes`.
 This holds for every change of it, a lower limit too. Without a terminal, as
-for a script or an agent, `set` stops and prints the command for the person to
-run. Only `set` is gated: an environment variable, a flag and an edit of the
+for a script or an agent, they stop and print the command for the person to
+run. Unsetting what is not set needs nobody. Only these two are gated: an environment variable, a flag and an edit of the
 file are not.
 
 ## The file
@@ -63,7 +72,7 @@ the file and the line: nothing is then read from the file or written to it.
 `set` rewrites the one value and keeps the comments and the keys it does not
 know; of two at once, the second waits for the first. A `config.toml` that is a
 link is written where it leads, and a link that leads nowhere is refused. To
-return a setting to its default, remove its line.
+return a setting to its default, use `config unset` or remove its line.
 
 A value that is not allowed, or a line that is not read, stops `forma extract`
 and the commands that start Centurion; for Planar it is reported once and
@@ -81,7 +90,9 @@ Planar is not used.
 
 A setting holds `name`, `kind` (`program`, `money`, `integer` or `choice`),
 `default`, `value` (both strings; `""` is no value), `source` (`default`,
-`file` or `env`), `env` (the overriding variable, `""` when there is none),
+`installed`, `file` or `env`), `env` (the overriding variable, `""` when there
+is none), `installed_env` (the variable of an installed default, only where
+there is one),
 `allowed` (`choices`, or `min` and `max`, or a `note` in words) and `widens`
 (a boolean).
 

@@ -78,6 +78,9 @@ func findCenturion() (*centurion.Centurion, error) {
 		if configured, err = settings.Value(h.Dir, settings.Centurion); err != nil {
 			return nil, err
 		}
+		if configured == "" {
+			configured = os.Getenv(settings.InstalledCenturion)
+		}
 	}
 	return centurion.Find("forma/"+Version, configured)
 }

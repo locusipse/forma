@@ -216,8 +216,27 @@ func (f *file) set(name, written string) ([]byte, error) {
 	} else {
 		lines = f.add(lines, name, written)
 	}
+	return f.written(name, lines)
+}
+
+// unset returns the file without the line of name. A file that does not set it
+// comes back as it is.
+func (f *file) unset(name string) ([]byte, error) {
+	lines := slices.Clone(f.lines)
+	if e, there := f.entries[name]; there {
+		lines = slices.Delete(lines, e.line, e.line+1)
+	}
+	return f.written(name, lines)
+}
+
+// written is what the file holds with these lines. It refuses a result that
+// could not be read back.
+func (f *file) written(name string, lines []string) ([]byte, error) {
 	if _, err := parse(f.path, lines); err != nil {
 		return nil, fmt.Errorf("%s cannot be written into %s as it is, mend it by hand (%w)", name, f.path, err)
+	}
+	if len(lines) == 0 {
+		return nil, nil
 	}
 	return []byte(strings.Join(lines, "\n") + "\n"), nil
 }

@@ -6,9 +6,10 @@
       "name": "centurion",
       "kind": "program",
       "default": "",
-      "value": "",
-      "source": "default",
+      "value": "/installed/centurion",
+      "source": "installed",
       "env": "CENTURION",
+      "installed_env": "FORMA_INSTALLED_CENTURION",
       "allowed": {
         "note": "an absolute path of a program"
       },

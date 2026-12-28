@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -17,7 +18,7 @@ func configHome(t *testing.T) string {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("FORMA_HOME", home)
-	for _, name := range []string{"FORMA_PLANAR", "CENTURION"} {
+	for _, name := range []string{"FORMA_PLANAR", "CENTURION", "FORMA_INSTALLED_CENTURION"} {
 		t.Setenv(name, "")
 		os.Unsetenv(name)
 	}
@@ -107,6 +108,7 @@ func TestConfigWideningNeedsAPerson(t *testing.T) {
 func TestTheContractOfTheSettings(t *testing.T) {
 	file := configHome(t)
 	t.Setenv("FORMA_PLANAR", "off")
+	t.Setenv("FORMA_INSTALLED_CENTURION", "/installed/centurion")
 	if err := os.WriteFile(file, []byte("[extract]\nmax_cost = 20\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -229,5 +231,93 @@ func TestConfigPlanarNamesTheProgramThatIsRun(t *testing.T) {
 	mustRun(t, "project", "list")
 	if _, err := os.Stat(said); err != nil {
 		t.Errorf("the named planar was not run: %v", err)
+	}
+}
+
+func TestConfigUnsetRemovesTheLineAndKeepsTheRest(t *testing.T) {
+	file := configHome(t)
+	if err := os.WriteFile(file, []byte(written), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// A setting that widens nothing needs nobody.
+	mustRun(t, "config", "unset", "extract.max_read")
+	want := strings.Replace(written, "max_read = 9000 # per turn\n", "", 1)
+	if got := readFile(t, file); got != want {
+		t.Errorf("file:\n%s\nwant:\n%s", got, want)
+	}
+	code, out, errw := run("config", "unset", "extract.max_read")
+	if code != ExitOK || !strings.Contains(out, "is not set") || readFile(t, file) != want {
+		t.Errorf("again: exit %d %q %q", code, out, errw)
+	}
+	if code, _, _ := run("config", "unset", "note"); code != ExitProblems {
+		t.Errorf("not a setting: exit %d", code)
+	}
+}
+
+func TestConfigUnsetOfAWideningSettingNeedsAPerson(t *testing.T) {
+	file := configHome(t)
+	// What is not set needs nobody, and makes no file.
+	mustRun(t, "config", "unset", "extract.max_cost")
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Errorf("a file was written: %v", err)
+	}
+	const set = "[extract]\nmax_cost = 5\n"
+	if err := os.WriteFile(file, []byte(set), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, _, errw := run("config", "unset", "extract.max_cost")
+	if code != ExitWaiting || !strings.Contains(errw, "forma config unset extract.max_cost") {
+		t.Errorf("nobody there: exit %d %q", code, errw)
+	}
+	answers(t, "no\n")
+	if code, _, _ := run("config", "unset", "extract.max_cost"); code != ExitProblems || readFile(t, file) != set {
+		t.Errorf("not agreed: exit %d %q", code, readFile(t, file))
+	}
+	answers(t, "yes\n")
+	mustRun(t, "config", "unset", "extract.max_cost")
+	if got := readFile(t, file); got != "[extract]\n" {
+		t.Errorf("file %q", got)
+	}
+	if err := os.WriteFile(file, []byte(set+"not a line\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, errw := run("config", "unset", "extract.max_cost"); code != ExitProblems || !strings.Contains(errw, "config.toml:3:") {
+		t.Errorf("unreadable: exit %d %q", code, errw)
+	}
+}
+
+// The installed default ranks below the file, and CENTURION above both.
+func TestConfigAnInstalledCenturionRanksBelowTheFile(t *testing.T) {
+	file := configHome(t)
+	bin := t.TempDir()
+	named := func(name string) string {
+		program := filepath.Join(bin, name)
+		if err := os.WriteFile(program, []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return program
+	}
+	installed, mine, variable := named("installed"), named("mine"), named("variable")
+	t.Setenv("FORMA_INSTALLED_CENTURION", installed)
+	uses := func(program, source string) {
+		t.Helper()
+		c, err := findCenturion()
+		if err != nil || c.Program != program {
+			t.Errorf("%v %v, want %s", c, err, program)
+		}
+		if _, out, _ := run("config", "list"); !regexp.MustCompile(`centurion +` + regexp.QuoteMeta(program) + ` +` + source + ` `).MatchString(out) {
+			t.Errorf("list, want %s %s:\n%s", program, source, out)
+		}
+	}
+	uses(installed, "installed FORMA_INSTALLED_CENTURION")
+	if err := os.WriteFile(file, []byte("centurion = \""+mine+"\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	uses(mine, "file")
+	t.Setenv("CENTURION", variable)
+	uses(variable, "env CENTURION")
+	t.Setenv("FORMA_INSTALLED_CENTURION", filepath.Join(bin, "gone"))
+	if code, out, _ := run("config", "check"); code != ExitProblems || !strings.Contains(out, "refused (installed)") {
+		t.Errorf("check: exit %d %q", code, out)
 	}
 }

@@ -36,6 +36,9 @@ const (
 	Depth      = "extract.depth"
 	planarEnv  = "FORMA_PLANAR"
 	programEnv = "CENTURION"
+	// InstalledCenturion is set by what installed Forma: the program to use
+	// when neither CENTURION nor the settings file names one.
+	InstalledCenturion = "FORMA_INSTALLED_CENTURION"
 )
 
 // Allowed says which values a setting takes.
@@ -59,13 +62,14 @@ func (a Allowed) String() string {
 type setting struct {
 	name, kind, standard string
 	env                  string // the variable that overrides the file, if any
+	installed            string // the variable the file overrides, if any
 	allowed              Allowed
 	widens               string // what it widens; "" when it widens nothing
 }
 
 // all are the settings. An empty default of a program means it is found on PATH.
 var all = []setting{
-	{name: Centurion, kind: "program", env: programEnv, allowed: Allowed{Note: "an absolute path of a program"},
+	{name: Centurion, kind: "program", env: programEnv, installed: InstalledCenturion, allowed: Allowed{Note: "an absolute path of a program"},
 		widens: "it is a program Forma runs"},
 	{name: Depth, kind: "choice", standard: "features", allowed: Allowed{Choices: []string{"systems", "parts", "features"}}},
 	{name: MaxCost, kind: "money", standard: "10", allowed: Allowed{Min: 0.05, Max: 50},
@@ -128,6 +132,14 @@ func (s setting) fromEnv() (string, bool) {
 	return value, set && value != ""
 }
 
+// fromInstall is the installed default, "" when there is none.
+func (s setting) fromInstall() string {
+	if s.installed == "" {
+		return ""
+	}
+	return os.Getenv(s.installed)
+}
+
 // checkEnv refuses an override that cannot work: CENTURION may name a program
 // on PATH, and FORMA_PLANAR is an absolute path or off.
 func (s setting) checkEnv(value string) error {
@@ -168,14 +180,16 @@ func Value(home, name string) (string, error) {
 
 // An Entry is one setting as it is now.
 type Entry struct {
-	Name    string  `json:"name"`
-	Kind    string  `json:"kind"`
-	Default string  `json:"default"`
-	Value   string  `json:"value"`
-	Source  string  `json:"source"` // default, file or env
-	Env     string  `json:"env"`
-	Allowed Allowed `json:"allowed"`
-	Widens  bool    `json:"widens"`
+	Name    string `json:"name"`
+	Kind    string `json:"kind"`
+	Default string `json:"default"`
+	Value   string `json:"value"`
+	Source  string `json:"source"` // default, installed, file or env
+	Env     string `json:"env"`
+	// InstalledEnv names the variable of an installed default.
+	InstalledEnv string  `json:"installed_env,omitempty"`
+	Allowed      Allowed `json:"allowed"`
+	Widens       bool    `json:"widens"`
 }
 
 // A Listing is every setting of the home.
@@ -194,7 +208,10 @@ func List(home string) (Listing, error) {
 	}
 	for _, s := range all {
 		entry := Entry{Name: s.name, Kind: s.kind, Default: s.standard, Value: s.standard, Source: "default",
-			Env: s.env, Allowed: s.allowed, Widens: s.widens != ""}
+			Env: s.env, InstalledEnv: s.installed, Allowed: s.allowed, Widens: s.widens != ""}
+		if value := s.fromInstall(); value != "" {
+			entry.Value, entry.Source = value, "installed"
+		}
 		if e, set := f.entries[s.name]; set {
 			entry.Value, entry.Source = e.value, "file"
 		}
@@ -230,6 +247,12 @@ func Check(home string) (Report, error) {
 		return report, err
 	}
 	for _, s := range all {
+		if value := s.fromInstall(); value != "" {
+			if _, err := exec.LookPath(value); err != nil {
+				report.Problems = append(report.Problems, Problem{s.name, "installed",
+					fmt.Sprintf("%s names %q, which is not a program that can be run", s.installed, value)})
+			}
+		}
 		if e, set := f.entries[s.name]; set {
 			if err := s.check(e.value); err != nil {
 				report.Problems = append(report.Problems, Problem{s.name, "file", err.Error()})
@@ -264,6 +287,7 @@ type Change struct {
 	Overridden string
 
 	path, written string
+	unset         bool
 }
 
 // Prepare checks a value and writes nothing.
@@ -289,6 +313,30 @@ func Prepare(home, name, value string) (Change, error) {
 	return c, nil
 }
 
+// Unset checks that a setting can be taken out of the file and writes nothing.
+// set is false when the file does not set it.
+func Unset(home, name string) (change Change, set bool, err error) {
+	s, err := find(name)
+	if err != nil {
+		return Change{}, false, err
+	}
+	c := Change{Name: name, Widens: s.widens, path: Path(home), unset: true}
+	if _, overridden := s.fromEnv(); overridden {
+		c.Overridden = s.env
+	}
+	f, err := load(c.path)
+	if err != nil {
+		return Change{}, false, err
+	}
+	if _, set = f.entries[name]; !set {
+		return c, false, nil
+	}
+	if _, _, err := c.next(); err != nil {
+		return Change{}, false, err
+	}
+	return c, true, nil
+}
+
 // next is the file the change writes, which for a link is where it leads, and
 // what it then holds.
 func (c Change) next() (string, []byte, error) {
@@ -299,6 +347,10 @@ func (c Change) next() (string, []byte, error) {
 	f, err := load(path)
 	if err != nil {
 		return "", nil, err
+	}
+	if c.unset {
+		data, err := f.unset(c.Name)
+		return path, data, err
 	}
 	data, err := f.set(c.Name, c.written)
 	return path, data, err
