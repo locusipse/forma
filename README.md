@@ -30,7 +30,7 @@ one. A node in one project can require what another project exposes, with
 
 ## Status
 
-Status (2026-12-22): version 0.6.0 ships six shapes as Markdown skills, with
+Status (2026-12-28): version 0.7.0 ships six shapes as Markdown skills, with
 amendment and regeneration of finished versions, and seven skills for the
 architecture graph (below), which edit its node folders (`node.json` manifests
 and the files they list). The graph skills and the shapes have model-free evals in
@@ -41,12 +41,11 @@ authoring protocol, and that each graph skill (`author`, `gap-check`, `steer`,
 `architect`, `capture`, `shape-check`, `queue`) links the graph loop and format references and the questions it may stop on; it does not check the links inside the artifacts a shape writes. In the [recorded host trial](docs/guides/host-authoring.md#recorded-trial),
 Codex CLI 0.174.0 loaded the installed plugin and authored a finished
 specification, and Claude Code 2.1.346 did the same on 2026-12-14. The
-repository is private; the documented installation is from a local checkout.
+documented installation of the plugin is from a local checkout.
 
 ## Getting started
 
-Access to the private repository is required. In a checkout of this
-repository, run the two commands for your host.
+In a checkout of this repository, run the two commands for your host.
 
 ```sh
 # Claude Code
