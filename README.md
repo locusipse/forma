@@ -30,7 +30,7 @@ one. A node in one project can require what another project exposes, with
 
 ## Status
 
-Status (2026-12-22): version 0.6.0 ships six shapes as Markdown skills, with
+Status (2026-12-28): version 0.7.0 ships six shapes as Markdown skills, with
 amendment and regeneration of finished versions, and seven skills for the
 architecture graph (below), which edit its node folders (`node.json` manifests
 and the files they list). The graph skills and the shapes have model-free evals in
