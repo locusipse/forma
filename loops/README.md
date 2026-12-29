@@ -1,5 +1,10 @@
 # Loops
 
+This page describes `main`. Forma 0.3.0 has no `forma queue`, its `forma intake`
+starts no run, and its `forma extract` runs on Centurion 0.4.0. On `main` all
+three need a Centurion newer than 0.4.0, which is not released yet: build it
+from Centurion's `main`.
+
 A loop drives the plugin's skills when no author is at the prompt. It is a
 workflow file for [Centurion](https://github.com/locusipse/centurion), which
 runs it: Forma runs no workflow, and the `forma` program and the plugin need
@@ -276,16 +281,15 @@ or program:
 
 ```sh
 forma workflows
-cp loops/queue/queue/rehearsal.json "$FORMA_HOME/workflows/queue/"
-centurion workflow rehearse "$FORMA_HOME/workflows/queue"
+cp loops/queue/queue/rehearsal.json "${FORMA_HOME:-$HOME/.forma}/workflows/queue/"
+centurion workflow rehearse "${FORMA_HOME:-$HOME/.forma}/workflows/queue"
 ```
 
 `make test` checks without Centurion that the steps, gates and children a script
 names are listed, and rehearses all of them when `CENTURION` names a Centurion
 that can. A change to a script changes its manifest and its cases with it. The
 source of a bundle stays at version 1: `forma` writes the version from what the
-folder holds. To rehearse one, copy its `rehearsal.json` into its folder under
-the one `forma workflows` writes and rehearse that.
+folder holds.
 
 ## Extract
 

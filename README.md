@@ -14,7 +14,8 @@ with a JSON manifest for each node in a project's `graph/` folder, states its sy
 a `forma` program in Go checks it, draws views of it and generates specs and
 a build plan from it. The program never calls a model. Seven more skills in
 the plugin write, change and review the graph for you, and a
-[queue loop](loops/README.md) for Centurion drives one of them. See the
+[queue loop](loops/README.md) for Centurion drives one of them (`forma queue`
+needs a release after 0.3.0). See the
 [architecture graph guide](docs/guides/graph.md). Forma runs no build: it
 [tells a builder](docs/guides/graph.md#building-from-a-design) what to build,
 says what is built and loads the results.
@@ -141,3 +142,7 @@ licences of the third-party code in the program, with `scripts/notices.sh`. It
 goes with the program wherever the program is distributed. A vendored module
 without a licence stops it. Code or data that no vendored licence file covers
 is in [licenses/third-party/](licenses/third-party).
+
+## License
+
+Forma is under the [MIT license](LICENSE).
