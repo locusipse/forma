@@ -39,6 +39,19 @@ func (c *Centurion) Connect(ctx context.Context) (*Conn, error) {
 	if err != nil {
 		return nil, err
 	}
+	return usable(conn)
+}
+
+// Join connects to the daemon of the database only when one already answers.
+func (c *Centurion) Join(ctx context.Context) (*Conn, error) {
+	conn, err := dial(ctx, c.Database+".sock", c.Client)
+	if err != nil {
+		return nil, err
+	}
+	return usable(conn)
+}
+
+func usable(conn *Conn) (*Conn, error) {
 	for _, op := range needed {
 		if !slices.Contains(conn.Ops, op) {
 			conn.Close()

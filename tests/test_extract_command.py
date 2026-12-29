@@ -94,6 +94,8 @@ class Command(unittest.TestCase):
         standin.programs(self.bin, str(self.folder), old=True)
         self.refused("needs a Centurion newer than 0.4.0")
         self.assertNotIn('"install"', (self.bin / "commands").read_text())
+        # The person is about to update: a daemon of the old one, started now, would go on serving.
+        self.assertFalse(Path(str(self.database) + ".serve.log").exists(), "a daemon was started")
 
     def test_a_folder_that_is_not_listed_is_told_and_the_config_is_not_written(self):
         standin.programs(self.bin, str(self.tmp / "another"))

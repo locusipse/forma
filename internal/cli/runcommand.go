@@ -288,8 +288,9 @@ func (r runCommand) stop(ctx context.Context, c *centurion.Centurion, conn *cent
 }
 
 // activeHere is the active run of the project named, or of the current
-// directory, if there is one. It asks nothing of the person and says nothing:
-// a Centurion that is too old to start a run can still show the one it has.
+// directory, if a daemon that already answers has one. It asks nothing of the
+// person and says nothing. It starts no daemon: with a Centurion that is too old
+// to start a run, the person is about to update it.
 func (r runCommand) activeHere(ctx context.Context, c *centurion.Centurion, h project.Home, args []string) (run shownRun, ok bool) {
 	var p project.Project
 	var err error
@@ -304,7 +305,7 @@ func (r runCommand) activeHere(ctx context.Context, c *centurion.Centurion, h pr
 	if err != nil {
 		return run, false
 	}
-	conn, err := c.Connect(ctx)
+	conn, err := c.Join(ctx)
 	if err != nil {
 		return run, false
 	}
