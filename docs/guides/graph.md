@@ -20,7 +20,12 @@ changing a graph: `forma impact`, `forma record`, `forma drop`, `forma ask`,
 `forma intake` and `forma propose`. `forma record --since` only reads, listing what changed
 status since a commit. The other commands are about projects, and the
 [projects guide](projects.md) covers them: `forma .`, `forma project`,
-`forma link` and `forma explorer`. These are all of the program's commands.
+`forma link` and `forma explorer`. `forma config` sets what can be set on a
+machine ([settings guide](settings.md)), `forma queue` starts the
+[queue loop](../../loops/README.md#the-queue-loop) and `forma skill show`
+prints a plugin skill's file. These are all of the program's commands.
+`forma queue`, `forma skill show` and the loop that `forma intake` starts are
+not in Forma 0.3.0; they need a release after it.
 
 ## The files
 
@@ -119,7 +124,7 @@ answer, or by [`forma ask`](#forma-ask---json-dir-file---), which takes one as
 JSON and writes its folder.
 
 A fourth kind of record, the `drop`, is material and nothing to decide
-([The inbox](#forma-drop---name-name-dir-file---)).
+([The inbox](#forma-drop---name-name---product-name-dir-file---)).
 
 A decision is replaced by another decision: `supersedes` and `supersededBy`
 name one, never the decision itself. A record cites another in `cites`, each
@@ -127,7 +132,7 @@ as `{"ref", "superseded"}`; citing a decision that is superseded needs
 `"superseded": true` on the cite, or the citation is an `uncited-supersede`
 error. A record's status moves only with `forma record`, which writes that one
 value in `node.json` and leaves every other byte
-([below](#forma-record-dir-ref-status---by-ref)).
+([below](#forma-record---by-ref---answer-option---notes-text---if-hash-hash-dir-ref-status)).
 
 Every node but a record may carry `"status": "parked"`. A parked node is left
 out of the build plan and of the projections, and it stays in the graph: a
@@ -1618,6 +1623,9 @@ proposals, with its `manifest` as text; the change sets from this drop that were
 sent back, with their notes (`sent_back`); and `graph`, the hash of those nodes,
 which, unlike the hash results carry, asking or answering a question changes.
 It changes nothing.
+
+In Forma 0.3.0 `forma intake` only prints a drop; what follows needs a release
+after 0.3.0 and a Centurion newer than 0.4.0.
 
 `forma intake` with no drop starts the
 [intake loop](../../loops/README.md#the-intake-loop) on the new drops, or comes

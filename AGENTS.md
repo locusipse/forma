@@ -24,7 +24,7 @@ ledger services.
 | Building from a design. Forma runs no build: `forma units` (`internal/cli/units.go`) tells a builder the units and their evals (`internal/build/`, which also reads the commits that built them) and `forma green` (`internal/cli/green.go`) whether a part is ready. The commit of a built unit and the answer of `forma units` are a contract with builders, kept in `testdata/contract/` and tested by `internal/cli/contract_test.go` (with `green.json` and `green-yes.json`, answers of `forma green --json`; `-run TestTheContract -update` rewrites the answers); change either only on purpose | [Graph guide](docs/guides/graph.md#building-from-a-design), `internal/cli/units_test.go`, `green_test.go` |
 | Settings: `forma config`, `config.toml` of Forma's home and the listing programs read (`internal/settings/`, `internal/cli/config.go`, `testdata/contract/config.json`); a setting added there is in the guide | [Settings guide](docs/guides/settings.md), `internal/cli/config_test.go` |
 | Writing and plugin packaging | [Project standards](https://github.com/locusipse/project-standards) |
-| Branches, commits and pull requests | [Git rules](https://github.com/locusipse/project-standards/blob/main/general/git.md) |
+| Branches, commits and pull requests | [Contributing](CONTRIBUTING.md), [Git rules](https://github.com/locusipse/project-standards/blob/main/general/git.md) |
 
 Keep each shape’s method and templates together under its skill directory.
 The `forma` program is Go with no cgo. Its two modules are the SQLite
@@ -38,4 +38,4 @@ binary is about 25 MB.
 Before reporting done, run `make test` (`gofmt`, `go vet` and `go test`, then
 the package checks, then the model-free layer of the skill evals) and
 `git diff --check`. For packaging
-changes also run the two-host smoke test described in the architecture.
+changes also run `make host-test HOST_IMAGE=<image>` (`tests/hosts.sh`).

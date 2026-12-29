@@ -218,7 +218,8 @@ exits 1. Outside a git repository it changes nothing and exits 1.
 
 `forma extract [project]` draws the graph of a project from the code of its
 repositories, one approval at a time. It needs a
-[Centurion](https://github.com/locusipse/centurion) newer than 0.4.0. In a
+[Centurion](https://github.com/locusipse/centurion) newer than 0.4.0 (Forma
+0.3.0 runs on 0.4.0). In a
 repository that no project claims it asks what `forma .` asks. See
 [extract](../../loops/README.md#extract).
 
