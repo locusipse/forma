@@ -65,6 +65,11 @@ def main():
     if args.daemon:
         centurion += ["--daemon", args.daemon]
 
+    # A Centurion without this command answers with the help of `workflow`, and takes no manifest of the loops' form.
+    known = subprocess.run([*centurion, "workflow", "convert", "--help"], capture_output=True, text=True)
+    if "workflow convert" not in known.stdout:
+        sys.exit(f"install: {centurion[0]} is older than the loops: they need one that has `centurion workflow convert`")
+
     paths = {
         "/REPLACE/WITH/PROJECT": str(project),
         "/REPLACE/WITH/FORMA/PROGRAM": str(forma),

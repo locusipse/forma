@@ -203,8 +203,8 @@ func (r runCommand) centurionFailed(errw io.Writer, c *centurion.Centurion, err 
 	var daemon *centurion.DaemonError
 	switch {
 	case errors.Is(err, centurion.ErrTooOld):
-		return unavailable(errw, r.word+" needs a newer Centurion than "+c.Program+
-			": update it, stop its daemon with centurion serve stop, then run forma "+r.word+" again")
+		return unavailable(errw, r.word+" needs "+centurion.Needed+", and "+c.Program+" is older: update it, "+
+			"stop its daemon with centurion serve stop, then run forma "+r.word+" again")
 	case errors.As(err, &daemon):
 		return unavailable(errw, daemon.Error())
 	}

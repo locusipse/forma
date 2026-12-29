@@ -88,7 +88,12 @@ class Command(unittest.TestCase):
 
     def test_a_centurion_without_workflow_folders_is_too_old(self):
         standin.programs(self.bin)
-        self.refused("needs a newer Centurion")
+        self.refused("needs a Centurion newer than 0.4.0")
+
+    def test_a_centurion_before_the_new_manifests_is_told_before_anything_is_installed(self):
+        standin.programs(self.bin, str(self.folder), old=True)
+        self.refused("needs a Centurion newer than 0.4.0")
+        self.assertNotIn('"install"', (self.bin / "commands").read_text())
 
     def test_a_folder_that_is_not_listed_is_told_and_the_config_is_not_written(self):
         standin.programs(self.bin, str(self.tmp / "another"))
@@ -109,7 +114,7 @@ class Command(unittest.TestCase):
 
     def test_a_daemon_that_lacks_an_operation_is_too_old(self):
         self.serve(ops=["run.list"])
-        self.refused("needs a newer Centurion", "centurion serve stop")
+        self.refused("needs a Centurion newer than 0.4.0", "centurion serve stop")
 
     def test_it_asks_planar_where_a_project_is(self):
         calls, planar = self.tmp / "calls", self.tmp / "planar"

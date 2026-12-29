@@ -28,6 +28,10 @@ type Centurion struct {
 // ErrNotInstalled says that no centurion command was found.
 var ErrNotInstalled = errors.New("no centurion program")
 
+// Needed says which Centurion Forma's workflows need: their manifests are of
+// the form that came after 0.4.0.
+const Needed = "a Centurion newer than 0.4.0"
+
 // ErrTooOld says that this Centurion lacks what Forma needs of it.
 var ErrTooOld = errors.New("this Centurion is too old")
 
@@ -173,7 +177,8 @@ type Listing struct {
 	} `json:"workflows"`
 }
 
-// Workflows lists the workflow folders. A Centurion without them is ErrTooOld.
+// Workflows lists the workflow folders. A Centurion without them, or one that
+// does not take the form of Forma's manifests, is ErrTooOld.
 func (c *Centurion) Workflows(ctx context.Context) (Listing, error) {
 	var listing Listing
 	out, err := c.command(ctx, "workflow", "list")
@@ -187,7 +192,14 @@ func (c *Centurion) Workflows(ctx context.Context) (Listing, error) {
 	if json.Unmarshal(out, &listing) != nil || listing.Format != "centurion.workflows.v1" {
 		return listing, ErrTooOld
 	}
-	return listing, nil
+	// The command that converts a manifest came with the form that Forma's are
+	// in. A Centurion without it answers with the help of `workflow`, and
+	// succeeds.
+	out, err = c.command(ctx, "workflow", "convert", "--help")
+	if errors.As(err, &failed) && failed.code == 2 || err == nil && !bytes.Contains(out, []byte("workflow convert")) {
+		return listing, ErrTooOld
+	}
+	return listing, err
 }
 
 // Install freezes workflows of the listed folders in Centurion's database, so
