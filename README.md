@@ -1,8 +1,5 @@
 # Forma
 
-Install the [unified release](https://github.com/locusipse/installer#install-and-update) and run `ctrn forma --help`.
-
-
 ![An architect and an assistant compare a drawing with a model of the forum.](images/banner.webp)
 
 Forma is a plugin for Claude Code and Codex that turns an idea into a
@@ -45,7 +42,22 @@ documented installation of the plugin is from a local checkout.
 
 ## Getting started
 
-In a checkout of this repository, run the two commands for your host.
+The `forma` program is on the
+[release page](https://github.com/locusipse/forma/releases) for macOS on arm64
+and Linux on arm64 and x86-64 (`darwin-arm64`, `linux-arm64`, `linux-x86_64`).
+On a Mac, run
+
+```sh
+curl -fsSLO https://github.com/locusipse/forma/releases/download/v0.3.0/forma-0.3.0-darwin-arm64.tar.gz
+mkdir -p "$HOME/forma-0.3.0"
+tar -xzf forma-0.3.0-darwin-arm64.tar.gz -C "$HOME/forma-0.3.0"
+export PATH="$HOME/forma-0.3.0/bin:$PATH"
+forma --help
+```
+
+The program holds the viewer: `forma explorer <folder>` opens it for the
+project in that folder. The skills alone do not need the program. To install
+them, in a checkout of this repository, run the two commands for your host.
 
 ```sh
 # Claude Code
