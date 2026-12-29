@@ -202,6 +202,9 @@ func unavailable(errw io.Writer, why string) int {
 func (r runCommand) centurionFailed(errw io.Writer, c *centurion.Centurion, err error) int {
 	var daemon *centurion.DaemonError
 	switch {
+	case errors.Is(err, centurion.ErrOldDaemon):
+		return unavailable(errw, r.word+" needs "+centurion.Needed+", and the running Centurion daemon is older: "+
+			"stop it with centurion serve stop, then run forma "+r.word+" again")
 	case errors.Is(err, centurion.ErrTooOld):
 		return unavailable(errw, r.word+" needs "+centurion.Needed+", and "+c.Program+" is older: update it, "+
 			"stop its daemon with centurion serve stop, then run forma "+r.word+" again")
@@ -282,6 +285,35 @@ func (r runCommand) stop(ctx context.Context, c *centurion.Centurion, conn *cent
 		fmt.Fprintf(out, "Stopped the %s of %s (run %s). %s\n", r.word, p.Name, run.ID, r.stopped)
 	}
 	return ExitOK
+}
+
+// activeHere is the active run of the project named, or of the current
+// directory, if there is one. It asks nothing of the person and says nothing:
+// a Centurion that is too old to start a run can still show the one it has.
+func (r runCommand) activeHere(ctx context.Context, c *centurion.Centurion, h project.Home, args []string) (run shownRun, ok bool) {
+	var p project.Project
+	var err error
+	if len(args) == 1 {
+		p, err = h.Get(args[0])
+	} else {
+		p, ok, err = h.Find(".")
+		if !ok {
+			return run, false
+		}
+	}
+	if err != nil {
+		return run, false
+	}
+	conn, err := c.Connect(ctx)
+	if err != nil {
+		return run, false
+	}
+	defer conn.Close()
+	active, err := r.active(ctx, conn, p.ID)
+	if err != nil || len(active) == 0 {
+		return run, false
+	}
+	return shownRun{id: active[0].ID, name: p.Name, started: active[0].Created}, true
 }
 
 // joined tells a person that the run shown is one that was active already.

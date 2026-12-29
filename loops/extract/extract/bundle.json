@@ -54,7 +54,7 @@
     }
   ],
   "purpose": "Draws the graph of a project from its code, top down, and stops at a gate before each step is added to it.",
-  "requires": ["a Forma project whose repositories the forma program can read", "Claude Code is signed in", "a person answers the gates before the run's deadline"],
+  "requires": ["a Forma project whose repositories the forma program can read", "the project's graph has no uncommitted changes", "git has an identity to commit with in the project folder", "Claude Code is signed in", "a person answers the gates before the run's deadline"],
   "output_contract": {
     "required": {
       "project": "string",
@@ -73,7 +73,11 @@
     "states": ["done", "not_started", "stopped_at_cost"]
   },
   "pools": {},
-  "options": {},
+  "options": {
+    "depth": { "default": "features", "values": ["systems", "parts", "features"] },
+    "max_cost_usd": { "default": 10, "min": 0.05, "max": 50 },
+    "max_read_bytes": { "default": 60000, "min": 8000, "max": 150000 }
+  },
   "steps": [
     {
       "id": "start-1",

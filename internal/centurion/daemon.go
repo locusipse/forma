@@ -29,7 +29,7 @@ func (e *DaemonError) Error() string { return "Centurion's daemon did not start:
 
 // Connect connects to the daemon of the database, and starts one, detached and
 // retiring when idle, when none answers. A daemon that lacks an operation is
-// ErrTooOld.
+// ErrOldDaemon.
 func (c *Centurion) Connect(ctx context.Context) (*Conn, error) {
 	socket := c.Database + ".sock"
 	conn, err := dial(ctx, socket, c.Client)
@@ -42,7 +42,7 @@ func (c *Centurion) Connect(ctx context.Context) (*Conn, error) {
 	for _, op := range needed {
 		if !slices.Contains(conn.Ops, op) {
 			conn.Close()
-			return nil, ErrTooOld
+			return nil, ErrOldDaemon
 		}
 	}
 	return conn, nil

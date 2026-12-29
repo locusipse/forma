@@ -35,6 +35,10 @@ const Needed = "a Centurion newer than 0.4.0"
 // ErrTooOld says that this Centurion lacks what Forma needs of it.
 var ErrTooOld = errors.New("this Centurion is too old")
 
+// ErrOldDaemon is ErrTooOld of a daemon that was started by an older
+// Centurion than the program and still runs.
+var ErrOldDaemon = fmt.Errorf("%w: its running daemon", ErrTooOld)
+
 // home is Centurion's home: $CENTURION_HOME, else ~/.centurion.
 func home() (string, error) {
 	if dir := os.Getenv("CENTURION_HOME"); dir != "" {

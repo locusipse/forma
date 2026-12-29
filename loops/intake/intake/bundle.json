@@ -55,7 +55,7 @@
     }
   ],
   "purpose": "Makes one change set of each new drop of a project's inbox, and applies it when a person approves it.",
-  "requires": ["loops/install.py has filled in the paths of the project, the forma program and the checkout", "Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "a person answers the gates before the run's deadline"],
+  "requires": ["loops/install.py has filled in the paths of the project, the forma program and the checkout", "Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "a person answers the gates before the run's deadline", "the graph is not in a Forma project folder: a step does not reach git there, so an approved change set stays open until the person runs forma record <proposal> accepted"],
   "output_contract": {
     "required": {
       "change_sets": "array",
@@ -127,8 +127,8 @@
   ],
   "children": ["forma-intake-draft@2"],
   "effects": {
-    "writes": ["an open proposal and the status of a drop in the project's graph", "the change set of an approved proposal", "the gates and their answers in Centurion's store"],
-    "never": ["apply a change set that no gate approved", "commit or push"]
+    "writes": ["an open proposal and the status of a drop in the project's graph", "the change set of an approved proposal, with a commit of it in a Forma project folder", "the gates and their answers in Centurion's store"],
+    "never": ["apply a change set that no gate approved", "push"]
   },
   "slots": []
 }
