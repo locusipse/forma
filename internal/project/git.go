@@ -22,8 +22,10 @@ var errNoGit = errors.New("git cannot be run")
 // would answer for a repository around it.
 func ownRepository(dir string) error {
 	top, err := git(dir, "rev-parse", "--show-toplevel")
-	if errors.Is(err, errNoGit) {
-		return err
+	// git runs with LC_ALL=C, so these words are the same everywhere. Any other
+	// failure says nothing of the folder.
+	if err != nil && !strings.Contains(err.Error(), "not a git repository") {
+		return fmt.Errorf("git failed: %w", err)
 	}
 	if err != nil || !sameFile(top, dir) {
 		return fmt.Errorf("the project folder %s is not a git repository of its own", dir)
