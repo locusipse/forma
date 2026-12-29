@@ -178,6 +178,7 @@ def tree(project):
 class Runs(WithCenturion):
     """Whole runs of a loop on a copy of a project, answered by the stand-in."""
     loop = bundle = None  # the folder in loops/, and the bundle to start
+    input = None  # the run's input, as JSON
 
     def install(self, source, root=ROOT, wrapper=None):
         """Install the loops of a checkout for a copy of a project. A wrapper is a script that runs in forma's place and
@@ -193,11 +194,16 @@ class Runs(WithCenturion):
             real, forma = forma, self.tmp / "wrapper/forma"
             forma.write_text("#!/bin/sh\nFORMA='%s'\n%s" % (real, wrapper), encoding="utf-8")
             forma.chmod(0o755)
+        self.register(forma, root)
+
+    def register(self, forma, root=ROOT):
+        """Put the loops of a checkout into the run's database, for the project and a forma program."""
         ran = subprocess.run([sys.executable, str(root / "loops/install.py"), "--loop", self.loop, "--project", str(self.project),
                               "--forma", str(forma), "--centurion", self.program, "--database", str(self.database),
                               "--daemon", "never"], env=self.env, capture_output=True, text=True, timeout=120)
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
         self.assertEqual(self.bundle, ran.stdout.splitlines()[-1])
+        self.forma, self.printed = forma, ran.stdout
 
     def centurion(self, *args):
         return subprocess.run([self.program, "--database", str(self.database), "--daemon", "never", "--json", *args],
@@ -205,7 +211,8 @@ class Runs(WithCenturion):
 
     def go_on(self, key="run"):
         """Start the run, or go on with it, until it waits at a gate or ends, and return it as Centurion shows it."""
-        ran = self.centurion("delivery", "start", self.bundle, "--key", key, "--wait", "--local", "--timeout", "60")
+        given = ["--input", self.input] if self.input else []
+        ran = self.centurion("delivery", "start", self.bundle, *given, "--key", key, "--wait", "--local", "--timeout", "60")
         self.assertTrue(ran.stdout, ran.stderr)
         return json.loads(ran.stdout)
 

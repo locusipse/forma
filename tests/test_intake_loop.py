@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -14,7 +15,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import LOOPS, ROOT, SKILLS, Runs, WithCenturion, beside, record_of  # noqa: E402
+from loop_runs import LOOPS, PERSON, ROOT, SKILLS, Runs, WithCenturion, as_a_person, beside, record_of, tree  # noqa: E402
 from evals import cases, intake, tools  # noqa: E402
 import offline  # noqa: E402
 
@@ -102,7 +103,7 @@ NOTHING = {"text": "There is nothing for the graph in it."}
 
 
 class Loop(Runs):
-    record, loop, bundle = record, "intake", "forma-intake@2"
+    record, loop, bundle = record, "intake", "forma-intake@3"
 
     def start(self, name, replies=None, afterwards="", **options):
         """Install the loop for the project of a case, with the drop it holds."""
@@ -132,6 +133,74 @@ class Loop(Runs):
                            capture_output=True)
         self.install(source, **options)
         self.answer_with(replies, afterwards)
+
+    def in_a_project_folder(self, person=True):
+        """Start as `start` does, with the graph moved into a project folder. The person's identity is in their git
+        configuration alone, and their input is what the command that install.py prints reads."""
+        self.start("two-systems")
+        as_a_person(self.env)
+        self.env["FORMA_HOME"] = str(self.tmp / "forma-home")
+        code = self.tmp / "code"
+        code.mkdir()
+        self.git(code, "init", "-q")
+        subprocess.run([str(self.forma), "project", "new", "--name", "laundry", str(code)], env=self.env, check=True,
+                       capture_output=True)
+        folder, = (self.tmp / "forma-home/projects").iterdir()
+        shutil.rmtree(folder / "graph")
+        shutil.copytree(self.project / "graph", folder / "graph")
+        self.git(folder, "add", "-A")
+        self.git(folder, "commit", "-q", "-m", "a graph")
+        self.project, self.before, self.database = folder, tree(folder), self.tmp / "folder.db"
+        self.register(self.forma)
+        if not person:
+            (Path(self.env["HOME"]) / ".gitconfig").unlink()
+            return
+        line, = [line for line in self.printed.splitlines() if "delivery start" in line]
+        given = shlex.split(line)[shlex.split(line).index("--input") + 1]
+        self.assertRegex(given, r"^\$\(.* intake --start-input .*\)$")
+        ran = subprocess.run(["/bin/sh", "-c", given[2:-1]], env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.input = json.dumps(json.loads(ran.stdout))
+
+    def git(self, folder, *args):
+        return subprocess.run(["git", "-C", str(folder), *args], env=self.env, check=True, capture_output=True, text=True).stdout
+
+    def refused_before_a_model_turn(self, why):
+        run = self.go_on()
+        self.assertEqual("failed", run["status"], run)
+        self.assertEqual("cannot_commit", run["error"]["code"], run)
+        self.assertIn(why, run["error"]["message"])
+        self.assertFalse((self.tmp / "stand-in/prompts.jsonl").exists(), "a model turn was asked")
+        self.assertEqual(set(), self.changed_nodes())
+
+    def test_in_a_project_folder_an_approved_change_is_applied_and_committed_as_the_person(self):
+        self.in_a_project_folder()
+        self.waits("approval-1")
+        self.say("approve", "approval-1")
+        change, = self.done()["change_sets"]
+        self.assertEqual("accepted", change["status"], change)
+        self.assertEqual("accepted", self.manifest(change["proposal"])["status"])
+        self.assertEqual(PERSON + " / " + PERSON + " / Accept: copies-and-late-no\n",
+                         self.git(self.project, "log", "-1", "--format=%an <%ae> / %cn <%ce> / %s"))
+        self.lints()
+
+    def test_in_a_project_folder_no_identity_is_told_before_a_model_turn(self):
+        self.in_a_project_folder(person=False)
+        self.refused_before_a_model_turn("git has no identity to commit with")
+
+    def test_in_a_project_folder_no_git_is_told_before_a_model_turn(self):
+        self.in_a_project_folder()
+        # The program the bundle names now runs the same forma without a git on its PATH.
+        (self.tmp / "real").mkdir()
+        shutil.copy(self.forma, self.tmp / "real/forma")
+        self.forma.write_text("#!/bin/sh\nPATH=/nonexistent exec '%s' \"$@\"\n" % (self.tmp / "real/forma"), encoding="utf-8")
+        self.refused_before_a_model_turn("git cannot be run")
+
+    def test_a_folder_that_is_no_project_folder_needs_no_git(self):
+        self.start("two-systems", wrapper='PATH=/nonexistent exec "$FORMA" "$@"\n')
+        self.waits("approval-1")
+        self.say("approve", "approval-1")
+        self.assertEqual(["accepted"], [c["status"] for c in self.done()["change_sets"]])
 
     def answer_with(self, replies, afterwards=""):
         self.env["CENTURION_CLAUDE"] = str(self.stand_in(lambda saved: saved["drops"].update(replies or {}), afterwards))
@@ -412,7 +481,7 @@ class Loop(Runs):
                 self.tmp.mkdir()
                 self.start_with([("good", "is it so\n")], {"good": {"first": question("a", 1, "is it so")}}, wrapper="""
 "$FORMA" "$@" || exit
-if [ "$1" = record ]; then
+if [ "$1" = record ] && [ "$2" != --ready ]; then
   : >"$0.cut"
   exit 1
 fi

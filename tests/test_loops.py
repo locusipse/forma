@@ -184,7 +184,9 @@ class Manifests(unittest.TestCase):
         effects = manifest["effects"]
         self.assertTrue(any("Forma project folder" in w and "commit" in w for w in effects["writes"]), effects)
         self.assertEqual([], [n for n in effects["never"] if "commit" in n], effects)
-        self.assertTrue(any("project folder" in r for r in manifest["requires"]), manifest["requires"])
+        self.assertTrue(any("project folder" in r and "git" in r for r in manifest["requires"]), manifest["requires"])
+        exec_limits, = [n["limits"] for n in manifest["needs"] if n["capability"] == "process.exec"]
+        self.assertEqual({"pass": ["PATH", "TMPDIR"]}, exec_limits["env"])
 
     def test_every_failure_code_has_a_case(self):
         for folder in BUNDLES:

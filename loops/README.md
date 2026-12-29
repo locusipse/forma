@@ -137,10 +137,13 @@ makes one change set of each for you to accept or send back:
    applied, your reason is kept on the proposal and the drop is `new` again: the
    next run reads the reason.
 
-In a [Forma project folder](../docs/guides/projects.md) step 6 does not yet
-apply an approved change: a step of the loop does not reach git, so the proposal
-stays open. Run `forma record <proposal> accepted` in the folder, before anything
-else changes the graph. It applies the change and commits it.
+In a [Forma project folder](../docs/guides/projects.md) step 6 also commits the
+change, under your git name and email. A step has an empty home, so they are
+read when you start the run: by `forma intake --start-input`, which the start
+command that `install.py` prints runs for you. The step that runs `git` takes
+`PATH` and `TMPDIR` from Centurion's daemon. A run in a project folder that could
+not commit, with no `git` on that `PATH` or no identity in its input, ends with
+`cannot_commit` before any model turn. A graph beside its code needs neither.
 
 Before you approve, it writes two things to your graph: the open proposal, and
 the drop's status with its unused lines. The copy is a temporary folder of the
@@ -154,7 +157,8 @@ the drop's status with its unused lines. The copy is a temporary folder of the
 ```sh
 forma drop notes.md
 python3 loops/install.py --loop intake --project <the folder that holds graph/> --forma bin/forma
-centurion delivery start forma-intake@2 --wait
+centurion delivery start forma-intake@3 --wait \
+  --input "$(bin/forma intake --start-input <that folder>)"
 centurion gate approve <run> --note "<your answer>"    # a question gate
 centurion gate approve <run>                           # a change set
 centurion gate reject <run> --reason "..."
@@ -169,6 +173,8 @@ What to know:
   graph must fit one turn, about 150 KB, or the drop is `oversized`.
 - Drops are worked one after another, each against the graph the last left. A
   gate that is not answered holds the rest.
+- While the loop applies and commits, do not run a `forma` command that writes
+  in the same project folder: a step does not take the lock of your Forma home.
 - A proposal outlives its run. When a run ended before you answered, accept or
   reject it with `forma record`.
 - `stated` means that the words are in the drop. Whether they say what the part
@@ -307,11 +313,12 @@ identity and ends with `graph`.
 
 Centurion gives each run an empty home of its own, so a step reads none of your
 git configuration, ssh keys, credential helpers or logins. The command reads,
-as you, what the steps need and puts it in the run's input:
+as you, what the steps need and puts it in the run's input (`forma extract`
+itself, and for intake `forma intake --start-input`):
 
 | Input | What | Where it is used |
 |---|---|---|
-| `git` | For the project folder and each repository: the author and committer `git var` gives there, and the path of your ignore file (`core.excludesFile`, else git's default) | The commits, and what counts as a change that is not committed |
+| `git` | For the project folder and, for extract, each repository: the author and committer `git var` gives there, and the path of your ignore file (`core.excludesFile`, else git's default) | The commits, and what counts as a change that is not committed |
 
 A step is also passed `PATH` and `TMPDIR`, as Centurion's daemon has them.
 Nothing else of your git configuration applies in a run: a setting you have only

@@ -4,8 +4,11 @@
 -- on the proposal and the drop is new again. Before a gate is approved the loop writes the open proposal and the drop's
 -- status to the graph, and nothing else.
 --
--- Input: {}. The project, the forma program and the forma checkout are in the bundle's grants, which loops/install.py
--- fills in. Start it with `centurion delivery start`, whose deadline covers a person's wait.
+-- Input: {"git": "<the person's git settings, as JSON>"}, or {} for a graph beside its code. A step has an empty home, so
+-- in a Forma project folder, where applying a change is a commit, the settings are read by the command the person types:
+-- `forma intake --start-input`. The project, the forma program and the forma checkout are in the bundle's grants, which
+-- loops/install.py fills in and whose printed command starts the loop with `centurion delivery start`, whose deadline
+-- covers a person's wait.
 
 local wf = require("centurion.workflow")
 
@@ -30,6 +33,17 @@ end
 
 local function said(ran)
   return ran.stderr.text ~= "" and ran.stderr.text or "exit " .. tostring(ran.exit_status)
+end
+
+local users = json.decode(workflow.input()).git
+
+-- argv of `forma record` with the person's git settings, when the run has them.
+local function as_the_person(argv)
+  if users ~= nil then
+    table.insert(argv, 2, "--git")
+    table.insert(argv, 3, users)
+  end
+  return argv
 end
 
 -- What a forma command answers in JSON, or nil and what it said.
@@ -68,6 +82,15 @@ for _, drop in ipairs(inbox.inbox) do
     else
       waiting[#waiting + 1] = drop.name
     end
+  end
+end
+
+-- What would stop an approved change from being committed is told before a model is paid and a person is asked.
+if #drops > 0 then
+  local ran = forma("ready", as_the_person({ "record", "--ready" }))
+  if not ran.passed then
+    return wf.fail("cannot_commit", "an approved change could not be committed: " .. said(ran)
+      .. (users == nil and "Start the run with the command loops/install.py printed." or ""))
   end
 end
 
@@ -289,7 +312,7 @@ local function move(key, id, target, notes)
     table.insert(argv, 2, "--notes")
     table.insert(argv, 3, notes)
   end
-  local ran = forma(key, argv)
+  local ran = forma(key, as_the_person(argv))
   if ran.passed then
     return nil
   end

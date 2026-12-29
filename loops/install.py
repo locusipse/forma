@@ -90,7 +90,11 @@ def main():
                 sys.exit(f"install: centurion refused {manifest['name']}:\n{said}")
     bundle = f"{manifest['name']}@{manifest['version']}"
     print("Start the loop, which calls a model, with:")
-    print("  " + shlex.join([*centurion, "delivery", "start", bundle, "--wait"]))
+    start = shlex.join([*centurion, "delivery", "start", bundle])
+    if args.loop == "intake":
+        # A step has an empty home: what it needs of the person's git settings is read when they start the run.
+        start += ' --input "$(%s)"' % shlex.join([str(forma), "intake", "--start-input", str(project)])
+    print("  " + start + " --wait")
     print(bundle)
 
 

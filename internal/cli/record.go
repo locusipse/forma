@@ -25,11 +25,13 @@ var recordMoves = arch.RecordMoves
 // answer. It commits nothing but an accepted change in a project folder. With
 // --since it moves nothing: it lists the records whose status changed since a commit.
 func runRecord(args []string, out, errw io.Writer) int {
-	fs := newFlags("record", "[--answer <option>] [--notes <text>] [--if-hash <hash>] [dir] <ref> <status>\n   or: forma record --since <commit> [--json] [dir]", errw)
+	fs := newFlags("record", "[--answer <option>] [--notes <text>] [--if-hash <hash>] [--git <json>] [dir] <ref> <status>\n   or: forma record --ready [--git <json>] [dir]\n   or: forma record --since <commit> [--json] [dir]", errw)
 	by := fs.String("by", "", "for a decision moved to superseded: the decision that replaces it, which the manifest then names")
 	answer := fs.String("answer", "", "for a question moved to answered: the option chosen, word for word, which the manifest then holds")
 	notes := fs.String("notes", "", "for a proposal moved to rejected: why it is sent back, which the manifest then holds")
 	ifHash := fs.String("if-hash", "", "move the record only while it has this hash, which forma query record gives")
+	users := fs.String("git", "", gitUsage)
+	ready := fs.Bool("ready", false, "move nothing: fail if a change accepted in dir could not be committed there; takes no <ref> <status>")
 	since := fs.String("since", "", "list the records that changed status since this commit, as git holds the graph there; moves nothing, takes no <ref> <status>")
 	asJSON := fs.Bool("json", false, "with --since: write the rows as JSON")
 	pos, code, ok := parse(fs, args)
@@ -37,7 +39,7 @@ func runRecord(args []string, out, errw io.Writer) int {
 		return code
 	}
 	if *since != "" {
-		if *by != "" || *answer != "" || *notes != "" || *ifHash != "" || len(pos) > 1 {
+		if *by != "" || *answer != "" || *notes != "" || *ifHash != "" || *users != "" || *ready || len(pos) > 1 {
 			fmt.Fprintln(errw, "forma: --since lists records and moves none: it takes no <ref> <status>, no --by, no --answer, no --notes and no --if-hash")
 			fs.Usage()
 			return ExitUsage
@@ -52,6 +54,28 @@ func runRecord(args []string, out, errw io.Writer) int {
 		fmt.Fprintln(errw, "forma: --json goes with --since")
 		fs.Usage()
 		return ExitUsage
+	}
+	if err := gitUsers(*users); err != nil {
+		return fail(errw, err)
+	}
+	if *ready {
+		if *by != "" || *answer != "" || *notes != "" || *ifHash != "" || len(pos) > 1 {
+			fmt.Fprintln(errw, "forma: --ready moves no record: it takes [dir] and --git")
+			fs.Usage()
+			return ExitUsage
+		}
+		root := "."
+		if len(pos) == 1 {
+			root = pos[0]
+		}
+		folder, ok, err := projectFolderOf(root)
+		if err == nil && ok {
+			err = canAccept(folder)
+		}
+		if err != nil {
+			return fail(errw, err)
+		}
+		return ExitOK
 	}
 	root, ref, status := ".", "", ""
 	switch len(pos) {
@@ -68,14 +92,38 @@ func runRecord(args []string, out, errw io.Writer) int {
 		return fail(errw, err)
 	}
 	move := func() int { return moveRecord(dir, ref, status, *by, *answer, *notes, *ifHash, out, errw) }
-	graph, err := filepath.Abs(dir)
+	folder, ok, err := projectFolderOf(root)
 	if err != nil {
 		return fail(errw, err)
 	}
-	if folder := filepath.Dir(graph); status == arch.StatusAccepted && filepath.Base(graph) == project.GraphDir && project.IsFolder(folder) {
+	if ok && status == arch.StatusAccepted {
 		return acceptInProject(folder, ref, move, out, errw)
 	}
 	return move()
+}
+
+// projectFolderOf is the project folder whose graph root names, if it is one.
+// A change accepted in one is committed there.
+func projectFolderOf(root string) (folder string, ok bool, err error) {
+	dir, err := arch.Dir(root)
+	if err != nil {
+		return "", false, err
+	}
+	graph, err := filepath.Abs(dir)
+	if err != nil {
+		return "", false, err
+	}
+	folder = filepath.Dir(graph)
+	return folder, filepath.Base(graph) == project.GraphDir && project.IsFolder(folder), nil
+}
+
+// canAccept fails when git could not commit a change in a project folder: it
+// does not run, the folder is no repository or nobody is there to commit as.
+func canAccept(folder string) error {
+	if _, err := project.Uncommitted(folder, project.GraphDir); err != nil {
+		return err
+	}
+	return project.CanCommit(folder)
 }
 
 // acceptInProject accepts a proposal of the graph of a project folder and
@@ -103,10 +151,7 @@ func acceptInProject(folder, ref string, move func() int, out, errw io.Writer) i
 	if err != nil {
 		return fail(errw, err)
 	}
-	if _, err := project.Uncommitted(folder, project.GraphDir); err != nil {
-		return fail(errw, err)
-	}
-	if err := project.CanCommit(folder); err != nil {
+	if err := canAccept(folder); err != nil {
 		return fail(errw, err)
 	}
 	paths := []string{path.Join(project.GraphDir, n.ID)}

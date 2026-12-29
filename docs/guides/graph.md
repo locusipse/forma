@@ -1619,6 +1619,11 @@ sent back, with their notes (`sent_back`); and `graph`, the hash of those nodes,
 which, unlike the hash results carry, asking or answering a question changes.
 It changes nothing.
 
+`forma intake --start-input [dir]` reads no drop. It prints the input of an
+intake loop run of `dir`, as JSON: for a project folder, `git` with your git
+name, email and ignore file there; for any other graph, `{}`. It exits 1 when
+git could not commit in the project folder.
+
 ### `forma propose --edits <file | -> --from <drop> [--json] [dir]`
 
 Makes edits in a copy of the graph and keeps the result as a proposal, in one
@@ -1713,6 +1718,13 @@ With `--if-hash` the record is moved only while it has that hash, the one
 `forma query record` gave when it was read. Otherwise the command exits 1 and
 changes nothing, so a program does not settle a record after it, a node it is
 about or a decision that binds it changed from what a person saw.
+
+Two flags are for the steps of a [loop](../../loops/README.md#the-intake-loop),
+which have no home of the person's. `--git <json>` gives the person's git
+settings by folder, as `forma intake --start-input` prints them, for the commit.
+`forma record --ready [--git <json>] [dir]` moves nothing: in a project folder
+it exits 1 when git could not commit an accepted change there, and it asks
+nothing of git for any other graph.
 
 ### `forma record --since <commit> [--json] [dir]`
 
