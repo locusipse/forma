@@ -235,9 +235,13 @@ class Loop(Runs):
         head = self.git(self.project, "rev-parse", "HEAD")
         spoil()
         self.say("approve", "approval-1")
-        change, = self.done()["change_sets"]
-        self.assertEqual("accepted", change["status"], change)
-        for words in ("is applied and not committed", why, "forma record %s accepted" % change["proposal"]):
+        result = self.done()
+        change, = result["change_sets"]
+        self.assertEqual("applied_not_committed", change["status"], change)
+        # Said at the end of the result too, for who reads only that.
+        self.assertEqual(1, len(result["not_committed"]), result)
+        self.assertIn("forma record %s accepted" % change["proposal"], result["not_committed"][0])
+        for words in ("is applied and", "not committed", why, "forma record %s accepted" % change["proposal"]):
             self.assertIn(words, change.get("error", ""), change)
         self.assertNotIn("rejected", change["error"])
         return head, change["proposal"]
@@ -273,6 +277,23 @@ class Loop(Runs):
         self.say("approve", "approval-1")
         change, = self.done()["change_sets"]
         self.assertIn("is applied and not committed", change.get("error", ""), change)
+
+    def test_in_a_project_folder_a_second_try_that_is_stopped_is_told_in_words(self):
+        def spoil():
+            (self.project / ".git/index.lock").write_text("", encoding="utf-8")
+            # The second time the program is told to accept, it is killed.
+            (self.tmp / "real").mkdir()
+            shutil.copy(self.forma, self.tmp / "real/forma")
+            self.forma.write_text("""#!/bin/sh
+for last; do :; done
+if [ "$last" = accepted ]; then
+  [ -f "$0.once" ] && kill -9 $$
+  : >"$0.once"
+fi
+exec '%s' "$@"
+""" % (self.tmp / "real/forma"), encoding="utf-8")
+
+        self.approved_and_not_committed("forma was stopped before it ended", spoil)
 
     def test_in_a_project_folder_a_merge_after_the_gate_is_reported_with_what_to_do(self):
         def spoil():
@@ -468,7 +489,7 @@ class Loop(Runs):
         self.assertEqual([{"first": n, "last": n} for n in (1, 4, 6)], self.manifest(self.ids()["sunday"])["unplaced"])
         self.lints()
         # The drop is processed, so another run has none to work.
-        self.assertEqual({"change_sets": [], "left": [], "waiting": [], "cost_usd": 0},
+        self.assertEqual({"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 0},
                          {k: v for k, v in self.done("again").items() if k != "skill_sha256"})
         self.assertEqual(2, len(self.prompts()))
 

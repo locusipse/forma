@@ -62,6 +62,7 @@
   "output_contract": {
     "required": {
       "change_sets": "array",
+      "not_committed": "array",
       "left": "array",
       "waiting": "array",
       "cost_usd": "number"

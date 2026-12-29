@@ -160,8 +160,9 @@ mend that, or `forma record <proposal> rejected`, and the drop can be drafted
 again.
 
 When git fails after you approve, for example on a lock file or a merge in
-progress, the change set reads `accepted` with an `error`: it is applied and not
-committed. Mend what git says, then run `forma record <proposal> accepted`, which
+progress, the change set reads `applied_not_committed` with an `error`, and the
+result's `not_committed` lists it: the change is in your graph and no commit
+holds it. Mend what git says, then run `forma record <proposal> accepted`, which
 commits what is left.
 
 Before you approve, it writes two things to your graph: the open proposal, and

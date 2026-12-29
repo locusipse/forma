@@ -2,17 +2,21 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/atomicfile"
 	"github.com/locusipse/forma/internal/diag"
+	"github.com/locusipse/forma/internal/patch"
 	"github.com/locusipse/forma/internal/project"
 )
 
@@ -160,41 +164,48 @@ func acceptInProject(folder, ref string, plain bool, move func() int, out, errw 
 	}
 	// The proposal's own files and not its folder: what else lies there, which
 	// perhaps only the person's ignore file hides, is not Forma's to commit.
-	paths := []string{path.Join(project.GraphDir, n.ID, arch.NodeManifestFile)}
+	own := []string{path.Join(project.GraphDir, n.ID, arch.NodeManifestFile)}
 	for _, f := range n.Manifest.Files {
-		paths = append(paths, path.Join(project.GraphDir, n.ID, f.Path))
-	}
-	for _, f := range files {
-		paths = append(paths, path.Join(project.GraphDir, f.Path))
+		own = append(own, path.Join(project.GraphDir, n.ID, f.Path))
 	}
 	message := "Accept: " + n.Name
 	notCommitted := func(err error) int {
 		return fail(errw, fmt.Errorf("the change of %s is applied and not committed: %w; mend that, then run forma record %s accepted in %s",
 			n.Path, err, n.ID, folder))
 	}
-	var edited []string
+	var paths []string
 	if applied {
 		if err := canAccept(folder); err != nil {
 			return notCommitted(err)
 		}
-		if paths, edited, err = leftOf(folder, paths); err != nil {
+		left, unknown, err := leftOf(folder, own, files)
+		if err != nil {
 			return notCommitted(err)
 		}
-	} else if err := canAccept(folder); err != nil {
-		return fail(errw, err)
-	}
-	defer project.HoldSignals()()
-	if !applied {
+		if len(unknown) > 0 {
+			return fail(errw, fmt.Errorf("%s is accepted, and the last commit does not hold what its change made of %s, nor can that be committed "+
+				"from what is on disk: nothing is committed. If you or a later commit changed these on purpose, there is nothing to do; "+
+				"else make them what %s shows and run forma record %s accepted in %s",
+				n.Path, strings.Join(unknown, ", "), path.Join(project.GraphDir, n.ID), n.ID, folder))
+		}
+		if len(left) == 0 {
+			fmt.Fprintf(out, "%s is accepted and committed already: nothing to commit\n", n.Path)
+			return ExitOK
+		}
+		paths = left
+		defer project.HoldSignals()()
+	} else {
+		if err := canAccept(folder); err != nil {
+			return fail(errw, err)
+		}
+		paths = own
+		for _, f := range files {
+			paths = append(paths, path.Join(project.GraphDir, f.Path))
+		}
+		defer project.HoldSignals()()
 		if code := move(); code != ExitOK {
 			return code
 		}
-	}
-	if applied && len(paths) == 0 {
-		fmt.Fprintf(out, "%s is accepted and committed already: nothing to commit\n", n.Path)
-		if len(edited) > 0 {
-			fmt.Fprintf(out, "changed since then, and yours to commit: %s\n", strings.Join(edited, ", "))
-		}
-		return ExitOK
 	}
 	if err := project.CommitFiles(folder, message, paths...); err != nil {
 		return notCommitted(err)
@@ -203,40 +214,66 @@ func acceptInProject(folder, ref string, plain bool, move func() int, out, errw 
 	return ExitOK
 }
 
-// leftOf says which files of an accepted change, the proposal's manifest first,
-// are still to be committed. While the last commit does not hold the proposal as
-// accepted, that is every one that differs from it. After that it is only those
-// it does not hold at all: the others have been edited since, by the person.
-func leftOf(folder string, paths []string) (left, edited []string, err error) {
-	head, _, err := project.AtHead(folder, paths[0])
+// leftOf says which files of an accepted change are still to be committed, by
+// what the change recorded of each file and never by what lies on disk alone. A
+// file is done when the last commit holds what the change made of it, and is
+// left when the disk holds that. Any other is unknown, as is one that a commit
+// had brought to it and that a later one changed. own are the proposal's files,
+// its manifest first, which the change does not record: while the last commit
+// does not hold the proposal as accepted, each that differs is left.
+func leftOf(folder string, own []string, files []patch.File) (left, unknown []string, err error) {
+	for _, f := range files {
+		file := path.Join(project.GraphDir, f.Path)
+		_, head, err := project.AtHead(folder, file)
+		if err != nil {
+			return nil, nil, err
+		}
+		if head == f.After {
+			continue
+		}
+		disk := patch.None
+		if content, err := os.ReadFile(filepath.Join(folder, filepath.FromSlash(file))); err == nil {
+			disk = patch.Sum(content)
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return nil, nil, err
+		}
+		movedOn := (head != f.Before || head == patch.None) && project.WasCommitted(folder, file, f.After)
+		switch {
+		case disk != f.After || movedOn:
+			unknown = append(unknown, file)
+		default:
+			differs, err := project.Differs(folder, file)
+			if err != nil {
+				return nil, nil, err
+			}
+			if differs { // else git holds it in a form of its own, as with line ends
+				left = append(left, file)
+			}
+		}
+	}
+	manifest, _, err := project.AtHead(folder, own[0])
 	if err != nil {
 		return nil, nil, err
 	}
-	var manifest struct {
+	var last struct {
 		Status string `json:"status"`
 	}
-	committed := json.Unmarshal([]byte(head), &manifest) == nil && manifest.Status == arch.StatusAccepted
-	seen := map[string]bool{}
-	for _, p := range paths {
-		differs, err := project.Differs(folder, p)
+	accepted := json.Unmarshal(manifest, &last) == nil && last.Status == arch.StatusAccepted
+	for _, file := range own {
+		differs, err := project.Differs(folder, file)
 		if err != nil {
 			return nil, nil, err
 		}
-		if !differs || seen[p] {
-			continue
-		}
-		seen[p] = true
-		_, held, err := project.AtHead(folder, p)
+		_, head, err := project.AtHead(folder, file)
 		if err != nil {
 			return nil, nil, err
 		}
-		if committed && held {
-			edited = append(edited, p)
-		} else {
-			left = append(left, p)
+		// Once the proposal is committed as accepted, only what no commit holds is left.
+		if differs && (!accepted || head == patch.None) && !slices.Contains(left, file) {
+			left = append(left, file)
 		}
 	}
-	return left, edited, nil
+	return left, unknown, nil
 }
 
 // moveRecord moves the record ref of the graph in dir to status. With a hash

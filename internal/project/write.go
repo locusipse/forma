@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/locusipse/forma/internal/patch"
 )
 
 // Lock takes the home's lock, for a change that another package makes to a
@@ -48,23 +50,50 @@ func Commit(dir, message string, paths ...string) error {
 	return commit(dir, message, changed...)
 }
 
-// AtHead returns a file as the last commit of a project folder holds it, and
-// whether it holds it.
-func AtHead(dir, file string) (string, bool, error) {
+// AtHead reads a file as the last commit of a project folder holds it, and
+// gives patch.Sum of it. The sum is patch.None when the commit does not hold the
+// file, or the folder has no commit yet.
+func AtHead(dir, file string) (content []byte, sum string, err error) {
+	if !hasCommit(dir) {
+		return nil, patch.None, nil
+	}
 	entry, err := quietGit(dir, "ls-tree", "HEAD", "--", file)
 	if err != nil || entry == "" {
-		return "", false, err
+		return nil, patch.None, err
 	}
-	content, err := quietGit(dir, "cat-file", "blob", "HEAD:"+file)
-	return content, err == nil, err
+	// not git(), which trims the line ends of what it reads
+	if content, err = GitCommand(dir, "cat-file", "blob", "HEAD:"+file).Output(); err != nil {
+		return nil, "", fmt.Errorf("git in %s: read %s of the last commit: %w", dir, file, err)
+	}
+	return content, patch.Sum(content), nil
+}
+
+// WasCommitted reports whether a commit behind the last one brought a file to
+// this content, or removed it for patch.None.
+func WasCommitted(dir, file, sum string) bool {
+	find := "--find-object=" + sum
+	if sum == patch.None {
+		find = "--diff-filter=D"
+	}
+	// git refuses to look for an object that the repository never held
+	out, err := quietGit(dir, "log", "-1", "--format=%H", "--no-renames", find, "HEAD", "--", file)
+	return err == nil && out != ""
+}
+
+func hasCommit(dir string) bool {
+	_, err := quietGit(dir, "rev-parse", "--quiet", "--verify", "HEAD")
+	return err == nil
 }
 
 // Differs reports whether a file of a project folder is not as the last commit
 // holds it: changed, added or removed. No ignore pattern hides it.
 func Differs(dir, file string) (bool, error) {
-	entry, err := quietGit(dir, "ls-tree", "HEAD", "--", file)
-	if err != nil {
-		return false, err
+	var entry string
+	if hasCommit(dir) {
+		var err error
+		if entry, err = quietGit(dir, "ls-tree", "HEAD", "--", file); err != nil {
+			return false, err
+		}
 	}
 	if _, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(file))); errors.Is(err, fs.ErrNotExist) {
 		return entry != "", nil
@@ -108,7 +137,7 @@ func CommitFiles(dir, message string, files ...string) error {
 	}
 	// git commits no chosen files then, and what is staged would go into the
 	// person's own commit.
-	for ref, what := range map[string]string{"MERGE_HEAD": "a merge", "CHERRY_PICK_HEAD": "a cherry-pick"} {
+	for ref, what := range map[string]string{"MERGE_HEAD": "a merge", "CHERRY_PICK_HEAD": "a cherry-pick", "REVERT_HEAD": "a revert"} {
 		if _, err := quietGit(dir, "rev-parse", "--quiet", "--verify", ref); err == nil {
 			return fmt.Errorf("%s is in progress in %s: finish it first (resolve what conflicts, then git commit)", what, dir)
 		}

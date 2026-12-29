@@ -32,7 +32,13 @@ local function forma(key, argv, stdin)
 end
 
 local function said(ran)
-  return ran.stderr.text ~= "" and ran.stderr.text or "exit " .. tostring(ran.exit_status)
+  if ran.stderr.text ~= "" then
+    return ran.stderr.text
+  end
+  if type(ran.exit_status) ~= "number" then
+    return "forma was stopped before it ended"
+  end
+  return "exit " .. tostring(ran.exit_status)
 end
 
 local users = json.decode(workflow.input()).git
@@ -340,10 +346,15 @@ local function move(key, id, target, notes)
   if again.passed or holds(said(again), "which no move leaves") then
     return nil
   end
-  return said(again), true
+  local why = said(again)
+  if again.stderr.text == "" then
+    why = "the change is applied and is not committed: " .. why .. ". Run forma record " .. id
+      .. " accepted in the project's folder."
+  end
+  return why, true
 end
 
-local done, left = {}, {}
+local done, left, not_committed = {}, {}, json.array({})
 for at, drop in ipairs(drops) do
   wf.phase("Drop " .. at)
   -- One drop is decided before the next is read, so the next is drafted against the graph as it then is.
@@ -359,15 +370,20 @@ for at, drop in ipairs(drops) do
         .. " accepted in the project's folder; or run forma record " .. made.id
         .. " rejected there, and the drop can be drafted again."
     end
+    if applied then
+      not_committed[#not_committed + 1] = made.name .. " is applied to the graph and not committed: see its error, then run "
+        .. "forma record " .. made.id .. " accepted in the project's folder."
+    end
     done[#done + 1] = {
       drop = drop.name, proposal = made.id, name = made.name, gate = answer.key,
-      status = (failed == nil or applied) and target or "open", error = failed,
+      status = failed == nil and target or applied and "applied_not_committed" or "open", error = failed,
     }
   end
 end
 
 return workflow.complete(json.encode({
   change_sets = json.array(done),
+  not_committed = not_committed,
   left = json.array(left),
   waiting = json.array(waiting),
   skill_sha256 = skill_sha256,

@@ -1724,9 +1724,13 @@ change and the proposal's own, each named, whatever an ignore file says of them,
 and no other file. An edit of your own that was not committed in one of those
 files goes into that commit; `git show` shows it. The `processed` status of the
 drop is not committed. When git fails after the change is applied, the command
-exits non-zero and says `applied and not committed`. Run it again once git works:
-on a proposal that is accepted already it commits what is left of the change, or
-says there is nothing to commit.
+exits non-zero and says `applied and not committed`; a merge, cherry-pick or
+revert in progress is such a failure. Run it again once git works. On a proposal
+that is accepted already it goes by the content the change recorded for each
+file: what the last commit holds is done, and what only the disk holds is
+committed. If any file is neither, for example because you edited it since or a
+later commit changed it, the command names it, commits nothing and exits
+non-zero.
 
 Two flags are for the steps of a [loop](../../loops/README.md#the-intake-loop),
 which have no home of the person's. `--git <json>` gives the person's git
