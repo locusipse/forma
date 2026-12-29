@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -58,6 +59,18 @@ def copied(loops):
                 problems.append(name + " is a copy that differs from the plugin's")
             continue
         text = path.read_text(encoding="utf-8")
+        # An eval case of a turn holds the plugin's files as the workflow gives them to the turn's run.
+        if path.parent.name == "cases" and name.split("/")[0] in READS:
+            given = json.loads(text)["input"]
+            held = [given[key]["content"] for key in ("skill",)]
+            held += [file["content"] for file in given.get("references", [])]
+            held += [given["questions"]] if "questions" in given else []
+            now = {p.read_text(encoding="utf-8") for p in plugin_files()}
+            if not set(held) <= now:
+                problems.append("%s was made with another skill text: run loops/%s/testdata/record.py"
+                                % (name, name.split("/")[0]))
+            for each in held:
+                text = text.replace(json.dumps(each, ensure_ascii=False)[1:-1], "")
         # A recording of a loop that reads no skill holds only its own text, which test_extract_loop.py checks.
         if path.name == "recordings.jsonl" and name.split("/")[0] in READS:
             for number, line in enumerate(text.splitlines(), 1):
@@ -158,8 +171,7 @@ class Manifests(unittest.TestCase):
         for folder in BUNDLES:
             manifest, _ = script_of(folder)
             # Centurion names what it loads from Forma's folder with the folder's prefix.
-            prefix = "forma/" if folder.startswith("extract/") else ""
-            versions[prefix + manifest["name"]] = manifest["version"]
+            versions["forma/" + manifest["name"]] = manifest["version"]
         for folder in BUNDLES:
             manifest, script = script_of(folder)
             named = set(re.findall(r'"([\w/-]+@\d+)"', script))
@@ -205,22 +217,37 @@ class Manifests(unittest.TestCase):
                                     "no case fails with " + code)
 
 
-class Installer(unittest.TestCase):
-    def test_a_centurion_before_the_new_manifests_is_named_before_anything_is_installed(self):
-        with tempfile.TemporaryDirectory(prefix="forma-loops-") as tmp:
-            old = Path(tmp) / "centurion"
-            # It answers the help of a command it does not know with the help of the group, and succeeds.
-            old.write_text('#!/bin/sh\necho "$@" >> "$0.asked"\necho "Usage: centurion workflow [OPTIONS] <command>"\n')
-            forma = Path(tmp) / "forma"
-            forma.write_text("#!/bin/sh\n")
-            for program in (old, forma):
-                program.chmod(0o755)
-            (Path(tmp) / "graph").mkdir()
-            ran = subprocess.run([sys.executable, str(LOOPS / "install.py"), "--project", tmp, "--forma", str(forma),
-                                  "--centurion", str(old)], capture_output=True, text=True, timeout=60)
-            self.assertNotEqual(0, ran.returncode)
-            self.assertIn("is older than the loops", ran.stderr)
-            self.assertNotIn("bundle install", Path(str(old) + ".asked").read_text())
+class Grants(unittest.TestCase):
+    """What the manifests of queue and intake ask for."""
+
+    def needs(self, folder):
+        manifest, _ = script_of(folder)
+        return {n["capability"]: n["limits"] for n in manifest["needs"]}
+
+    def test_the_folder_and_the_program_of_a_run_are_filled_from_its_input(self):
+        for folder in ("queue/queue", "intake/intake"):
+            with self.subTest(folder):
+                manifest, _ = script_of(folder)
+                exec_limits = self.needs(folder)["process.exec"]
+                self.assertEqual({"from_input": "project"}, exec_limits["worktree"])
+                self.assertEqual([{"from_input": "forma"}], exec_limits["programs"])
+                for field in ("project", "forma"):
+                    self.assertEqual("string", manifest["input_contract"]["required"][field])
+                self.assertEqual(["process.exec", "turn.call", "store.put", "store.read"], list(self.needs(folder)))
+
+    def test_a_turns_run_holds_a_model_and_nothing_else(self):
+        for folder in ("queue/brief", "queue/group", "intake/draft"):
+            with self.subTest(folder):
+                self.assertEqual(["turn.call"], list(self.needs(folder)))
+        for folder in ("queue/queue", "intake/intake"):
+            with self.subTest(folder):
+                _, script = script_of(folder)
+                self.assertIn('local CHILD_GRANTS = { "turn.call" }', script)
+
+    def test_no_loop_reads_a_checkout_of_forma(self):
+        for folder in BUNDLES:
+            with self.subTest(folder):
+                self.assertNotIn("workspace.read", self.needs(folder))
 
 
 class Rehearsals(WithCenturion):
@@ -249,10 +276,17 @@ class Rehearsals(WithCenturion):
         self.assertIn("never-run", printed.getvalue())
 
     def rehearse_loop(self, loop):
-        shutil.copytree(LOOPS / loop, self.tmp / loop)
-        for bundle in BUNDLES:
-            if bundle.startswith(loop + "/"):
-                self.rehearse(self.tmp / bundle)
+        """Every bundle of a loop, as forma writes it, under the versions and names that Centurion loads."""
+        env = dict(offline.offline_env(self.tmp, record.FAKE), FORMA_HOME=str(self.tmp / "forma-home"))
+        ran = subprocess.run([tools.forma_path(), "workflows", "--json"], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(0, ran.returncode, ran.stderr)
+        written = Path(json.loads(ran.stdout)["path"])
+        folders = [(source, "%s-%s" % (loop, source.split("/")[1]) if source.split("/")[1] != loop else loop)
+                   for source in BUNDLES if source.startswith(loop + "/")]
+        for source, folder in folders:
+            shutil.copy(LOOPS / source / "rehearsal.json", written / folder)
+        for _, folder in folders:
+            self.rehearse(written / folder)
 
     def test_the_queue_rehearses(self):
         self.rehearse_loop("queue")
@@ -261,14 +295,7 @@ class Rehearsals(WithCenturion):
         self.rehearse_loop("intake")
 
     def test_extract_rehearses(self):
-        # As forma writes it, under the versions and names that Centurion loads.
-        env = dict(offline.offline_env(self.tmp, record.FAKE), FORMA_HOME=str(self.tmp / "forma-home"))
-        ran = subprocess.run([tools.forma_path(), "workflows", "--json"], env=env, capture_output=True, text=True, timeout=60)
-        self.assertEqual(0, ran.returncode, ran.stderr)
-        written = Path(json.loads(ran.stdout)["path"])
-        for source, folder in (("extract/draft", "extract-draft"), ("extract/extract", "extract")):
-            shutil.copy(LOOPS / source / "rehearsal.json", written / folder)
-            self.rehearse(written / folder)
+        self.rehearse_loop("extract")
 
 
 class OneSetOfSkills(unittest.TestCase):
@@ -382,7 +409,7 @@ class Evals(WithCenturion):
 class Loop(Runs):
     """Whole runs, on copies of the two graphs, answered by the stand-in."""
 
-    record, loop, bundle = record, "queue", "forma-queue@2"
+    record, loop = record, "queue"
 
     def at_gate(self, number):
         """Go on to the gate with this number."""
@@ -505,7 +532,8 @@ class Loop(Runs):
         """One of the two model steps alone, on these records, answered from changed replies."""
         given = {"records": records, **({"decisions": list(decisions)} if bundle == "brief" else {})}
         self.env["CENTURION_CLAUDE"] = str(self.stand_in(change))
-        ran = self.centurion("delivery", "start", "forma-queue-%s@2" % bundle, "--key", key, "--wait", "--local",
+        given["skill"] = tools.skill_file("queue")
+        ran = self.centurion("delivery", "start", self.versions["forma/queue-" + bundle], "--key", key, "--wait", "--local",
                              "--timeout", "60", "--input", json.dumps(given))
         self.assertTrue(ran.stdout, ran.stderr)
         return json.loads(ran.stdout)
@@ -836,24 +864,25 @@ fi
         self.assertEqual([ids["skip-when-wet"]], [m["id"] for m in result["moved"]])
         self.settled(ids["no-forecast"], "answered", answer="Skip the day.")
 
-    def test_a_skill_that_changes_during_the_run_ends_it(self):
-        # Three records are one batch, so the change falls between the briefs and the groups. The backlog's eight
-        # batches run four at a time, so there it falls between two of them.
-        backlog_graph = Path(cases.load("queue", "backlog").project_dir())
-        for project, why in ((record.PROPOSALS, "changed between the briefs and the groups"),
-                             (backlog_graph, "changed while the run was briefing")):
-            with self.subTest(why=why):
-                shutil.rmtree(self.tmp)
-                self.tmp.mkdir()
-                root = self.checkout()
-                self.install(project, root=root)
-                skill = root / "plugins/forma/skills/queue/SKILL.md"
-                self.env["CENTURION_CLAUDE"] = str(self.stand_in(
-                    afterwards="    with open(%r, 'a') as f:\n        f.write('More.\\n')\n" % str(skill)))
-                run = self.go_on()
-                self.assertEqual("failed", run["status"], run)
-                self.assertIn(why, json.dumps(run))
-                self.assertEqual(set(), self.changed_nodes())
+    def granted(self, run_id):
+        """The folders a run may start a program in, as Centurion's store holds its grants."""
+        with contextlib.closing(sqlite3.connect("file:%s?mode=ro" % self.database, uri=True)) as store:
+            rows = store.execute("SELECT * FROM run_capability_grants WHERE run_id = ?", (run_id,)).fetchall()
+        return {found for row in rows for value in row if isinstance(value, str)
+                for found in re.findall(r'"worktree":"([^"]+)"', value)}
+
+    def test_one_registration_serves_two_projects_and_a_run_is_granted_its_own_folder_only(self):
+        self.install(record.PROPOSALS)
+        first, self.project = self.project, self.tmp / "other"
+        shutil.copytree(record.PROPOSALS / "graph", self.project / "graph")
+        second, runs = self.project, {}
+        for key, folder in (("first", first), ("second", second)):
+            self.project = folder
+            run = self.go_on(key)
+            self.assertEqual("waiting_user", run["status"], run)
+            runs[folder] = run["id"]
+        for folder, run_id in runs.items():
+            self.assertEqual({str(folder)}, self.granted(run_id))
 
     def test_an_empty_queue_ends_with_no_gate(self):
         self.install(record.PROPOSALS)

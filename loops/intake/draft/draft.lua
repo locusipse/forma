@@ -1,6 +1,8 @@
 -- Drafts a change set from one drop, by driving the plugin's author and steer skills for one model turn.
 -- Input: what `forma intake` gives of the drop (its "drop", "nodes" and "sent_back"), "answers" to questions asked
--- before, and, when the program refused an earlier reply, why ("refused") and that reply ("earlier"), or "" for both.
+-- before, and, when the program refused an earlier reply, why ("refused") and that reply ("earlier"), or "" for both;
+-- "budget_usd", what the turns may cost together; and the plugin's files as `forma skill show --json` gives them: the
+-- steer skill ("skill"), the files it refers to ("references") and the text of its questions.json ("questions").
 -- Result: {"asks", "name", "text", "undo", "edits", "statements", "skill_sha256", "cost_usd"}: questions for the author, or
 -- edits as `forma propose --edits` reads them.
 --
@@ -11,12 +13,10 @@ local wf = require("centurion.workflow")
 
 -- Steer says what the task is, and is the turn's system text. Author says how a new system is written and the format how
 -- a manifest is; they go in the message, because a system text holds 16 KiB.
-local STEER = "plugins/forma/skills/steer/SKILL.md"
 local FILES = {
   "plugins/forma/skills/author/SKILL.md",
   "plugins/forma/references/graph-format.md",
 }
-local QUESTIONS = "plugins/forma/skills/steer/questions.json"
 local MAX_ASKS = 4
 local MAX_ASK_BYTES = 2000
 local MAX_TEXT_BYTES = 2000
@@ -24,35 +24,15 @@ local MAX_TEXT_BYTES = 2000
 local input = json.decode(workflow.input())
 local last_line = #input.drop.lines
 
--- The files are read when the run starts, so the loop follows the plugin's own and holds no copy of them.
-local function read(key, path)
-  local file = json.decode(workflow.activity(key, "centurion.read_file@1", json.encode({ path = path })))
-  if file.outcome ~= "read" or file.truncated or file.encoding ~= "utf8" then
-    return nil, path .. " could not be read whole: " .. file.outcome
-  end
-  return file
-end
-
-local steer, problem = read("skill", STEER)
-if steer == nil then
-  return wf.fail("skill_unreadable", problem)
-end
+local steer = input.skill
 local references, sums = {}, { steer.sha256 }
 for at, path in ipairs(FILES) do
-  local file, why = read("reference-" .. at, path)
-  if file == nil then
-    return wf.fail("skill_unreadable", why)
-  end
+  local file = input.references[at]
   references[at] = { type = "text", text = "The file " .. path .. ", which the skill refers to:\n\n" .. file.content }
   sums[at + 1] = file.sha256
 end
-local declared
-declared, problem = read("questions", QUESTIONS)
-if declared == nil then
-  return wf.fail("questions_unreadable", problem)
-end
 local may_ask, ask_ids = {}, {}
-for _, each in ipairs(json.decode(declared.content).questions) do
+for _, each in ipairs(json.decode(input.questions).questions) do
   if each.gate == "question" then
     may_ask[each.id] = true
     ask_ids[#ask_ids + 1] = each.id
@@ -159,6 +139,11 @@ local function give_up(code, message)
 end
 
 for _ = 1, 2 do
+  -- Each turn may cost 2 USD, and no more than what the run still has.
+  local budget = math.min(2, input.budget_usd - cost)
+  if budget < 0.05 then
+    break
+  end
   local content = {}
   for at, reference in ipairs(references) do
     content[at] = reference
@@ -173,11 +158,12 @@ for _ = 1, 2 do
     system = steer.content,
     messages = { { role = "user", content = content } },
     response_schema = schema,
-    max_budget_usd = 2,
+    max_budget_usd = budget,
     deadline_ms = 600000,
   })
   for _, call in ipairs(reply.model_calls or {}) do
-    cost = cost + (type(call.cost_usd) == "number" and call.cost_usd or 0)
+    -- A turn whose cost is not known is taken to have cost all it was allowed.
+    cost = cost + (type(call.cost_usd) == "number" and call.cost_usd or budget)
   end
   if reply.outcome == "completed" then
     local said = reply.structured

@@ -8,8 +8,9 @@ for a decision, [intake](#the-intake-loop) works what you drop into the graph,
 and [extract](#extract) draws a graph from existing code. None of them builds
 code: see [building from a design](../docs/guides/graph.md#building-from-a-design).
 
-The queue and intake are installed with [install.py](install.py), each for one
-graph. Extract is loaded by Centurion from a folder that `forma` writes.
+Centurion loads all three from a folder that `forma` writes
+([the first start](#the-first-start)), and `forma queue`, `forma intake` and
+`forma extract` start them.
 
 ## The queue loop
 
@@ -51,13 +52,14 @@ not show it: a choice a builder must follow needs a decision record.
 | [queue/queue/](queue/queue/) | The conductor: reads the queue, starts the other two, asks at the gates and moves the records |
 | [queue/brief/](queue/brief/) | Writes the briefs of one batch and chooses an option for each record, in one model turn |
 | [queue/group/](queue/group/) | Groups the briefed records without changing a choice, in one model turn, and places the records left alone in a second |
-| [install.py](install.py) | Fills in the grants for one project and installs the bundles of the loop `--loop` names, the queue unless you say otherwise |
 
-`brief` and `group` read the plugin's
-[queue skill](../plugins/forma/skills/queue/SKILL.md) from this checkout when
-they run and send it to the model as it is. There is no copy of a skill in this
-folder, and a test fails if one appears that differs. The question the loop
-stops on, and that it needs an approval, come from the skill's
+The conductor reads the plugin's
+[queue skill](../plugins/forma/skills/queue/SKILL.md) from the `forma` program
+when the run starts (`forma skill show queue`) and gives it to `brief` and
+`group`, which send it to the model as it is. There is no copy of a skill in
+this folder apart from what the evals' cases and recordings hold, and a test
+fails if one of those differs. The question the loop stops on, and that it
+needs an approval, come from the skill's
 [questions.json](../plugins/forma/skills/queue/questions.json).
 
 Lua checks each reply and never repairs it: every record is in exactly one
@@ -68,18 +70,22 @@ turn, told what was wrong. A second failure of the same turn ends the run before
 
 ### Run it
 
-You need a Centurion newer than 0.4.0, the `forma` program, a git checkout of
-this repository and Claude Code signed in. The run calls a model: at most 1 USD for each turn that
-writes briefs and 2 USD for each that groups.
+You need a Centurion newer than 0.4.0 that lists what a run may be granted
+(`centurion grant list`), the `forma` program and Claude Code signed in.
 
 ```sh
-make build
-python3 loops/install.py --project <the folder that holds graph/> --forma bin/forma
-centurion delivery start forma-queue@2 --wait
+forma queue                          # the graph of the current directory
+forma queue --project <name, ID or folder>
 ```
 
-`install.py` prints the exact start command. When the run waits, read the
-gate and answer it, once for each group:
+The run calls a model: at most 1 USD for each turn that writes briefs and 2 USD
+for each that groups. Starting, coming back, the gates, `--run`, `--stop` and
+the exit codes are [as for extract](#extract). Without `--project` it is the
+graph of the current directory, else that of the project that claims the
+repository.
+
+Each gate is read in full on the screen before it can be approved, and can also
+be answered with `centurion gate`:
 
 ```sh
 centurion gate list <run>
@@ -87,8 +93,13 @@ centurion gate approve <run>
 centurion gate reject <run> --reason "..."
 ```
 
-Start it with `centurion delivery start`, not `run start`: a run has a
-deadline that counts the time spent at a gate, and only the first allows a day.
+A run started by hand takes the folder and the program as input, and a day with
+`centurion delivery start`, not `run start`, which counts the time spent at a
+gate against a shorter deadline:
+
+```sh
+centurion delivery start forma/queue --input '{"project": "<folder>", "forma": "<program>"}'
+```
 
 ### Limits
 
@@ -98,10 +109,6 @@ deadline that counts the time spent at a gate, and only the first allows a day.
   out and listed as `oversized`.
 - Nothing checks that a choice obeys the decision it names, or that a decision it
   ignored did not apply. The gate shows the names for you to judge.
-- The grants name absolute paths, and Centurion keeps an installed version as it
-  was. For a second project, or after the project, the checkout or the `forma`
-  program moved or the loop's files changed, give `--database` a new file. Then
-  give the same `--database` to every `centurion` command.
 - A run waits for a day at most. The groups you have not answered by then are
   lost with their briefs, and their records stay open.
 - The gates come one at a time, and an answer is approve or reject. To take
@@ -139,8 +146,7 @@ makes one change set of each for you to accept or send back:
 
 In a [Forma project folder](../docs/guides/projects.md) step 6 also commits the
 change, under your git name and email. A step has an empty home, so they are
-read when you start the run: by `forma intake --start-input`, which the start
-command that `install.py` prints runs for you. The step that runs `git` takes
+read when you start the run, by `forma intake`. The step that runs `git` takes
 `PATH` and `TMPDIR` from Centurion's daemon. A run in a project folder that could
 not commit, with no `git` on that `PATH` or no identity in its input, ends with
 `cannot_commit` before any model turn. A graph beside its code needs neither.
@@ -176,16 +182,19 @@ the drop's status with its unused lines. The copy is a temporary folder of the
 
 ```sh
 forma drop notes.md
-python3 loops/install.py --loop intake --project <the folder that holds graph/> --forma bin/forma
-centurion delivery start forma-intake@3 --wait \
-  --input "$(bin/forma intake --start-input <that folder>)"
+forma intake                                           # or: --project <name, ID or folder>
 centurion gate approve <run> --note "<your answer>"    # a question gate
 centurion gate approve <run>                           # a change set
 centurion gate reject <run> --reason "..."
 ```
 
-A drop costs at most 2 USD for each model turn. It takes one or two turns, and
-up to eight when the model asks questions and its drafts are refused.
+`forma intake` with a drop prints that drop, as before; with none it starts the
+loop, or comes back to the active one. A run costs at most `--max-cost` USD (10
+unless given; 0.05 to 50), and each model turn at most 2 USD. A drop takes one or
+two turns, and up to eight when the model asks questions and its drafts are
+refused. A drop the limit no longer covers is left, and said so. To start the
+run by hand, give `centurion delivery start forma/intake` the input that
+`forma intake --start-input [dir]` prints.
 
 What to know:
 
@@ -207,6 +216,41 @@ What to know:
   decision, the gate names it. Approving also marks that question `answered` or that
   decision `superseded`.
 
+## The first start
+
+Centurion grants a run only the folders and programs its `config.toml` lists.
+`forma` never edits that file. Two things are needed, both in Centurion's home:
+
+1. The folder of workflows. The first time, `forma` prints these lines to add:
+
+   ```toml
+   [workflow_folder."forma"]
+   path = "/home/you/.forma/workflows"
+   ```
+
+2. What a run may be granted. The first run that needs a folder or program the
+   file does not list waits and asks, on the screen or with
+   `centurion gate approve`, naming the bundle and everything missing. Approved,
+   it is listed, and no later start asks.
+
+Queue and intake are installed once for all projects. A run is told the graph's
+folder and the `forma` program, and is granted those two, so each new project
+asks once. A project folder under Forma's home is not asked for when that home
+is listed already, as it is after a first `forma extract`, because a listed
+folder covers what is under it. A run is still granted its own project's folder
+only.
+
+This fixes which program runs and where it starts. It does not stop that program
+from reading or changing files elsewhere.
+
+The grant names the program by its file, so a `forma` at a new path is asked
+about again. An installer that keeps a launcher at a fixed path sets
+`FORMA_LAUNCHER` to it, a file named `forma` that can be run: the grants then
+name the launcher, and an update asks nothing.
+
+Queue and intake need a Centurion with this list; an older one is named before
+anything is installed or started.
+
 ## Manifests and rehearsals
 
 Each bundle's `bundle.json` says what its workflow is for, what it needs, the
@@ -217,15 +261,17 @@ Centurion's
 or program:
 
 ```sh
-centurion workflow rehearse loops/queue/queue
+forma workflows
+cp loops/queue/queue/rehearsal.json "$FORMA_HOME/workflows/queue/"
+centurion workflow rehearse "$FORMA_HOME/workflows/queue"
 ```
 
 `make test` checks without Centurion that the steps, gates and children a script
 names are listed, and rehearses all of them when `CENTURION` names a Centurion
 that can. A change to a script changes its manifest and its cases with it. The
-source of `extract` and `extract-draft` stays at version 1: `forma` writes the
-version from what the folder holds. To rehearse those two, copy each
-`rehearsal.json` into its folder under the one `forma workflows` writes.
+source of a bundle stays at version 1: `forma` writes the version from what the
+folder holds. To rehearse one, copy its `rehearsal.json` into its folder under
+the one `forma workflows` writes and rehearse that.
 
 ## Extract
 
@@ -260,13 +306,8 @@ Claude Code signed in. The extract calls a model. In a repository that no
 project claims, `forma extract` first asks what [`forma .`](../docs/guides/projects.md#opening-the-current-directory)
 asks.
 
-The first time, it prints the lines to add to Centurion's `config.toml`, which
-it never edits itself:
-
-```toml
-[workflow_folder."forma"]
-path = "/home/you/.forma/workflows"
-```
+The first start asks for what is missing in Centurion's `config.toml`
+([the first start](#the-first-start)).
 
 An extract ends a day after it started, time at a prompt included, so answer
 within the day. What you approved stays, and a new extract goes on from it.
@@ -334,7 +375,7 @@ identity and ends with `graph`.
 Centurion gives each run an empty home of its own, so a step reads none of your
 git configuration, ssh keys, credential helpers or logins. The command reads,
 as you, what the steps need and puts it in the run's input (`forma extract`
-itself, and for intake `forma intake --start-input`):
+itself, and for intake `forma intake`):
 
 | Input | What | Where it is used |
 |---|---|---|

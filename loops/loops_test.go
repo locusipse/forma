@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 // Centurion refuses a file that changes under an installed version, so what
@@ -31,8 +33,9 @@ func TestAVersionFollowsWhatItsWorkflowHolds(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := range moved.Workflows {
-		// The draft names no path, so its version stays.
-		if changed := moved.Workflows[i].Version != first.Workflows[i].Version; changed != (moved.Workflows[i].Name != draft) {
+		// Only extract names a path: the drafts, queue and intake are told theirs
+		// by each run, so a program that moved asks for no new version of them.
+		if changed := moved.Workflows[i].Version != first.Workflows[i].Version; changed != (moved.Workflows[i].Name == Extract) {
 			t.Errorf("%s: %v then %v", moved.Workflows[i].Name, first.Workflows[i], moved.Workflows[i])
 		}
 	}
@@ -42,7 +45,7 @@ func TestAVersionFollowsWhatItsWorkflowHolds(t *testing.T) {
 	}
 	// Every mark of a script is filled in.
 	scripts, err := filepath.Glob(filepath.Join(home, FolderName, "*", "*.lua"))
-	if err != nil || len(scripts) != 2 {
+	if err != nil || len(scripts) != len(first.Workflows) || len(scripts) != 7 {
 		t.Fatal(scripts, err)
 	}
 	for _, file := range scripts {
@@ -156,36 +159,78 @@ func TestEveryWrittenVersionIsItsHash(t *testing.T) {
 		return folder, out
 	}
 	first, manifests := read()
-	named := draft + "@" + strconv.FormatUint(manifests[draft].Version, 10)
-	extract := manifests[Extract]
-	if !slices.Equal(extract.Children, []string{named}) {
-		t.Error("extract's children are", extract.Children, "and not", named)
+	parents := map[string][]string{
+		Extract: {Prefix + "/extract-draft"},
+		Queue:   {Prefix + "/queue-brief", Prefix + "/queue-group"},
+		Intake:  {Prefix + "/intake-draft"},
 	}
-	bundles := 0
-	for _, step := range extract.Steps {
-		if step.Bundle != "" {
-			bundles++
-			if step.Bundle != named {
-				t.Error("step", step.ID, "names", step.Bundle, "and not", named)
+	for parent, children := range parents {
+		var named []string
+		for _, child := range children {
+			named = append(named, child+"@"+strconv.FormatUint(manifests[child].Version, 10))
+		}
+		if !slices.Equal(manifests[parent].Children, named) {
+			t.Error(parent, "has the children", manifests[parent].Children, "and not", named)
+		}
+		var stepped []string
+		for _, step := range manifests[parent].Steps {
+			if step.Bundle != "" {
+				stepped = append(stepped, step.Bundle)
+				if !slices.Contains(named, step.Bundle) {
+					t.Error(parent, "step", step.ID, "names", step.Bundle)
+				}
+			}
+		}
+		if len(stepped) != len(named) {
+			t.Error(parent, "has the steps of the bundles", stepped, "and not of", named)
+		}
+		script, err := os.ReadFile(filepath.Join(first.Path, strings.TrimPrefix(parent, Prefix+"/"), manifests[parent].Entry))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range named {
+			if !strings.Contains(string(script), `"`+name+`"`) {
+				t.Error(parent, "has a script that does not start", name)
 			}
 		}
 	}
-	if bundles == 0 {
-		t.Error("no step of extract names the draft")
-	}
-	script, err := os.ReadFile(filepath.Join(first.Path, "extract", "extract.lua"))
-	if err != nil || !strings.Contains(string(script), `"`+named+`"`) {
-		t.Error(err, "extract's script does not start", named)
-	}
 
-	defer func(was []byte) { draftScript = was }(draftScript)
-	draftScript = append(bytes.Clone(draftScript), '\n')
-	second, _ := read()
-	for i := range second.Workflows {
-		if second.Workflows[i].Version == first.Workflows[i].Version {
-			t.Error(second.Workflows[i].Name, "kept its version after the draft changed")
+	// Another child makes another parent, which names it.
+	for parent, file := range map[string]string{
+		Extract: "extract/draft/draft.lua", Queue: "queue/brief/brief.lua", Intake: "intake/draft/draft.lua",
+	} {
+		changed(t, file, "\n", "\n-- another\n")
+		second, _ := read()
+		for i, w := range second.Workflows {
+			if w.Name == parent && w.Version == first.Workflows[i].Version {
+				t.Error(parent, "kept its version after", file, "changed")
+			}
 		}
+		sources = embedded
 	}
+}
+
+// changed replaces old with new in one of the workflows' files, until the test
+// ends or sources is put back.
+func changed(t *testing.T, file, old, new string) {
+	t.Helper()
+	all := fstest.MapFS{}
+	if err := fs.WalkDir(embedded, ".", func(at string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		data, err := fs.ReadFile(embedded, at)
+		all[at] = &fstest.MapFile{Data: data}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(all[file].Data, []byte(old)) {
+		t.Fatal(file, "does not hold", old)
+	}
+	all[file] = &fstest.MapFile{Data: bytes.ReplaceAll(all[file].Data, []byte(old), []byte(new))}
+	sources = all
+	t.Cleanup(func() { sources = embedded })
 }
 
 // A replacement that finds nothing would leave every release under one version,
@@ -193,21 +238,17 @@ func TestEveryWrittenVersionIsItsHash(t *testing.T) {
 func TestWriteFailsWhenThereIsNothingToReplace(t *testing.T) {
 	for _, c := range []struct {
 		name     string
-		manifest *[]byte
+		file     string
 		old, new string
 		says     string
 	}{
-		{"extract at version 2", &extractBundle, `"version": 1,`, `"version": 2,`, `extract's manifest does not say "version": 1`},
-		{"draft at version 2", &draftBundle, `"version": 1,`, `"version": 2,`, `extract-draft's manifest does not say "version": 1`},
-		{"no draft named", &extractBundle, `"forma/extract-draft@1"`, `"forma/other@1"`, "extract's manifest does not name forma/extract-draft@1"},
+		{"extract at version 2", "extract/extract/bundle.json", `"version": 1,`, `"version": 2,`, `extract's manifest does not say "version": 1`},
+		{"a draft at version 2", "intake/draft/bundle.json", `"version": 1,`, `"version": 2,`, `intake-draft's manifest does not say "version": 1`},
+		{"no draft named", "extract/extract/bundle.json", `"forma/extract-draft@1"`, `"forma/other@1"`, `extract does not name "forma/extract-draft@1"`},
+		{"no brief named in the script", "queue/queue/queue.lua", `"forma/queue-brief@1"`, `"forma/other@1"`, `queue does not name "forma/queue-brief@1"`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			was := *c.manifest
-			defer func() { *c.manifest = was }()
-			if !bytes.Contains(was, []byte(c.old)) {
-				t.Fatal("the manifest does not hold", c.old)
-			}
-			*c.manifest = bytes.ReplaceAll(was, []byte(c.old), []byte(c.new))
+			changed(t, c.file, c.old, c.new)
 			if _, err := Write(t.TempDir(), "/opt/forma"); err == nil || !strings.Contains(err.Error(), c.says) {
 				t.Error(err)
 			}

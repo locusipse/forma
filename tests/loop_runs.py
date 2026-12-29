@@ -154,6 +154,12 @@ class WithCenturion(unittest.TestCase):
         return root
 
 
+def granted(folder, program):
+    """The lines of Centurion's config that a person's approval at a first start writes, for a test that is not about it."""
+    return '\n[grant_folder."test"]\npath = %s\n\n[grant_program."forma"]\npath = %s\n' % (
+        json.dumps(os.path.realpath(folder)), json.dumps(os.path.realpath(program)))
+
+
 # What a test writes in the person's git configuration, and reads back from a commit.
 PERSON = "Ada Person <ada@example.test>"
 
@@ -177,33 +183,53 @@ def tree(project):
 
 class Runs(WithCenturion):
     """Whole runs of a loop on a copy of a project, answered by the stand-in."""
-    loop = bundle = None  # the folder in loops/, and the bundle to start
-    input = None  # the run's input, as JSON
+    loop = None  # the folder in loops/, which is also the workflow to start
+    input = None  # the run's input, as JSON, when it is not the project and the program
 
-    def install(self, source, root=ROOT, wrapper=None):
-        """Install the loops of a checkout for a copy of a project. A wrapper is a script that runs in forma's place and
-        is given the program as FORMA."""
+    def setUp(self):
+        super().setUp()
+        # A run's grants are filled from its input, which came with the list of what a run may be granted.
+        ran = subprocess.run([self.program, "grant", "list", "--help"], env=offline.offline_env(self.tmp, self.record.FAKE),
+                             capture_output=True, text=True, timeout=60)
+        if ran.returncode or "grant list" not in ran.stdout:
+            self.skipTest("the Centurion at %s has no list of what a run may be granted" % self.program)
+
+    def install(self, source, wrapper=None):
+        """Install the workflows forma writes for a copy of a project. A wrapper is a script that runs in forma's place
+        and is given the program as FORMA."""
         self.project = self.tmp / "project"
         shutil.copytree(source / "graph", self.project / "graph")
         self.before = tree(self.project)
-        self.env = offline.offline_env(self.tmp, self.record.FAKE)
+        self.env = dict(offline.offline_env(self.tmp, self.record.FAKE), FORMA_HOME=str(self.tmp / "forma-home"))
         self.database = self.tmp / "loop.db"
+        # The program is named forma: a step names it so.
         forma = Path(shutil.copy(tools.forma_path(), self.tmp / "forma"))
         if wrapper:
             (self.tmp / "wrapper").mkdir()
             real, forma = forma, self.tmp / "wrapper/forma"
             forma.write_text("#!/bin/sh\nFORMA='%s'\n%s" % (real, wrapper), encoding="utf-8")
             forma.chmod(0o755)
-        self.register(forma, root)
+        self.register(forma)
 
-    def register(self, forma, root=ROOT):
-        """Put the loops of a checkout into the run's database, for the project and a forma program."""
-        ran = subprocess.run([sys.executable, str(root / "loops/install.py"), "--loop", self.loop, "--project", str(self.project),
-                              "--forma", str(forma), "--centurion", self.program, "--database", str(self.database),
-                              "--daemon", "never"], env=self.env, capture_output=True, text=True, timeout=120)
+    def register(self, forma):
+        """Write forma's folder of workflows, list it and what a run is granted in Centurion's config, and put the loop's
+        workflows into the run's database, for a forma program."""
+        ran = subprocess.run([str(forma), "workflows", "--json"], env=self.env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(0, ran.returncode, ran.stderr)
+        written = json.loads(ran.stdout)
+        config = Path(self.env["CENTURION_HOME"]) / "config.toml"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        # What a person approves at a first start, written ahead: every folder of these tests is under self.tmp.
+        config.write_text('[workflow_folder."forma"]\npath = %s\n' % json.dumps(written["path"]) + granted(self.tmp, forma),
+                          encoding="utf-8")
+        self.versions = {w["name"]: "%s@%d" % (w["name"], w["version"]) for w in written["workflows"]}
+        name = "forma/" + self.loop
+        ran = self.centurion("workflow", "install", *[n for n in self.versions if n == name or n.startswith(name + "-")])
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
-        self.assertEqual(self.bundle, ran.stdout.splitlines()[-1])
-        self.forma, self.printed = forma, ran.stdout
+        self.bundle, self.forma = self.versions[name], forma
+
+    def start_input(self):
+        return json.dumps({"project": str(self.project), "forma": str(self.forma)})
 
     def centurion(self, *args):
         return subprocess.run([self.program, "--database", str(self.database), "--daemon", "never", "--json", *args],
@@ -211,8 +237,9 @@ class Runs(WithCenturion):
 
     def go_on(self, key="run"):
         """Start the run, or go on with it, until it waits at a gate or ends, and return it as Centurion shows it."""
-        given = ["--input", self.input] if self.input else []
-        ran = self.centurion("delivery", "start", self.bundle, *given, "--key", key, "--wait", "--local", "--timeout", "60")
+        given = self.input or self.start_input()
+        ran = self.centurion("delivery", "start", self.bundle, "--input", given, "--key", key, "--wait", "--local",
+                             "--timeout", "60")
         self.assertTrue(ran.stdout, ran.stderr)
         return json.loads(ran.stdout)
 

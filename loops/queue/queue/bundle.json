@@ -1,22 +1,25 @@
 {
   "schema_version": 2,
-  "name": "forma-queue",
-  "version": 2,
+  "name": "queue",
+  "version": 1,
   "entry": "queue.lua",
   "lua_version": "5.5",
   "engine_version": "lua-5.5-v11",
   "input_contract": {
     "schema_version": 1,
     "additional_properties": false,
-    "required": {}
+    "required": {
+      "project": "string",
+      "forma": "string"
+    }
   },
   "authorized_principals": ["local"],
   "needs": [
     {
       "capability": "process.exec",
       "limits": {
-        "worktree": "/REPLACE/WITH/PROJECT",
-        "programs": ["/REPLACE/WITH/FORMA/PROGRAM"],
+        "worktree": { "from_input": "project" },
+        "programs": [{ "from_input": "forma" }],
         "max_deadline_ms": 60000,
         "max_output_bytes": 4194304
       }
@@ -36,12 +39,6 @@
       }
     },
     {
-      "capability": "workspace.read",
-      "limits": {
-        "repository": "/REPLACE/WITH/FORMA/CHECKOUT"
-      }
-    },
-    {
       "capability": "store.put",
       "limits": {
         "records": ["gate", "gate_settlement"]
@@ -55,7 +52,7 @@
     }
   ],
   "purpose": "Briefs and groups the open questions and proposals of a project's graph, and moves those of each group a person approves.",
-  "requires": ["loops/install.py has filled in the paths of the project, the forma program and the checkout", "Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "a person answers the gates before the run's deadline"],
+  "requires": ["started with forma queue, which names the project's folder and the forma program", "Claude Code is signed in", "a person answers the gates before the run's deadline"],
   "output_contract": {
     "required": {
       "briefs": "array",
@@ -73,21 +70,25 @@
   "steps": [
     {
       "id": "questions",
-      "kind": "activity"
+      "kind": "exec"
     },
     {
       "id": "queue",
       "kind": "exec"
     },
     {
+      "id": "skill",
+      "kind": "exec"
+    },
+    {
       "id": "briefs",
       "kind": "child",
-      "bundle": "forma-queue-brief@2"
+      "bundle": "forma/queue-brief@1"
     },
     {
       "id": "groups",
       "kind": "child",
-      "bundle": "forma-queue-group@2"
+      "bundle": "forma/queue-group@1"
     },
     {
       "id": "approval",
@@ -112,7 +113,7 @@
       "repeats": "each time"
     }
   ],
-  "children": ["forma-queue-brief@2", "forma-queue-group@2"],
+  "children": ["forma/queue-brief@1", "forma/queue-group@1"],
   "effects": {
     "writes": ["the status and answer of the records of an approved group", "the gates and their answers in Centurion's store"],
     "never": ["move a record of a group that was not approved", "commit or push"]

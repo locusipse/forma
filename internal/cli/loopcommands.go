@@ -1,0 +1,344 @@
+package cli
+
+// forma queue and forma intake start their workflow in Centurion, or join the
+// one that is active for the graph's folder, and show it. The workflows are
+// installed once for all projects: a run is told the folder and the program,
+// and is granted those.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"github.com/locusipse/etui-go"
+
+	"github.com/locusipse/forma/internal/arch"
+	"github.com/locusipse/forma/internal/centurion"
+	"github.com/locusipse/forma/internal/project"
+	"github.com/locusipse/forma/loops"
+)
+
+var queueCommand = runCommand{
+	word: "queue", a: "A queue", noun: "Queue", workflow: loops.Queue, named: "--project ", blanks: true,
+	lasts:   "It ends a day after it started, time at a prompt included; what you approved stays.",
+	stopped: "What you approved is in the graph.",
+	steps: map[string]string{
+		"queue":  "reading the open questions",
+		"briefs": "writing the briefs",
+		"groups": "grouping them",
+	},
+	progress: "a model is working on the open questions",
+}
+
+var intakeCommand = runCommand{
+	word: "intake", a: "An intake", noun: "Intake", workflow: loops.Intake, named: "--project ", blanks: true,
+	lasts:   "It ends a day after it started, time at a prompt included; what you approved stays.",
+	stopped: "What you approved is in the graph; forma intake goes on with the other drops.",
+	steps: map[string]string{
+		"inbox":   "reading the inbox",
+		"read":    "reading a drop",
+		"draft":   "drawing a proposal",
+		"propose": "checking the proposal",
+		"record":  "keeping your decision",
+	},
+	progress: "a model is working on a drop",
+}
+
+// target is the folder whose graph a queue or an intake works: that of the
+// project named by name, ID or folder, else the current directory, else the
+// folder of the project that claims the repository here. Its ID is the folder,
+// which is what a run is told and found by.
+func target(h project.Home, named string, errw io.Writer) (project.Project, int) {
+	var p project.Project
+	at := func(folder, name string) (project.Project, int) {
+		folder = resolveExisting(folder)
+		if name == "" {
+			name = folder
+		}
+		return project.Project{ID: folder, Name: name, Dir: folder}, ExitOK
+	}
+	graphAt := func(dir string) (string, bool) {
+		if _, err := arch.Dir(dir); err != nil {
+			return "", false
+		}
+		g, err := openGraphProject(dir)
+		return g.root, err == nil
+	}
+	const hint = "Name one with --project <name, ID or folder>."
+	if named != "" {
+		known, err := h.Get(named)
+		if err == nil {
+			return at(known.Dir, known.Name)
+		}
+		if folder, ok := graphAt(named); ok {
+			return at(folder, "")
+		}
+		fmt.Fprintf(errw, "forma: %v, and %s is no folder with a graph. %s\n", err, named, hint)
+		return p, ExitProblems
+	}
+	if folder, ok := graphAt("."); ok {
+		return at(folder, "")
+	}
+	// Outside a git repository no project claims anything.
+	known, claimed, err := h.Find(".")
+	if err != nil || !claimed {
+		fmt.Fprintln(errw, "forma: there is no graph here, and no project claims this repository. "+hint)
+		return p, ExitProblems
+	}
+	return at(known.Dir, known.Name)
+}
+
+// A loopRun is what one command line of a queue or an intake asks.
+type loopRun struct {
+	named string // --project
+	runID string // --run
+	stop  bool   // --stop
+	given bool   // an option of the run was given
+}
+
+// run does what extract does, for a workflow of one folder: input is what a
+// start gives beside the folder and the program, and before completes it when a
+// run is about to be started.
+func (r runCommand) run(asked loopRun, input map[string]any, before func(folder string) error,
+	words func(etui.State, centurion.Info) (string, string), out, errw io.Writer) int {
+	h, err := openHome(errw)
+	if err != nil {
+		return fail(errw, err)
+	}
+	ctx, done := signals()
+	defer done()
+	c, code := r.find(errw)
+	if code != ExitOK {
+		return code
+	}
+	show := func(ctx context.Context, run shownRun) int { return r.show(ctx, c, run, words, out, errw) }
+	if asked.runID != "" {
+		conn, err := c.Connect(ctx)
+		if err != nil {
+			return r.centurionFailed(errw, c, err)
+		}
+		defer conn.Close()
+		if _, err := conn.Get(ctx, asked.runID); err != nil {
+			return fail(errw, fmt.Errorf("read %s: %w", asked.runID, err))
+		}
+		conn.Close()
+		return show(ctx, shownRun{id: asked.runID})
+	}
+	p, code := target(h, asked.named, errw)
+	if code != ExitOK {
+		return code
+	}
+	if !asked.stop {
+		if code := r.ready(ctx, c, h, errw); code != ExitOK {
+			return code
+		}
+	}
+	conn, err := c.Connect(ctx)
+	if err != nil {
+		return r.centurionFailed(errw, c, err)
+	}
+	defer conn.Close()
+	if asked.stop {
+		return r.stop(ctx, c, conn, p, out, errw)
+	}
+	program, err := programPath()
+	if err != nil {
+		return fail(errw, err)
+	}
+	input["project"], input["forma"] = p.Dir, program
+	r.before = func() (bool, int) {
+		if before != nil {
+			if err := before(p.Dir); err != nil {
+				fmt.Fprintln(errw, "forma:", err)
+				return true, ExitProblems
+			}
+		}
+		return false, ExitOK
+	}
+	run, joined, code := r.joinOrStart(ctx, c, conn, h, p, input, errw)
+	if code != ExitOK || run.id == "" {
+		return code
+	}
+	if joined {
+		r.joined(out, p.Name, asked.given)
+	}
+	conn.Close()
+	return show(ctx, run)
+}
+
+// intakeIdentity gives a run of a project folder the person's git name and
+// email: a step has an empty home, and applying a change is a commit there. A
+// graph beside its code is committed by the person, so its run needs nothing.
+func intakeIdentity(input map[string]any, root string) error {
+	folder, ok, err := projectFolderOf(root)
+	if err != nil || !ok {
+		return err
+	}
+	if err := canAccept(folder); err != nil {
+		return err
+	}
+	return withGitIdentity(input, folder)
+}
+
+func runQueue(args []string, out, errw io.Writer) int {
+	set := newFlags("queue", "", errw)
+	var asked loopRun
+	set.StringVar(&asked.named, "project", "", "the project, by name, ID or folder; unless given, that of the current directory")
+	set.StringVar(&asked.runID, "run", "", "show the queue run with this ID, also one that has ended")
+	set.BoolVar(&asked.stop, "stop", false, "stop the active queue run; what was approved stays in the graph")
+	usage := set.Usage
+	set.Usage = func() {
+		usage()
+		fmt.Fprintln(errw, "\nRun it again to come back to an active run. "+loopExits)
+	}
+	pos, code, ok := parse(set, args)
+	if !ok {
+		return code
+	}
+	if len(pos) > 0 || asked.runID != "" && (asked.named != "" || asked.stop) {
+		set.Usage()
+		return ExitUsage
+	}
+	return queueCommand.run(asked, map[string]any{}, nil, queueWords, out, errw)
+}
+
+const loopExits = "Exit codes: 0 done or left, 1 failed or stopped,\n" +
+	"2 usage or I/O error, 3 Centurion or Claude Code cannot be used, 4 waits for an answer and\n" +
+	"there is no terminal."
+
+// endedEarly is what is shown of a run that did not get a result.
+func endedEarly(noun string, state etui.State, info centurion.Info) (string, bool) {
+	switch state {
+	case etui.Cancelled:
+		return noun + " was stopped. What you approved is in the graph.", true
+	case etui.Failed:
+		var failure struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		}
+		why := ""
+		if json.Unmarshal(info.Error, &failure) == nil {
+			why = failure.Message
+		}
+		if why == "" {
+			why = "Centurion ended it as " + info.Status
+		}
+		return noun + " failed: " + strings.TrimRight(why, ".\n") + ". What you approved before is in the graph.", true
+	}
+	return "", false
+}
+
+// resultOf reads a run's result, which a delivery start wraps in "result".
+func resultOf[T any](info centurion.Info, result *T, read func(T) bool) bool {
+	if err := json.Unmarshal(info.Result, result); err != nil {
+		return false
+	}
+	if read(*result) {
+		return true
+	}
+	var wrapped struct {
+		Result json.RawMessage `json:"result"`
+	}
+	return json.Unmarshal(info.Result, &wrapped) == nil && json.Unmarshal(wrapped.Result, result) == nil && read(*result)
+}
+
+type queueResult struct {
+	Moved []struct {
+		ID     string `json:"id"`
+		Status string `json:"status"`
+	} `json:"moved"`
+	Left      []string `json:"left"`
+	Changed   []string `json:"changed"`
+	Failed    []struct{ ID, Error string }
+	Waiting   []string `json:"waiting"`
+	Oversized []string `json:"oversized"`
+}
+
+func queueWords(state etui.State, info centurion.Info) (string, string) {
+	if why, ended := endedEarly("Queue", state, info); ended {
+		return "", why
+	}
+	var result queueResult
+	if !resultOf(info, &result, func(r queueResult) bool { return r.Moved != nil }) {
+		return "Queue ended: " + string(info.Result), ""
+	}
+	lines := []string{"Queue is done. Moved " + strconv.Itoa(len(result.Moved)) + " records."}
+	count := func(what string, ids []string) {
+		if len(ids) > 0 {
+			lines = append(lines, what+": "+strings.Join(ids, ", "))
+		}
+	}
+	count("Left open by you", result.Left)
+	count("Changed during the run, so not moved", result.Changed)
+	for _, f := range result.Failed {
+		lines = append(lines, "Not moved: "+f.ID+": "+f.Error)
+	}
+	count("Waiting for another run", result.Waiting)
+	count("Too long for a run", result.Oversized)
+	return strings.Join(lines, "\n"), ""
+}
+
+type intakeResult struct {
+	ChangeSets []struct {
+		Drop   string `json:"drop"`
+		Name   string `json:"name"`
+		Status string `json:"status"`
+		Error  string `json:"error"`
+	} `json:"change_sets"`
+	NotCommitted []string `json:"not_committed"`
+	Left         []struct {
+		Drop  string `json:"drop"`
+		State string `json:"state"`
+		Why   string `json:"why"`
+	} `json:"left"`
+	Waiting []string `json:"waiting"`
+	Cost    float64  `json:"cost_usd"`
+	MaxCost float64  `json:"max_cost_usd"`
+}
+
+func intakeWords(state etui.State, info centurion.Info) (string, string) {
+	if why, ended := endedEarly("Intake", state, info); ended {
+		return "", why
+	}
+	var result intakeResult
+	if !resultOf(info, &result, func(r intakeResult) bool { return r.ChangeSets != nil }) {
+		return "Intake ended: " + string(info.Result), ""
+	}
+	lines := []string{"Intake is done."}
+	if len(result.ChangeSets) == 0 {
+		lines = append(lines, "No change set was made.")
+	}
+	for _, c := range result.ChangeSets {
+		line := c.Drop + ": " + c.Name + " is " + strings.ReplaceAll(c.Status, "_", " ")
+		if c.Error != "" {
+			line += ": " + c.Error
+		}
+		lines = append(lines, line)
+	}
+	for _, n := range result.NotCommitted {
+		lines = append(lines, "NOT COMMITTED: "+n)
+	}
+	for _, l := range result.Left {
+		lines = append(lines, l.Drop+" is left ("+l.State+"): "+l.Why)
+	}
+	if len(result.Waiting) > 0 {
+		lines = append(lines, "Waiting for another run: "+strings.Join(result.Waiting, ", "))
+	}
+	lines = append(lines, fmt.Sprintf("Cost: %.2f USD of at most %.2f.", result.Cost, result.MaxCost))
+	return strings.Join(lines, "\n"), ""
+}
+
+// projectArgument is a folder as --project takes it on a command line.
+func projectArgument(name string) string {
+	if filepath.IsAbs(name) && strings.ContainsAny(name, " \t'\"") {
+		return "'" + strings.ReplaceAll(name, "'", `'\''`) + "'"
+	}
+	return name
+}
+
+var errNoLimit = errors.New("--max-cost is from 0.05 to 50")

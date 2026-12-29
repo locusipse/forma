@@ -1,0 +1,260 @@
+"""forma queue and forma intake, which start the queue and intake workflows of
+the folder Forma writes, and the skill text those read, against a stand-in
+Centurion (standin_centurion.py). No Centurion is needed and no model is called.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from loop_runs import ROOT, WithCenturion, record_of  # noqa: E402
+import offline  # noqa: E402
+import standin_centurion as standin  # noqa: E402
+from terminal import Terminal  # noqa: E402
+
+record = record_of("extract")
+queue = record_of("queue")
+# What Centurion says when a run waits for folders or programs that are not listed yet.
+NOT_HELD = "does not stop a program from reading or changing files elsewhere"
+PLUGIN = ROOT / "plugins/forma"
+
+
+class Project(unittest.TestCase):
+    """The Forma project "demo", with a graph, in a Forma home of its own."""
+
+    def setUp(self):
+        # A short path: a socket's is limited to about 100 bytes.
+        self.tmp = Path(tempfile.mkdtemp(prefix="lc-", dir="/tmp")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.demo = record.Demo(self.tmp, offline.offline_env(self.tmp, record.FAKE))
+        self.bin = self.tmp / "bin"
+        self.folder = self.demo.home.resolve() / "workflows"
+        self.program = os.path.realpath(self.demo.forma)
+        standin.programs(self.bin, str(self.folder))
+        self.database = self.tmp / "c.db"
+        self.env = dict(self.demo.env, CENTURION=str(self.bin / "centurion"), CENTURION_DATABASE=str(self.database))
+        # A graph beside its code, which is no project folder.
+        self.beside = self.tmp / "beside"
+        shutil.copytree(self.demo.folder / "graph", self.beside / "graph")
+        self.daemon = None
+
+    def serve(self):
+        self.daemon = standin.Daemon(self.database)
+        self.addCleanup(self.daemon.stop)
+        return self.daemon
+
+    def forma(self, *args, cwd=None):
+        """Without a terminal."""
+        return subprocess.run([self.demo.forma, *args], cwd=cwd or self.demo.repositories["orders"], env=self.env,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    def start(self, *args, cwd=None):
+        """Run a command until its run asks something, and give the run, its input and what was printed."""
+        before = set(self.daemon.runs)
+        running = subprocess.Popen([self.demo.forma, *args], cwd=cwd or self.demo.repositories["orders"], env=self.env,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(running.kill)
+        deadline = time.monotonic() + 30
+        while not set(self.daemon.runs) - before:
+            if running.poll() is not None or time.monotonic() > deadline:
+                running.kill()
+                self.fail("nothing was started: %s%s" % running.communicate())
+            time.sleep(0.05)
+        run, = set(self.daemon.runs) - before
+        self.daemon.ask(run, "gate-" + run, "Approve to start.")
+        out, errors = running.communicate(timeout=60)
+        self.assertEqual(4, running.returncode, out + errors)
+        given = self.daemon.runs[run]["input"]
+        return run, json.loads(given) if isinstance(given, str) else given, out
+
+
+class Start(Project):
+    def test_queue_starts_one_registration_for_whichever_project(self):
+        daemon = self.serve()
+        _, mine, out = self.start("queue")
+        self.assertEqual({"project": str(self.demo.folder), "forma": self.program}, mine)
+        self.assertIn("Queue waits for your answer.", out)
+        _, other, _ = self.start("queue", "--project", str(self.beside))
+        self.assertEqual({"project": str(self.beside), "forma": self.program}, other)
+        started = daemon.asked("run.start_bundle")
+        self.assertEqual(["forma/queue"] * 2, [s["bundle"] for s in started])
+        self.assertEqual(1, len({s["version"] for s in started}), "one registration serves both")
+        installed = [c for c in (self.bin / "commands").read_text().splitlines() if '"install"' in c]
+        self.assertIn('["workflow", "install", "forma/queue", "forma/queue-brief", "forma/queue-group"]', installed)
+
+    def test_intake_without_an_item_starts_the_loop_with_the_name_and_email(self):
+        daemon = self.serve()
+        _, given, _ = self.start("intake")
+        who, = json.loads(given.pop("git")).items()
+        self.assertEqual(str(self.demo.folder), who[0])
+        self.assertEqual({"Demo", "demo@example.test"}, set(who[1].values()), "the name and the email, and nothing else")
+        self.assertEqual({"project": str(self.demo.folder), "forma": self.program, "options": {"max_cost_usd": 10}}, given)
+        self.assertEqual("forma/intake", daemon.asked("run.start_bundle")[0]["bundle"])
+        _, beside, _ = self.start("intake", "--max-cost", "3", cwd=self.beside)
+        self.assertEqual({"project": str(self.beside), "forma": self.program, "options": {"max_cost_usd": 3}}, beside)
+
+    def test_the_project_is_named_by_name_id_or_folder(self):
+        self.serve()
+        for named in ("demo", self.demo.id, str(self.demo.folder)):
+            with self.subTest(named):
+                run, given, _ = self.start("queue", "--project", named, cwd=self.tmp)
+                self.assertEqual(str(self.demo.folder), given["project"])
+                self.daemon.end(run, "completed", result={})
+
+    def test_an_active_run_of_the_project_is_joined_and_stopped_and_no_others(self):
+        daemon = self.serve()
+        mine, _, _ = self.start("queue")
+        other, _, _ = self.start("queue", "--project", str(self.beside))
+        again = self.forma("queue", "--project", "demo")
+        self.assertEqual(4, again.returncode, again.stdout + again.stderr)
+        self.assertIn("A queue of %s is already active: joining it." % "demo", again.stdout)
+        self.assertEqual(2, len(daemon.asked("run.start_bundle")))
+        stopped = self.forma("queue", "--stop")
+        self.assertEqual(0, stopped.returncode, stopped.stderr)
+        self.assertEqual("cancelled", daemon.runs[mine]["status"])
+        self.assertEqual("waiting_user", daemon.runs[other]["status"])
+
+    def test_start_input_prints_what_a_run_started_by_hand_needs(self):
+        for folder, extra in ((self.demo.folder, {"git"}), (self.beside, set())):
+            ran = self.forma("intake", "--start-input", str(folder))
+            self.assertEqual(0, ran.returncode, ran.stderr)
+            given = json.loads(ran.stdout)
+            self.assertEqual({"project", "forma"} | extra, set(given))
+            self.assertEqual(str(folder), given["project"])
+
+    def test_a_folder_with_no_graph_is_refused(self):
+        self.serve()
+        for args in (("queue",), ("intake", "--project", str(self.tmp / "code"))):
+            ran = self.forma(*args, cwd=self.tmp)
+            self.assertEqual(1, ran.returncode, ran.stdout + ran.stderr)
+            self.assertIn("--project", ran.stderr)
+        self.assertEqual({}, self.daemon.runs)
+
+    def test_a_centurion_without_the_list_of_folders_is_too_old(self):
+        standin.programs(self.bin, str(self.folder), no_list=True)
+        for command in ("queue", "intake"):
+            ran = self.forma(command)
+            self.assertEqual(3, ran.returncode, ran.stdout + ran.stderr)
+            self.assertIn("needs a Centurion newer than 0.4.0", ran.stderr)
+        self.assertNotIn('"install"', (self.bin / "commands").read_text())
+
+    def test_a_limit_outside_its_bounds_is_refused(self):
+        for value in ("0.01", "51"):
+            ran = self.forma("intake", "--max-cost", value)
+            self.assertEqual(2, ran.returncode, ran.stdout + ran.stderr)
+            self.assertIn("--max-cost is from 0.05 to 50", ran.stderr)
+
+    def test_the_launcher_that_started_forma_is_the_program_a_run_is_granted(self):
+        launcher = self.tmp / "bin" / "forma"
+        launcher.write_text('#!/bin/sh\nexec "%s" "$@"\n' % self.demo.forma)
+        launcher.chmod(0o755)
+        self.env["FORMA_LAUNCHER"] = str(launcher)
+        written = self.forma("workflows", "--json")
+        self.assertEqual(0, written.returncode, written.stderr)
+        self.assertIn(str(launcher), (self.folder / "extract/bundle.json").read_text())
+        self.assertNotIn(self.demo.forma, (self.folder / "extract/bundle.json").read_text())
+        self.serve()
+        _, given, _ = self.start("queue")
+        self.assertEqual(str(launcher), given["forma"])
+        # After an update, another program behind the same launcher: the same versions, so nothing new is asked.
+        updated = self.tmp / "updated-forma"
+        shutil.copy2(self.demo.forma, updated)
+        after = subprocess.run([updated, "workflows", "--json"], env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(json.loads(written.stdout), json.loads(after.stdout))
+
+
+class Skill(Project):
+    def test_skill_show_prints_the_plugins_own_bytes(self):
+        for args, path in ((("queue",), "skills/queue/SKILL.md"), (("queue", "questions.json"), "skills/queue/questions.json"),
+                           (("steer",), "skills/steer/SKILL.md"), (("author",), "skills/author/SKILL.md"),
+                           (("steer", "references/graph-format.md"), "references/graph-format.md")):
+            with self.subTest(args):
+                want = (PLUGIN / path).read_bytes()
+                ran = subprocess.run([self.demo.forma, "skill", "show", *args], env=self.env, capture_output=True, timeout=60)
+                self.assertEqual((0, want), (ran.returncode, ran.stdout), ran.stderr)
+                ran = self.forma("skill", "show", "--json", *args)
+                self.assertEqual({"content": want.decode(), "sha256": hashlib.sha256(want).hexdigest()},
+                                 json.loads(ran.stdout))
+
+    def test_it_gives_no_other_file(self):
+        for args in (("nobody",), ("queue", "nothing.md"), ("queue", "../steer/SKILL.md"), ("queue", "/etc/hosts"),
+                     ("..",), ("queue", "references/../plugin.json"), ("queue", "../../plugin.json")):
+            with self.subTest(args):
+                ran = self.forma("skill", "show", *args)
+                self.assertNotEqual(0, ran.returncode)
+                self.assertEqual("", ran.stdout)
+
+
+class FirstStart(WithCenturion):
+    """The whole of a first and a second start on the Centurion that CENTURION names, with its list of the folders and
+    programs a run may be granted and the stand-in model."""
+    record = queue
+
+    def setUp(self):
+        if not os.environ.get("CENTURION"):
+            self.skipTest("set CENTURION to a centurion program to run queue end to end")
+        super().setUp()
+        self.tmp = Path(tempfile.mkdtemp(prefix="lf-", dir="/tmp")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        env = offline.offline_env(self.tmp, queue.FAKE)
+        listed = subprocess.run([self.program, "grant", "list", "--help"], env=env, capture_output=True, text=True, timeout=60)
+        if listed.returncode or "grant list" not in listed.stdout:
+            self.skipTest("the Centurion at %s has no list of what a run may be granted" % self.program)
+        self.demo = record.Demo(self.tmp, env)
+        fake = str(self.stand_in())
+        self.database = self.tmp / "c.db"
+        self.env = dict(self.demo.env, CENTURION=self.program, CENTURION_DATABASE=str(self.database), CENTURION_CLAUDE=fake,
+                        CENTURION_CODEX=fake)
+        self.graphs = [self.tmp / name for name in ("one", "two")]
+        for graph in self.graphs:
+            shutil.copytree(queue.PROPOSALS / "graph", graph / "graph")
+        written = json.loads(self.demo.run("workflows", "--json"))
+        self.config = Path(self.env["CENTURION_HOME"]) / "config.toml"
+        self.config.parent.mkdir(parents=True, exist_ok=True)
+        # Only the folder of workflows is listed, so the first start of each project asks.
+        self.config.write_text('[workflow_folder."forma"]\npath = %s\n' % json.dumps(written["path"]))
+        # The daemon that forma starts for this database is this test's to stop.
+        self.addCleanup(subprocess.run, [self.program, "--database", str(self.database), "serve", "stop"], env=self.env,
+                        capture_output=True, timeout=60)
+
+    def queue(self, graph):
+        screen = Terminal([self.demo.forma, "queue", "--project", str(graph)], self.tmp, self.env)
+        self.addCleanup(screen.close)
+        return screen
+
+    def at_the_gate_then_stopped(self, screen, graph):
+        screen.wait_for("Approving takes the recommended option")
+        screen.send("\x03")
+        screen.wait_for("Queue goes on.")
+        self.assertEqual(0, screen.exit())
+        stopped = subprocess.run([self.demo.forma, "queue", "--stop", "--project", str(graph)], env=self.env, cwd=self.tmp,
+                                 capture_output=True, text=True, timeout=60)
+        self.assertEqual(0, stopped.returncode, stopped.stderr)
+
+    def test_the_first_start_of_a_project_asks_and_no_later_one_does(self):
+        one, two = self.graphs
+        program = os.path.realpath(self.demo.forma)
+        for graph in (one, two):
+            screen = self.queue(graph)
+            screen.wait_for(NOT_HELD)
+            self.assertIn(str(graph), screen.text)
+            screen.approve()
+            self.at_the_gate_then_stopped(screen, graph)
+        listed = self.config.read_text()
+        for path in (one, two, program):
+            self.assertEqual(1, listed.count('path = "%s"' % path), listed)
+        screen = self.queue(one)
+        self.at_the_gate_then_stopped(screen, one)
+        self.assertNotIn("reading or changing files elsewhere", screen.text)
+
+
+if __name__ == "__main__":
+    unittest.main()

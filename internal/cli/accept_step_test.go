@@ -107,7 +107,7 @@ func TestAGraphBesideCodeNeedsNoGit(t *testing.T) {
 	projectSetup(t)
 	dir, _ := changedEngine(t)
 	t.Setenv("PATH", t.TempDir())
-	if got := startInput(t, dir); len(got) != 0 {
+	if got := startInput(t, dir); got["git"] != "" || got["project"] == "" || got["forma"] == "" {
 		t.Errorf("input: %v", got)
 	}
 	mustRun(t, "record", "--ready", dir)

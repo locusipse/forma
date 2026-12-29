@@ -7,7 +7,6 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -103,7 +102,7 @@ NOTHING = {"text": "There is nothing for the graph in it."}
 
 
 class Loop(Runs):
-    record, loop, bundle = record, "intake", "forma-intake@3"
+    record, loop = record, "intake"
 
     def start(self, name, replies=None, afterwards="", **options):
         """Install the loop for the project of a case, with the drop it holds."""
@@ -136,7 +135,7 @@ class Loop(Runs):
 
     def in_a_project_folder(self, person=True):
         """Start as `start` does, with the graph moved into a project folder. The person's identity is in their git
-        configuration alone, and their input is what the command that install.py prints reads."""
+        configuration alone, and their input is what `forma intake --start-input` prints."""
         self.start("two-systems")
         as_a_person(self.env)
         self.env["FORMA_HOME"] = str(self.tmp / "forma-home")
@@ -151,16 +150,14 @@ class Loop(Runs):
         self.git(folder, "add", "-A")
         self.git(folder, "commit", "-q", "-m", "a graph")
         self.project, self.before, self.database = folder, tree(folder), self.tmp / "folder.db"
-        self.register(self.forma)
         if not person:
             (Path(self.env["HOME"]) / ".gitconfig").unlink()
             return
-        line, = [line for line in self.printed.splitlines() if "delivery start" in line]
-        given = shlex.split(line)[shlex.split(line).index("--input") + 1]
-        self.assertRegex(given, r"^\$\(.* intake --start-input .*\)$")
-        ran = subprocess.run(["/bin/sh", "-c", given[2:-1]], env=self.env, capture_output=True, text=True, timeout=60)
+        ran = subprocess.run([str(self.forma), "intake", "--start-input", str(folder)], env=self.env, capture_output=True,
+                             text=True, timeout=60)
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
         read = json.loads(ran.stdout)
+        self.assertEqual((str(folder), str(self.forma)), (read["project"], read["forma"]))
         # The name and the email, and no path of the person's ignore file.
         self.assertEqual([None], [who.get("ignore") for who in json.loads(read["git"]).values()], read)
         self.input = json.dumps(read)
@@ -489,7 +486,7 @@ exec '%s' "$@"
         self.assertEqual([{"first": n, "last": n} for n in (1, 4, 6)], self.manifest(self.ids()["sunday"])["unplaced"])
         self.lints()
         # The drop is processed, so another run has none to work.
-        self.assertEqual({"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 0},
+        self.assertEqual({"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 0, "max_cost_usd": 10},
                          {k: v for k, v in self.done("again").items() if k != "skill_sha256"})
         self.assertEqual(2, len(self.prompts()))
 
@@ -703,7 +700,7 @@ fi
     def draft(self, key, given, replies):
         """The model step alone."""
         self.answer_with({"sunday": replies})
-        ran = self.centurion("delivery", "start", "forma-intake-draft@2", "--key", key, "--wait", "--local", "--timeout", "60",
+        ran = self.centurion("delivery", "start", self.versions["forma/intake-draft"], "--key", key, "--wait", "--local", "--timeout", "60",
                              "--input", json.dumps(given))
         self.assertTrue(ran.stdout, ran.stderr)
         return json.loads(ran.stdout)

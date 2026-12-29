@@ -43,6 +43,8 @@ type runCommand struct {
 	noun     string // the word as a sentence starts with it
 	workflow string // the workflow of the folder it starts
 	lasts    string // what a person who leaves is told of the run's deadline
+	named    string // what comes before the project's name to name it: "" or a flag
+	blanks   bool   // its grants are filled from the input, which needs a Centurion with the list of what may be granted
 	stopped  string // what follows "Stopped the <word> of <project> (run <id>). "
 	steps    map[string]string
 	progress string
@@ -96,6 +98,11 @@ func (r runCommand) ready(ctx context.Context, c *centurion.Centurion, h project
 	listing, err := c.Workflows(ctx)
 	if err != nil {
 		return r.centurionFailed(errw, c, err)
+	}
+	if r.blanks {
+		if err := c.GrantList(ctx); err != nil {
+			return r.centurionFailed(errw, c, err)
+		}
 	}
 	if !centurion.ClaudeCode() {
 		return unavailable(errw, r.word+" needs Claude Code, which is not installed: install it and sign in, then run forma "+r.word+" again")
@@ -369,7 +376,7 @@ func (r runCommand) show(ctx context.Context, c *centurion.Centurion, run shownR
 	}
 	back := again
 	if run.name != "" {
-		back = "forma " + r.word + " " + run.name + " (or, once it has ended, " + again + ")"
+		back = "forma " + r.word + " " + r.named + projectArgument(run.name) + " (or, once it has ended, " + again + ")"
 	}
 	fmt.Fprintf(out, "%s goes on. To come back: %s\n%s\n", r.noun, back, r.lasts)
 	return ExitOK

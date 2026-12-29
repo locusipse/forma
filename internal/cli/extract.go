@@ -30,12 +30,9 @@ import (
 
 // workflowFolder writes the folder of workflows into Forma's home.
 func workflowFolder(h project.Home) (loops.Folder, error) {
-	program, err := os.Executable()
-	if err == nil {
-		program, err = filepath.EvalSymlinks(program)
-	}
+	program, err := programPath()
 	if err != nil {
-		return loops.Folder{}, fmt.Errorf("find the forma program: %w", err)
+		return loops.Folder{}, err
 	}
 	unlock, err := h.Lock()
 	if err != nil {
@@ -47,6 +44,30 @@ func workflowFolder(h project.Home) (loops.Folder, error) {
 		return loops.Folder{}, err
 	}
 	return loops.Write(home, program)
+}
+
+// launcherEnv names the script that started this program, when what installed
+// Forma keeps one at a path that an update does not change.
+const launcherEnv = "FORMA_LAUNCHER"
+
+// programPath is the forma program that the workflows' grants name: the launcher
+// that started this one, else this program's own file. Centurion asks a person
+// again about a program at a new path, so a launcher saves them the question
+// after an update. A launcher is a file named forma that can be run.
+func programPath() (string, error) {
+	if launcher := os.Getenv(launcherEnv); filepath.IsAbs(launcher) && filepath.Base(launcher) == "forma" {
+		if info, err := os.Stat(launcher); err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0 {
+			return launcher, nil
+		}
+	}
+	program, err := os.Executable()
+	if err == nil {
+		program, err = filepath.EvalSymlinks(program)
+	}
+	if err != nil {
+		return "", fmt.Errorf("find the forma program: %w", err)
+	}
+	return program, nil
 }
 
 func runWorkflows(args []string, out, errw io.Writer) int {

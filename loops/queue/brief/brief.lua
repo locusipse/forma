@@ -1,25 +1,20 @@
 -- Writes one brief for each record of a batch and chooses one of its options, by driving the plugin's queue skill for one model turn.
--- Input: {"records": [...], "decisions": [...]}: 1 to 8 rows of `forma query record`, and the decisions they name, or none.
+-- Input: {"records": [...], "decisions": [...], "skill": {"content", "sha256"}}: 1 to 8 rows of `forma query record`, the
+-- decisions they name, or none, and the queue skill as `forma skill show --json queue` gives it.
 -- Result: {"briefs": [{"id", "brief", "choice", "follows"}], "skill_sha256", "cost_usd"}, the briefs in the order of the
 -- records. "follows" holds the IDs of the decisions a choice follows, and is absent when there is none.
 
 local wf = require("centurion.workflow")
 
-local SKILL = "plugins/forma/skills/queue/SKILL.md"
 local MAX_RECORDS = 8
 local MAX_BRIEF_BYTES = 700
 
 local input = json.decode(workflow.input())
-local records, decisions = input.records, input.decisions
+local records, decisions, skill = input.records, input.decisions, input.skill
 if #records < 1 or #records > MAX_RECORDS then
   return wf.fail("invalid_input", "a batch has 1 to " .. MAX_RECORDS .. " records, not " .. #records)
 end
 
--- The skill is read when the run starts, so the loop follows the plugin's own file and holds no copy of it.
-local skill = json.decode(workflow.activity("skill", "centurion.read_file@1", json.encode({ path = SKILL })))
-if skill.outcome ~= "read" or skill.truncated or skill.encoding ~= "utf8" then
-  return wf.fail("skill_unreadable", SKILL .. " could not be read whole: " .. skill.outcome)
-end
 
 local asked = {}
 for index, record in ipairs(records) do

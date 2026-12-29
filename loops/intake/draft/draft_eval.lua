@@ -10,8 +10,8 @@
 -- against the stand-in loops/intake/testdata/claude, which answers from replies written by hand. They show the loop's shape,
 -- the repair of a refused reply (the case `two-systems`) included, and nothing about a model's judgment.
 --
--- Each recording holds the text of the steer and author skills and of the graph format, so a change to one of them makes
--- it miss. Remake them with `python3 loops/intake/testdata/record.py`.
+-- Each case and recording holds the text of the steer and author skills and of the graph format, so a change to one of
+-- them makes it miss. Remake them with `python3 loops/intake/testdata/record.py`.
 
 -- The sandbox has no string patterns, so these compare characters.
 
@@ -117,8 +117,6 @@ return {
         max_deadline_ms = 600000,
       },
     },
-    -- The checkout this file is in, from testdata/draft_eval/, so the eval reads the plugin's own skills.
-    { capability = "workspace.read", limits = { repository = "../../../../.." } },
   },
   cases_from = {
     "cases/two-systems.json",

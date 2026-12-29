@@ -11,7 +11,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import LOOPS, WithCenturion, beside, record_of, tree  # noqa: E402
+from loop_runs import LOOPS, WithCenturion, beside, record_of, tree, granted  # noqa: E402
 from evals import tools  # noqa: E402
 import offline  # noqa: E402
 
@@ -82,8 +82,8 @@ class Loop(WithCenturion):
         folder = json.loads(self.demo.run("workflows", "--json"))
         config = Path(self.env["CENTURION_HOME"])
         config.mkdir(parents=True, exist_ok=True)
-        (config / "config.toml").write_text('[workflow_folder."forma"]\npath = %s\n' % json.dumps(folder["path"]),
-                                            encoding="utf-8")
+        (config / "config.toml").write_text('[workflow_folder."forma"]\npath = %s\n' % json.dumps(folder["path"])
+                                            + granted(self.tmp, self.demo.forma), encoding="utf-8")
         self.database = self.tmp / "extract.db"
         self.answer_with(None)
 

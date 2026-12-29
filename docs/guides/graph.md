@@ -1619,10 +1619,24 @@ sent back, with their notes (`sent_back`); and `graph`, the hash of those nodes,
 which, unlike the hash results carry, asking or answering a question changes.
 It changes nothing.
 
-`forma intake --start-input [dir]` reads no drop. It prints the input of an
-intake loop run of `dir`, as JSON: for a project folder, `git` with your git
-name and email there, and not your ignore file; for any other graph, `{}`. It
-exits 1 when git could not commit in the project folder.
+`forma intake` with no drop starts the
+[intake loop](../../loops/README.md#the-intake-loop) on the new drops, or comes
+back to the active run; `forma queue` does the same for the open questions and
+proposals. Both take `--project <name, ID or folder>`, `--run <id>` and
+`--stop`, and `intake` takes `--max-cost`.
+
+`forma intake --start-input [dir]` starts nothing. It prints the input of an
+intake run of `dir`, as JSON, for a start by hand: `project` (the folder),
+`forma` (the program) and, for a project folder, `git` with your git name and
+email there, and not your ignore file. It exits 1 when git could not commit in
+the project folder.
+
+### `forma skill show [--json] <skill> [file]`
+
+Prints a file of one of the plugin's skills as this program carries it:
+`SKILL.md` unless a file is named, or `references/<file>` of the plugin. With
+`--json`, its `content` and `sha256`. The loops read the skill they follow this
+way.
 
 ### `forma propose --edits <file | -> --from <drop> [--json] [dir]`
 

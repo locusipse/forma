@@ -59,11 +59,17 @@ def case_input(forma, bundle, project, which):
     records = records[which]
     if bundle == "brief":
         named = {i for record in records for i in record.get("decisions", [])}
-        return {"records": records, "decisions": [d for d in decisions if d["id"] in named]}
+        return {"records": records, "decisions": [d for d in decisions if d["id"] in named], "skill": skill(forma)}
     if bundle == "group":
         briefs = json.loads((HERE / "replies.json").read_text(encoding="utf-8"))["briefs"]
         records = [{**record, **briefs[record["id"]]} for record in records]
-    return {"records": records}
+    return {"records": records, "skill": skill(forma)}
+
+
+def skill(forma):
+    """The queue skill as the queue workflow gives it to a turn's run."""
+    ran = subprocess.run([forma, "skill", "show", "--json", "queue"], capture_output=True, text=True, check=True)
+    return json.loads(ran.stdout)
 
 
 def main():

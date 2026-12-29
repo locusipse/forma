@@ -1,28 +1,25 @@
 -- Groups the records that one principle answers, by driving the plugin's queue skill for one model turn, and then places
 -- the records left alone in a second.
--- Input: {"records": [...]}, rows of `forma query record`, oldest first, each with its "brief", its "choice" and,
+-- Input: {"records": [...], "skill": {"content", "sha256"}}, the skill as `forma skill show --json queue` gives it, and
+-- the records: rows of `forma query record`, oldest first, each with its "brief", its "choice" and,
 -- if it follows any, the names of the decisions in "follows", which count only for the length of the gate's text.
 -- Result: {"groups": [{"title", "recommendation", "undo", "records": [{"id", "choice"}]}], "skill_sha256", "cost_usd"}.
 -- The choices are the ones given: grouping changes none. The groups are in the order of their oldest records, and so are the records in each.
 
 local wf = require("centurion.workflow")
 
-local SKILL = "plugins/forma/skills/queue/SKILL.md"
 local MAX_GROUP_RECORDS = 12
 -- A group is shown to a person at one gate, whose text Centurion holds to 16 KiB. What the loop adds around a record's
 -- name, brief, choice and own recommendation is under 100 bytes, and so is what it adds around a decision's name.
 local MAX_GROUP_BYTES = 15000
 local RECORD_MARGIN = 100
 
-local records = json.decode(workflow.input()).records
+local input = json.decode(workflow.input())
+local records, skill = input.records, input.skill
 if #records < 1 then
   return wf.fail("invalid_input", "there are no records to group")
 end
 
-local skill = json.decode(workflow.activity("skill", "centurion.read_file@1", json.encode({ path = SKILL })))
-if skill.outcome ~= "read" or skill.truncated or skill.encoding ~= "utf8" then
-  return wf.fail("skill_unreadable", SKILL .. " could not be read whole: " .. skill.outcome)
-end
 
 local asked, place = {}, {}
 for index, record in ipairs(records) do

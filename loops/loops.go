@@ -1,16 +1,20 @@
 // Package loops is the folder of workflows that Forma ships for Centurion:
-// extract, which draws a graph from existing code.
+// extract, which draws a graph from existing code, queue, which works a
+// graph's open questions and proposals, and intake, which works its new drops
+// into it.
 //
 // Centurion grants absolute paths and never changes an installed name and
-// version. So the folder is written into Forma's home with the paths of this
-// machine, and each workflow's version is made from all it holds: another
-// program path, home or release of Forma is another version.
+// version. So the folder is written into Forma's home, extract with the paths of
+// this machine, and each workflow's version is made from all it holds: another
+// program path, home or release of Forma is another version. Queue and intake
+// take the project's folder and the program as input, which the grants of a run
+// are filled from, so they are installed once for all projects.
 package loops
 
 import (
 	"bytes"
 	"crypto/sha256"
-	_ "embed"
+	"embed"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -30,24 +34,47 @@ import (
 const (
 	Prefix      = "forma"
 	Extract     = Prefix + "/extract"
-	draft       = Prefix + "/extract-draft"
+	Queue       = Prefix + "/queue"
+	Intake      = Prefix + "/intake"
 	FolderName  = "workflows"
 	programMark = "/REPLACE/WITH/FORMA/PROGRAM"
 	homeMark    = "/REPLACE/WITH/FORMA/HOME"
 )
 
 var (
-	//go:embed extract/extract/bundle.json
-	extractBundle []byte
-	//go:embed extract/extract/extract.lua
-	extractScript []byte
-	//go:embed extract/draft/bundle.json
-	draftBundle []byte
-	//go:embed extract/draft/draft.lua
-	draftScript []byte
 	//go:embed common.lua
 	commonScript []byte
+	//go:embed extract/extract/bundle.json extract/extract/extract.lua extract/draft/bundle.json extract/draft/draft.lua
+	//go:embed queue/queue/bundle.json queue/queue/queue.lua queue/brief/bundle.json queue/brief/brief.lua
+	//go:embed queue/group/bundle.json queue/group/group.lua
+	//go:embed intake/intake/bundle.json intake/intake/intake.lua intake/draft/bundle.json intake/draft/draft.lua
+	embedded embed.FS
+
+	// sources is where the files of the workflows are read; a test changes one.
+	sources fs.FS = embedded
 )
+
+// A written workflow: its name in the folder, where its files are here, and
+// the workflows it starts.
+type source struct {
+	name, dir, script string
+	children          []string
+}
+
+// written is the workflows of the folder, each after those it starts: a
+// workflow names the version of its child, so its own version covers it.
+var written = []source{
+	{"extract-draft", "extract/draft", "draft.lua", nil},
+	{"extract", "extract/extract", "extract.lua", []string{"extract-draft"}},
+	{"queue-brief", "queue/brief", "brief.lua", nil},
+	{"queue-group", "queue/group", "group.lua", nil},
+	{"queue", "queue/queue", "queue.lua", []string{"queue-brief", "queue-group"}},
+	{"intake-draft", "intake/draft", "draft.lua", nil},
+	{"intake", "intake/intake", "intake.lua", []string{"intake-draft"}},
+}
+
+// listed is the order in which the folder's workflows are told: extract first.
+var listed = []string{"extract", "extract-draft", "queue", "queue-brief", "queue-group", "intake", "intake-draft"}
 
 // A Workflow is one workflow of the folder.
 type Workflow struct {
@@ -140,77 +167,73 @@ func Write(home, program string) (Folder, error) {
 	dir := filepath.Join(home, FolderName)
 	// A path in a Lua string: quotes and backslashes are all that need an escape.
 	lua := strings.NewReplacer(`\`, `\\`, `"`, `\"`)
-	fill := func(script []byte, more ...string) []byte {
-		pairs := append([]string{programMark, lua.Replace(program), homeMark, lua.Replace(home)}, more...)
-		// What scripts share is written into each: a bundle has one file.
-		whole := strings.NewReplacer("--[[common]]\n", string(commonScript)).Replace(string(script))
-		return []byte(strings.NewReplacer(pairs...).Replace(whole))
-	}
 	jsonText := func(s string) string {
 		b, _ := json.Marshal(s)
 		return string(b[1 : len(b)-1])
 	}
-	// A manifest is written with the paths of this machine, then given its
-	// version, which is of what it then says.
-	manifest := func(of string, source, script []byte) ([]byte, uint64, error) {
-		out := []byte(strings.NewReplacer(programMark, jsonText(program), homeMark, jsonText(home)).Replace(string(source)))
-		const one = `"version": 1,`
-		if !bytes.Contains(out, []byte(one)) {
-			return nil, 0, fmt.Errorf("%s's manifest does not say %s", of, strings.TrimSuffix(one, ","))
-		}
-		version := versionOf(out, script)
-		return bytes.Replace(out, []byte(one), []byte(`"version": `+strconv.FormatUint(version, 10)+`,`), 1), version, nil
-	}
 
-	// The draft is written first: extract names its version, in its script and
-	// in its manifest, so extract's own version covers the draft's.
-	draftLua := fill(draftScript)
-	draftJSON, draftVersion, err := manifest("extract-draft", draftBundle, draftLua)
-	if err != nil {
-		return Folder{}, err
-	}
-	was, named := draft+"@1", draft+"@"+strconv.FormatUint(draftVersion, 10)
-	if !bytes.Contains(extractBundle, []byte(`"`+was+`"`)) {
-		return Folder{}, fmt.Errorf("extract's manifest does not name %s", was)
-	}
-	if !bytes.Contains(extractScript, []byte(`"`+was+`"`)) {
-		return Folder{}, fmt.Errorf("extract's script does not name %s", was)
-	}
-	extractLua := fill(extractScript, was, named)
-	extractJSON, extractVersion, err := manifest("extract",
-		bytes.ReplaceAll(extractBundle, []byte(`"`+was+`"`), []byte(`"`+named+`"`)), extractLua)
-	if err != nil {
-		return Folder{}, err
-	}
-
-	files := []struct {
+	type file struct {
 		path    string
 		content []byte
-	}{
-		{"workflows.json", []byte(`{"schema_version": 1, "prefix": "` + Prefix + "\"}\n")},
-		{"extract-draft/draft.lua", draftLua},
-		{"extract-draft/bundle.json", draftJSON},
-		{"extract/extract.lua", extractLua},
-		{"extract/bundle.json", extractJSON},
 	}
+	files := []file{{"workflows.json", []byte(`{"schema_version": 1, "prefix": "` + Prefix + "\"}\n")}}
+	versions := map[string]uint64{}
+	for _, w := range written {
+		bundle, err := fs.ReadFile(sources, w.dir+"/bundle.json")
+		if err != nil {
+			return Folder{}, err
+		}
+		script, err := fs.ReadFile(sources, w.dir+"/"+w.script)
+		if err != nil {
+			return Folder{}, err
+		}
+		// What scripts share is written into each: a bundle has one file.
+		script = bytes.ReplaceAll(script, []byte("--[[common]]\n"), commonScript)
+		// A child is named at version 1 here, and written at its own.
+		for _, child := range w.children {
+			was := `"` + Prefix + "/" + child + `@1"`
+			named := `"` + Prefix + "/" + child + "@" + strconv.FormatUint(versions[child], 10) + `"`
+			if !bytes.Contains(bundle, []byte(was)) || !bytes.Contains(script, []byte(was)) {
+				return Folder{}, fmt.Errorf("%s does not name %s in its manifest and its script", w.name, was)
+			}
+			bundle = bytes.ReplaceAll(bundle, []byte(was), []byte(named))
+			script = bytes.ReplaceAll(script, []byte(was), []byte(named))
+		}
+		script = []byte(strings.NewReplacer(programMark, lua.Replace(program), homeMark, lua.Replace(home)).Replace(string(script)))
+		// A manifest is written with the paths of this machine, then given its
+		// version, which is of what it then says.
+		bundle = []byte(strings.NewReplacer(programMark, jsonText(program), homeMark, jsonText(home)).Replace(string(bundle)))
+		const one = `"version": 1,`
+		if !bytes.Contains(bundle, []byte(one)) {
+			return Folder{}, fmt.Errorf("%s's manifest does not say %s", w.name, strings.TrimSuffix(one, ","))
+		}
+		versions[w.name] = versionOf(bundle, script)
+		bundle = bytes.Replace(bundle, []byte(one), []byte(`"version": `+strconv.FormatUint(versions[w.name], 10)+`,`), 1)
+		files = append(files, file{w.name + "/" + w.script, script}, file{w.name + "/bundle.json", bundle})
+	}
+
 	for _, f := range files {
-		file := filepath.Join(dir, filepath.FromSlash(f.path))
-		have, err := os.ReadFile(file)
+		at := filepath.Join(dir, filepath.FromSlash(f.path))
+		have, err := os.ReadFile(at)
 		if err == nil && bytes.Equal(have, f.content) {
 			continue
 		}
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return Folder{}, err
 		}
-		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
 			return Folder{}, err
 		}
-		if err := atomicfile.Write(file, f.content); err != nil {
-			return Folder{}, fmt.Errorf("write %s: %w", file, err)
+		if err := atomicfile.Write(at, f.content); err != nil {
+			return Folder{}, fmt.Errorf("write %s: %w", at, err)
 		}
 	}
 	if err := removeRetired(dir); err != nil {
 		return Folder{}, fmt.Errorf("remove the workflows that are no more: %w", err)
 	}
-	return Folder{Path: dir, Prefix: Prefix, Workflows: []Workflow{{Extract, extractVersion}, {draft, draftVersion}}}, nil
+	folder := Folder{Path: dir, Prefix: Prefix}
+	for _, name := range listed {
+		folder.Workflows = append(folder.Workflows, Workflow{Prefix + "/" + name, versions[name]})
+	}
+	return folder, nil
 }
