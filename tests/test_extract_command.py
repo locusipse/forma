@@ -88,7 +88,14 @@ class Command(unittest.TestCase):
 
     def test_a_centurion_without_workflow_folders_is_too_old(self):
         standin.programs(self.bin)
-        self.refused("needs a newer Centurion")
+        self.refused("needs a Centurion newer than 0.4.0")
+
+    def test_a_centurion_before_the_new_manifests_is_told_before_anything_is_installed(self):
+        standin.programs(self.bin, str(self.folder), old=True)
+        self.refused("needs a Centurion newer than 0.4.0")
+        self.assertNotIn('"install"', (self.bin / "commands").read_text())
+        # The person is about to update: a daemon of the old one, started now, would go on serving.
+        self.assertFalse(Path(str(self.database) + ".serve.log").exists(), "a daemon was started")
 
     def test_a_folder_that_is_not_listed_is_told_and_the_config_is_not_written(self):
         standin.programs(self.bin, str(self.tmp / "another"))
@@ -107,9 +114,26 @@ class Command(unittest.TestCase):
         self.refused("Centurion's daemon did not start", str(self.database) + ".serve.log")
         self.assertIn("the store is damaged", Path(str(self.database) + ".serve.log").read_text())
 
-    def test_a_daemon_that_lacks_an_operation_is_too_old(self):
+    def test_a_daemon_that_lacks_an_operation_is_told_apart_from_the_program(self):
         self.serve(ops=["run.list"])
-        self.refused("needs a newer Centurion", "centurion serve stop")
+        said = self.refused("needs a Centurion newer than 0.4.0", "the running Centurion daemon is older",
+                            "centurion serve stop")
+        self.assertNotIn("update it", said)
+
+    def test_a_run_that_is_active_is_still_joined_when_centurion_is_too_old_to_start_one(self):
+        daemon = self.serve()
+        running = subprocess.Popen([self.demo.forma, "extract"], cwd=self.demo.repositories["orders"], env=self.env,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(running.kill)
+        run = self.started()
+        daemon.ask(run, "gate-1", "Approve to start.")
+        running.communicate(timeout=60)
+        standin.programs(self.bin, str(self.folder), old=True)
+        again = self.forma()
+        self.assertEqual(4, again.returncode, again.stdout + again.stderr)
+        self.assertIn("already active: joining it", again.stdout)
+        self.assertIn("Approve to start.", again.stdout)
+        self.assertEqual(1, len(daemon.asked("run.start_bundle")))
 
     def test_it_asks_planar_where_a_project_is(self):
         calls, planar = self.tmp / "calls", self.tmp / "planar"
@@ -156,7 +180,7 @@ class Command(unittest.TestCase):
         running.communicate(timeout=60)
         given = daemon.runs[run]["input"]
         given = json.loads(given) if isinstance(given, str) else given
-        self.assertEqual(("parts", 3, 9000), (given["depth"], given["max_cost_usd"], given["max_read_bytes"]))
+        self.assertEqual({"depth": "parts", "max_cost_usd": 3, "max_read_bytes": 9000}, given["options"])
 
     def test_without_a_terminal_it_starts_says_how_to_answer_and_answers_nothing(self):
         daemon = self.serve()
@@ -178,7 +202,8 @@ class Command(unittest.TestCase):
         git = json.loads(start["input"].pop("git"))
         self.assertEqual({str(self.demo.folder), *map(str, self.demo.repositories.values())}, set(git))
         self.assertEqual("demo@example.test", git[str(self.demo.folder)]["author_email"])
-        self.assertEqual({"project": self.demo.id, "depth": "parts", "max_cost_usd": 3, "max_read_bytes": 60000}, start["input"])
+        self.assertEqual({"project": self.demo.id, "options": {"depth": "parts", "max_cost_usd": 3, "max_read_bytes": 60000}},
+                         start["input"])
         self.assertEqual(86400000, start["budget"]["run_deadline_ms"])
         self.assertTrue((self.folder / "extract/bundle.json").is_file())
         commands = (self.bin / "commands").read_text()

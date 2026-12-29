@@ -99,7 +99,8 @@ class Loop(WithCenturion):
         # What forma extract adds to the input: a step's home is empty.
         who = {"author_name": "Demo", "author_email": "demo@example.test", "committer_name": "Demo",
                "committer_email": "demo@example.test"}
-        given = {"project": self.demo.id, "git": json.dumps({str(self.demo.folder): who}), **options}
+        given = {"project": self.demo.id, "git": json.dumps({str(self.demo.folder): who}),
+                 "options": options}
         ran = self.centurion("delivery", "start", "forma/extract", "--input", json.dumps(given),
                              "--key", key, "--wait", "--local", "--timeout", "90")
         self.assertTrue(ran.stdout, ran.stderr)

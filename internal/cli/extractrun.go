@@ -123,6 +123,12 @@ func runExtract(args []string, out, errw io.Writer) int {
 		return code
 	}
 	if *runID == "" && !*stop {
+		if _, err := c.Workflows(ctx); errors.Is(err, centurion.ErrTooOld) {
+			if run, ok := extractCommand.activeHere(ctx, c, h, pos); ok {
+				extractCommand.joined(out, run.name, given)
+				return showExtract(ctx, c, h, run, out, errw)
+			}
+		}
 		if code := extractCommand.ready(ctx, c, h, errw); code != ExitOK {
 			return code
 		}
@@ -149,7 +155,9 @@ func runExtract(args []string, out, errw io.Writer) int {
 		return extractCommand.stop(ctx, c, conn, p, out, errw)
 	}
 
-	input := map[string]any{"project": p.ID, "depth": *depth, "max_cost_usd": *maxCost, "max_read_bytes": *maxRead}
+	// The workflow's manifest lists the settings as options, with these names.
+	input := map[string]any{"project": p.ID,
+		"options": map[string]any{"depth": *depth, "max_cost_usd": *maxCost, "max_read_bytes": *maxRead}}
 	// The run adds to the graph in commits of the person's.
 	command := extractCommand
 	command.before = func() (bool, int) {

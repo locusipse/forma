@@ -150,16 +150,38 @@ func Write(home, program string) (Folder, error) {
 		b, _ := json.Marshal(s)
 		return string(b[1 : len(b)-1])
 	}
-	manifest := func(source []byte, script []byte) ([]byte, uint64) {
+	// A manifest is written with the paths of this machine, then given its
+	// version, which is of what it then says.
+	manifest := func(of string, source, script []byte) ([]byte, uint64, error) {
 		out := []byte(strings.NewReplacer(programMark, jsonText(program), homeMark, jsonText(home)).Replace(string(source)))
+		const one = `"version": 1,`
+		if !bytes.Contains(out, []byte(one)) {
+			return nil, 0, fmt.Errorf("%s's manifest does not say %s", of, strings.TrimSuffix(one, ","))
+		}
 		version := versionOf(out, script)
-		return bytes.Replace(out, []byte(`"version": 1,`), []byte(`"version": `+strconv.FormatUint(version, 10)+`,`), 1), version
+		return bytes.Replace(out, []byte(one), []byte(`"version": `+strconv.FormatUint(version, 10)+`,`), 1), version, nil
 	}
 
+	// The draft is written first: extract names its version, in its script and
+	// in its manifest, so extract's own version covers the draft's.
 	draftLua := fill(draftScript)
-	draftJSON, draftVersion := manifest(draftBundle, draftLua)
-	extractLua := fill(extractScript, draft+"@1", draft+"@"+strconv.FormatUint(draftVersion, 10))
-	extractJSON, extractVersion := manifest(extractBundle, extractLua)
+	draftJSON, draftVersion, err := manifest("extract-draft", draftBundle, draftLua)
+	if err != nil {
+		return Folder{}, err
+	}
+	was, named := draft+"@1", draft+"@"+strconv.FormatUint(draftVersion, 10)
+	if !bytes.Contains(extractBundle, []byte(`"`+was+`"`)) {
+		return Folder{}, fmt.Errorf("extract's manifest does not name %s", was)
+	}
+	if !bytes.Contains(extractScript, []byte(`"`+was+`"`)) {
+		return Folder{}, fmt.Errorf("extract's script does not name %s", was)
+	}
+	extractLua := fill(extractScript, was, named)
+	extractJSON, extractVersion, err := manifest("extract",
+		bytes.ReplaceAll(extractBundle, []byte(`"`+was+`"`), []byte(`"`+named+`"`)), extractLua)
+	if err != nil {
+		return Folder{}, err
+	}
 
 	files := []struct {
 		path    string

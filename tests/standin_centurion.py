@@ -25,6 +25,10 @@ if args[3:5] == ["workflow", "list"]:
         sys.stderr.write("error: unknown command: workflow\n")
         sys.exit(2)
     print(open(os.path.join(here, "listing.json")).read())
+elif args[3:5] == ["workflow", "convert"]:
+    # A Centurion that does not know the command answers with the help of `workflow`, and succeeds.
+    old = os.path.exists(os.path.join(here, "old"))
+    print("Usage: centurion workflow [OPTIONS] <command>" if old else "Usage: centurion workflow convert [OPTIONS] <folder>")
 elif args[3:5] == ["workflow", "install"]:
     print("[]")
 else:
@@ -35,9 +39,13 @@ else:
 BROKEN_DAEMON = '#!/bin/sh\necho "error: the store is damaged" >&2\nexit 1\n'
 
 
-def programs(folder, listed=None):
-    """Write the stand-in programs into folder. `listed` is the workflow folder it lists; None is a Centurion without folders."""
+def programs(folder, listed=None, old=False):
+    """Write the stand-in programs into folder. `listed` is the workflow folder it lists; None is a Centurion without folders.
+    An `old` one lists the folder and takes no manifest of the form the workflows are in."""
     folder.mkdir(parents=True, exist_ok=True)
+    (folder / "old").unlink(missing_ok=True)
+    if old:
+        (folder / "old").write_text("")
     for name, text in (("centurion", CENTURION), ("centuriond", BROKEN_DAEMON)):
         (folder / name).write_text(text)
         (folder / name).chmod(0o755)

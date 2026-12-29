@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "forma-intake",
-  "version": 1,
+  "version": 2,
   "entry": "intake.lua",
   "lua_version": "5.5",
   "engine_version": "lua-5.5-v11",
@@ -10,17 +10,13 @@
     "additional_properties": false,
     "required": {}
   },
-  "authorized_principals": [
-    "local"
-  ],
-  "grants": [
+  "authorized_principals": ["local"],
+  "needs": [
     {
       "capability": "process.exec",
       "limits": {
         "worktree": "/REPLACE/WITH/PROJECT",
-        "programs": [
-          "/REPLACE/WITH/FORMA/PROGRAM"
-        ],
+        "programs": ["/REPLACE/WITH/FORMA/PROGRAM"],
         "max_deadline_ms": 60000,
         "max_output_bytes": 4194304
       }
@@ -28,18 +24,12 @@
     {
       "capability": "turn.call",
       "limits": {
-        "vendors": [
-          "claude"
-        ],
+        "vendors": ["claude"],
         "models": {
-          "claude": [
-            "sonnet"
-          ]
+          "claude": ["sonnet"]
         },
         "efforts": {
-          "claude": [
-            "medium"
-          ]
+          "claude": ["medium"]
         },
         "max_budget_usd": 2,
         "max_deadline_ms": 600000
@@ -54,20 +44,91 @@
     {
       "capability": "store.put",
       "limits": {
-        "records": [
-          "gate",
-          "gate_settlement"
-        ]
+        "records": ["gate", "gate_settlement"]
       }
     },
     {
       "capability": "store.read",
       "limits": {
-        "records": [
-          "gate_answer",
-          "steering_note"
-        ]
+        "records": ["gate_answer", "steering_note"]
       }
     }
-  ]
+  ],
+  "purpose": "Makes one change set of each new drop of a project's inbox, and applies it when a person approves it.",
+  "requires": ["loops/install.py has filled in the paths of the project, the forma program and the checkout", "Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "a person answers the gates before the run's deadline", "the graph is not in a Forma project folder: a step does not reach git there, so an approved change set stays open until the person runs forma record <proposal> accepted"],
+  "output_contract": {
+    "required": {
+      "change_sets": "array",
+      "left": "array",
+      "waiting": "array",
+      "cost_usd": "number"
+    }
+  },
+  "pools": {},
+  "options": {},
+  "steps": [
+    {
+      "id": "questions",
+      "kind": "activity"
+    },
+    {
+      "id": "inbox",
+      "kind": "exec"
+    },
+    {
+      "id": "drop-*.read",
+      "kind": "exec"
+    },
+    {
+      "id": "drop-*.draft",
+      "kind": "child",
+      "bundle": "forma-intake-draft@2",
+      "repeats": "each time"
+    },
+    {
+      "id": "question",
+      "kind": "gate",
+      "gate": "question",
+      "repeats": "each time"
+    },
+    {
+      "id": "drop-*.propose",
+      "kind": "exec",
+      "repeats": "each time"
+    },
+    {
+      "id": "approval",
+      "kind": "gate",
+      "gate": "approval",
+      "repeats": "each time"
+    },
+    {
+      "id": "drop-*.record",
+      "kind": "exec"
+    },
+    {
+      "id": "drop-*.record.check",
+      "kind": "exec"
+    }
+  ],
+  "gates": [
+    {
+      "name": "question",
+      "kind": "approval",
+      "shows": ["a question about a drop, with the lines it is about"],
+      "repeats": "each time"
+    },
+    {
+      "name": "approval",
+      "kind": "approval",
+      "shows": ["the change set: what it costs to undo, the lines of the drop it did not use, and what was inferred and what was stated"],
+      "repeats": "each time"
+    }
+  ],
+  "children": ["forma-intake-draft@2"],
+  "effects": {
+    "writes": ["an open proposal and the status of a drop in the project's graph", "the change set of an approved proposal, with a commit of it in a Forma project folder", "the gates and their answers in Centurion's store"],
+    "never": ["apply a change set that no gate approved", "push"]
+  },
+  "slots": []
 }

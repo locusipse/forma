@@ -209,7 +209,7 @@ local function draft(key, read, answers, refused, earlier)
     answers = json.array(answers), refused = refused, earlier = earlier,
   }
   workflow.children(key, {
-    workflow = "forma-intake-draft@1",
+    workflow = "forma-intake-draft@2",
     items = { { key = "draft", input = json.encode(input) } },
     concurrency = 1,
     on_failure = "collect_all",
