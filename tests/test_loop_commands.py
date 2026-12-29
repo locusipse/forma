@@ -122,6 +122,37 @@ class Start(Project):
         self.assertEqual("cancelled", daemon.runs[mine]["status"])
         self.assertEqual("waiting_user", daemon.runs[other]["status"])
 
+    def test_one_folder_named_another_way_is_the_same_run(self):
+        daemon = self.serve()
+        link = self.tmp / "link"
+        link.symlink_to(self.beside)
+        for command in ("queue", "intake"):
+            for spelled in (str(self.beside) + "/", str(link), str(link) + "/"):
+                with self.subTest("%s %s" % (command, spelled)):
+                    # Named so to forma: the run is told, and granted, the folder's real path.
+                    run, given, _ = self.start(command, "--project", spelled)
+                    self.assertEqual(str(self.beside), given["project"])
+                    daemon.end(run, "completed", result={})
+                    # A run that was started by hand, with the folder written so.
+                    run, given, _ = self.start(command, "--project", str(self.beside))
+                    daemon.runs[run]["input"] = dict(given, project=spelled)
+                    before = len(daemon.runs)
+                    again = self.forma(command, "--project", str(self.beside))
+                    self.assertIn("is already active: joining it.", again.stdout, again.stderr)
+                    self.assertEqual(before, len(daemon.runs))
+                    stopped = self.forma(command, "--stop", "--project", str(self.beside))
+                    self.assertEqual("cancelled", daemon.runs[run]["status"], stopped.stderr)
+
+    def test_on_a_disk_that_ignores_case_another_case_is_the_same_run(self):
+        other = self.tmp / "BESIDE"
+        if not other.exists():
+            self.skipTest("this disk tells the cases apart")
+        daemon = self.serve()
+        run, _, _ = self.start("queue", "--project", str(self.beside))
+        again = self.forma("queue", "--project", str(other))
+        self.assertIn("is already active: joining it.", again.stdout, again.stderr)
+        self.assertEqual([run], list(daemon.runs))
+
     def test_the_hint_to_start_over_names_the_project_it_would_stop(self):
         self.serve()
         self.start("intake", "--project", str(self.beside))

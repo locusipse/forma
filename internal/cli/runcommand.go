@@ -255,6 +255,22 @@ func lists(listing centurion.Listing, dir string) bool {
 	return false
 }
 
+// sameProject reports whether the project of a run's input is the one with this
+// ID. A queue's and an intake's is a folder, which a start by hand may have
+// written another way: with a last "/", through a link, or on a disk that
+// ignores case in another case.
+func sameProject(given, id string) bool {
+	if given == id {
+		return true
+	}
+	if !filepath.IsAbs(given) || !filepath.IsAbs(id) {
+		return false
+	}
+	a, errA := os.Stat(given)
+	b, errB := os.Stat(id)
+	return errA == nil && errB == nil && os.SameFile(a, b)
+}
+
 // active is the runs of the command's workflow on the project that have not
 // ended.
 func (r runCommand) active(ctx context.Context, conn *centurion.Conn, projectID string) ([]centurion.Run, error) {
@@ -267,7 +283,7 @@ func (r runCommand) active(ctx context.Context, conn *centurion.Conn, projectID 
 		var input struct {
 			Project string `json:"project"`
 		}
-		if json.Unmarshal(run.Input, &input) == nil && input.Project == projectID {
+		if json.Unmarshal(run.Input, &input) == nil && sameProject(input.Project, projectID) {
 			out = append(out, run)
 		}
 	}
