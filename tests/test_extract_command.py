@@ -347,7 +347,7 @@ class EndToEnd(WithCenturion):
         config = Path(self.env["CENTURION_HOME"])
         config.mkdir(parents=True, exist_ok=True)
         (config / "config.toml").write_text('[workflow_folder."forma"]\npath = %s\n' % json.dumps(folder["path"])
-                                            + granted(self.tmp, self.demo.forma))
+                                            + granted(self.program, self.env, folder["path"], self.tmp, self.demo.forma))
         # The daemon that forma starts for this database is this test's to stop.
         self.addCleanup(subprocess.run, [self.program, "--database", str(self.database), "serve", "stop"], env=self.env,
                         capture_output=True, timeout=60)

@@ -83,7 +83,7 @@ class Loop(WithCenturion):
         config = Path(self.env["CENTURION_HOME"])
         config.mkdir(parents=True, exist_ok=True)
         (config / "config.toml").write_text('[workflow_folder."forma"]\npath = %s\n' % json.dumps(folder["path"])
-                                            + granted(self.tmp, self.demo.forma), encoding="utf-8")
+                                            + granted(self.program, self.env, folder["path"], self.tmp, self.demo.forma), encoding="utf-8")
         self.database = self.tmp / "extract.db"
         self.answer_with(None)
 

@@ -890,6 +890,8 @@ fi
         self.assertIn(asks, text)
         script.write_text(text.replace(asks, 'encode({ name = key, cwd = "../%s", argv = json.array(argv) })' % second.name),
                           encoding="utf-8")
+        # Changed, the workflow is not the one that was approved.
+        self.approve(script.parents[1], self.forma)
         self.project, self.database = first, self.tmp / "escape.db"
         ran = self.centurion("workflow", "install", *[n for n in self.versions if n.startswith("forma/queue")])
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
