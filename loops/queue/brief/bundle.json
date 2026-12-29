@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "forma-queue-brief",
-  "version": 1,
+  "version": 2,
   "entry": "brief.lua",
   "lua_version": "5.5",
   "engine_version": "lua-5.5-v11",
@@ -13,25 +13,17 @@
       "decisions": "array"
     }
   },
-  "authorized_principals": [
-    "local"
-  ],
-  "grants": [
+  "authorized_principals": ["local"],
+  "needs": [
     {
       "capability": "turn.call",
       "limits": {
-        "vendors": [
-          "claude"
-        ],
+        "vendors": ["claude"],
         "models": {
-          "claude": [
-            "sonnet"
-          ]
+          "claude": ["sonnet"]
         },
         "efforts": {
-          "claude": [
-            "medium"
-          ]
+          "claude": ["medium"]
         },
         "max_budget_usd": 1,
         "max_deadline_ms": 300000
@@ -43,5 +35,34 @@
         "repository": "/REPLACE/WITH/FORMA/CHECKOUT"
       }
     }
-  ]
+  ],
+  "purpose": "Writes a brief for each record of one batch and chooses one of its options, in one model turn.",
+  "requires": ["Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "queue starts it with 1 to 8 records"],
+  "output_contract": {
+    "required": {
+      "briefs": "array",
+      "skill_sha256": "string",
+      "cost_usd": "number"
+    }
+  },
+  "pools": {},
+  "options": {},
+  "steps": [
+    {
+      "id": "skill",
+      "kind": "activity"
+    },
+    {
+      "id": "phase-*.turn",
+      "kind": "model",
+      "repeats": "each time"
+    }
+  ],
+  "gates": [],
+  "children": [],
+  "effects": {
+    "writes": [],
+    "never": ["run a command", "change a file"]
+  },
+  "slots": []
 }

@@ -102,7 +102,7 @@ NOTHING = {"text": "There is nothing for the graph in it."}
 
 
 class Loop(Runs):
-    record, loop, bundle = record, "intake", "forma-intake@1"
+    record, loop, bundle = record, "intake", "forma-intake@2"
 
     def start(self, name, replies=None, afterwards="", **options):
         """Install the loop for the project of a case, with the drop it holds."""
@@ -501,7 +501,7 @@ fi
     def draft(self, key, given, replies):
         """The model step alone."""
         self.answer_with({"sunday": replies})
-        ran = self.centurion("delivery", "start", "forma-intake-draft@1", "--key", key, "--wait", "--local", "--timeout", "60",
+        ran = self.centurion("delivery", "start", "forma-intake-draft@2", "--key", key, "--wait", "--local", "--timeout", "60",
                              "--input", json.dumps(given))
         self.assertTrue(ran.stdout, ran.stderr)
         return json.loads(ran.stdout)

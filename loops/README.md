@@ -68,14 +68,14 @@ turn, told what was wrong. A second failure of the same turn ends the run before
 
 ### Run it
 
-You need Centurion, the `forma` program, a git checkout of this repository and
-Claude Code signed in. The run calls a model: at most 1 USD for each turn that
+You need a Centurion newer than 0.4.0, the `forma` program, a git checkout of
+this repository and Claude Code signed in. The run calls a model: at most 1 USD for each turn that
 writes briefs and 2 USD for each that groups.
 
 ```sh
 make build
 python3 loops/install.py --project <the folder that holds graph/> --forma bin/forma
-centurion delivery start forma-queue@1 --wait
+centurion delivery start forma-queue@2 --wait
 ```
 
 `install.py` prints the exact start command. When the run waits, read the
@@ -106,8 +106,8 @@ deadline that counts the time spent at a gate, and only the first allows a day.
   lost with their briefs, and their records stay open.
 - The gates come one at a time, and an answer is approve or reject. To take
   another option for one record, reject the group and move the record yourself.
-- Centurion has no kinds of gate. The gate's name, `approval-1` and so on, says
-  which kind it is, and nothing in Centurion enforces it.
+- `bundle.json` lists each gate with its kind, and a rehearsal compares it with
+  what the script opens. A gate's name, `approval-1` and so on, says which it is.
 
 ### Its evals
 
@@ -137,6 +137,11 @@ makes one change set of each for you to accept or send back:
    applied, your reason is kept on the proposal and the drop is `new` again: the
    next run reads the reason.
 
+In a [Forma project folder](../docs/guides/projects.md) step 6 does not yet
+apply an approved change: a step of the loop does not reach git, so the proposal
+stays open. Run `forma record <proposal> accepted` in the folder, before anything
+else changes the graph. It applies the change and commits it.
+
 Before you approve, it writes two things to your graph: the open proposal, and
 the drop's status with its unused lines. The copy is a temporary folder of the
 `forma` program and is gone when the command ends.
@@ -149,7 +154,7 @@ the drop's status with its unused lines. The copy is a temporary folder of the
 ```sh
 forma drop notes.md
 python3 loops/install.py --loop intake --project <the folder that holds graph/> --forma bin/forma
-centurion delivery start forma-intake@1 --wait
+centurion delivery start forma-intake@2 --wait
 centurion gate approve <run> --note "<your answer>"    # a question gate
 centurion gate approve <run>                           # a change set
 centurion gate reject <run> --reason "..."
@@ -175,6 +180,26 @@ What to know:
 - When a decision in the change set settles an open question or replaces a
   decision, the gate names it. Approving also marks that question `answered` or that
   decision `superseded`.
+
+## Manifests and rehearsals
+
+Each bundle's `bundle.json` says what its workflow is for, what it needs, the
+steps and gates it may take, the bundles it starts and what its result holds, in
+Centurion's
+[manifest form](https://github.com/locusipse/centurion/blob/main/docs/guides/bundle-manifest.md).
+`rehearsal.json` beside it walks the workflow to each of its ends with no model
+or program:
+
+```sh
+centurion workflow rehearse loops/queue/queue
+```
+
+`make test` checks without Centurion that the steps, gates and children a script
+names are listed, and rehearses all of them when `CENTURION` names a Centurion
+that can. A change to a script changes its manifest and its cases with it. The
+source of `extract` and `extract-draft` stays at version 1: `forma` writes the
+version from what the folder holds. To rehearse those two, copy each
+`rehearsal.json` into its folder under the one `forma workflows` writes.
 
 ## Extract
 
@@ -203,8 +228,8 @@ forma extract                # in a repository of the project
 forma extract <project>      # from anywhere
 ```
 
-You need [Centurion](https://github.com/locusipse/centurion) with workflow
-folders, a project whose repositories are on this machine, a git identity and
+You need a [Centurion](https://github.com/locusipse/centurion) newer than
+0.4.0, a project whose repositories are on this machine, a git identity and
 Claude Code signed in. The extract calls a model. In a repository that no
 project claims, `forma extract` first asks what [`forma .`](../docs/guides/projects.md#opening-the-current-directory)
 asks.
@@ -251,7 +276,7 @@ given on the screen.
 | 0 | It ended, or you left it running |
 | 1 | It failed or was stopped, or no project claims the repository and there is no terminal to ask on |
 | 2 | Usage, or a file or connection that failed |
-| 3 | Centurion or Claude Code cannot be used: not installed, too old, the folder not listed, or a daemon that does not start. Nothing of Forma's is changed |
+| 3 | Centurion or Claude Code cannot be used: not installed, not newer than 0.4.0, the folder not listed, or a daemon that does not start. Nothing of Forma's is changed |
 | 4 | It waits for an answer and there is no terminal |
 
 `forma` finds Centurion as `$CENTURION`, else the
@@ -270,8 +295,9 @@ which `forma workflows` also writes by itself. It removes the `build` and
 `build-unit` folders that an earlier Forma wrote there. An installer can point
 Centurion at that folder. The workflow can be run without the command, with
 `centurion delivery start forma/extract --input '{"project": "PRJ-..."}'` and
-`centurion gate`; its inputs are `project`, `depth`, `max_cost_usd`,
-`max_read_bytes` and `git`. `delivery start` gives the run the same day. `git`
+`centurion gate`; its inputs are `project` and `git`, and its options, given as
+`"options": {"depth": "systems"}`, are `depth`, `max_cost_usd` and
+`max_read_bytes`. `delivery start` gives the run the same day. `git`
 is what the command reads of your git settings, as a JSON string by folder:
 `{"<folder>": {"author_name": "", "author_email": "", "committer_name": "",
 "committer_email": "", "ignore": ""}}`. A run started without it has no git

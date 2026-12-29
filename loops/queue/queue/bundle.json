@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "forma-queue",
-  "version": 1,
+  "version": 2,
   "entry": "queue.lua",
   "lua_version": "5.5",
   "engine_version": "lua-5.5-v11",
@@ -10,17 +10,13 @@
     "additional_properties": false,
     "required": {}
   },
-  "authorized_principals": [
-    "local"
-  ],
-  "grants": [
+  "authorized_principals": ["local"],
+  "needs": [
     {
       "capability": "process.exec",
       "limits": {
         "worktree": "/REPLACE/WITH/PROJECT",
-        "programs": [
-          "/REPLACE/WITH/FORMA/PROGRAM"
-        ],
+        "programs": ["/REPLACE/WITH/FORMA/PROGRAM"],
         "max_deadline_ms": 60000,
         "max_output_bytes": 4194304
       }
@@ -28,18 +24,12 @@
     {
       "capability": "turn.call",
       "limits": {
-        "vendors": [
-          "claude"
-        ],
+        "vendors": ["claude"],
         "models": {
-          "claude": [
-            "sonnet"
-          ]
+          "claude": ["sonnet"]
         },
         "efforts": {
-          "claude": [
-            "medium"
-          ]
+          "claude": ["medium"]
         },
         "max_budget_usd": 2,
         "max_deadline_ms": 600000
@@ -54,20 +44,78 @@
     {
       "capability": "store.put",
       "limits": {
-        "records": [
-          "gate",
-          "gate_settlement"
-        ]
+        "records": ["gate", "gate_settlement"]
       }
     },
     {
       "capability": "store.read",
       "limits": {
-        "records": [
-          "gate_answer",
-          "steering_note"
-        ]
+        "records": ["gate_answer", "steering_note"]
       }
     }
-  ]
+  ],
+  "purpose": "Briefs and groups the open questions and proposals of a project's graph, and moves those of each group a person approves.",
+  "requires": ["loops/install.py has filled in the paths of the project, the forma program and the checkout", "Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "a person answers the gates before the run's deadline"],
+  "output_contract": {
+    "required": {
+      "briefs": "array",
+      "groups": "array",
+      "moved": "array",
+      "left": "array",
+      "changed": "array",
+      "failed": "array",
+      "waiting": "array",
+      "oversized": "array"
+    }
+  },
+  "pools": {},
+  "options": {},
+  "steps": [
+    {
+      "id": "questions",
+      "kind": "activity"
+    },
+    {
+      "id": "queue",
+      "kind": "exec"
+    },
+    {
+      "id": "briefs",
+      "kind": "child",
+      "bundle": "forma-queue-brief@2"
+    },
+    {
+      "id": "groups",
+      "kind": "child",
+      "bundle": "forma-queue-group@2"
+    },
+    {
+      "id": "approval",
+      "kind": "gate",
+      "gate": "approval",
+      "repeats": "each time"
+    },
+    {
+      "id": "group-*.record-*",
+      "kind": "exec"
+    },
+    {
+      "id": "group-*.record-*.check",
+      "kind": "exec"
+    }
+  ],
+  "gates": [
+    {
+      "name": "approval",
+      "kind": "approval",
+      "shows": ["a group's recommendation, and each of its records with its brief, its recommended option and the decisions it follows"],
+      "repeats": "each time"
+    }
+  ],
+  "children": ["forma-queue-brief@2", "forma-queue-group@2"],
+  "effects": {
+    "writes": ["the status and answer of the records of an approved group", "the gates and their answers in Centurion's store"],
+    "never": ["move a record of a group that was not approved", "commit or push"]
+  },
+  "slots": []
 }

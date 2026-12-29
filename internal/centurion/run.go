@@ -43,7 +43,7 @@ func (c *Conn) Get(ctx context.Context, run string) (Info, error) {
 	var info Info
 	err := c.Call(ctx, "centurion.run.get", map[string]string{"run_id": run}, &info)
 	if err == nil && info.Format != "centurion.run.v1" {
-		err = ErrTooOld
+		err = ErrOldDaemon
 	}
 	return info, err
 }

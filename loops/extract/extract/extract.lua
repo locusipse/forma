@@ -3,8 +3,8 @@
 -- approved, `forma extract-step apply` adds it to the project's graph as a change set and one commit. Nothing reaches the
 -- graph before that.
 --
--- Input: {"project": "<the project's ID>", "depth": "systems" | "parts" | "features" (the default),
---         "max_cost_usd": 10, "max_read_bytes": 60000}
+-- Input: {"project": "<the project's ID>"}, and in "options" what bundle.json lists: "depth" ("systems" | "parts" |
+-- "features"), "max_cost_usd" and "max_read_bytes". The engine checks their bounds and fills in the defaults.
 --
 -- This file is written into Forma's home with the paths of the forma program and of the home. The run may execute that
 -- program alone; the code is read by it and reaches a model only as data, in a turn with no tool.
@@ -15,9 +15,7 @@ local FORMA = "/REPLACE/WITH/FORMA/PROGRAM"
 local HOME = "/REPLACE/WITH/FORMA/HOME"
 local DRAFT = "forma/extract-draft@1"
 
-local DEFAULT_COST, MOST_COST = 10, 50
 local TURN_BUDGET, LEAST_BUDGET = 1, 0.05
-local DEFAULT_READ, LEAST_READ, MOST_READ = 60000, 8000, 150000
 -- How often a proposal is corrected by the person's words, mended after the program refused it, and drawn again because
 -- the code or the graph changed under it.
 local MAX_CORRECTIONS, MAX_REPAIRS, MAX_REDRAWS = 3, 1, 2
@@ -26,15 +24,17 @@ local MAX_WORDS_BYTES = 4000
 
 local input = json.decode(workflow.input())
 local project = input.project
-local depth = input.depth or "features"
-local max_cost = input.max_cost_usd or DEFAULT_COST
-local max_read = input.max_read_bytes or DEFAULT_READ
-if depth ~= "systems" and depth ~= "parts" and depth ~= "features" then
-  return wf.fail("bad_input", "depth is systems, parts or features")
-elseif type(max_cost) ~= "number" or max_cost < LEAST_BUDGET or max_cost > MOST_COST then
-  return wf.fail("bad_input", "max_cost_usd is a number from " .. LEAST_BUDGET .. " to " .. MOST_COST)
-elseif math.type(max_read) ~= "integer" or max_read < LEAST_READ or max_read > MOST_READ then
-  return wf.fail("bad_input", "max_read_bytes is a whole number from " .. LEAST_READ .. " to " .. MOST_READ)
+local depth = input.options.depth
+local max_cost = input.options.max_cost_usd
+local max_read = input.options.max_read_bytes
+-- The input contract admits other members, so a setting given beside "options" would be left unread, the cost limit too.
+for _, name in ipairs({ "depth", "max_cost_usd", "max_read_bytes" }) do
+  if input[name] ~= nil then
+    return wf.fail("bad_input", name .. " is given in \"options\"")
+  end
+end
+if math.type(max_read) ~= "integer" then
+  return wf.fail("bad_input", "max_read_bytes is a whole number")
 end
 
 local cost = 0

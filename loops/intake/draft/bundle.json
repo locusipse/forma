@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "forma-intake-draft",
-  "version": 1,
+  "version": 2,
   "entry": "draft.lua",
   "lua_version": "5.5",
   "engine_version": "lua-5.5-v11",
@@ -17,25 +17,17 @@
       "earlier": "string"
     }
   },
-  "authorized_principals": [
-    "local"
-  ],
-  "grants": [
+  "authorized_principals": ["local"],
+  "needs": [
     {
       "capability": "turn.call",
       "limits": {
-        "vendors": [
-          "claude"
-        ],
+        "vendors": ["claude"],
         "models": {
-          "claude": [
-            "sonnet"
-          ]
+          "claude": ["sonnet"]
         },
         "efforts": {
-          "claude": [
-            "medium"
-          ]
+          "claude": ["medium"]
         },
         "max_budget_usd": 2,
         "max_deadline_ms": 600000
@@ -47,5 +39,48 @@
         "repository": "/REPLACE/WITH/FORMA/CHECKOUT"
       }
     }
-  ]
+  ],
+  "purpose": "Drafts the edits of one drop, or the questions it raises, in one model turn and at most one repair.",
+  "requires": ["Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "intake starts it with what forma intake gives of a drop"],
+  "output_contract": {
+    "required": {
+      "asks": "array",
+      "name": "string",
+      "text": "string",
+      "undo": "string",
+      "edits": "array",
+      "statements": "array",
+      "skill_sha256": "array",
+      "cost_usd": "number"
+    }
+  },
+  "pools": {},
+  "options": {},
+  "steps": [
+    {
+      "id": "skill",
+      "kind": "activity"
+    },
+    {
+      "id": "reference",
+      "kind": "activity",
+      "repeats": "each time"
+    },
+    {
+      "id": "questions",
+      "kind": "activity"
+    },
+    {
+      "id": "phase-*.turn",
+      "kind": "model",
+      "repeats": "each time"
+    }
+  ],
+  "gates": [],
+  "children": [],
+  "effects": {
+    "writes": [],
+    "never": ["run a command", "change a file"]
+  },
+  "slots": []
 }
