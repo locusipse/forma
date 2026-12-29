@@ -1,13 +1,13 @@
 {
   "schema_version": 2,
   "name": "forma-intake",
-  "version": 2,
+  "version": 3,
   "entry": "intake.lua",
   "lua_version": "5.5",
   "engine_version": "lua-5.5-v11",
   "input_contract": {
     "schema_version": 1,
-    "additional_properties": false,
+    "additional_properties": true,
     "required": {}
   },
   "authorized_principals": ["local"],
@@ -17,6 +17,9 @@
       "limits": {
         "worktree": "/REPLACE/WITH/PROJECT",
         "programs": ["/REPLACE/WITH/FORMA/PROGRAM"],
+        "env": {
+          "pass": ["PATH", "TMPDIR"]
+        },
         "max_deadline_ms": 60000,
         "max_output_bytes": 4194304
       }
@@ -55,10 +58,11 @@
     }
   ],
   "purpose": "Makes one change set of each new drop of a project's inbox, and applies it when a person approves it.",
-  "requires": ["loops/install.py has filled in the paths of the project, the forma program and the checkout", "Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "a person answers the gates before the run's deadline", "the graph is not in a Forma project folder: a step does not reach git there, so an approved change set stays open until the person runs forma record <proposal> accepted"],
+  "requires": ["loops/install.py has filled in the paths of the project, the forma program and the checkout", "Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "a person answers the gates before the run's deadline", "in a Forma project folder: git on the PATH, and a run started with the input that forma intake --start-input prints, which holds your git name and email"],
   "output_contract": {
     "required": {
       "change_sets": "array",
+      "not_committed": "array",
       "left": "array",
       "waiting": "array",
       "cost_usd": "number"
@@ -73,6 +77,10 @@
     },
     {
       "id": "inbox",
+      "kind": "exec"
+    },
+    {
+      "id": "ready",
       "kind": "exec"
     },
     {
@@ -104,6 +112,10 @@
     },
     {
       "id": "drop-*.record",
+      "kind": "exec"
+    },
+    {
+      "id": "drop-*.record.commit",
       "kind": "exec"
     },
     {

@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -14,7 +15,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import LOOPS, ROOT, SKILLS, Runs, WithCenturion, beside, record_of  # noqa: E402
+from loop_runs import LOOPS, PERSON, ROOT, SKILLS, Runs, WithCenturion, as_a_person, beside, record_of, tree  # noqa: E402
 from evals import cases, intake, tools  # noqa: E402
 import offline  # noqa: E402
 
@@ -102,7 +103,7 @@ NOTHING = {"text": "There is nothing for the graph in it."}
 
 
 class Loop(Runs):
-    record, loop, bundle = record, "intake", "forma-intake@2"
+    record, loop, bundle = record, "intake", "forma-intake@3"
 
     def start(self, name, replies=None, afterwards="", **options):
         """Install the loop for the project of a case, with the drop it holds."""
@@ -132,6 +133,207 @@ class Loop(Runs):
                            capture_output=True)
         self.install(source, **options)
         self.answer_with(replies, afterwards)
+
+    def in_a_project_folder(self, person=True):
+        """Start as `start` does, with the graph moved into a project folder. The person's identity is in their git
+        configuration alone, and their input is what the command that install.py prints reads."""
+        self.start("two-systems")
+        as_a_person(self.env)
+        self.env["FORMA_HOME"] = str(self.tmp / "forma-home")
+        code = self.tmp / "code"
+        code.mkdir()
+        self.git(code, "init", "-q")
+        subprocess.run([str(self.forma), "project", "new", "--name", "laundry", str(code)], env=self.env, check=True,
+                       capture_output=True)
+        folder, = (self.tmp / "forma-home/projects").iterdir()
+        shutil.rmtree(folder / "graph")
+        shutil.copytree(self.project / "graph", folder / "graph")
+        self.git(folder, "add", "-A")
+        self.git(folder, "commit", "-q", "-m", "a graph")
+        self.project, self.before, self.database = folder, tree(folder), self.tmp / "folder.db"
+        self.register(self.forma)
+        if not person:
+            (Path(self.env["HOME"]) / ".gitconfig").unlink()
+            return
+        line, = [line for line in self.printed.splitlines() if "delivery start" in line]
+        given = shlex.split(line)[shlex.split(line).index("--input") + 1]
+        self.assertRegex(given, r"^\$\(.* intake --start-input .*\)$")
+        ran = subprocess.run(["/bin/sh", "-c", given[2:-1]], env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        read = json.loads(ran.stdout)
+        # The name and the email, and no path of the person's ignore file.
+        self.assertEqual([None], [who.get("ignore") for who in json.loads(read["git"]).values()], read)
+        self.input = json.dumps(read)
+
+    def git(self, folder, *args):
+        return subprocess.run(["git", "-C", str(folder), *args], env=self.env, check=True, capture_output=True, text=True).stdout
+
+    def refused_before_a_model_turn(self, why):
+        run = self.go_on()
+        self.assertEqual("failed", run["status"], run)
+        self.assertEqual("cannot_commit", run["error"]["code"], run)
+        self.assertIn(why, run["error"]["message"])
+        self.assertFalse((self.tmp / "stand-in/prompts.jsonl").exists(), "a model turn was asked")
+        self.assertEqual(set(), self.changed_nodes())
+
+    def test_in_a_project_folder_an_approved_change_is_applied_and_committed_as_the_person(self):
+        self.in_a_project_folder()
+        self.waits("approval-1")
+        self.say("approve", "approval-1")
+        change, = self.done()["change_sets"]
+        self.assertEqual("accepted", change["status"], change)
+        self.assertEqual("accepted", self.manifest(change["proposal"])["status"])
+        self.assertEqual(PERSON + " / " + PERSON + " / Accept: copies-and-late-no\n",
+                         self.git(self.project, "log", "-1", "--format=%an <%ae> / %cn <%ce> / %s"))
+        self.lints()
+
+    def ignores(self, *patterns):
+        """Hide these from git for the person, in their global ignore file alone."""
+        with (Path(self.env["HOME"]) / "ignored").open("a", encoding="utf-8") as f:
+            f.write("".join(p + "\n" for p in patterns))
+
+    def committed(self):
+        return self.git(self.project, "log", "-1", "--format=", "--name-only")
+
+    def test_in_a_project_folder_a_hidden_file_only_the_person_ignores_stops_nothing_and_is_not_committed(self):
+        self.in_a_project_folder()
+        self.ignores(".DS_Store")
+        at_start = self.project / "graph/.DS_Store"
+        at_start.write_text("x", encoding="utf-8")
+        self.waits("approval-1")
+        proposal = next(i for i in self.changed_nodes() if i.startswith("PROP-"))
+        later = self.project / "graph" / proposal / ".DS_Store"
+        later.write_text("x", encoding="utf-8")
+        self.say("approve", "approval-1")
+        self.assertEqual(["accepted"], [c["status"] for c in self.done()["change_sets"]])
+        self.assertNotIn(".DS_Store", self.committed())
+        self.assertTrue(at_start.exists() and later.exists())
+
+    def test_in_a_project_folder_an_unlisted_file_found_after_the_gate_is_named_with_what_to_do(self):
+        self.in_a_project_folder()
+        self.ignores("*.local")
+        self.waits("approval-1")
+        product = next(p.parent for p in self.project.glob("graph/PROD-*/node.json"))
+        stray = product / "notes.local"
+        stray.write_text("x", encoding="utf-8")
+        self.say("approve", "approval-1")
+        change, = self.done()["change_sets"]
+        self.assertEqual("open", change["status"], change)
+        for words in ("notes.local", "forma record %s accepted" % change["proposal"]):
+            self.assertIn(words, change["error"])
+        self.assertTrue(stray.exists())
+        self.assertIn("forma record %s rejected" % change["proposal"], change["error"])
+        stray.unlink()
+        subprocess.run([str(self.forma), "record", change["proposal"], "accepted"], cwd=self.project, env=self.env, check=True,
+                       capture_output=True)
+        self.assertEqual("accepted", self.manifest(change["proposal"])["status"])
+        self.assertIn(change["proposal"], self.committed())
+
+    def approved_and_not_committed(self, why, spoil):
+        self.in_a_project_folder()
+        self.waits("approval-1")
+        head = self.git(self.project, "rev-parse", "HEAD")
+        spoil()
+        self.say("approve", "approval-1")
+        result = self.done()
+        change, = result["change_sets"]
+        self.assertEqual("applied_not_committed", change["status"], change)
+        # Said at the end of the result too, for who reads only that.
+        self.assertEqual(1, len(result["not_committed"]), result)
+        self.assertIn("forma record %s accepted" % change["proposal"], result["not_committed"][0])
+        for words in ("is applied and", "not committed", why, "forma record %s accepted" % change["proposal"]):
+            self.assertIn(words, change.get("error", ""), change)
+        self.assertNotIn("rejected", change["error"])
+        return head, change["proposal"]
+
+    def accept_again(self, proposal):
+        subprocess.run([str(self.forma), "record", proposal, "accepted"], cwd=self.project, env=self.env, check=True,
+                       capture_output=True)
+        self.assertIn(proposal, self.committed())
+        self.assertEqual("", self.git(self.project, "status", "--porcelain", "--", "graph/" + proposal))
+
+    def test_in_a_project_folder_a_lock_after_the_gate_is_reported_and_can_be_committed_later(self):
+        lock = []
+
+        def spoil():
+            lock.append(self.project / ".git/index.lock")
+            lock[0].write_text("", encoding="utf-8")
+
+        head, proposal = self.approved_and_not_committed("index.lock", spoil)
+        self.assertEqual(head, self.git(self.project, "rev-parse", "HEAD"))
+        lock[0].unlink()
+        self.accept_again(proposal)
+
+    def test_in_a_project_folder_a_failed_commit_is_reported_to_a_run_with_no_input(self):
+        def spoil():
+            (self.project / ".git/index.lock").write_text("", encoding="utf-8")
+
+        self.in_a_project_folder()
+        for key, value in (("name", "Folder"), ("email", "folder@example.test")):
+            self.git(self.project, "config", "user." + key, value)
+        self.input = None
+        self.waits("approval-1")
+        spoil()
+        self.say("approve", "approval-1")
+        change, = self.done()["change_sets"]
+        self.assertIn("is applied and not committed", change.get("error", ""), change)
+
+    def test_in_a_project_folder_a_second_try_that_is_stopped_is_told_in_words(self):
+        def spoil():
+            (self.project / ".git/index.lock").write_text("", encoding="utf-8")
+            # The second time the program is told to accept, it is killed.
+            (self.tmp / "real").mkdir()
+            shutil.copy(self.forma, self.tmp / "real/forma")
+            self.forma.write_text("""#!/bin/sh
+for last; do :; done
+if [ "$last" = accepted ]; then
+  [ -f "$0.once" ] && kill -9 $$
+  : >"$0.once"
+fi
+exec '%s' "$@"
+""" % (self.tmp / "real/forma"), encoding="utf-8")
+
+        self.approved_and_not_committed("forma was stopped before it ended", spoil)
+
+    def test_in_a_project_folder_a_merge_after_the_gate_is_reported_with_what_to_do(self):
+        def spoil():
+            self.git(self.project, "checkout", "-qb", "other")
+            (self.project / "theirs.txt").write_text("x", encoding="utf-8")
+            self.git(self.project, "add", "theirs.txt")
+            self.git(self.project, "commit", "-qm", "theirs")
+            self.git(self.project, "checkout", "-q", "-")
+            self.git(self.project, "merge", "-q", "--no-ff", "--no-commit", "other")
+
+        _, proposal = self.approved_and_not_committed("a merge is in progress", spoil)
+        self.git(self.project, "commit", "-qm", "merged")
+        self.accept_again(proposal)
+
+    def test_in_a_project_folder_an_unlisted_file_at_the_start_is_named_before_a_model_turn(self):
+        self.in_a_project_folder()
+        self.ignores("*.local")
+        product = next(p.parent for p in self.project.glob("graph/PROD-*/node.json"))
+        (product / "notes.local").write_text("x", encoding="utf-8")
+        run = self.go_on()
+        self.assertIn("notes.local", json.dumps(run))
+        self.assertFalse((self.tmp / "stand-in/prompts.jsonl").exists(), "a model turn was asked")
+
+    def test_in_a_project_folder_no_identity_is_told_before_a_model_turn(self):
+        self.in_a_project_folder(person=False)
+        self.refused_before_a_model_turn("git has no identity to commit with")
+
+    def test_in_a_project_folder_no_git_is_told_before_a_model_turn(self):
+        self.in_a_project_folder()
+        # The program the bundle names now runs the same forma without a git on its PATH.
+        (self.tmp / "real").mkdir()
+        shutil.copy(self.forma, self.tmp / "real/forma")
+        self.forma.write_text("#!/bin/sh\nPATH=/nonexistent exec '%s' \"$@\"\n" % (self.tmp / "real/forma"), encoding="utf-8")
+        self.refused_before_a_model_turn("git cannot be run")
+
+    def test_a_folder_that_is_no_project_folder_needs_no_git(self):
+        self.start("two-systems", wrapper='PATH=/nonexistent exec "$FORMA" "$@"\n')
+        self.waits("approval-1")
+        self.say("approve", "approval-1")
+        self.assertEqual(["accepted"], [c["status"] for c in self.done()["change_sets"]])
 
     def answer_with(self, replies, afterwards=""):
         self.env["CENTURION_CLAUDE"] = str(self.stand_in(lambda saved: saved["drops"].update(replies or {}), afterwards))
@@ -287,7 +489,7 @@ class Loop(Runs):
         self.assertEqual([{"first": n, "last": n} for n in (1, 4, 6)], self.manifest(self.ids()["sunday"])["unplaced"])
         self.lints()
         # The drop is processed, so another run has none to work.
-        self.assertEqual({"change_sets": [], "left": [], "waiting": [], "cost_usd": 0},
+        self.assertEqual({"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 0},
                          {k: v for k, v in self.done("again").items() if k != "skill_sha256"})
         self.assertEqual(2, len(self.prompts()))
 
@@ -412,7 +614,7 @@ class Loop(Runs):
                 self.tmp.mkdir()
                 self.start_with([("good", "is it so\n")], {"good": {"first": question("a", 1, "is it so")}}, wrapper="""
 "$FORMA" "$@" || exit
-if [ "$1" = record ]; then
+if [ "$1" = record ] && [ "$2" != --ready ]; then
   : >"$0.cut"
   exit 1
 fi

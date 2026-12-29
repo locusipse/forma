@@ -43,13 +43,42 @@ type sentBack struct {
 	Notes string `json:"notes,omitempty"`
 }
 
+// startInputOfIntake prints what an intake run of root needs of the person
+// who starts it: a step has an empty home. A graph beside its code is committed
+// by the person, so a run of it needs nothing.
+func startInputOfIntake(root string, out, errw io.Writer) int {
+	input := map[string]any{}
+	folder, ok, err := projectFolderOf(root)
+	if err == nil && ok {
+		if err = canAccept(folder); err == nil {
+			err = withGitIdentity(input, folder)
+		}
+	}
+	if err != nil {
+		return fail(errw, err)
+	}
+	return writeAnswer(input, out, errw)
+}
+
 // runIntake prints a drop, its lines numbered, beside the graph it is to be
 // worked into. It changes nothing.
 func runIntake(args []string, out, errw io.Writer) int {
-	fs := newFlags("intake", "[dir] <drop>", errw)
+	fs := newFlags("intake", "[dir] <drop>\n   or: forma intake --start-input [dir]", errw)
+	start := fs.Bool("start-input", false, "read no drop: print the input of an intake run of dir, as JSON: your git name and email when dir is a project folder")
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
+	}
+	if *start {
+		if len(pos) > 1 {
+			fs.Usage()
+			return ExitUsage
+		}
+		dir := "."
+		if len(pos) == 1 {
+			dir = pos[0]
+		}
+		return startInputOfIntake(dir, out, errw)
 	}
 	root, ref := ".", ""
 	switch len(pos) {

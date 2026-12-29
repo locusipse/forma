@@ -58,8 +58,8 @@ func (h Home) Provider(id string) (*Provider, error) {
 func (p *Provider) git(args ...string) (string, error) {
 	dir := p.Project.Dir
 	if !p.own {
-		if top, err := git(dir, "rev-parse", "--show-toplevel"); err != nil || !sameFile(top, dir) {
-			return "", fmt.Errorf("the project folder %s is not a git repository of its own", dir)
+		if err := ownRepository(dir); err != nil {
+			return "", err
 		}
 		p.own = true
 	}

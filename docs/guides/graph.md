@@ -1619,6 +1619,11 @@ sent back, with their notes (`sent_back`); and `graph`, the hash of those nodes,
 which, unlike the hash results carry, asking or answering a question changes.
 It changes nothing.
 
+`forma intake --start-input [dir]` reads no drop. It prints the input of an
+intake loop run of `dir`, as JSON: for a project folder, `git` with your git
+name and email there, and not your ignore file; for any other graph, `{}`. It
+exits 1 when git could not commit in the project folder.
+
 ### `forma propose --edits <file | -> --from <drop> [--json] [dir]`
 
 Makes edits in a copy of the graph and keeps the result as a proposal, in one
@@ -1713,6 +1718,26 @@ With `--if-hash` the record is moved only while it has that hash, the one
 `forma query record` gave when it was read. Otherwise the command exits 1 and
 changes nothing, so a program does not settle a record after it, a node it is
 about or a decision that binds it changed from what a person saw.
+
+In a project folder, accepting a change set also commits it: the files of the
+change and the proposal's own, each named, whatever an ignore file says of them,
+and no other file. An edit of your own that was not committed in one of those
+files goes into that commit; `git show` shows it. The `processed` status of the
+drop is not committed. When git fails after the change is applied, the command
+exits non-zero and says `applied and not committed`; a merge, cherry-pick or
+revert in progress is such a failure. Run it again once git works. On a proposal
+that is accepted already it goes by the content the change recorded for each
+file: what the last commit holds is done, and what only the disk holds is
+committed. If any file is neither, for example because you edited it since or a
+later commit changed it, the command names it, commits nothing and exits
+non-zero.
+
+Two flags are for the steps of a [loop](../../loops/README.md#the-intake-loop),
+which have no home of the person's. `--git <json>` gives the person's git
+settings by folder, as `forma intake --start-input` prints them, for the commit.
+`forma record --ready [--git <json>] [dir]` moves nothing: in a project folder
+it exits 1 when git could not commit an accepted change there, and it asks
+nothing of git for any other graph.
 
 ### `forma record --since <commit> [--json] [dir]`
 

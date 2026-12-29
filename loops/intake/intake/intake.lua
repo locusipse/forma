@@ -4,8 +4,11 @@
 -- on the proposal and the drop is new again. Before a gate is approved the loop writes the open proposal and the drop's
 -- status to the graph, and nothing else.
 --
--- Input: {}. The project, the forma program and the forma checkout are in the bundle's grants, which loops/install.py
--- fills in. Start it with `centurion delivery start`, whose deadline covers a person's wait.
+-- Input: {"git": "<the person's git settings, as JSON>"}, or {} for a graph beside its code. A step has an empty home, so
+-- in a Forma project folder, where applying a change is a commit, the settings are read by the command the person types:
+-- `forma intake --start-input`. The project, the forma program and the forma checkout are in the bundle's grants, which
+-- loops/install.py fills in and whose printed command starts the loop with `centurion delivery start`, whose deadline
+-- covers a person's wait.
 
 local wf = require("centurion.workflow")
 
@@ -29,7 +32,24 @@ local function forma(key, argv, stdin)
 end
 
 local function said(ran)
-  return ran.stderr.text ~= "" and ran.stderr.text or "exit " .. tostring(ran.exit_status)
+  if ran.stderr.text ~= "" then
+    return ran.stderr.text
+  end
+  if type(ran.exit_status) ~= "number" then
+    return "forma was stopped before it ended"
+  end
+  return "exit " .. tostring(ran.exit_status)
+end
+
+local users = json.decode(workflow.input()).git
+
+-- argv of `forma record` with the person's git settings, when the run has them.
+local function as_the_person(argv)
+  if users ~= nil then
+    table.insert(argv, 2, "--git")
+    table.insert(argv, 3, users)
+  end
+  return argv
 end
 
 -- What a forma command answers in JSON, or nil and what it said.
@@ -68,6 +88,15 @@ for _, drop in ipairs(inbox.inbox) do
     else
       waiting[#waiting + 1] = drop.name
     end
+  end
+end
+
+-- What would stop an approved change from being committed is told before a model is paid and a person is asked.
+if #drops > 0 then
+  local ran = forma("ready", as_the_person({ "record", "--ready" }))
+  if not ran.passed then
+    return wf.fail("cannot_commit", "an approved change could not be committed: " .. said(ran)
+      .. (users == nil and "Start the run with the command loops/install.py printed." or ""))
   end
 end
 
@@ -281,26 +310,51 @@ local function propose(at, name, id)
   return nil, "failed", "it was drafted " .. MAX_DRAFTS .. " times and has no change set"
 end
 
+-- Whether text holds words. A script here has no pattern search.
+local function holds(text, words)
+  for at = 1, #text - #words + 1 do
+    if string.sub(text, at, at + #words - 1) == words then
+      return true
+    end
+  end
+  return false
+end
+
 -- Moves the proposal, or says what forma said. The runner repeats a command that a crash cut off, and forma refuses a
--- move it already made, so a refusal can mean that the proposal is where it should be.
+-- move it already made, so a refusal can mean that the proposal is where it should be. In a project folder an accepted
+-- change is also committed there: asked again, forma commits what is left of it, or says why not, and the second result
+-- is then true.
 local function move(key, id, target, notes)
   local argv = { "record", id, target }
   if notes ~= nil and notes ~= "" then
     table.insert(argv, 2, "--notes")
     table.insert(argv, 3, notes)
   end
-  local ran = forma(key, argv)
+  local ran = forma(key, as_the_person(argv))
   if ran.passed then
     return nil
   end
   local now = ask_forma(key .. ".check", { "query", "record", id })
-  if now ~= nil and now.records[1].status == target then
+  if now == nil or now.records[1].status ~= target then
+    return said(ran)
+  end
+  if target ~= "accepted" then
     return nil
   end
-  return said(ran)
+  local again = forma(key .. ".commit", as_the_person({ "record", id, target }))
+  -- A graph beside its code has no commit to make, and no move leaves "accepted" there.
+  if again.passed or holds(said(again), "which no move leaves") then
+    return nil
+  end
+  local why = said(again)
+  if again.stderr.text == "" then
+    why = "the change is applied and is not committed: " .. why .. ". Run forma record " .. id
+      .. " accepted in the project's folder."
+  end
+  return why, true
 end
 
-local done, left = {}, {}
+local done, left, not_committed = {}, {}, json.array({})
 for at, drop in ipairs(drops) do
   wf.phase("Drop " .. at)
   -- One drop is decided before the next is read, so the next is drafted against the graph as it then is.
@@ -310,16 +364,26 @@ for at, drop in ipairs(drops) do
   else
     local approved, answer = gate(questions[QUESTION].gate, summary_of(more, made))
     local target = approved and "accepted" or "rejected"
-    local failed = move("drop-" .. at .. ".record", made.id, target, not approved and answer.reason or nil)
+    local failed, applied = move("drop-" .. at .. ".record", made.id, target, not approved and answer.reason or nil)
+    if failed ~= nil and approved and not applied then
+      failed = failed .. "The proposal is kept. Mend this, then run forma record " .. made.id
+        .. " accepted in the project's folder; or run forma record " .. made.id
+        .. " rejected there, and the drop can be drafted again."
+    end
+    if applied then
+      not_committed[#not_committed + 1] = made.name .. " is applied to the graph and not committed: see its error, then run "
+        .. "forma record " .. made.id .. " accepted in the project's folder."
+    end
     done[#done + 1] = {
       drop = drop.name, proposal = made.id, name = made.name, gate = answer.key,
-      status = failed == nil and target or "open", error = failed,
+      status = failed == nil and target or applied and "applied_not_committed" or "open", error = failed,
     }
   end
 end
 
 return workflow.complete(json.encode({
   change_sets = json.array(done),
+  not_committed = not_committed,
   left = json.array(left),
   waiting = json.array(waiting),
   skill_sha256 = skill_sha256,

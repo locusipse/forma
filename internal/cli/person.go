@@ -22,6 +22,19 @@ func withGitUsers(input map[string]any, p project.Project, folders ...string) er
 	for _, dir := range folders {
 		users[dir] = project.ReadGitUser(dir)
 	}
+	return giveInInput(input, users)
+}
+
+// withGitIdentity adds "git" to a run's input with the person's name and email
+// in a folder, and no path of their ignore file: a run that is granted no more
+// than the identity.
+func withGitIdentity(input map[string]any, folder string) error {
+	user := project.ReadGitUser(folder)
+	user.Ignore = ""
+	return giveInInput(input, map[string]project.GitUser{folder: user})
+}
+
+func giveInInput(input map[string]any, users map[string]project.GitUser) error {
 	b, err := json.Marshal(users)
 	input["git"] = string(b)
 	return err
