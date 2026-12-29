@@ -75,6 +75,11 @@ func (c *Conn) Live(ctx context.Context, workflow string) ([]Run, error) {
 			definitions = append(definitions, b.Definition)
 		}
 	}
+	return c.liveOf(ctx, definitions)
+}
+
+// liveOf returns the runs of these definitions that have not ended.
+func (c *Conn) liveOf(ctx context.Context, definitions []string) ([]Run, error) {
 	var out []Run
 	args := map[string]any{"status": "live", "limit": 1000}
 	for {
@@ -95,6 +100,49 @@ func (c *Conn) Live(ctx context.Context, workflow string) ([]Run, error) {
 		}
 		args["after"] = *page.Next
 	}
+}
+
+// GrantedTo returns the runs that have not ended of a bundle of this name that
+// was installed with folder written into what it needs: the earlier form of a
+// workflow, whose runs name no project.
+func (c *Conn) GrantedTo(ctx context.Context, name, folder string) ([]Run, error) {
+	var bundles struct {
+		Bundles []struct {
+			Name       string `json:"name"`
+			Version    uint64 `json:"version"`
+			Definition string `json:"definition_id"`
+		} `json:"bundles"`
+	}
+	if err := c.Call(ctx, "bundle.list", nil, &bundles); err != nil {
+		return nil, err
+	}
+	var definitions []string
+	for _, b := range bundles.Bundles {
+		if b.Name != name {
+			continue
+		}
+		var bundle struct {
+			Manifest struct {
+				Needs []struct {
+					Limits struct {
+						Worktree any `json:"worktree"`
+					} `json:"limits"`
+				} `json:"needs"`
+			} `json:"manifest"`
+		}
+		if err := c.Call(ctx, "bundle.get", map[string]any{"name": b.Name, "version": b.Version}, &bundle); err != nil {
+			return nil, err
+		}
+		for _, n := range bundle.Manifest.Needs {
+			if n.Limits.Worktree == folder {
+				definitions = append(definitions, b.Definition)
+			}
+		}
+	}
+	if len(definitions) == 0 {
+		return nil, nil
+	}
+	return c.liveOf(ctx, definitions)
 }
 
 // NewKey is a request key that no other request has.

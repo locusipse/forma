@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/atomicfile"
+	"github.com/locusipse/forma/internal/project"
 )
 
 // An intake is what a model needs to draft a change set from a drop with no
@@ -43,48 +45,91 @@ type sentBack struct {
 	Notes string `json:"notes,omitempty"`
 }
 
-// startInputOfIntake prints what an intake run of root needs of the person
-// who starts it: a step has an empty home. A graph beside its code is committed
-// by the person, so a run of it needs nothing.
-func startInputOfIntake(root string, out, errw io.Writer) int {
-	input := map[string]any{}
-	folder, ok, err := projectFolderOf(root)
-	if err == nil && ok {
-		if err = canAccept(folder); err == nil {
-			err = withGitIdentity(input, folder)
-		}
-	}
+// startInputOfIntake prints what an intake run of a project needs of the person
+// who starts it: its folder, this program and, in a project folder, their git
+// name and email. A folder given as the argument is that folder, also when a
+// project has its name; named is --project.
+func startInputOfIntake(folder, named string, out, errw io.Writer) int {
+	h, err := project.DefaultHome()
 	if err != nil {
+		return fail(errw, err)
+	}
+	var p project.Project
+	if folder == "" {
+		var code int
+		if p, code = target(h, named, errw); code != ExitOK {
+			return code
+		}
+	} else if root, ok := graphAt(folder); ok {
+		p.Dir = resolveExisting(root)
+	} else {
+		fmt.Fprintf(errw, "forma: %s is no folder with a graph. Name a project with --project <name, ID or folder>.\n", folder)
+		return ExitProblems
+	}
+	program, err := programPath()
+	if err != nil {
+		return fail(errw, err)
+	}
+	input := map[string]any{"project": p.Dir, "forma": program}
+	if err := intakeIdentity(input, p.Dir); err != nil {
 		return fail(errw, err)
 	}
 	return writeAnswer(input, out, errw)
 }
 
-// runIntake prints a drop, its lines numbered, beside the graph it is to be
-// worked into. It changes nothing.
+// runIntake with a drop prints it, its lines numbered, beside the graph it is
+// to be worked into, and changes nothing. Without one it starts the intake of
+// the new drops in Centurion.
 func runIntake(args []string, out, errw io.Writer) int {
-	fs := newFlags("intake", "[dir] <drop>\n   or: forma intake --start-input [dir]", errw)
-	start := fs.Bool("start-input", false, "read no drop: print the input of an intake run of dir, as JSON: your git name and email when dir is a project folder")
+	fs := newFlags("intake", "[dir] <drop>\n   or: forma intake [flags]\n   or: forma intake --start-input [dir]", errw)
+	start := fs.Bool("start-input", false, "start nothing: print the input of an intake run, as JSON, to start one by hand")
+	var asked loopRun
+	fs.StringVar(&asked.named, "project", "", "the project, by name, ID or folder; unless given, that of the current directory")
+	maxCost := fs.Float64("max-cost", 10, "the most the run may cost, in USD, from 0.05 to 50")
+	fs.StringVar(&asked.runID, "run", "", "show the intake with this run ID, also one that has ended")
+	fs.BoolVar(&asked.stop, "stop", false, "stop the active intake; what was approved stays in the graph")
+	usage := fs.Usage
+	fs.Usage = func() {
+		usage()
+		fmt.Fprintln(errw, "\nWithout a drop, it starts the intake of the new drops, or comes back to the active one.\n"+loopExits)
+	}
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code
 	}
+	loop := false
+	fs.Visit(func(f *flag.Flag) {
+		asked.given = asked.given || f.Name == "max-cost"
+		loop = loop || f.Name != "start-input" && f.Name != "project"
+	})
 	if *start {
-		if len(pos) > 1 {
+		if len(pos) > 1 || loop || len(pos) == 1 && asked.named != "" {
 			fs.Usage()
 			return ExitUsage
 		}
-		dir := "."
+		folder := ""
 		if len(pos) == 1 {
-			dir = pos[0]
+			folder = pos[0]
 		}
-		return startInputOfIntake(dir, out, errw)
+		return startInputOfIntake(folder, asked.named, out, errw)
+	}
+	if len(pos) == 0 {
+		if asked.runID != "" && (asked.named != "" || asked.stop) {
+			fs.Usage()
+			return ExitUsage
+		}
+		if !(*maxCost >= 0.05 && *maxCost <= 50) {
+			return fail(errw, errNoLimit)
+		}
+		input := map[string]any{"options": map[string]any{"max_cost_usd": *maxCost}}
+		return intakeCommand.run(asked, input, func(folder string) error { return intakeIdentity(input, folder) },
+			intakeWords, out, errw)
 	}
 	root, ref := ".", ""
-	switch len(pos) {
-	case 1:
+	switch {
+	case len(pos) == 1 && !loop && asked.named == "":
 		ref = pos[0]
-	case 2:
+	case len(pos) == 2 && !loop && asked.named == "":
 		root, ref = pos[0], pos[1]
 	default:
 		fs.Usage()

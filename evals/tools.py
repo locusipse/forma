@@ -47,6 +47,14 @@ def run(args, cwd=None):
     return proc.returncode, proc.stdout, proc.stderr
 
 
+def skill_file(*named):
+    """{"content", "sha256"} of a skill's file, as a workflow reads it with `forma skill show`."""
+    code, out, err = run(["skill", "show", "--json", *named])
+    if code:
+        raise FormaError(err.strip())
+    return json.loads(out)
+
+
 def _copy(project):
     """A copy of the project's graph folder, without any .forma/."""
     tmp = tempfile.mkdtemp(prefix="forma-evals-")

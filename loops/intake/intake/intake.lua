@@ -4,15 +4,20 @@
 -- on the proposal and the drop is new again. Before a gate is approved the loop writes the open proposal and the drop's
 -- status to the graph, and nothing else.
 --
--- Input: {"git": "<the person's git settings, as JSON>"}, or {} for a graph beside its code. A step has an empty home, so
--- in a Forma project folder, where applying a change is a commit, the settings are read by the command the person types:
--- `forma intake --start-input`. The project, the forma program and the forma checkout are in the bundle's grants, which
--- loops/install.py fills in and whose printed command starts the loop with `centurion delivery start`, whose deadline
--- covers a person's wait.
+-- Input: {"project": "<its folder>", "forma": "<the program>", "options": {"max_cost_usd": 10}, "git": "<the person's
+-- git settings, as JSON>"}. The grants of the run are filled from the folder and the program: the program runs in that
+-- folder. A step has an empty home, so in a Forma project folder, where applying a change is a commit, the settings are
+-- read by the command the person types: `forma intake`, which starts the loop with a deadline that covers a person's
+-- wait, and `forma intake --start-input`, which prints this input for a start by hand. A graph beside its code is
+-- committed by the person, and its run has no "git".
 
 local wf = require("centurion.workflow")
 
-local QUESTIONS = "plugins/forma/skills/steer/questions.json"
+local QUESTIONS = "the steer skill's questions.json"
+-- The files the steer skill refers to, as `forma skill show` names them.
+local REFERENCES = { { "author" }, { "steer", "references/graph-format.md" } }
+-- A draft's run has two model turns of at most 2 USD each, and is not started on less than one turn can use.
+local DRAFT_BUDGET, LEAST_BUDGET = 4, 0.05
 local QUESTION = "accept-edits"
 local MAX_DROPS = 10
 -- How often one drop may be drafted: once, again with answers, and again after the program refused it.
@@ -41,7 +46,13 @@ local function said(ran)
   return "exit " .. tostring(ran.exit_status)
 end
 
-local users = json.decode(workflow.input()).git
+local input = json.decode(workflow.input())
+local users = input.git
+local max_cost = input.options.max_cost_usd
+-- The input contract admits other members, so a limit given beside "options" would be left unread.
+if input.max_cost_usd ~= nil then
+  return wf.fail("bad_input", "max_cost_usd is given in \"options\"")
+end
 
 -- argv of `forma record` with the person's git settings, when the run has them.
 local function as_the_person(argv)
@@ -63,10 +74,15 @@ local function ask_forma(key, argv)
   return json.decode(ran.stdout.text)
 end
 
+-- A file of a skill as the program carries it, {"content", "sha256"}, or nil and what forma said.
+local function skill_file(key, skill, name)
+  return ask_forma(key, { "skill", "show", "--json", skill, name })
+end
+
 -- The skill declares what it may stop on. The loop asks those questions and no other, as the kind of gate each is declared.
-local file = json.decode(workflow.activity("questions", "centurion.read_file@1", json.encode({ path = QUESTIONS })))
-if file.outcome ~= "read" or file.truncated then
-  return wf.fail("questions_unreadable", QUESTIONS .. " could not be read whole: " .. file.outcome)
+local file, problem = skill_file("questions", "steer", "questions.json")
+if file == nil then
+  return wf.fail("questions_unreadable", QUESTIONS .. " could not be read: " .. problem)
 end
 local questions = {}
 for _, each in ipairs(json.decode(file.content).questions) do
@@ -96,7 +112,7 @@ if #drops > 0 then
   local ran = forma("ready", as_the_person({ "record", "--ready" }))
   if not ran.passed then
     return wf.fail("cannot_commit", "an approved change could not be committed: " .. said(ran)
-      .. (users == nil and "Start the run with the command loops/install.py printed." or ""))
+      .. (users == nil and "Start the run with forma intake, which gives it your git name and email." or ""))
   end
 end
 
@@ -217,7 +233,9 @@ local function ask_person(drop, asks)
       "",
       ask.question,
       "",
-      "Answer in words: centurion gate approve <run> --note \"<your answer>\". Rejecting, or approving with no note, leaves the drop as it is.",
+      "Answer in words: an approval takes your words as the answer. On forma intake's screen press a, write the "
+        .. "answer as the reason and confirm. Without a screen run centurion gate approve <run> --note \"<your answer>\". "
+        .. "Rejecting, or approving with no note, leaves the drop as it is.",
     }, "\n")
     local approved, answer = gate(questions[ask.id].gate, text)
     if not approved or answer.reason == nil or answer.reason == "" then
@@ -228,17 +246,56 @@ local function ask_person(drop, asks)
   return answers
 end
 
-local CHILD_GRANTS = { "turn.call", "workspace.read" }
+local CHILD_GRANTS = { "turn.call" }
 local cost, skill_sha256 = 0, nil
 
--- One model turn, or nil and why it gave nothing. A drop that fails does not cost the others their run.
+-- The skills are read when the run first drafts, so the loop follows the plugin's own files and holds no copy of them. A
+-- draft's run is given them, and holds a model and nothing else.
+local skills = nil
+local function read_skills()
+  if skills ~= nil then
+    return skills
+  end
+  local steer, problem = skill_file("skill", "steer", "SKILL.md")
+  if steer == nil then
+    return wf.fail("skill_unreadable", "the steer skill could not be read: " .. problem)
+  end
+  local references = {}
+  for at, each in ipairs(REFERENCES) do
+    local reference, why = skill_file("reference-" .. at, each[1], each[2] or "SKILL.md")
+    if reference == nil then
+      return wf.fail("skill_unreadable", "a file the steer skill refers to could not be read: " .. why)
+    end
+    references[at] = reference
+  end
+  skills = { skill = steer, references = json.array(references) }
+  return skills
+end
+
+-- What the run may still spend.
+local function money_left()
+  return max_cost - cost >= LEAST_BUDGET
+end
+
+local function no_money()
+  return "the run's limit of " .. max_cost .. " USD leaves no turn"
+end
+
+-- One model turn, or nil, why it gave nothing and, when the run's limit is why, "cost". A drop that fails does not cost
+-- the others their run.
 local function draft(key, read, answers, refused, earlier)
+  if not money_left() then
+    return nil, no_money(), "cost"
+  end
+  local given = read_skills()
+  local budget = math.min(DRAFT_BUDGET, max_cost - cost)
   local input = {
     drop = read.drop, nodes = json.array(read.nodes), sent_back = json.array(read.sent_back),
-    answers = json.array(answers), refused = refused, earlier = earlier,
+    answers = json.array(answers), refused = refused, earlier = earlier, budget_usd = budget,
+    skill = given.skill, references = given.references, questions = file.content,
   }
   workflow.children(key, {
-    workflow = "forma-intake-draft@2",
+    workflow = "forma/intake-draft@1",
     items = { { key = "draft", input = json.encode(input) } },
     concurrency = 1,
     on_failure = "collect_all",
@@ -249,8 +306,11 @@ local function draft(key, read, answers, refused, earlier)
     local why = tostring(body)
     if string.sub(why, 1, 1) == "{" then
       local failure = json.decode(why)
-      cost = cost + (type(failure.cost_usd) == "number" and failure.cost_usd or 0)
+      cost = cost + (type(failure.cost_usd) == "number" and failure.cost_usd or budget)
       why = failure.message or why
+    else
+      -- A run whose cost is not known is taken to have cost all it was allowed.
+      cost = cost + budget
     end
     return nil, "the draft ended " .. status .. ": " .. why
   end
@@ -271,9 +331,9 @@ local function propose(at, name, id)
   local answers, refused, earlier, refusals = {}, "", "", 0
   for try = 1, MAX_DRAFTS do
     local key = "drop-" .. at .. ".draft-" .. try
-    local made, why = draft(key, read, answers, refused, earlier)
+    local made, why, limit = draft(key, read, answers, refused, earlier)
     if made == nil then
-      return nil, "failed", why
+      return nil, limit or "failed", why
     elseif #made.asks > 0 then
       local more = ask_person(read.drop, made.asks)
       if more == nil then
@@ -358,7 +418,12 @@ local done, left, not_committed = {}, {}, json.array({})
 for at, drop in ipairs(drops) do
   wf.phase("Drop " .. at)
   -- One drop is decided before the next is read, so the next is drafted against the graph as it then is.
-  local made, state, more = propose(at, drop.name, drop.id)
+  local made, state, more
+  if money_left() then
+    made, state, more = propose(at, drop.name, drop.id)
+  else
+    state, more = "cost", no_money()
+  end
   if made == nil then
     left[#left + 1] = { drop = drop.name, state = state, why = more }
   else
@@ -388,4 +453,5 @@ return workflow.complete(json.encode({
   waiting = json.array(waiting),
   skill_sha256 = skill_sha256,
   cost_usd = cost,
+  max_cost_usd = max_cost,
 }))

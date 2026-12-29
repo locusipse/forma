@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "name": "forma-queue-group",
-  "version": 2,
+  "name": "queue-group",
+  "version": 1,
   "entry": "group.lua",
   "lua_version": "5.5",
   "engine_version": "lua-5.5-v11",
@@ -9,7 +9,8 @@
     "schema_version": 1,
     "additional_properties": false,
     "required": {
-      "records": "array"
+      "records": "array",
+      "skill": "object"
     }
   },
   "authorized_principals": ["local"],
@@ -27,16 +28,10 @@
         "max_budget_usd": 2,
         "max_deadline_ms": 600000
       }
-    },
-    {
-      "capability": "workspace.read",
-      "limits": {
-        "repository": "/REPLACE/WITH/FORMA/CHECKOUT"
-      }
     }
   ],
   "purpose": "Groups briefed records that one principle answers, and places those left alone, in one or two model turns.",
-  "requires": ["Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "queue starts it with the briefed records"],
+  "requires": ["Claude Code is signed in", "queue starts it with the briefed records"],
   "output_contract": {
     "required": {
       "groups": "array",
@@ -47,10 +42,6 @@
   "pools": {},
   "options": {},
   "steps": [
-    {
-      "id": "skill",
-      "kind": "activity"
-    },
     {
       "id": "phase-*.turn",
       "kind": "model",

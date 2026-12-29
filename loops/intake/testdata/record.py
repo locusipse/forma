@@ -4,7 +4,7 @@
     python3 loops/intake/testdata/record.py [--centurion BIN]
 
 A case's input is what `forma intake` gives for a graph in evals/cases/intake/,
-and the recordings hold the text of the steer and author skills and of the
+and the plugin's files as the workflow gives them, and the recordings hold the text of the steer and author skills and of the
 graph format, so run this after a change to any of them. The replies come from
 the stand-in beside this file, never from a model: this script gives Centurion
 no other `claude` or `codex`.
@@ -51,6 +51,13 @@ def stand_in():
     return module
 
 
+def plugin_input():
+    """What the intake workflow gives a draft's run beside the drop: the money for its turns and the plugin's files."""
+    return {"budget_usd": 4, "skill": tools.skill_file("steer"),
+            "references": [tools.skill_file("author"), tools.skill_file("steer", "references/graph-format.md")],
+            "questions": tools.skill_file("steer", "questions.json")["content"]}
+
+
 def eval_case(name, source, moment):
     """An eval case as Centurion reads it."""
     case = cases.load("intake", source)
@@ -74,7 +81,7 @@ def eval_case(name, source, moment):
         expect = {"asks": case.expect["asks"]}
     return {"name": name, "expect": expect, "input": {
         "drop": given["drop"], "nodes": given["nodes"], "sent_back": given["sent_back"],
-        "answers": answers, "refused": refused, "earlier": earlier}}
+        "answers": answers, "refused": refused, "earlier": earlier, **plugin_input()}}
 
 
 def main():

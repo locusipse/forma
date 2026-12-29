@@ -3,12 +3,12 @@
 -- recommendation; `forma record` then moves the records of an approved group. The loop decides nothing: no record's
 -- status changes before its group's gate is approved, and it writes nothing else to the graph.
 --
--- Input: {}. The project, the forma program and the forma checkout are in the bundle's grants, which loops/install.py
--- fills in. Start it with `centurion delivery start`, whose deadline covers a person's wait.
+-- Input: {"project": "<its folder>", "forma": "<the program>"}, which the grants of the run are filled from: the
+-- program runs in that folder. `forma queue` starts it, with a deadline that covers a person's wait.
 
 local wf = require("centurion.workflow")
 
-local QUESTIONS = "plugins/forma/skills/queue/questions.json"
+local QUESTIONS = "the queue skill's questions.json"
 local QUESTION = "decide-group"
 local BATCH = 8
 -- The group turn holds every record, its brief and its choice in one request, which Centurion holds to 256 KiB. This
@@ -46,10 +46,19 @@ local function read_records(key, argv)
   return answer.records, answer.decisions or {}
 end
 
+-- A file of the queue skill as the program carries it, {"content", "sha256"}, or nil and what forma said.
+local function skill_file(key, name)
+  local ran = forma(key, { "skill", "show", "--json", "queue", name })
+  if not ran.passed or ran.stdout.truncated then
+    return nil, said(ran)
+  end
+  return json.decode(ran.stdout.text)
+end
+
 -- The skill declares what it may stop on. The loop asks that question and no other, as the kind of gate it is declared.
-local file = json.decode(workflow.activity("questions", "centurion.read_file@1", json.encode({ path = QUESTIONS })))
-if file.outcome ~= "read" or file.truncated then
-  return wf.fail("questions_unreadable", QUESTIONS .. " could not be read whole: " .. file.outcome)
+local file, unread = skill_file("questions", "questions.json")
+if file == nil then
+  return wf.fail("questions_unreadable", QUESTIONS .. " could not be read: " .. unread)
 end
 local question = nil
 for _, each in ipairs(json.decode(file.content).questions) do
@@ -152,7 +161,13 @@ if #records == 0 then
   return wf.fail("record_too_long", "no record fits one model turn and one gate with its decisions; the oldest is " .. oversized[1])
 end
 
-local CHILD_GRANTS = { "turn.call", "workspace.read" }
+-- The skill is read when the run starts, so the loop follows the plugin's own file and holds no copy of it. A turn's run
+-- is given it, and holds a model and nothing else.
+local skill, problem = skill_file("skill", "SKILL.md")
+if skill == nil then
+  return wf.fail("skill_unreadable", "the queue skill could not be read: " .. problem)
+end
+local CHILD_GRANTS = { "turn.call" }
 
 wf.phase("Brief")
 local items, by_id = {}, {}
@@ -166,7 +181,7 @@ local function close_batch()
   for at, decision in ipairs(given) do
     given[at] = decision.row
   end
-  local input = { records = json.array(batch), decisions = json.array(given) }
+  local input = { records = json.array(batch), decisions = json.array(given), skill = skill }
   items[#items + 1] = { key = "batch-" .. #items + 1, input = json.encode(input) }
   batch, held, batch_bytes, batch_reply = {}, {}, 0, 0
 end
@@ -186,23 +201,19 @@ for _, record in ipairs(records) do
 end
 close_batch()
 workflow.children("briefs", {
-  workflow = "forma-queue-brief@2",
+  workflow = "forma/queue-brief@1",
   items = items,
   concurrency = 4,
   on_failure = "collect_all",
   grants = CHILD_GRANTS,
 })
-local briefs, skill_sha256 = {}, nil
+local briefs = {}
 for _, item in ipairs(items) do
   local status, body = workflow.child_result("briefs", item.key)
   if status ~= "completed" then
     return wf.fail("brief_failed", "the briefs of " .. item.key .. " ended " .. status .. ": " .. tostring(body))
   end
   local done = json.decode(body)
-  skill_sha256 = skill_sha256 or done.skill_sha256
-  if done.skill_sha256 ~= skill_sha256 then
-    return wf.fail("skill_changed", "the queue skill changed while the run was briefing")
-  end
   for _, each in ipairs(done.briefs) do
     briefs[#briefs + 1] = each
     by_id[each.id].brief = each.brief
@@ -218,11 +229,8 @@ for _, item in ipairs(items) do
 end
 
 wf.phase("Group")
-local grouped = json.decode(workflow.child("groups", "forma-queue-group@2", json.encode({ records = json.array(records) }),
-  { grants = CHILD_GRANTS }))
-if grouped.skill_sha256 ~= skill_sha256 then
-  return wf.fail("skill_changed", "the queue skill changed between the briefs and the groups")
-end
+local grouped = json.decode(workflow.child("groups", "forma/queue-group@1",
+  json.encode({ records = json.array(records), skill = skill }), { grants = CHILD_GRANTS }))
 
 local function summary_of(group, at, total)
   local lines = {
@@ -314,5 +322,5 @@ return workflow.complete(json.encode({
   failed = json.array(failed),
   waiting = json.array(waiting),
   oversized = json.array(oversized),
-  skill_sha256 = skill_sha256,
+  skill_sha256 = skill.sha256,
 }))

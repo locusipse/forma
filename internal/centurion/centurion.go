@@ -206,6 +206,17 @@ func (c *Centurion) Workflows(ctx context.Context) (Listing, error) {
 	return listing, err
 }
 
+// GrantList reports ErrTooOld for a Centurion without the list of folders and
+// programs a run may be granted. Grants filled from a run's input came with it.
+func (c *Centurion) GrantList(ctx context.Context) error {
+	out, err := c.command(ctx, "grant", "list", "--help")
+	var failed *commandError
+	if errors.As(err, &failed) && failed.code == 2 || err == nil && !bytes.Contains(out, []byte("grant list")) {
+		return ErrTooOld
+	}
+	return err
+}
+
 // Install freezes workflows of the listed folders in Centurion's database, so
 // that the daemon can start them. An installed version is left as it is.
 func (c *Centurion) Install(ctx context.Context, names ...string) error {

@@ -9,7 +9,7 @@ import socket
 import struct
 import threading
 
-OPS = ["run.start_bundle", "run.list", "run.follow", "run.cancel", "bundle.list", "daemon.hold", "daemon.release",
+OPS = ["run.start_bundle", "run.list", "run.follow", "run.cancel", "bundle.list", "bundle.get", "daemon.hold", "daemon.release",
        "centurion.run.get", "centurion.gate.answer"]
 
 # The centurion command: what it lists is in listing.json beside it, what it is asked is kept in commands.
@@ -29,6 +29,12 @@ elif args[3:5] == ["workflow", "convert"]:
     # A Centurion that does not know the command answers with the help of `workflow`, and succeeds.
     old = os.path.exists(os.path.join(here, "old"))
     print("Usage: centurion workflow [OPTIONS] <command>" if old else "Usage: centurion workflow convert [OPTIONS] <folder>")
+elif args[3:5] == ["grant", "list"]:
+    # One without the list of folders and programs does not know the command.
+    if any(os.path.exists(os.path.join(here, f)) for f in ("old", "no-list")):
+        sys.stderr.write("error: unknown command: grant\n")
+        sys.exit(2)
+    print("Usage: centurion grant list [OPTIONS]")
 elif args[3:5] == ["workflow", "install"]:
     print("[]")
 else:
@@ -39,11 +45,15 @@ else:
 BROKEN_DAEMON = '#!/bin/sh\necho "error: the store is damaged" >&2\nexit 1\n'
 
 
-def programs(folder, listed=None, old=False):
+def programs(folder, listed=None, old=False, no_list=False):
     """Write the stand-in programs into folder. `listed` is the workflow folder it lists; None is a Centurion without folders.
-    An `old` one lists the folder and takes no manifest of the form the workflows are in."""
+    An `old` one lists the folder and takes no manifest of the form the workflows are in. One with `no_list` takes them and
+    has no list of folders and programs a run may be granted."""
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "old").unlink(missing_ok=True)
+    (folder / "no-list").unlink(missing_ok=True)
+    if no_list:
+        (folder / "no-list").write_text("")
     if old:
         (folder / "old").write_text("")
     for name, text in (("centurion", CENTURION), ("centuriond", BROKEN_DAEMON)):
@@ -67,6 +77,8 @@ class Daemon:
         self.runs = {}  # by id: {"input", "status", "gates", "events", "result", "error", "step"}
         self.requests = []  # every request's (op, args)
         self.answers = {}  # by request key: the args
+        self.silent = set()  # ops that get no answer
+        self.installed = []  # bundles of an earlier install: (name, definition, the folder it grants)
         self.lose_replies = 0  # to this many answers: they are taken and the connection drops
         self.connections = []
         self.server = None
@@ -145,6 +157,8 @@ class Daemon:
                 op, args, ident = request["op"], request["args"], request["id"]
                 with self.lock:
                     self.requests.append((op, args))
+                if op in self.silent:
+                    continue
                 if op == "run.follow":
                     threading.Thread(target=self.follow, args=(conn, send, ident, args), daemon=True).start()
                     continue
@@ -182,13 +196,22 @@ class Daemon:
         if op in ("daemon.hold", "daemon.release"):
             return {"hold_id": "hold-1"}
         if op == "bundle.list":
-            return {"bundles": [{"name": "forma/extract", "version": 1, "definition_id": "extract-definition"}]}
+            return {"bundles": [{"name": "forma/" + n, "version": 1, "definition_id": n + "-definition"}
+                                for n in ("extract", "queue", "intake")]
+                    + [{"name": name, "version": n, "definition_id": definition}
+                       for n, (name, definition, _) in enumerate(self.installed, 2)]}
+        if op == "bundle.get":
+            for n, (name, _, folder) in enumerate(self.installed, 2):
+                if (name, n) == (args["name"], args["version"]):
+                    return {"name": name, "version": args["version"], "manifest": {
+                        "needs": [{"capability": "process.exec", "limits": {"worktree": folder}}]}}
+            raise Refusal("not_found", "")
         if op == "run.list":
             return {"runs": [self.row(i) for i, r in self.runs.items() if r["status"] not in ("completed", "failed", "cancelled")],
                     "next": None}
         if op == "run.start_bundle":
             ident = "run-%d" % (len(self.runs) + 1)
-            self.runs[ident] = {"input": args["input"], "status": "running", "gates": [], "events": [], "result": None,
+            self.runs[ident] = {"bundle": args["bundle"].split("/")[1], "input": args["input"], "status": "running", "gates": [], "events": [], "result": None,
                                 "error": None, "step": None}
             self.event(ident, "workflow.started")
             return {"run": self.row(ident)}
@@ -222,8 +245,16 @@ class Daemon:
             raise Refusal("conflict", "already_answered")
         raise AssertionError("the daemon was asked for " + op)
 
+    def earlier(self, name, folder, ident):
+        """A run that waits, of a bundle of this name that was installed for one folder."""
+        with self.lock:
+            definition = ident + "-bundle"
+            self.installed.append((name, definition, folder))
+            self.runs[ident] = {"bundle": name, "definition": definition, "input": {}, "status": "waiting_user",
+                                "gates": [], "events": [], "result": None, "error": None, "step": None}
+
     def row(self, ident):
-        return {"id": ident, "definition_id": "extract-definition", "status": self.runs[ident]["status"],
+        return {"id": ident, "definition_id": self.runs[ident].get("definition", self.runs[ident]["bundle"] + "-definition"), "status": self.runs[ident]["status"],
                 "input": self.runs[ident]["input"], "created_at": "2026-01-01T00:00:00.000Z"}
 
     def event(self, ident, kind):

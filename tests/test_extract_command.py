@@ -15,7 +15,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import PERSON, WithCenturion, as_a_person, beside, record_of, tree  # noqa: E402
+from loop_runs import PERSON, WithCenturion, as_a_person, beside, granted, record_of, tree  # noqa: E402
 from evals import tools  # noqa: E402
 import offline  # noqa: E402
 import standin_centurion as standin  # noqa: E402
@@ -213,6 +213,7 @@ class Command(unittest.TestCase):
         self.assertEqual(4, again.returncode, again.stdout + again.stderr)
         self.assertIn("already active: joining it", again.stdout)
         self.assertIn("keeps the options it was started with", again.stdout)
+        self.assertIn("To start over: forma extract demo --stop, then forma extract demo.\n", again.stdout)
         self.assertIn("approval needed gate-1:", again.stdout)
         self.assertEqual(1, len(daemon.asked("run.start_bundle")), "a second extract was started")
 
@@ -345,7 +346,8 @@ class EndToEnd(WithCenturion):
         folder = json.loads(self.demo.run("workflows", "--json"))
         config = Path(self.env["CENTURION_HOME"])
         config.mkdir(parents=True, exist_ok=True)
-        (config / "config.toml").write_text('[workflow_folder."forma"]\npath = %s\n' % json.dumps(folder["path"]))
+        (config / "config.toml").write_text('[workflow_folder."forma"]\npath = %s\n' % json.dumps(folder["path"])
+                                            + granted(self.tmp, self.demo.forma))
         # The daemon that forma starts for this database is this test's to stop.
         self.addCleanup(subprocess.run, [self.program, "--database", str(self.database), "serve", "stop"], env=self.env,
                         capture_output=True, timeout=60)

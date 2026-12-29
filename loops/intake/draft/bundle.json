@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "name": "forma-intake-draft",
-  "version": 2,
+  "name": "intake-draft",
+  "version": 1,
   "entry": "draft.lua",
   "lua_version": "5.5",
   "engine_version": "lua-5.5-v11",
@@ -14,7 +14,11 @@
       "sent_back": "array",
       "answers": "array",
       "refused": "string",
-      "earlier": "string"
+      "earlier": "string",
+      "budget_usd": "number",
+      "skill": "object",
+      "references": "array",
+      "questions": "string"
     }
   },
   "authorized_principals": ["local"],
@@ -32,16 +36,10 @@
         "max_budget_usd": 2,
         "max_deadline_ms": 600000
       }
-    },
-    {
-      "capability": "workspace.read",
-      "limits": {
-        "repository": "/REPLACE/WITH/FORMA/CHECKOUT"
-      }
     }
   ],
   "purpose": "Drafts the edits of one drop, or the questions it raises, in one model turn and at most one repair.",
-  "requires": ["Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "intake starts it with what forma intake gives of a drop"],
+  "requires": ["Claude Code is signed in", "intake starts it with what forma intake gives of a drop"],
   "output_contract": {
     "required": {
       "asks": "array",
@@ -57,19 +55,6 @@
   "pools": {},
   "options": {},
   "steps": [
-    {
-      "id": "skill",
-      "kind": "activity"
-    },
-    {
-      "id": "reference",
-      "kind": "activity",
-      "repeats": "each time"
-    },
-    {
-      "id": "questions",
-      "kind": "activity"
-    },
     {
       "id": "phase-*.turn",
       "kind": "model",

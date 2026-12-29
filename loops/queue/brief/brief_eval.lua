@@ -9,7 +9,7 @@
 -- against the stand-in loops/queue/testdata/claude, which answers from replies written by hand. They show the loop's shape,
 -- the repair of a refused reply (the cases `proposals` and `decisions`) included, and nothing about a model's judgment.
 --
--- Each recording holds the queue skill's text, so a change to the skill makes them miss. Remake them with
+-- Each case and recording holds the queue skill's text, so a change to the skill makes them miss. Remake them with
 -- `python3 loops/queue/testdata/record.py`.
 
 local MAX_BRIEF_BYTES = 700
@@ -45,8 +45,6 @@ return {
         max_deadline_ms = 300000,
       },
     },
-    -- The checkout this file is in, from testdata/brief_eval/, so the eval reads the plugin's own skill.
-    { capability = "workspace.read", limits = { repository = "../../../../.." } },
   },
   cases_from = {
     "cases/one-record.json",

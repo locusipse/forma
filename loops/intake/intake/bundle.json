@@ -1,22 +1,25 @@
 {
   "schema_version": 2,
-  "name": "forma-intake",
-  "version": 3,
+  "name": "intake",
+  "version": 1,
   "entry": "intake.lua",
   "lua_version": "5.5",
   "engine_version": "lua-5.5-v11",
   "input_contract": {
     "schema_version": 1,
     "additional_properties": true,
-    "required": {}
+    "required": {
+      "project": "string",
+      "forma": "string"
+    }
   },
   "authorized_principals": ["local"],
   "needs": [
     {
       "capability": "process.exec",
       "limits": {
-        "worktree": "/REPLACE/WITH/PROJECT",
-        "programs": ["/REPLACE/WITH/FORMA/PROGRAM"],
+        "worktree": { "from_input": "project" },
+        "programs": [{ "from_input": "forma" }],
         "env": {
           "pass": ["PATH", "TMPDIR"]
         },
@@ -39,12 +42,6 @@
       }
     },
     {
-      "capability": "workspace.read",
-      "limits": {
-        "repository": "/REPLACE/WITH/FORMA/CHECKOUT"
-      }
-    },
-    {
       "capability": "store.put",
       "limits": {
         "records": ["gate", "gate_settlement"]
@@ -58,7 +55,7 @@
     }
   ],
   "purpose": "Makes one change set of each new drop of a project's inbox, and applies it when a person approves it.",
-  "requires": ["loops/install.py has filled in the paths of the project, the forma program and the checkout", "Centurion reads the plugin's files from the git checkout of Forma that the needs name", "Claude Code is signed in", "a person answers the gates before the run's deadline", "in a Forma project folder: git on the PATH, and a run started with the input that forma intake --start-input prints, which holds your git name and email"],
+  "requires": ["Claude Code is signed in", "a person answers the gates before the run's deadline", "started with forma intake, or with the input that forma intake --start-input prints", "in a Forma project folder: git on the PATH, and your git name and email in the input"],
   "output_contract": {
     "required": {
       "change_sets": "array",
@@ -69,11 +66,13 @@
     }
   },
   "pools": {},
-  "options": {},
+  "options": {
+    "max_cost_usd": { "default": 10, "min": 0.05, "max": 50 }
+  },
   "steps": [
     {
       "id": "questions",
-      "kind": "activity"
+      "kind": "exec"
     },
     {
       "id": "inbox",
@@ -88,9 +87,21 @@
       "kind": "exec"
     },
     {
+      "id": "skill",
+      "kind": "exec"
+    },
+    {
+      "id": "reference-1",
+      "kind": "exec"
+    },
+    {
+      "id": "reference-2",
+      "kind": "exec"
+    },
+    {
       "id": "drop-*.draft",
       "kind": "child",
-      "bundle": "forma-intake-draft@2",
+      "bundle": "forma/intake-draft@1",
       "repeats": "each time"
     },
     {
@@ -137,7 +148,7 @@
       "repeats": "each time"
     }
   ],
-  "children": ["forma-intake-draft@2"],
+  "children": ["forma/intake-draft@1"],
   "effects": {
     "writes": ["an open proposal and the status of a drop in the project's graph", "the change set of an approved proposal, with a commit of it in a Forma project folder", "the gates and their answers in Centurion's store"],
     "never": ["apply a change set that no gate approved", "push"]

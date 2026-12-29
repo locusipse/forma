@@ -127,7 +127,7 @@ func runConfig(args []string, out, errw io.Writer) int {
 	if pos[0] == "unset" {
 		words, question = "unset "+change.Name, fmt.Sprintf("Remove the line %q, with any comment on it?", change.Line)
 	} else {
-		words = "set " + change.Name + " " + shellWord(change.Value)
+		words = "set " + change.Name + " " + project.ShellWord(change.Value)
 		question = fmt.Sprintf("Set it to %q?", change.Value)
 	}
 	if change.Widens != "" {
@@ -168,14 +168,6 @@ func plain(value string) string {
 		return strconv.Quote(value)
 	}
 	return value
-}
-
-// shellWord is a value as a person can type it.
-func shellWord(value string) string {
-	if value != "" && !strings.ContainsAny(value, " \t\"'\\$`&|;<>()*?[]{}#!~") {
-		return value
-	}
-	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }
 
 func writeJSON(out, errw io.Writer, document any, code int) int {

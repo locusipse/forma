@@ -43,6 +43,8 @@ type runCommand struct {
 	noun     string // the word as a sentence starts with it
 	workflow string // the workflow of the folder it starts
 	lasts    string // what a person who leaves is told of the run's deadline
+	named    string // what comes before the project's name to name it: "" or a flag
+	blanks   bool   // its grants are filled from the input, which needs a Centurion with the list of what may be granted
 	stopped  string // what follows "Stopped the <word> of <project> (run <id>). "
 	steps    map[string]string
 	progress string
@@ -96,6 +98,11 @@ func (r runCommand) ready(ctx context.Context, c *centurion.Centurion, h project
 	listing, err := c.Workflows(ctx)
 	if err != nil {
 		return r.centurionFailed(errw, c, err)
+	}
+	if r.blanks {
+		if err := c.GrantList(ctx); err != nil {
+			return r.centurionFailed(errw, c, err)
+		}
 	}
 	if !centurion.ClaudeCode() {
 		return unavailable(errw, r.word+" needs Claude Code, which is not installed: install it and sign in, then run forma "+r.word+" again")
@@ -248,6 +255,22 @@ func lists(listing centurion.Listing, dir string) bool {
 	return false
 }
 
+// sameProject reports whether the project of a run's input is the one with this
+// ID. A queue's and an intake's is a folder, which a start by hand may have
+// written another way: with a last "/", through a link, or on a disk that
+// ignores case in another case.
+func sameProject(given, id string) bool {
+	if given == id {
+		return true
+	}
+	if !filepath.IsAbs(given) || !filepath.IsAbs(id) {
+		return false
+	}
+	a, errA := os.Stat(given)
+	b, errB := os.Stat(id)
+	return errA == nil && errB == nil && os.SameFile(a, b)
+}
+
 // active is the runs of the command's workflow on the project that have not
 // ended.
 func (r runCommand) active(ctx context.Context, conn *centurion.Conn, projectID string) ([]centurion.Run, error) {
@@ -260,7 +283,7 @@ func (r runCommand) active(ctx context.Context, conn *centurion.Conn, projectID 
 		var input struct {
 			Project string `json:"project"`
 		}
-		if json.Unmarshal(run.Input, &input) == nil && input.Project == projectID {
+		if json.Unmarshal(run.Input, &input) == nil && sameProject(input.Project, projectID) {
 			out = append(out, run)
 		}
 	}
@@ -321,7 +344,8 @@ func (r runCommand) activeHere(ctx context.Context, c *centurion.Centurion, h pr
 func (r runCommand) joined(out io.Writer, name string, given bool) {
 	fmt.Fprintf(out, "%s of %s is already active: joining it.\n", r.a, name)
 	if given {
-		fmt.Fprintf(out, "It keeps the options it was started with. To start over: forma %s --stop, then forma %s.\n", r.word, r.word)
+		back := "forma " + r.word + " " + r.named + project.ShellWord(name)
+		fmt.Fprintf(out, "It keeps the options it was started with. To start over: %s --stop, then %s.\n", back, back)
 	}
 }
 
@@ -369,7 +393,7 @@ func (r runCommand) show(ctx context.Context, c *centurion.Centurion, run shownR
 	}
 	back := again
 	if run.name != "" {
-		back = "forma " + r.word + " " + run.name + " (or, once it has ended, " + again + ")"
+		back = "forma " + r.word + " " + r.named + project.ShellWord(run.name) + " (or, once it has ended, " + again + ")"
 	}
 	fmt.Fprintf(out, "%s goes on. To come back: %s\n%s\n", r.noun, back, r.lasts)
 	return ExitOK

@@ -307,7 +307,7 @@ func overview(h project.Home, p project.Project, out, errw io.Writer) int {
 		lines := strings.Split(errorText(graphErr), "\n")
 		// The last two lines of a graph with errors count them and say what follows.
 		if n := len(lines) - 2; n > maxOverview {
-			more := fmt.Sprintf("and %d more: forma lint %s lists them", n-maxOverview, p.Dir)
+			more := fmt.Sprintf("and %d more: forma lint %s lists them", n-maxOverview, project.ShellWord(p.Dir))
 			lines = append(append(lines[:maxOverview:maxOverview], more), lines[n:]...)
 		}
 		for _, line := range lines {
@@ -352,6 +352,6 @@ func overview(h project.Home, p project.Project, out, errw io.Writer) int {
 	if !listed {
 		say("Nothing waits on you and nothing is stale.")
 	}
-	say("On a terminal, forma project open %s shows the screen.", p.Name)
+	say("On a terminal, forma project open %s shows the screen.", project.ShellWord(p.Name))
 	return code
 }

@@ -87,7 +87,7 @@ func (r LinkReport) Refused() bool {
 func graphOf(p Project) (*arch.Graph, error) {
 	g, problem, err := loadGraph(p)
 	if err == nil && problem != "" {
-		err = fmt.Errorf("the graph of project %s has errors: run forma lint %s (%s)", p.Name, p.Dir, problem)
+		err = fmt.Errorf("the graph of project %s has errors: run forma lint %s (%s)", p.Name, ShellWord(p.Dir), problem)
 	}
 	if err != nil {
 		return nil, err
@@ -358,7 +358,7 @@ func (h Home) AddLink(ref, node, other, item string, pinned bool) (LinkStatus, e
 	}
 	if found.ID == "" {
 		return none, fmt.Errorf("the item %s of project %s has no ID: mint one with forma id --expose %s %s %s, commit it there, then link",
-			found, target.Name, found.Names[0], filepath.Join(target.Dir, GraphDir), found.node)
+			found, target.Name, ShellWord(found.Names[0]), ShellWord(filepath.Join(target.Dir, GraphDir)), ShellWord(found.node))
 	}
 	req := arch.Requirement{Project: target.ID, Item: found.ID, Follow: arch.FollowLatest}
 	if pinned {
