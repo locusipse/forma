@@ -12,7 +12,6 @@ import (
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/atomicfile"
-	"github.com/locusipse/forma/internal/project"
 )
 
 // An intake is what a model needs to draft a change set from a drop with no
@@ -52,7 +51,7 @@ func startInputOfIntake(root string, out, errw io.Writer) int {
 	folder, ok, err := projectFolderOf(root)
 	if err == nil && ok {
 		if err = canAccept(folder); err == nil {
-			err = withGitUsers(input, project.Project{}, folder)
+			err = withGitIdentity(input, folder)
 		}
 	}
 	if err != nil {
@@ -65,7 +64,7 @@ func startInputOfIntake(root string, out, errw io.Writer) int {
 // worked into. It changes nothing.
 func runIntake(args []string, out, errw io.Writer) int {
 	fs := newFlags("intake", "[dir] <drop>\n   or: forma intake --start-input [dir]", errw)
-	start := fs.Bool("start-input", false, "read no drop: print the input of an intake run of dir, as JSON: your git name, email and ignore file when dir is a project folder")
+	start := fs.Bool("start-input", false, "read no drop: print the input of an intake run of dir, as JSON: your git name and email when dir is a project folder")
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return code

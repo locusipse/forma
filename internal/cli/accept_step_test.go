@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/locusipse/forma/internal/testutil"
 )
 
 // startInput is what forma intake --start-input prints for a folder.
@@ -58,6 +60,44 @@ func TestWhatCannotCommitIsToldBeforeARun(t *testing.T) {
 	for p, b := range graphBytes(t, folder) {
 		if before[p] != b {
 			t.Errorf("%s changed", p)
+		}
+	}
+}
+
+// A step is given the person's name and email and nothing else of their git
+// settings.
+func TestTheStartInputHoldsNoPathOfTheGlobalIgnoreFile(t *testing.T) {
+	folder := proposedProject(t)
+	ignore := filepath.Join(os.Getenv("HOME"), "my-ignored")
+	testutil.Write(t, os.Getenv("HOME"), map[string]string{"my-ignored": ".DS_Store\n",
+		".gitconfig": "[user]\n\tname = Person\n\temail = person@example.com\n[core]\n\texcludesFile = " + ignore + "\n"})
+	if got := startInput(t, folder)["git"]; strings.Contains(got, "my-ignored") || !strings.Contains(got, "person@example.com") {
+		t.Errorf("input: %s", got)
+	}
+}
+
+// What tidies or edits a folder leaves files in it, which only the person's own
+// ignore file may hide.
+func TestAcceptCommitsNoFileThatIsNotTheProposals(t *testing.T) {
+	folder := proposedProject(t)
+	proposal := nodeByPath(t, folder, "zero").ID
+	stray := []string{"graph/.DS_Store", "graph/" + proposal + "/.DS_Store", "graph/" + proposal + "/.zero.swp"}
+	for _, p := range stray {
+		testutil.Write(t, folder, map[string]string{p: "x"})
+	}
+	mustRun(t, "record", folder, "zero", "accepted")
+	committed := gitIn(t, folder, "show", "--format=", "--name-only", "HEAD")
+	for _, p := range stray {
+		if strings.Contains(committed, p) {
+			t.Errorf("committed %s", p)
+		}
+		if _, err := os.Stat(filepath.Join(folder, filepath.FromSlash(p))); err != nil {
+			t.Error(err)
+		}
+	}
+	for _, file := range []string{"node.json", "change.diff", "report.json"} {
+		if !strings.Contains(committed, "graph/"+proposal+"/"+file) {
+			t.Errorf("%s is not committed:\n%s", file, committed)
 		}
 	}
 }

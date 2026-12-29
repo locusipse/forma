@@ -160,7 +160,10 @@ class Loop(Runs):
         self.assertRegex(given, r"^\$\(.* intake --start-input .*\)$")
         ran = subprocess.run(["/bin/sh", "-c", given[2:-1]], env=self.env, capture_output=True, text=True, timeout=60)
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
-        self.input = json.dumps(json.loads(ran.stdout))
+        read = json.loads(ran.stdout)
+        # The name and the email, and no path of the person's ignore file.
+        self.assertEqual([None], [who.get("ignore") for who in json.loads(read["git"]).values()], read)
+        self.input = json.dumps(read)
 
     def git(self, folder, *args):
         return subprocess.run(["git", "-C", str(folder), *args], env=self.env, check=True, capture_output=True, text=True).stdout
@@ -183,6 +186,56 @@ class Loop(Runs):
         self.assertEqual(PERSON + " / " + PERSON + " / Accept: copies-and-late-no\n",
                          self.git(self.project, "log", "-1", "--format=%an <%ae> / %cn <%ce> / %s"))
         self.lints()
+
+    def ignores(self, *patterns):
+        """Hide these from git for the person, in their global ignore file alone."""
+        with (Path(self.env["HOME"]) / "ignored").open("a", encoding="utf-8") as f:
+            f.write("".join(p + "\n" for p in patterns))
+
+    def committed(self):
+        return self.git(self.project, "log", "-1", "--format=", "--name-only")
+
+    def test_in_a_project_folder_a_hidden_file_only_the_person_ignores_stops_nothing_and_is_not_committed(self):
+        self.in_a_project_folder()
+        self.ignores(".DS_Store")
+        at_start = self.project / "graph/.DS_Store"
+        at_start.write_text("x", encoding="utf-8")
+        self.waits("approval-1")
+        proposal = next(i for i in self.changed_nodes() if i.startswith("PROP-"))
+        later = self.project / "graph" / proposal / ".DS_Store"
+        later.write_text("x", encoding="utf-8")
+        self.say("approve", "approval-1")
+        self.assertEqual(["accepted"], [c["status"] for c in self.done()["change_sets"]])
+        self.assertNotIn(".DS_Store", self.committed())
+        self.assertTrue(at_start.exists() and later.exists())
+
+    def test_in_a_project_folder_an_unlisted_file_found_after_the_gate_is_named_with_what_to_do(self):
+        self.in_a_project_folder()
+        self.ignores("*.local")
+        self.waits("approval-1")
+        product = next(p.parent for p in self.project.glob("graph/PROD-*/node.json"))
+        stray = product / "notes.local"
+        stray.write_text("x", encoding="utf-8")
+        self.say("approve", "approval-1")
+        change, = self.done()["change_sets"]
+        self.assertEqual("open", change["status"], change)
+        for words in ("notes.local", "forma record %s accepted" % change["proposal"]):
+            self.assertIn(words, change["error"])
+        self.assertTrue(stray.exists())
+        stray.unlink()
+        subprocess.run([str(self.forma), "record", change["proposal"], "accepted"], cwd=self.project, env=self.env, check=True,
+                       capture_output=True)
+        self.assertEqual("accepted", self.manifest(change["proposal"])["status"])
+        self.assertIn(change["proposal"], self.committed())
+
+    def test_in_a_project_folder_an_unlisted_file_at_the_start_is_named_before_a_model_turn(self):
+        self.in_a_project_folder()
+        self.ignores("*.local")
+        product = next(p.parent for p in self.project.glob("graph/PROD-*/node.json"))
+        (product / "notes.local").write_text("x", encoding="utf-8")
+        run = self.go_on()
+        self.assertIn("notes.local", json.dumps(run))
+        self.assertFalse((self.tmp / "stand-in/prompts.jsonl").exists(), "a model turn was asked")
 
     def test_in_a_project_folder_no_identity_is_told_before_a_model_turn(self):
         self.in_a_project_folder(person=False)

@@ -154,7 +154,12 @@ func acceptInProject(folder, ref string, move func() int, out, errw io.Writer) i
 	if err := canAccept(folder); err != nil {
 		return fail(errw, err)
 	}
-	paths := []string{path.Join(project.GraphDir, n.ID)}
+	// The proposal's own files and not its folder: what else lies there, which
+	// perhaps only the person's ignore file hides, is not Forma's to commit.
+	paths := []string{path.Join(project.GraphDir, n.ID, arch.NodeManifestFile)}
+	for _, f := range n.Manifest.Files {
+		paths = append(paths, path.Join(project.GraphDir, n.ID, f.Path))
+	}
 	for _, f := range files {
 		paths = append(paths, path.Join(project.GraphDir, f.Path))
 	}

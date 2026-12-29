@@ -145,6 +145,13 @@ command that `install.py` prints runs for you. The step that runs `git` takes
 not commit, with no `git` on that `PATH` or no identity in its input, ends with
 `cannot_commit` before any model turn. A graph beside its code needs neither.
 
+Only your name and email go to the run, not your global ignore file. The commit
+holds the files Forma wrote and no other, so a file that only that ignore file
+hides, such as `.DS_Store`, is left where it is. A file that the graph does not
+allow, such as an unlisted file in a node's folder, stops the loop however git
+sees it: the run or the change set names it. Remove it, then run the loop again,
+or `forma record <proposal> accepted` for a change you have approved.
+
 Before you approve, it writes two things to your graph: the open proposal, and
 the drop's status with its unused lines. The copy is a temporary folder of the
 `forma` program and is gone when the command ends.
@@ -318,7 +325,7 @@ itself, and for intake `forma intake --start-input`):
 
 | Input | What | Where it is used |
 |---|---|---|
-| `git` | For the project folder and, for extract, each repository: the author and committer `git var` gives there, and the path of your ignore file (`core.excludesFile`, else git's default) | The commits, and what counts as a change that is not committed |
+| `git` | For the project folder and, for extract, each repository: the author and committer `git var` gives there. Extract also gets the path of your ignore file (`core.excludesFile`, else git's default); intake does not | The commits, and for extract what counts as a change that is not committed |
 
 A step is also passed `PATH` and `TMPDIR`, as Centurion's daemon has them.
 Nothing else of your git configuration applies in a run: a setting you have only

@@ -334,6 +334,10 @@ for at, drop in ipairs(drops) do
     local approved, answer = gate(questions[QUESTION].gate, summary_of(more, made))
     local target = approved and "accepted" or "rejected"
     local failed = move("drop-" .. at .. ".record", made.id, target, not approved and answer.reason or nil)
+    if failed ~= nil and approved then
+      failed = failed .. "The proposal is kept. Mend this, then run forma record " .. made.id
+        .. " accepted in the project's folder."
+    end
     done[#done + 1] = {
       drop = drop.name, proposal = made.id, name = made.name, gate = answer.key,
       status = failed == nil and target or "open", error = failed,

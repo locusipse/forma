@@ -1621,8 +1621,8 @@ It changes nothing.
 
 `forma intake --start-input [dir]` reads no drop. It prints the input of an
 intake loop run of `dir`, as JSON: for a project folder, `git` with your git
-name, email and ignore file there; for any other graph, `{}`. It exits 1 when
-git could not commit in the project folder.
+name and email there, and not your ignore file; for any other graph, `{}`. It
+exits 1 when git could not commit in the project folder.
 
 ### `forma propose --edits <file | -> --from <drop> [--json] [dir]`
 
