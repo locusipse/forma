@@ -58,7 +58,7 @@ func checkRepositories(g *arch.Graph, pl *arch.Placement, p project.Project, asJ
 		}
 		c := checkedRepository{Name: r.Name, Places: len(in.Places)}
 		if r.Path == "" {
-			c.Reason = fmt.Sprintf("the repository is not on this machine: forma project add --as %s %s <dir>", r.Name, p.Name)
+			c.Reason = fmt.Sprintf("the repository is not on this machine: forma project add --as %s %s <dir>", project.ShellWord(r.Name), project.ShellWord(p.Name))
 			checked, missing = append(checked, c), append(missing, r.Name)
 			if !asJSON {
 				fmt.Fprintf(out, "%s: not checked: %s\n", r.Name, c.Reason)

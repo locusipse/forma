@@ -233,7 +233,8 @@ local function ask_person(drop, asks)
       "",
       ask.question,
       "",
-      "Answer in words: approve with your answer as the note (centurion gate approve <run> --note \"<your answer>\"). "
+      "Answer in words: an approval takes your words as the answer. On forma intake's screen press a, write the "
+        .. "answer as the reason and confirm. Without a screen run centurion gate approve <run> --note \"<your answer>\". "
         .. "Rejecting, or approving with no note, leaves the drop as it is.",
     }, "\n")
     local approved, answer = gate(questions[ask.id].gate, text)

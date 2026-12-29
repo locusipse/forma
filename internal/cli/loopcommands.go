@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -49,6 +48,15 @@ var intakeCommand = runCommand{
 	progress: "a model is working on a drop",
 }
 
+// graphAt is the folder of the graph that dir holds or is.
+func graphAt(dir string) (string, bool) {
+	if _, err := arch.Dir(dir); err != nil {
+		return "", false
+	}
+	g, err := openGraphProject(dir)
+	return g.root, err == nil
+}
+
 // target is the folder whose graph a queue or an intake works: that of the
 // project named by name, ID or folder, else the current directory, else the
 // folder of the project that claims the repository here. Its ID is the folder,
@@ -61,13 +69,6 @@ func target(h project.Home, named string, errw io.Writer) (project.Project, int)
 			name = folder
 		}
 		return project.Project{ID: folder, Name: name, Dir: folder}, ExitOK
-	}
-	graphAt := func(dir string) (string, bool) {
-		if _, err := arch.Dir(dir); err != nil {
-			return "", false
-		}
-		g, err := openGraphProject(dir)
-		return g.root, err == nil
 	}
 	const hint = "Name one with --project <name, ID or folder>."
 	if named != "" {
@@ -152,6 +153,7 @@ func (r runCommand) run(asked loopRun, input map[string]any, before func(folder 
 	}
 	input["project"], input["forma"] = p.Dir, program
 	r.before = func() (bool, int) {
+		earlier(ctx, conn, r.word, p, out)
 		if before != nil {
 			if err := before(p.Dir); err != nil {
 				fmt.Fprintln(errw, "forma:", err)
@@ -169,6 +171,21 @@ func (r runCommand) run(asked loopRun, input map[string]any, before func(folder 
 	}
 	conn.Close()
 	return show(ctx, run)
+}
+
+// earlier says that a run of the workflow as loops/install.py installed it,
+// "forma-<word>", still waits or works on this folder: it is not joined, so a
+// new one asks the same again. It only tells; what cannot be read is left out.
+func earlier(ctx context.Context, conn *centurion.Conn, word string, p project.Project, out io.Writer) {
+	runs, err := conn.GrantedTo(ctx, "forma-"+word, p.Dir)
+	if err != nil {
+		return
+	}
+	for _, run := range runs {
+		fmt.Fprintf(out, "An earlier install's %s of %s is still active (run %s), and is not joined here. "+
+			"To answer it: centurion gate list %[3]s. To stop it: centurion run cancel %[3]s\n",
+			word, p.Name, project.ShellWord(run.ID))
+	}
 }
 
 // intakeIdentity gives a run of a project folder the person's git name and
@@ -331,14 +348,6 @@ func intakeWords(state etui.State, info centurion.Info) (string, string) {
 	}
 	lines = append(lines, fmt.Sprintf("Cost: %.2f USD of at most %.2f.", result.Cost, result.MaxCost))
 	return strings.Join(lines, "\n"), ""
-}
-
-// projectArgument is a folder as --project takes it on a command line.
-func projectArgument(name string) string {
-	if filepath.IsAbs(name) && strings.ContainsAny(name, " \t'\"") {
-		return "'" + strings.ReplaceAll(name, "'", `'\''`) + "'"
-	}
-	return name
 }
 
 var errNoLimit = errors.New("--max-cost is from 0.05 to 50")

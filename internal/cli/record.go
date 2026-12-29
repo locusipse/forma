@@ -171,7 +171,7 @@ func acceptInProject(folder, ref string, plain bool, move func() int, out, errw 
 	message := "Accept: " + n.Name
 	notCommitted := func(err error) int {
 		return fail(errw, fmt.Errorf("the change of %s is applied and not committed: %w; mend that, then run forma record %s accepted in %s",
-			n.Path, err, n.ID, folder))
+			n.Path, err, project.ShellWord(n.ID), folder))
 	}
 	var paths []string
 	if applied {
@@ -186,7 +186,7 @@ func acceptInProject(folder, ref string, plain bool, move func() int, out, errw 
 			return fail(errw, fmt.Errorf("%s is accepted, and the last commit does not hold what its change made of %s, nor can that be committed "+
 				"from what is on disk: nothing is committed. If you or a later commit changed these on purpose, there is nothing to do; "+
 				"else make them what %s shows and run forma record %s accepted in %s",
-				n.Path, strings.Join(unknown, ", "), path.Join(project.GraphDir, n.ID), n.ID, folder))
+				n.Path, strings.Join(unknown, ", "), path.Join(project.GraphDir, n.ID), project.ShellWord(n.ID), folder))
 		}
 		if len(left) == 0 {
 			fmt.Fprintf(out, "%s is accepted and committed already: nothing to commit\n", n.Path)

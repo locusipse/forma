@@ -210,7 +210,7 @@ func (e *AmbiguousError) Error() string {
 			continue
 		}
 		unminted = true
-		fmt.Fprintf(&b, "\n  %s: no ID; mint one with forma id --expose %s %s %s", i.nodeName, e.Name, e.Graph, i.nodeName)
+		fmt.Fprintf(&b, "\n  %s: no ID; mint one with forma id --expose %s %s %s", i.nodeName, ShellWord(e.Name), ShellWord(e.Graph), ShellWord(i.nodeName))
 	}
 	if unminted {
 		b.WriteString("\ncommit a minted ID there, then link")

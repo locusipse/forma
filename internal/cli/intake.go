@@ -47,15 +47,24 @@ type sentBack struct {
 
 // startInputOfIntake prints what an intake run of a project needs of the person
 // who starts it: its folder, this program and, in a project folder, their git
-// name and email.
-func startInputOfIntake(named string, out, errw io.Writer) int {
+// name and email. A folder given as the argument is that folder, also when a
+// project has its name; named is --project.
+func startInputOfIntake(folder, named string, out, errw io.Writer) int {
 	h, err := project.DefaultHome()
 	if err != nil {
 		return fail(errw, err)
 	}
-	p, code := target(h, named, errw)
-	if code != ExitOK {
-		return code
+	var p project.Project
+	if folder == "" {
+		var code int
+		if p, code = target(h, named, errw); code != ExitOK {
+			return code
+		}
+	} else if root, ok := graphAt(folder); ok {
+		p.Dir = resolveExisting(root)
+	} else {
+		fmt.Fprintf(errw, "forma: %s is no folder with a graph. Name a project with --project <name, ID or folder>.\n", folder)
+		return ExitProblems
 	}
 	program, err := programPath()
 	if err != nil {
@@ -98,10 +107,11 @@ func runIntake(args []string, out, errw io.Writer) int {
 			fs.Usage()
 			return ExitUsage
 		}
+		folder := ""
 		if len(pos) == 1 {
-			asked.named = pos[0]
+			folder = pos[0]
 		}
-		return startInputOfIntake(asked.named, out, errw)
+		return startInputOfIntake(folder, asked.named, out, errw)
 	}
 	if len(pos) == 0 {
 		if asked.runID != "" && (asked.named != "" || asked.stop) {

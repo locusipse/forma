@@ -328,7 +328,8 @@ func (r runCommand) activeHere(ctx context.Context, c *centurion.Centurion, h pr
 func (r runCommand) joined(out io.Writer, name string, given bool) {
 	fmt.Fprintf(out, "%s of %s is already active: joining it.\n", r.a, name)
 	if given {
-		fmt.Fprintf(out, "It keeps the options it was started with. To start over: forma %s --stop, then forma %s.\n", r.word, r.word)
+		back := "forma " + r.word + " " + r.named + project.ShellWord(name)
+		fmt.Fprintf(out, "It keeps the options it was started with. To start over: %s --stop, then %s.\n", back, back)
 	}
 }
 
@@ -376,7 +377,7 @@ func (r runCommand) show(ctx context.Context, c *centurion.Centurion, run shownR
 	}
 	back := again
 	if run.name != "" {
-		back = "forma " + r.word + " " + r.named + projectArgument(run.name) + " (or, once it has ended, " + again + ")"
+		back = "forma " + r.word + " " + r.named + project.ShellWord(run.name) + " (or, once it has ended, " + again + ")"
 	}
 	fmt.Fprintf(out, "%s goes on. To come back: %s\n%s\n", r.noun, back, r.lasts)
 	return ExitOK

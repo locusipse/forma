@@ -213,6 +213,7 @@ class Command(unittest.TestCase):
         self.assertEqual(4, again.returncode, again.stdout + again.stderr)
         self.assertIn("already active: joining it", again.stdout)
         self.assertIn("keeps the options it was started with", again.stdout)
+        self.assertIn("To start over: forma extract demo --stop, then forma extract demo.\n", again.stdout)
         self.assertIn("approval needed gate-1:", again.stdout)
         self.assertEqual(1, len(daemon.asked("run.start_bundle")), "a second extract was started")
 

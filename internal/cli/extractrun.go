@@ -270,7 +270,7 @@ func extractWords(h project.Home, state etui.State, info centurion.Info) (string
 	}
 	lines = append(lines, fmt.Sprintf("Cost: %.2f USD of at most %.2f.", result.Cost, result.MaxCost))
 	if p, err := h.Get(result.Project); err == nil {
-		lines = append(lines, "Look: forma project open "+p.Name+", or the folder "+filepath.Join(p.Dir, project.GraphDir))
+		lines = append(lines, "Look: forma project open "+project.ShellWord(p.Name)+", or the folder "+filepath.Join(p.Dir, project.GraphDir))
 	}
 	return strings.Join(lines, "\n"), ""
 }

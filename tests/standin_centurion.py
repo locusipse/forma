@@ -9,7 +9,7 @@ import socket
 import struct
 import threading
 
-OPS = ["run.start_bundle", "run.list", "run.follow", "run.cancel", "bundle.list", "daemon.hold", "daemon.release",
+OPS = ["run.start_bundle", "run.list", "run.follow", "run.cancel", "bundle.list", "bundle.get", "daemon.hold", "daemon.release",
        "centurion.run.get", "centurion.gate.answer"]
 
 # The centurion command: what it lists is in listing.json beside it, what it is asked is kept in commands.
@@ -77,6 +77,7 @@ class Daemon:
         self.runs = {}  # by id: {"input", "status", "gates", "events", "result", "error", "step"}
         self.requests = []  # every request's (op, args)
         self.answers = {}  # by request key: the args
+        self.installed = []  # bundles of an earlier install: (name, definition, the folder it grants)
         self.lose_replies = 0  # to this many answers: they are taken and the connection drops
         self.connections = []
         self.server = None
@@ -193,7 +194,15 @@ class Daemon:
             return {"hold_id": "hold-1"}
         if op == "bundle.list":
             return {"bundles": [{"name": "forma/" + n, "version": 1, "definition_id": n + "-definition"}
-                                for n in ("extract", "queue", "intake")]}
+                                for n in ("extract", "queue", "intake")]
+                    + [{"name": name, "version": n, "definition_id": definition}
+                       for n, (name, definition, _) in enumerate(self.installed, 2)]}
+        if op == "bundle.get":
+            for n, (name, _, folder) in enumerate(self.installed, 2):
+                if (name, n) == (args["name"], args["version"]):
+                    return {"name": name, "version": args["version"], "manifest": {
+                        "needs": [{"capability": "process.exec", "limits": {"worktree": folder}}]}}
+            raise Refusal("not_found", "")
         if op == "run.list":
             return {"runs": [self.row(i) for i, r in self.runs.items() if r["status"] not in ("completed", "failed", "cancelled")],
                     "next": None}
@@ -233,8 +242,16 @@ class Daemon:
             raise Refusal("conflict", "already_answered")
         raise AssertionError("the daemon was asked for " + op)
 
+    def earlier(self, name, folder, ident):
+        """A run that waits, of a bundle of this name that was installed for one folder."""
+        with self.lock:
+            definition = ident + "-bundle"
+            self.installed.append((name, definition, folder))
+            self.runs[ident] = {"bundle": name, "definition": definition, "input": {}, "status": "waiting_user",
+                                "gates": [], "events": [], "result": None, "error": None, "step": None}
+
     def row(self, ident):
-        return {"id": ident, "definition_id": self.runs[ident]["bundle"] + "-definition", "status": self.runs[ident]["status"],
+        return {"id": ident, "definition_id": self.runs[ident].get("definition", self.runs[ident]["bundle"] + "-definition"), "status": self.runs[ident]["status"],
                 "input": self.runs[ident]["input"], "created_at": "2026-01-01T00:00:00.000Z"}
 
     def event(self, ident, kind):

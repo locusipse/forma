@@ -437,6 +437,9 @@ exec '%s' "$@"
         summary = self.waits("question-1")
         self.assertIn("A question about the drop most-wanted, line 2:\n  2: so we play the most wanted song", summary)
         self.assertIn(SAVED["most-wanted"]["first"]["asks"][0]["question"], summary)
+        # What answers it on forma intake's own screen, and without one.
+        self.assertIn("On forma intake's screen press a, write the answer as the reason and confirm.", summary)
+        self.assertIn('centurion gate approve <run> --note "<your answer>"', summary)
         self.assertEqual(set(), self.changed_nodes())
         self.say("approve", "question-1", "--note", "Only that one song.")
         self.waits("approval-1")

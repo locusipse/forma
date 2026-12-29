@@ -1626,7 +1626,8 @@ proposals. Both take `--project <name, ID or folder>`, `--run <id>` and
 `--stop`, and `intake` takes `--max-cost`.
 
 `forma intake --start-input [dir]` starts nothing. It prints the input of an
-intake run of `dir`, as JSON, for a start by hand: `project` (the folder),
+intake run of `dir`, a folder (`--project` names a project), as JSON, for a
+start by hand: `project` (the folder),
 `forma` (the program) and, for a project folder, `git` with your git name and
 email there, and not your ignore file. It exits 1 when git could not commit in
 the project folder.

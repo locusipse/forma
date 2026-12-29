@@ -883,6 +883,19 @@ fi
             runs[folder] = run["id"]
         for folder, run_id in runs.items():
             self.assertEqual({str(folder)}, self.granted(run_id))
+        # A run of one does not start forma in the other's folder: a copy of the workflow that tries is refused.
+        script = Path(self.env["FORMA_HOME"]) / "workflows/queue/queue.lua"
+        text = script.read_text(encoding="utf-8")
+        asks = "encode({ name = key, argv = json.array(argv) })"
+        self.assertIn(asks, text)
+        script.write_text(text.replace(asks, 'encode({ name = key, cwd = "../%s", argv = json.array(argv) })' % second.name),
+                          encoding="utf-8")
+        self.project, self.database = first, self.tmp / "escape.db"
+        ran = self.centurion("workflow", "install", *[n for n in self.versions if n.startswith("forma/queue")])
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        run = self.go_on("escape")
+        self.assertEqual("failed", run["status"], run)
+        self.assertRegex(json.dumps(run["error"]), "cwd|worktree")
 
     def test_an_empty_queue_ends_with_no_gate(self):
         self.install(record.PROPOSALS)

@@ -245,11 +245,23 @@ from reading or changing files elsewhere.
 
 The grant names the program by its file, so a `forma` at a new path is asked
 about again. An installer that keeps a launcher at a fixed path sets
-`FORMA_LAUNCHER` to it, a file named `forma` that can be run: the grants then
-name the launcher, and an update asks nothing.
+`FORMA_LAUNCHER` to it, a file named `forma` that can be run and answers
+`--version` as `forma` does: the grants then name the launcher, and an update
+asks nothing.
 
 Queue and intake need a Centurion with this list; an older one is named before
 anything is installed or started.
+
+### From an earlier install
+
+`loops/install.py`, which is gone, put `forma-queue` and `forma-intake` into
+Centurion's database. Their runs stay there, and `forma queue` and
+`forma intake` do not join them. Before the first `forma queue` or
+`forma intake`, answer or cancel such a run: `centurion run list` shows it,
+`centurion gate list <run>` what it asks, and `centurion run cancel <run>` stops
+it. A start on a folder that such a run still works names the run when it can
+read it from Centurion, and starts anyway. It cannot for an install whose
+bundles have no manifest of the current form.
 
 ## Manifests and rehearsals
 

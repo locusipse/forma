@@ -122,6 +122,58 @@ class Start(Project):
         self.assertEqual("cancelled", daemon.runs[mine]["status"])
         self.assertEqual("waiting_user", daemon.runs[other]["status"])
 
+    def test_the_hint_to_start_over_names_the_project_it_would_stop(self):
+        self.serve()
+        self.start("intake", "--project", str(self.beside))
+        for named in (str(self.beside), "demo"):
+            with self.subTest(named):
+                if named == "demo":
+                    self.start("intake", "--project", "demo")
+                again = self.forma("intake", "--project", named, "--max-cost", "3")
+                self.assertEqual(4, again.returncode, again.stdout + again.stderr)
+                back = "forma intake --project %s" % named
+                self.assertIn("To start over: %s --stop, then %s.\n" % (back, back), again.stdout)
+
+    def test_a_printed_command_quotes_the_folder_it_names(self):
+        self.serve()
+        for name in ("d$(touch${IFS}pwn);e", "it's here", "-x y"):
+            with self.subTest(name):
+                odd = self.tmp / name
+                shutil.copytree(self.beside, odd)
+                self.start("intake", "--project", str(odd))
+                again = self.forma("intake", "--project", str(odd), "--max-cost", "3")
+                printed = again.stdout.split("To start over: ")[1].splitlines()[0]
+                stop = printed.split(", then ")[0]
+                # What a shell reads of the line: the folder as one word, and nothing run.
+                words = subprocess.run(["sh", "-c", "forma() { printf '%s\\0' \"$@\"; }; " + stop], cwd=self.tmp,
+                                       capture_output=True, text=True, timeout=60)
+                self.assertEqual(["intake", "--project", str(odd), "--stop", ""], words.stdout.split("\0"), stop)
+                self.assertFalse((self.tmp / "pwn").exists())
+
+    def test_an_active_run_of_an_earlier_install_is_named_at_the_start(self):
+        daemon = self.serve()
+        daemon.earlier("forma-queue", str(self.demo.folder), "old-mine")
+        daemon.earlier("forma-queue", str(self.beside), "old-theirs")
+        daemon.earlier("forma-intake", str(self.demo.folder), "old-intake")
+        _, _, out = self.start("queue")
+        self.assertIn("An earlier install's queue of demo is still active (run old-mine)", out)
+        self.assertIn("centurion run cancel old-mine", out)
+        self.assertNotIn("old-theirs", out)
+        self.assertNotIn("old-intake", out)
+
+    def test_start_input_takes_its_argument_as_a_folder(self):
+        # A folder with the name of a project is the folder, as --start-input [dir] says.
+        other = self.tmp / "demo"
+        shutil.copytree(self.beside, other)
+        ran = self.forma("intake", "--start-input", "demo", cwd=self.tmp)
+        self.assertEqual(0, ran.returncode, ran.stderr)
+        self.assertEqual(str(other), json.loads(ran.stdout)["project"])
+        named = self.forma("intake", "--start-input", "--project", "demo", cwd=self.tmp)
+        self.assertEqual(str(self.demo.folder), json.loads(named.stdout)["project"], named.stderr)
+        refused = self.forma("intake", "--start-input", "demo")
+        self.assertEqual(1, refused.returncode, refused.stdout)
+        self.assertIn("--project", refused.stderr)
+
     def test_start_input_prints_what_a_run_started_by_hand_needs(self):
         for folder, extra in ((self.demo.folder, {"git"}), (self.beside, set())):
             ran = self.forma("intake", "--start-input", str(folder))
@@ -169,6 +221,15 @@ class Start(Project):
         shutil.copy2(self.demo.forma, updated)
         after = subprocess.run([updated, "workflows", "--json"], env=self.env, capture_output=True, text=True, timeout=60)
         self.assertEqual(json.loads(written.stdout), json.loads(after.stdout))
+
+    def test_a_launcher_that_is_not_forma_is_not_what_a_run_is_granted(self):
+        other = self.tmp / "other-program" / "forma"
+        other.parent.mkdir()
+        other.symlink_to("/bin/echo")
+        self.env["FORMA_LAUNCHER"] = str(other)
+        self.serve()
+        _, given, _ = self.start("queue")
+        self.assertEqual(self.program, given["forma"])
 
 
 class Skill(Project):
@@ -246,6 +307,8 @@ class FirstStart(WithCenturion):
             screen = self.queue(graph)
             screen.wait_for(NOT_HELD)
             self.assertIn(str(graph), screen.text)
+            # The question says which workflow asks.
+            self.assertRegex(screen.text, r"forma/queue@\d+")
             screen.approve()
             self.at_the_gate_then_stopped(screen, graph)
         listed = self.config.read_text()
