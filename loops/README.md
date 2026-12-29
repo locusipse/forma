@@ -146,11 +146,23 @@ not commit, with no `git` on that `PATH` or no identity in its input, ends with
 `cannot_commit` before any model turn. A graph beside its code needs neither.
 
 Only your name and email go to the run, not your global ignore file. The commit
-holds the files Forma wrote and no other, so a file that only that ignore file
-hides, such as `.DS_Store`, is left where it is. A file that the graph does not
-allow, such as an unlisted file in a node's folder, stops the loop however git
-sees it: the run or the change set names it. Remove it, then run the loop again,
-or `forma record <proposal> accepted` for a change you have approved.
+holds the files of the change and of the proposal, whatever an ignore file says
+of them, and no other file, so a `.DS_Store` is left where it is. **An edit of
+your own that you had not committed, in a file the change also touches, goes into
+that commit**: look with `git show`, or commit your edits before you approve. The
+drop's `processed` status stays uncommitted.
+
+A file that the graph does not allow, such as an unlisted file in a node's
+folder, stops the loop however git sees it: the run or the change set names it.
+Remove it, then run the loop again, or `forma record <proposal> accepted` for a
+change you have approved. A change that no longer fits the graph stays open:
+mend that, or `forma record <proposal> rejected`, and the drop can be drafted
+again.
+
+When git fails after you approve, for example on a lock file or a merge in
+progress, the change set reads `accepted` with an `error`: it is applied and not
+committed. Mend what git says, then run `forma record <proposal> accepted`, which
+commits what is left.
 
 Before you approve, it writes two things to your graph: the open proposal, and
 the drop's status with its unused lines. The copy is a temporary folder of the

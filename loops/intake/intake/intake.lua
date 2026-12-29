@@ -304,8 +304,20 @@ local function propose(at, name, id)
   return nil, "failed", "it was drafted " .. MAX_DRAFTS .. " times and has no change set"
 end
 
+-- Whether text holds words. A script here has no pattern search.
+local function holds(text, words)
+  for at = 1, #text - #words + 1 do
+    if string.sub(text, at, at + #words - 1) == words then
+      return true
+    end
+  end
+  return false
+end
+
 -- Moves the proposal, or says what forma said. The runner repeats a command that a crash cut off, and forma refuses a
--- move it already made, so a refusal can mean that the proposal is where it should be.
+-- move it already made, so a refusal can mean that the proposal is where it should be. In a project folder an accepted
+-- change is also committed there: asked again, forma commits what is left of it, or says why not, and the second result
+-- is then true.
 local function move(key, id, target, notes)
   local argv = { "record", id, target }
   if notes ~= nil and notes ~= "" then
@@ -317,10 +329,18 @@ local function move(key, id, target, notes)
     return nil
   end
   local now = ask_forma(key .. ".check", { "query", "record", id })
-  if now ~= nil and now.records[1].status == target then
+  if now == nil or now.records[1].status ~= target then
+    return said(ran)
+  end
+  if target ~= "accepted" then
     return nil
   end
-  return said(ran)
+  local again = forma(key .. ".commit", as_the_person({ "record", id, target }))
+  -- A graph beside its code has no commit to make, and no move leaves "accepted" there.
+  if again.passed or holds(said(again), "which no move leaves") then
+    return nil
+  end
+  return said(again), true
 end
 
 local done, left = {}, {}
@@ -333,14 +353,15 @@ for at, drop in ipairs(drops) do
   else
     local approved, answer = gate(questions[QUESTION].gate, summary_of(more, made))
     local target = approved and "accepted" or "rejected"
-    local failed = move("drop-" .. at .. ".record", made.id, target, not approved and answer.reason or nil)
-    if failed ~= nil and approved then
+    local failed, applied = move("drop-" .. at .. ".record", made.id, target, not approved and answer.reason or nil)
+    if failed ~= nil and approved and not applied then
       failed = failed .. "The proposal is kept. Mend this, then run forma record " .. made.id
-        .. " accepted in the project's folder."
+        .. " accepted in the project's folder; or run forma record " .. made.id
+        .. " rejected there, and the drop can be drafted again."
     end
     done[#done + 1] = {
       drop = drop.name, proposal = made.id, name = made.name, gate = answer.key,
-      status = failed == nil and target or "open", error = failed,
+      status = (failed == nil or applied) and target or "open", error = failed,
     }
   end
 end

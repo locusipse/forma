@@ -222,11 +222,70 @@ class Loop(Runs):
         for words in ("notes.local", "forma record %s accepted" % change["proposal"]):
             self.assertIn(words, change["error"])
         self.assertTrue(stray.exists())
+        self.assertIn("forma record %s rejected" % change["proposal"], change["error"])
         stray.unlink()
         subprocess.run([str(self.forma), "record", change["proposal"], "accepted"], cwd=self.project, env=self.env, check=True,
                        capture_output=True)
         self.assertEqual("accepted", self.manifest(change["proposal"])["status"])
         self.assertIn(change["proposal"], self.committed())
+
+    def approved_and_not_committed(self, why, spoil):
+        self.in_a_project_folder()
+        self.waits("approval-1")
+        head = self.git(self.project, "rev-parse", "HEAD")
+        spoil()
+        self.say("approve", "approval-1")
+        change, = self.done()["change_sets"]
+        self.assertEqual("accepted", change["status"], change)
+        for words in ("is applied and not committed", why, "forma record %s accepted" % change["proposal"]):
+            self.assertIn(words, change.get("error", ""), change)
+        self.assertNotIn("rejected", change["error"])
+        return head, change["proposal"]
+
+    def accept_again(self, proposal):
+        subprocess.run([str(self.forma), "record", proposal, "accepted"], cwd=self.project, env=self.env, check=True,
+                       capture_output=True)
+        self.assertIn(proposal, self.committed())
+        self.assertEqual("", self.git(self.project, "status", "--porcelain", "--", "graph/" + proposal))
+
+    def test_in_a_project_folder_a_lock_after_the_gate_is_reported_and_can_be_committed_later(self):
+        lock = []
+
+        def spoil():
+            lock.append(self.project / ".git/index.lock")
+            lock[0].write_text("", encoding="utf-8")
+
+        head, proposal = self.approved_and_not_committed("index.lock", spoil)
+        self.assertEqual(head, self.git(self.project, "rev-parse", "HEAD"))
+        lock[0].unlink()
+        self.accept_again(proposal)
+
+    def test_in_a_project_folder_a_failed_commit_is_reported_to_a_run_with_no_input(self):
+        def spoil():
+            (self.project / ".git/index.lock").write_text("", encoding="utf-8")
+
+        self.in_a_project_folder()
+        for key, value in (("name", "Folder"), ("email", "folder@example.test")):
+            self.git(self.project, "config", "user." + key, value)
+        self.input = None
+        self.waits("approval-1")
+        spoil()
+        self.say("approve", "approval-1")
+        change, = self.done()["change_sets"]
+        self.assertIn("is applied and not committed", change.get("error", ""), change)
+
+    def test_in_a_project_folder_a_merge_after_the_gate_is_reported_with_what_to_do(self):
+        def spoil():
+            self.git(self.project, "checkout", "-qb", "other")
+            (self.project / "theirs.txt").write_text("x", encoding="utf-8")
+            self.git(self.project, "add", "theirs.txt")
+            self.git(self.project, "commit", "-qm", "theirs")
+            self.git(self.project, "checkout", "-q", "-")
+            self.git(self.project, "merge", "-q", "--no-ff", "--no-commit", "other")
+
+        _, proposal = self.approved_and_not_committed("a merge is in progress", spoil)
+        self.git(self.project, "commit", "-qm", "merged")
+        self.accept_again(proposal)
 
     def test_in_a_project_folder_an_unlisted_file_at_the_start_is_named_before_a_model_turn(self):
         self.in_a_project_folder()

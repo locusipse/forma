@@ -16,6 +16,7 @@ import (
 // quietGit runs git in a project folder with no hook or signing. The identity is the configured one: git may not guess it.
 func quietGit(dir string, args ...string) (string, error) {
 	return git(dir, append([]string{
+		"--literal-pathspecs", // a * or a [ in a file's name is that character
 		"-c", "user.useConfigOnly=true",
 		"-c", "core.hooksPath=/dev/null",
 		"-c", "core.fsmonitor=false",

@@ -1719,6 +1719,15 @@ With `--if-hash` the record is moved only while it has that hash, the one
 changes nothing, so a program does not settle a record after it, a node it is
 about or a decision that binds it changed from what a person saw.
 
+In a project folder, accepting a change set also commits it: the files of the
+change and the proposal's own, each named, whatever an ignore file says of them,
+and no other file. An edit of your own that was not committed in one of those
+files goes into that commit; `git show` shows it. The `processed` status of the
+drop is not committed. When git fails after the change is applied, the command
+exits non-zero and says `applied and not committed`. Run it again once git works:
+on a proposal that is accepted already it commits what is left of the change, or
+says there is nothing to commit.
+
 Two flags are for the steps of a [loop](../../loops/README.md#the-intake-loop),
 which have no home of the person's. `--git <json>` gives the person's git
 settings by folder, as `forma intake --start-input` prints them, for the commit.

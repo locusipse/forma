@@ -114,6 +114,10 @@
       "kind": "exec"
     },
     {
+      "id": "drop-*.record.commit",
+      "kind": "exec"
+    },
+    {
       "id": "drop-*.record.check",
       "kind": "exec"
     }

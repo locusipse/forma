@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -97,7 +98,8 @@ func runRecord(args []string, out, errw io.Writer) int {
 		return fail(errw, err)
 	}
 	if ok && status == arch.StatusAccepted {
-		return acceptInProject(folder, ref, move, out, errw)
+		plain := *by == "" && *answer == "" && *notes == "" && *ifHash == ""
+		return acceptInProject(folder, ref, plain, move, out, errw)
 	}
 	return move()
 }
@@ -128,8 +130,9 @@ func canAccept(folder string) error {
 
 // acceptInProject accepts a proposal of the graph of a project folder and
 // commits the files of its change with the proposal, and nothing else there.
-// Nothing is applied when git could not commit it.
-func acceptInProject(folder, ref string, move func() int, out, errw io.Writer) int {
+// Nothing is applied when git could not commit it. A proposal that is accepted
+// already, with no flag given, has what is left of it committed.
+func acceptInProject(folder, ref string, plain bool, move func() int, out, errw io.Writer) int {
 	h, err := project.DefaultHome()
 	if err != nil {
 		return fail(errw, err)
@@ -144,14 +147,15 @@ func acceptInProject(folder, ref string, move func() int, out, errw io.Writer) i
 		return fail(errw, err)
 	}
 	n, err := g.Resolve(ref)
-	if err != nil || !n.HasChange() || n.Manifest.Status != arch.StatusOpen {
+	if err != nil || !n.HasChange() {
 		return move() // no change is applied
+	}
+	applied := plain && n.Manifest.Status == arch.StatusAccepted
+	if !applied && n.Manifest.Status != arch.StatusOpen {
+		return move()
 	}
 	files, err := n.Change()
 	if err != nil {
-		return fail(errw, err)
-	}
-	if err := canAccept(folder); err != nil {
 		return fail(errw, err)
 	}
 	// The proposal's own files and not its folder: what else lies there, which
@@ -163,16 +167,76 @@ func acceptInProject(folder, ref string, move func() int, out, errw io.Writer) i
 	for _, f := range files {
 		paths = append(paths, path.Join(project.GraphDir, f.Path))
 	}
-	defer project.HoldSignals()()
-	if code := move(); code != ExitOK {
-		return code
-	}
 	message := "Accept: " + n.Name
-	if err := project.Commit(folder, message, paths...); err != nil {
-		return fail(errw, fmt.Errorf("the change of %s is applied and not committed: %w; commit it in %s", n.Path, err, folder))
+	notCommitted := func(err error) int {
+		return fail(errw, fmt.Errorf("the change of %s is applied and not committed: %w; mend that, then run forma record %s accepted in %s",
+			n.Path, err, n.ID, folder))
+	}
+	var edited []string
+	if applied {
+		if err := canAccept(folder); err != nil {
+			return notCommitted(err)
+		}
+		if paths, edited, err = leftOf(folder, paths); err != nil {
+			return notCommitted(err)
+		}
+	} else if err := canAccept(folder); err != nil {
+		return fail(errw, err)
+	}
+	defer project.HoldSignals()()
+	if !applied {
+		if code := move(); code != ExitOK {
+			return code
+		}
+	}
+	if applied && len(paths) == 0 {
+		fmt.Fprintf(out, "%s is accepted and committed already: nothing to commit\n", n.Path)
+		if len(edited) > 0 {
+			fmt.Fprintf(out, "changed since then, and yours to commit: %s\n", strings.Join(edited, ", "))
+		}
+		return ExitOK
+	}
+	if err := project.CommitFiles(folder, message, paths...); err != nil {
+		return notCommitted(err)
 	}
 	fmt.Fprintf(out, "committed in %s: %s\n", folder, message)
 	return ExitOK
+}
+
+// leftOf says which files of an accepted change, the proposal's manifest first,
+// are still to be committed. While the last commit does not hold the proposal as
+// accepted, that is every one that differs from it. After that it is only those
+// it does not hold at all: the others have been edited since, by the person.
+func leftOf(folder string, paths []string) (left, edited []string, err error) {
+	head, _, err := project.AtHead(folder, paths[0])
+	if err != nil {
+		return nil, nil, err
+	}
+	var manifest struct {
+		Status string `json:"status"`
+	}
+	committed := json.Unmarshal([]byte(head), &manifest) == nil && manifest.Status == arch.StatusAccepted
+	seen := map[string]bool{}
+	for _, p := range paths {
+		differs, err := project.Differs(folder, p)
+		if err != nil {
+			return nil, nil, err
+		}
+		if !differs || seen[p] {
+			continue
+		}
+		seen[p] = true
+		_, held, err := project.AtHead(folder, p)
+		if err != nil {
+			return nil, nil, err
+		}
+		if committed && held {
+			edited = append(edited, p)
+		} else {
+			left = append(left, p)
+		}
+	}
+	return left, edited, nil
 }
 
 // moveRecord moves the record ref of the graph in dir to status. With a hash
