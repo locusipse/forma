@@ -1,12 +1,15 @@
 """The suite that runs the loops' tests beside each other reports what they do. It
 needs no Centurion."""
+import os
 from pathlib import Path
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import Beside, WithCenturion, beside  # noqa: E402
+from loop_runs import Beside, WithCenturion, beside, centurion  # noqa: E402
 
 
 def suite_of(case):
@@ -61,6 +64,22 @@ class BesideEachOther(unittest.TestCase):
         result = unittest.TestResult()
         suite.run(result)
         self.assertEqual((6, 1, 3), (result.testsRun, len(result.errors), len(result.failures)))
+
+
+class WhichCenturion(unittest.TestCase):
+    def test_one_that_is_too_old_for_the_workflows_is_named(self):
+        with tempfile.TemporaryDirectory(prefix="forma-loops-") as tmp:
+            old = Path(tmp) / "centurion"
+            # It has `eval`, and answers the help of a command it does not know with that of the group.
+            old.write_text('#!/bin/sh\n[ "$1" = eval ] && echo "  --live" && exit 0\necho "Usage: centurion workflow <command>"\n')
+            old.chmod(0o755)
+            centurion.cache_clear()
+            self.addCleanup(centurion.cache_clear)
+            with mock.patch.dict(os.environ, {"CENTURION": str(old)}):
+                program, why = centurion()
+        self.assertIsNone(program)
+        self.assertIn("older than the workflows", why)
+        self.assertIn("workflow convert", why)
 
 
 if __name__ == "__main__":

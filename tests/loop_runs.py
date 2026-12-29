@@ -98,10 +98,15 @@ def centurion():
     if not shutil.which(program):
         return None, "CENTURION names no program: " + program
     with tempfile.TemporaryDirectory(prefix="forma-loops-") as tmp:
-        ran = subprocess.run([program, "eval", "--help"], env=offline.offline_env(tmp, os.devnull), capture_output=True, text=True,
-                             timeout=60)
+        def help_of(*command):
+            return subprocess.run([program, *command, "--help"], env=offline.offline_env(tmp, os.devnull), capture_output=True,
+                                  text=True, timeout=60)
+        ran, convert = help_of("eval"), help_of("workflow", "convert")
     if ran.returncode or "--live" not in ran.stdout:
         return None, "the Centurion at %s has no `eval` command" % program
+    # One that lacks the command answers with the help of the group, and succeeds.
+    if convert.returncode or "workflow convert" not in convert.stdout + convert.stderr:
+        return None, "the Centurion at %s is older than the workflows: it has no `workflow convert` command" % program
     if not (ROOT / ".git").exists():
         return None, "Centurion reads the plugin's files only from a git checkout, and this is none"
     return str(Path(shutil.which(program)).resolve()), None
