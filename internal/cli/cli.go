@@ -41,6 +41,7 @@ func init() {
 		"view":         {"Build the SQLite view of the architecture graph in .forma/view.sqlite; it refuses a graph with lint errors", runView},
 		"query":        {"Answer one named query on the view as JSON: node, neighbours, closure, thread, dependents, evals, status, queue, record, inbox, gaps, shape", runQuery},
 		"workflows":    {"Write the folder of workflows that Centurion loads, such as forma/extract, into Forma's home", runWorkflows},
+		"skill":        {"Print a file of one of the plugin's skills, as this program carries it", runSkill},
 		"extract":      {"Draw a project's graph from its code, in Centurion: each step stops for your approval", runExtract},
 		"extract-step": {"The steps the extract workflow runs: the facts of the code, and checking and applying a proposal", runExtractStep},
 		"units":        {"Write what a builder needs of a project as JSON: its units, their evals, what the commits say is built and the results loaded", runUnits},
