@@ -68,14 +68,14 @@ turn, told what was wrong. A second failure of the same turn ends the run before
 
 ### Run it
 
-You need Centurion, the `forma` program, a git checkout of this repository and
-Claude Code signed in. The run calls a model: at most 1 USD for each turn that
+You need a Centurion newer than 0.4.0, the `forma` program, a git checkout of
+this repository and Claude Code signed in. The run calls a model: at most 1 USD for each turn that
 writes briefs and 2 USD for each that groups.
 
 ```sh
 make build
 python3 loops/install.py --project <the folder that holds graph/> --forma bin/forma
-centurion delivery start forma-queue@1 --wait
+centurion delivery start forma-queue@2 --wait
 ```
 
 `install.py` prints the exact start command. When the run waits, read the
@@ -149,7 +149,7 @@ the drop's status with its unused lines. The copy is a temporary folder of the
 ```sh
 forma drop notes.md
 python3 loops/install.py --loop intake --project <the folder that holds graph/> --forma bin/forma
-centurion delivery start forma-intake@1 --wait
+centurion delivery start forma-intake@2 --wait
 centurion gate approve <run> --note "<your answer>"    # a question gate
 centurion gate approve <run>                           # a change set
 centurion gate reject <run> --reason "..."
@@ -175,6 +175,26 @@ What to know:
 - When a decision in the change set settles an open question or replaces a
   decision, the gate names it. Approving also marks that question `answered` or that
   decision `superseded`.
+
+## Manifests and rehearsals
+
+Each bundle's `bundle.json` says what its workflow is for, what it needs, the
+steps and gates it may take, the bundles it starts and what its result holds, in
+Centurion's
+[manifest form](https://github.com/locusipse/centurion/blob/main/docs/guides/bundle-manifest.md).
+`rehearsal.json` beside it walks the workflow to each of its ends with no model
+or program:
+
+```sh
+centurion workflow rehearse loops/queue/queue
+```
+
+`make test` checks without Centurion that the steps, gates and children a script
+names are listed, and rehearses all of them when `CENTURION` names a Centurion
+that can. A change to a script changes its manifest and its cases with it. The
+source of `extract` and `extract-draft` stays at version 1: `forma` writes the
+version from what the folder holds. To rehearse those two, copy each
+`rehearsal.json` into its folder under the one `forma workflows` writes.
 
 ## Extract
 
@@ -203,8 +223,8 @@ forma extract                # in a repository of the project
 forma extract <project>      # from anywhere
 ```
 
-You need [Centurion](https://github.com/locusipse/centurion) with workflow
-folders, a project whose repositories are on this machine, a git identity and
+You need a [Centurion](https://github.com/locusipse/centurion) newer than
+0.4.0, a project whose repositories are on this machine, a git identity and
 Claude Code signed in. The extract calls a model. In a repository that no
 project claims, `forma extract` first asks what [`forma .`](../docs/guides/projects.md#opening-the-current-directory)
 asks.
@@ -251,7 +271,7 @@ given on the screen.
 | 0 | It ended, or you left it running |
 | 1 | It failed or was stopped, or no project claims the repository and there is no terminal to ask on |
 | 2 | Usage, or a file or connection that failed |
-| 3 | Centurion or Claude Code cannot be used: not installed, too old, the folder not listed, or a daemon that does not start. Nothing of Forma's is changed |
+| 3 | Centurion or Claude Code cannot be used: not installed, not newer than 0.4.0, the folder not listed, or a daemon that does not start. Nothing of Forma's is changed |
 | 4 | It waits for an answer and there is no terminal |
 
 `forma` finds Centurion as `$CENTURION`, else the
