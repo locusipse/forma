@@ -190,13 +190,17 @@ class Manifests(unittest.TestCase):
         for folder in BUNDLES:
             _, script = script_of(folder)
             cases_of = json.loads((LOOPS / folder / "rehearsal.json").read_text(encoding="utf-8"))["cases"]
-            failing = [c["name"] for c in cases_of if c.get("ends") == "failed"]
+            failing = [c for c in cases_of if c.get("ends") == "failed"]
             codes = set(re.findall(r'(?:wf\.fail|give_up)\("(\w+)"(\s*\.\.)?', script))
             codes |= {(code, "") for code in re.findall(r'\bask\([^\n]*, "(invalid_\w+)"\)', script)}
             with self.subTest(bundle=folder):
+                # A rehearsal holds a case to its code, so what the case says is what the script does.
+                for case in failing:
+                    self.assertTrue(case["name"].startswith(case.get("code", "no code") + ":"), case["name"])
                 for code, more in sorted(codes):
-                    start = code if more else code + ":"
-                    self.assertTrue(any(name.startswith(start) for name in failing), "no case fails with " + code)
+                    # A code the script completes at run time is held to its literal start.
+                    self.assertTrue(any(c["code"].startswith(code) if more else c["code"] == code for c in failing),
+                                    "no case fails with " + code)
 
 
 class Installer(unittest.TestCase):
