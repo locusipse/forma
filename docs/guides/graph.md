@@ -1824,6 +1824,22 @@ starts it and shows it; the workflow uses two more commands:
 | `forma workflows [--json]` | Writes `$FORMA_HOME/workflows`, which Centurion loads, and prints its path, the workflows' versions and the `config.toml` lines; `--json` gives [the folder and each file's hash](#forma-workflows---json) |
 | `forma extract-step facts\|select\|task\|check\|apply <project>` | The steps of a run; each answers one JSON object, and a refusal is an answer with `refused` and `why` |
 
+`apply` refuses a graph with changes that are not committed, and a reply drawn
+from other commits or another graph. It applies a change set and commits it. The
+proposal's report keeps what was added, so an `apply` that was cut off and is run
+again answers the same.
+
+A node drawn from code says in `from` which code it came from: the repository's
+name, the paths in it (`.` is the whole repository) and the revision, with `; `
+between repositories:
+
+```
+orders:store, cmd/ordersd @ <commit>; till:. @ <commit>
+```
+
+An architecture node drawn this way has `"state": "kept"`. A feature takes no
+`state`.
+
 ### `forma workflows --json`
 
 ```json
@@ -1847,24 +1863,13 @@ starts it and shows it; the workflow uses two more commands:
 what Forma wrote into that workflow's folder, `<path>/<name without forma/>`:
 each `path` under it, in order, with the SHA-256 of the bytes Forma wrote, taken
 before they reach the disk and not read back. A file whose hash differs was
-changed since. A file that someone added is not listed, and neither is the
-folder's own `workflows.json`.
+changed since.
 
-`apply` refuses a graph with changes that are not committed, and a reply drawn
-from other commits or another graph. It applies a change set and commits it. The
-proposal's report keeps what was added, so an `apply` that was cut off and is run
-again answers the same.
-
-A node drawn from code says in `from` which code it came from: the repository's
-name, the paths in it (`.` is the whole repository) and the revision, with `; `
-between repositories:
-
-```
-orders:store, cmd/ordersd @ <commit>; till:. @ <commit>
-```
-
-An architecture node drawn this way has `"state": "kept"`. A feature takes no
-`state`.
+`files` does not cover what somebody added, neither a file in a workflow's
+folder nor a folder of its own, and it does not list the folder's own
+`workflows.json`. Forma leaves what was added where it is, and Centurion counts
+a file in a workflow's folder as part of that workflow. To check the whole of a
+folder, require that it holds the listed files and no other.
 
 ## Building from a design
 

@@ -241,8 +241,11 @@ Centurion grants a run only the folders and programs its `config.toml` lists.
 An approval holds for one workflow exactly as it was approved, with those it
 starts: `forma/queue` with `forma/queue-brief` and `forma/queue-group`, and so
 on. A start of the same workflow, unchanged, does not ask again for what is
-listed. A workflow that changed, or one of those it starts, asks again, and an
-approval of one workflow holds for no other. `centurion grant list` shows what is
+listed. A workflow that changed, or one of those it starts, asks again under its
+new version; a changed workflow under the version that is installed is refused.
+Forma makes the version from what the files hold, so an update of them asks, and
+a file edited by hand, with its version left, is refused once that version is
+installed. An approval of one workflow holds for no other. `centurion grant list` shows what is
 listed and `centurion grant remove <label>` takes one back.
 
 Queue and intake are installed once for all projects. A run is told the graph's

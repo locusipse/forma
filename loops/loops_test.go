@@ -284,3 +284,33 @@ func TestEveryWorkflowGivesTheHashesOfItsFiles(t *testing.T) {
 		}
 	}
 }
+
+// Centurion keeps what it installs under a version, so a write that stops half
+// way must not leave a new version beside an old script.
+func TestAWriteThatStopsAtAScriptLeavesTheManifestAsItWas(t *testing.T) {
+	home := t.TempDir()
+	if _, err := Write(home, "/opt/forma"); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(home, FolderName, "queue")
+	before, err := os.ReadFile(filepath.Join(dir, "bundle.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A folder where the script is: it cannot be written.
+	script := filepath.Join(dir, "queue.lua")
+	if err := os.Remove(script); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(script, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	changed(t, "queue/queue/queue.lua", "\n", "\n-- another\n")
+	if _, err := Write(home, "/opt/forma"); err == nil {
+		t.Fatal("the write did not stop")
+	}
+	after, err := os.ReadFile(filepath.Join(dir, "bundle.json"))
+	if err != nil || !bytes.Equal(after, before) {
+		t.Errorf("the manifest was written before its script: %v", err)
+	}
+}

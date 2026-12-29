@@ -217,7 +217,10 @@ func Write(home, program string) (Folder, error) {
 		}
 		versions[w.name] = versionOf(bundle, script)
 		bundle = bytes.Replace(bundle, []byte(one), []byte(`"version": `+strconv.FormatUint(versions[w.name], 10)+`,`), 1)
-		for _, f := range []file{{"bundle.json", bundle}, {w.script, script}} {
+		// The manifest last: a write that stops between the two leaves the old
+		// version, which Centurion refuses with another script, and not the new
+		// one, which it would keep with the old script.
+		for _, f := range []file{{w.script, script}, {"bundle.json", bundle}} {
 			files = append(files, file{w.name + "/" + f.path, f.content})
 			hashes[w.name] = append(hashes[w.name], File{f.path, fmt.Sprintf("%x", sha256.Sum256(f.content))})
 		}
