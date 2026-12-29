@@ -1,0 +1,7 @@
+{"schema_version": 1, "cases": [
+  {"name": "completed: nothing to propose", "input": {"task": "{\"step\": \"atlas\"}", "corrections": [], "refused": "", "earlier": "", "budget_usd": 1}},
+  {"name": "completed: a node and a question", "input": {"task": "{\"step\": \"atlas\"}", "corrections": [], "refused": "", "earlier": "", "budget_usd": 1}, "answers": {"*.turn-*": {"result": {"structured": {"nodes": [{"name": "ledger", "kind": "system", "intent": "It keeps the loans.", "code": [{"repository": "app", "path": ""}], "requires": []}], "questions": [{"about": "", "question": "Which store?", "options": ["a", "b"]}]}, "model_calls": [{"cost_usd": 0.1}]}}}},
+  {"name": "completed: features, after a correction and a refusal", "input": {"task": "{\"step\": \"features\"}", "corrections": ["Shorter names."], "refused": "it names no path", "earlier": "{}", "budget_usd": 1}, "answers": {"*.turn-*": {"result": {"structured": {"nodes": [], "questions": []}}}}},
+  {"name": "the turn does not complete", "input": {"task": "{\"step\": \"atlas\"}", "corrections": [], "refused": "", "earlier": "", "budget_usd": 1}, "answers": {"*.turn-*": {"result": {"outcome": "failed"}}}},
+  {"name": "invalid_output: a list is missing", "input": {"task": "{\"step\": \"atlas\"}", "corrections": [], "refused": "", "earlier": "", "budget_usd": 1}, "answers": {"*.turn-*": {"result": {"structured": {"nodes": [{"name": "x"}], "questions": []}}}}}
+]}

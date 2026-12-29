@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "name": "extract",
   "version": 1,
   "entry": "extract.lua",
@@ -12,22 +12,15 @@
       "project": "string"
     }
   },
-  "authorized_principals": [
-    "local"
-  ],
-  "grants": [
+  "authorized_principals": ["local"],
+  "needs": [
     {
       "capability": "process.exec",
       "limits": {
         "worktree": "/REPLACE/WITH/FORMA/HOME",
-        "programs": [
-          "/REPLACE/WITH/FORMA/PROGRAM"
-        ],
+        "programs": ["/REPLACE/WITH/FORMA/PROGRAM"],
         "env": {
-          "pass": [
-            "PATH",
-            "TMPDIR"
-          ]
+          "pass": ["PATH", "TMPDIR"]
         },
         "max_deadline_ms": 600000,
         "max_output_bytes": 1048576
@@ -36,18 +29,12 @@
     {
       "capability": "turn.call",
       "limits": {
-        "vendors": [
-          "claude"
-        ],
+        "vendors": ["claude"],
         "models": {
-          "claude": [
-            "sonnet"
-          ]
+          "claude": ["sonnet"]
         },
         "efforts": {
-          "claude": [
-            "medium"
-          ]
+          "claude": ["medium"]
         },
         "max_budget_usd": 1,
         "max_deadline_ms": 600000
@@ -56,20 +43,134 @@
     {
       "capability": "store.put",
       "limits": {
-        "records": [
-          "gate",
-          "gate_settlement"
-        ]
+        "records": ["gate", "gate_settlement"]
       }
     },
     {
       "capability": "store.read",
       "limits": {
-        "records": [
-          "gate_answer",
-          "steering_note"
-        ]
+        "records": ["gate_answer", "steering_note"]
       }
     }
-  ]
+  ],
+  "purpose": "Draws the graph of a project from its code, top down, and stops at a gate before each step is added to it.",
+  "requires": ["a Forma project whose repositories the forma program can read", "Claude Code is signed in", "a person answers the gates before the run's deadline"],
+  "output_contract": {
+    "required": {
+      "project": "string",
+      "state": "string",
+      "added": "array",
+      "questions": "array",
+      "applied": "array",
+      "rejected": "array",
+      "failed": "array",
+      "notes": "array",
+      "left_out": "array",
+      "code_changes": "array",
+      "cost_usd": "number",
+      "max_cost_usd": "number"
+    },
+    "states": ["done", "not_started", "stopped_at_cost"]
+  },
+  "pools": {},
+  "options": {},
+  "steps": [
+    {
+      "id": "start-1",
+      "kind": "gate",
+      "gate": "start-1"
+    },
+    {
+      "id": "s*-facts",
+      "kind": "exec",
+      "repeats": "each time"
+    },
+    {
+      "id": "s*-task",
+      "kind": "exec",
+      "repeats": "each time"
+    },
+    {
+      "id": "s*-draft",
+      "kind": "child",
+      "bundle": "forma/extract-draft@1",
+      "repeats": "each time"
+    },
+    {
+      "id": "s*-check",
+      "kind": "exec",
+      "repeats": "each time"
+    },
+    {
+      "id": "atlas",
+      "kind": "gate",
+      "gate": "atlas",
+      "repeats": "each time"
+    },
+    {
+      "id": "s*-apply",
+      "kind": "exec",
+      "repeats": "each time"
+    },
+    {
+      "id": "choose",
+      "kind": "gate",
+      "gate": "choose",
+      "repeats": "each time"
+    },
+    {
+      "id": "s*-select",
+      "kind": "exec",
+      "repeats": "each time"
+    },
+    {
+      "id": "parts",
+      "kind": "gate",
+      "gate": "parts",
+      "repeats": "each time"
+    },
+    {
+      "id": "features",
+      "kind": "gate",
+      "gate": "features",
+      "repeats": "each time"
+    }
+  ],
+  "gates": [
+    {
+      "name": "start-1",
+      "kind": "approval",
+      "shows": ["what there is to read and what the run may cost"]
+    },
+    {
+      "name": "atlas",
+      "kind": "approval",
+      "shows": ["the systems proposed, what was not read and whether the code changed"],
+      "repeats": "each time"
+    },
+    {
+      "name": "choose",
+      "kind": "question",
+      "shows": ["the systems of the graph, to choose which to draw further"],
+      "repeats": "each time"
+    },
+    {
+      "name": "parts",
+      "kind": "approval",
+      "shows": ["the parts proposed of a system, what was not read and whether the code changed"],
+      "repeats": "each time"
+    },
+    {
+      "name": "features",
+      "kind": "approval",
+      "shows": ["the features proposed of a system, what was not read and whether the code changed"],
+      "repeats": "each time"
+    }
+  ],
+  "children": ["forma/extract-draft@1"],
+  "effects": {
+    "writes": ["a change set and a commit in the project's graph for each approved proposal", "the gates and their answers in Centurion's store"],
+    "never": ["change the code of a repository", "add to the graph what no gate approved"]
+  },
+  "slots": []
 }

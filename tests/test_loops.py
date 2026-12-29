@@ -77,6 +77,171 @@ def copied(loops):
     return problems
 
 
+# Every bundle that is shipped: its folder under loops/.
+BUNDLES = ("extract/extract", "extract/draft", "queue/queue", "queue/brief", "queue/group", "intake/intake", "intake/draft")
+
+# The skill whose questions a loop may stop on: its gates are named by their kinds, which the script reads from the file.
+ASKS = {"queue/queue": "queue", "intake/intake": "steer"}
+
+# Where a script writes a key of a step, a name of a gate or a bundle it starts.
+KEYED = re.compile(r"(?:workflow\.(?:activity|child|children)|wf\.gate|\bforma|\bread_records|\bask_forma|\bmove|\bread)\(|\blocal key = ")
+NAMED = {r'step\(\{\s*"([\w-]+)"': "s1-%s", r'next_key\("([\w-]+)"\)': "s1-%s", r'\bdraw\("([\w-]+)"': "%s-1",
+         r'gate_name\("([\w-]+)"\)': "%s-1"}
+
+
+def first_argument(script, at):
+    """The text of the expression that starts at `at`, up to the comma, bracket or line's end that closes it."""
+    depth, end, quoted = 0, at, False
+    while end < len(script):
+        c = script[end]
+        if quoted:
+            quoted = c != '"'
+        elif c == '"':
+            quoted = True
+        elif c in "([{":
+            depth += 1
+        elif depth == 0 and c in ",\n)]}":
+            break
+        elif c in ")]}":
+            depth -= 1
+        end += 1
+    return script[at:end].strip()
+
+
+def script_of(folder):
+    manifest = json.loads((LOOPS / folder / "bundle.json").read_text(encoding="utf-8"))
+    text = (LOOPS / folder / manifest["entry"]).read_text(encoding="utf-8")
+    return manifest, text.replace("--[[common]]\n", (LOOPS / "common.lua").read_text(encoding="utf-8"))
+
+
+def covered(entry, name, key):
+    """Whether a listed step or gate stands for a key: * matches any characters, and one that repeats also its numbers."""
+    pattern = ".*".join(map(re.escape, entry[name].split("*")))
+    return bool(re.fullmatch(pattern + ("(-.*)?" if "repeats" in entry else ""), key))
+
+
+class Manifests(unittest.TestCase):
+    """What can be told of the manifests with no Centurion."""
+
+    def test_every_step_in_a_script_is_listed(self):
+        for folder in BUNDLES:
+            manifest, script = script_of(folder)
+            keys, suffixes = set(), set()
+            for found in KEYED.finditer(script):
+                parts = [p.strip() for p in first_argument(script, found.end()).split("..")]
+                literal = [p[1:-1] if re.fullmatch(r'"[^"]*"', p) else None for p in parts]
+                if literal[0] is not None:
+                    keys.add("".join("1" if p is None else p for p in literal))
+                elif parts[0] == "key" and len(parts) == 2 and literal[1] is not None:
+                    suffixes.add(literal[1])
+            for pattern, key in NAMED.items():
+                keys.update(key % name for name in re.findall(pattern, script))
+            gates = set(re.findall(r'wf\.gate\("([\w.-]+)"', script))
+            gates |= {name + "-1" for name in re.findall(r'(?:\bdraw|gate_name)\("([\w-]+)"', script)}
+            if folder in ASKS:
+                declared = json.loads((SKILLS / ASKS[folder] / "questions.json").read_text(encoding="utf-8"))["questions"]
+                gates |= {each["gate"] + "-1" for each in declared}
+            with self.subTest(bundle=folder):
+                for key in sorted(keys | gates):
+                    self.assertTrue(any(covered(s, "id", key) for s in manifest["steps"]), "no step lists " + key)
+                for suffix in sorted(suffixes):
+                    self.assertTrue(any(s["id"].endswith(suffix) for s in manifest["steps"]), "no step ends " + suffix)
+                for gate in sorted(gates):
+                    self.assertTrue(any(covered(g, "name", gate) for g in manifest["gates"]), "no gate lists " + gate)
+                if "wf.model(" in script:
+                    self.assertIn("model", [s["kind"] for s in manifest["steps"]])
+
+    def test_every_child_in_a_script_is_listed_at_its_version(self):
+        versions = {}
+        for folder in BUNDLES:
+            manifest, _ = script_of(folder)
+            # Centurion names what it loads from Forma's folder with the folder's prefix.
+            prefix = "forma/" if folder.startswith("extract/") else ""
+            versions[prefix + manifest["name"]] = manifest["version"]
+        for folder in BUNDLES:
+            manifest, script = script_of(folder)
+            named = set(re.findall(r'"([\w/-]+@\d+)"', script))
+            with self.subTest(bundle=folder):
+                self.assertEqual(sorted(named), sorted(manifest["children"]))
+                for child in named:
+                    name, version = child.split("@")
+                    self.assertEqual(versions[name], int(version), child)
+                for step in manifest["steps"]:
+                    if "bundle" in step:
+                        self.assertIn(step["bundle"], manifest["children"])
+
+    def test_every_failure_code_has_a_case(self):
+        for folder in BUNDLES:
+            _, script = script_of(folder)
+            cases_of = json.loads((LOOPS / folder / "rehearsal.json").read_text(encoding="utf-8"))["cases"]
+            failing = [c["name"] for c in cases_of if c.get("ends") == "failed"]
+            codes = set(re.findall(r'(?:wf\.fail|give_up)\("(\w+)"(\s*\.\.)?', script))
+            codes |= {(code, "") for code in re.findall(r'\bask\([^\n]*, "(invalid_\w+)"\)', script)}
+            with self.subTest(bundle=folder):
+                for code, more in sorted(codes):
+                    start = code if more else code + ":"
+                    self.assertTrue(any(name.startswith(start) for name in failing), "no case fails with " + code)
+
+
+class Installer(unittest.TestCase):
+    def test_a_centurion_before_the_new_manifests_is_named_before_anything_is_installed(self):
+        with tempfile.TemporaryDirectory(prefix="forma-loops-") as tmp:
+            old = Path(tmp) / "centurion"
+            # It answers the help of a command it does not know with the help of the group, and succeeds.
+            old.write_text('#!/bin/sh\necho "$@" >> "$0.asked"\necho "Usage: centurion workflow [OPTIONS] <command>"\n')
+            forma = Path(tmp) / "forma"
+            forma.write_text("#!/bin/sh\n")
+            for program in (old, forma):
+                program.chmod(0o755)
+            (Path(tmp) / "graph").mkdir()
+            ran = subprocess.run([sys.executable, str(LOOPS / "install.py"), "--project", tmp, "--forma", str(forma),
+                                  "--centurion", str(old)], capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(0, ran.returncode)
+            self.assertIn("is older than the loops", ran.stderr)
+            self.assertNotIn("bundle install", Path(str(old) + ".asked").read_text())
+
+
+class Rehearsals(WithCenturion):
+    """Centurion walks the cases of each bundle's rehearsal.json with no model or program, and compares what they take
+    with the manifest."""
+
+    def rehearse(self, folder):
+        env = offline.offline_env(self.tmp, record.FAKE)
+        ran = subprocess.run([self.program, "workflow", "rehearse", str(folder)], env=env, cwd=self.tmp, capture_output=True,
+                             text=True, timeout=600)
+        self.assertEqual(0, ran.returncode, "%s\n%s\n%s" % (folder, ran.stdout, ran.stderr))
+        self.assertNotIn("not reached:", ran.stdout, str(folder))
+
+    def setUp(self):
+        super().setUp()
+        probe = subprocess.run([self.program, "workflow", "rehearse", "--help"], env=offline.offline_env(self.tmp, record.FAKE),
+                               capture_output=True, text=True, timeout=60)
+        if "workflow rehearse" not in probe.stdout:
+            self.skipTest("the Centurion at %s has no `workflow rehearse` command" % self.program)
+
+    def rehearse_loop(self, loop):
+        shutil.copytree(LOOPS / loop, self.tmp / loop)
+        for bundle in BUNDLES:
+            if bundle.startswith(loop + "/"):
+                self.rehearse(self.tmp / bundle)
+
+    def test_the_queue_rehearses(self):
+        self.rehearse_loop("queue")
+
+    def test_intake_rehearses(self):
+        self.rehearse_loop("intake")
+
+    def test_extract_rehearses(self):
+        # As forma writes it, under the versions and names that Centurion loads.
+        env = dict(offline.offline_env(self.tmp, record.FAKE), FORMA_HOME=str(self.tmp / "forma-home"))
+        ran = subprocess.run([tools.forma_path(), "workflows", "--json"], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(0, ran.returncode, ran.stderr)
+        written = Path(json.loads(ran.stdout)["path"])
+        for source, folder in (("extract/draft", "extract-draft"), ("extract/extract", "extract")):
+            shutil.copy(LOOPS / source / "rehearsal.json", written / folder)
+            self.rehearse(written / folder)
+
+
 class OneSetOfSkills(unittest.TestCase):
     def test_no_loop_file_holds_a_copy_that_differs(self):
         self.assertEqual([], copied(LOOPS))
@@ -188,7 +353,7 @@ class Evals(WithCenturion):
 class Loop(Runs):
     """Whole runs, on copies of the two graphs, answered by the stand-in."""
 
-    record, loop, bundle = record, "queue", "forma-queue@1"
+    record, loop, bundle = record, "queue", "forma-queue@2"
 
     def at_gate(self, number):
         """Go on to the gate with this number."""
@@ -311,7 +476,7 @@ class Loop(Runs):
         """One of the two model steps alone, on these records, answered from changed replies."""
         given = {"records": records, **({"decisions": list(decisions)} if bundle == "brief" else {})}
         self.env["CENTURION_CLAUDE"] = str(self.stand_in(change))
-        ran = self.centurion("delivery", "start", "forma-queue-%s@1" % bundle, "--key", key, "--wait", "--local",
+        ran = self.centurion("delivery", "start", "forma-queue-%s@2" % bundle, "--key", key, "--wait", "--local",
                              "--timeout", "60", "--input", json.dumps(given))
         self.assertTrue(ran.stdout, ran.stderr)
         return json.loads(ran.stdout)

@@ -186,7 +186,7 @@ for _, record in ipairs(records) do
 end
 close_batch()
 workflow.children("briefs", {
-  workflow = "forma-queue-brief@1",
+  workflow = "forma-queue-brief@2",
   items = items,
   concurrency = 4,
   on_failure = "collect_all",
@@ -218,7 +218,7 @@ for _, item in ipairs(items) do
 end
 
 wf.phase("Group")
-local grouped = json.decode(workflow.child("groups", "forma-queue-group@1", json.encode({ records = json.array(records) }),
+local grouped = json.decode(workflow.child("groups", "forma-queue-group@2", json.encode({ records = json.array(records) }),
   { grants = CHILD_GRANTS }))
 if grouped.skill_sha256 ~= skill_sha256 then
   return wf.fail("skill_changed", "the queue skill changed between the briefs and the groups")
