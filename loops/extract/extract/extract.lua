@@ -27,6 +27,12 @@ local project = input.project
 local depth = input.options.depth
 local max_cost = input.options.max_cost_usd
 local max_read = input.options.max_read_bytes
+-- The input contract admits other members, so a setting given beside "options" would be left unread, the cost limit too.
+for _, name in ipairs({ "depth", "max_cost_usd", "max_read_bytes" }) do
+  if input[name] ~= nil then
+    return wf.fail("bad_input", name .. " is given in \"options\"")
+  end
+end
 if math.type(max_read) ~= "integer" then
   return wf.fail("bad_input", "max_read_bytes is a whole number")
 end
