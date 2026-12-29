@@ -77,6 +77,7 @@ class Daemon:
         self.runs = {}  # by id: {"input", "status", "gates", "events", "result", "error", "step"}
         self.requests = []  # every request's (op, args)
         self.answers = {}  # by request key: the args
+        self.silent = set()  # ops that get no answer
         self.installed = []  # bundles of an earlier install: (name, definition, the folder it grants)
         self.lose_replies = 0  # to this many answers: they are taken and the connection drops
         self.connections = []
@@ -156,6 +157,8 @@ class Daemon:
                 op, args, ident = request["op"], request["args"], request["id"]
                 with self.lock:
                     self.requests.append((op, args))
+                if op in self.silent:
+                    continue
                 if op == "run.follow":
                     threading.Thread(target=self.follow, args=(conn, send, ident, args), daemon=True).start()
                     continue

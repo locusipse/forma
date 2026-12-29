@@ -6,6 +6,7 @@ package cli
 // and is granted those.
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,6 +14,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/locusipse/etui-go"
 
@@ -152,8 +154,15 @@ func (r runCommand) run(asked loopRun, input map[string]any, before func(folder 
 		return fail(errw, err)
 	}
 	input["project"], input["forma"] = p.Dir, program
+	// Asked before the home is locked: another command does not wait for a
+	// person's answer. A run that is active is joined, and nothing is asked.
+	if active, err := r.active(ctx, conn, p.ID); err == nil && len(active) == 0 {
+		if earlier(ctx, conn, r.word, p, out) && onTerminal(out) && !agreed(ctx, out) {
+			fmt.Fprintln(errw, "forma: nothing was started")
+			return ExitProblems
+		}
+	}
 	r.before = func() (bool, int) {
-		earlier(ctx, conn, r.word, p, out)
 		if before != nil {
 			if err := before(p.Dir); err != nil {
 				fmt.Fprintln(errw, "forma:", err)
@@ -173,19 +182,51 @@ func (r runCommand) run(asked loopRun, input map[string]any, before func(folder 
 	return show(ctx, run)
 }
 
+// earlierWait is the most a start waits to learn of an earlier install's runs.
+const earlierWait = 3 * time.Second
+
 // earlier says that a run of the workflow as loops/install.py installed it,
 // "forma-<word>", still waits or works on this folder: it is not joined, so a
-// new one asks the same again. It only tells; what cannot be read is left out.
-func earlier(ctx context.Context, conn *centurion.Conn, word string, p project.Project, out io.Writer) {
+// new one asks the same again. It reports whether it named one; what cannot be
+// read in time is left out.
+func earlier(ctx context.Context, conn *centurion.Conn, word string, p project.Project, out io.Writer) bool {
+	ctx, cancel := context.WithTimeout(ctx, earlierWait)
+	defer cancel()
 	runs, err := conn.GrantedTo(ctx, "forma-"+word, p.Dir)
 	if err != nil {
-		return
+		return false
 	}
 	for _, run := range runs {
 		fmt.Fprintf(out, "An earlier install's %s of %s is still active (run %s), and is not joined here. "+
 			"To answer it: centurion gate list %[3]s. To stop it: centurion run cancel %[3]s\n",
 			word, p.Name, project.ShellWord(run.ID))
 	}
+	return len(runs) > 0
+}
+
+// agreed asks a person at a terminal whether to start a run all the same. Enter
+// and "y" or "yes" do; every other answer, the end of the input and an interrupt
+// do not.
+func agreed(ctx context.Context, out io.Writer) bool {
+	fmt.Fprint(out, "Start a new run? [Enter starts it, n does not] ")
+	said := make(chan string, 1)
+	go func() {
+		line, err := bufio.NewReader(stdin).ReadString('\n')
+		if err != nil {
+			line = "no"
+		}
+		said <- line
+	}()
+	select {
+	case line := <-said:
+		switch strings.ToLower(strings.TrimSpace(line)) {
+		case "", "y", "yes":
+			return true
+		}
+	case <-ctx.Done():
+		fmt.Fprintln(out)
+	}
+	return false
 }
 
 // intakeIdentity gives a run of a project folder the person's git name and

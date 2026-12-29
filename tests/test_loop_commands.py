@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -191,6 +192,51 @@ class Start(Project):
         self.assertIn("centurion run cancel old-mine", out)
         self.assertNotIn("old-theirs", out)
         self.assertNotIn("old-intake", out)
+
+    def at_the_question(self):
+        daemon = self.serve()
+        daemon.earlier("forma-queue", str(self.demo.folder), "old-mine")
+        screen = Terminal([self.demo.forma, "queue"], self.demo.repositories["orders"], self.env)
+        self.addCleanup(screen.close)
+        screen.wait_for("An earlier install's queue of demo is still active (run old-mine)")
+        screen.wait_for("Start a new run? [Enter starts it, n does not]")
+        self.assertEqual([], daemon.asked("run.start_bundle"), "started before the answer")
+        return daemon, screen
+
+    def test_at_a_terminal_an_earlier_installs_run_is_asked_about_before_the_start(self):
+        daemon, screen = self.at_the_question()
+        # The question holds nothing that another command waits for.
+        self.start("queue", "--project", str(self.beside))
+        screen.send("\r")
+        deadline = time.monotonic() + 30
+        while len(daemon.asked("run.start_bundle")) < 2 and time.monotonic() < deadline:
+            screen.pause(0.1)
+        self.assertEqual(2, len(daemon.asked("run.start_bundle")))
+        screen.send("\x03")
+        self.assertEqual(0, screen.exit())
+
+    def test_at_the_question_no_starts_nothing(self):
+        for keys in ("n\r", "no\r", "q\r", "\x04", "\x03"):
+            with self.subTest(repr(keys)):
+                self.setUp()
+                daemon, screen = self.at_the_question()
+                if keys == "\x03":
+                    # This terminal controls no process group, so the signal Ctrl-C makes is sent to the program.
+                    screen.process.send_signal(signal.SIGINT)
+                else:
+                    screen.send(keys)
+                screen.wait_for("nothing was started")
+                self.assertEqual(1, screen.exit())
+                self.assertEqual([], daemon.asked("run.start_bundle"))
+
+    def test_a_daemon_slow_to_say_what_is_installed_for_an_earlier_run_does_not_hold_the_start(self):
+        daemon = self.serve()
+        daemon.earlier("forma-queue", str(self.demo.folder), "old-mine")
+        daemon.silent.add("bundle.get")
+        began = time.monotonic()
+        _, _, out = self.start("queue")
+        self.assertLess(time.monotonic() - began, 12)
+        self.assertNotIn("earlier install", out)
 
     def test_start_input_takes_its_argument_as_a_folder(self):
         # A folder with the name of a project is the folder, as --start-input [dir] says.

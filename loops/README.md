@@ -260,8 +260,10 @@ Centurion's database. Their runs stay there, and `forma queue` and
 `forma intake`, answer or cancel such a run: `centurion run list` shows it,
 `centurion gate list <run>` what it asks, and `centurion run cancel <run>` stops
 it. A start on a folder that such a run still works names the run when it can
-read it from Centurion, and starts anyway. It cannot for an install whose
-bundles have no manifest of the current form.
+read it from Centurion within a few seconds. At a terminal it then asks before
+it starts: Enter starts a new run, `n` starts nothing. Without a terminal it
+starts. It cannot name the run of an install whose bundles have no manifest of
+the current form.
 
 ## Manifests and rehearsals
 
