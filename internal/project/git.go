@@ -15,6 +15,22 @@ import (
 // ErrNoRepository is a directory that is in no Git repository.
 var ErrNoRepository = errors.New("not in a git repository")
 
+// errNoGit is git that did not run at all, so nothing is known of a folder.
+var errNoGit = errors.New("git cannot be run")
+
+// ownRepository fails unless dir is the top of a repository: without this, git
+// would answer for a repository around it.
+func ownRepository(dir string) error {
+	top, err := git(dir, "rev-parse", "--show-toplevel")
+	if errors.Is(err, errNoGit) {
+		return err
+	}
+	if err != nil || !sameFile(top, dir) {
+		return fmt.Errorf("the project folder %s is not a git repository of its own", dir)
+	}
+	return nil
+}
+
 // A repository is what git says about the repository a directory is in.
 type repository struct {
 	root   string // its main working tree, links resolved; a bare one's folder
@@ -56,6 +72,10 @@ func git(dir string, args ...string) (string, error) {
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
+		var ran *exec.ExitError
+		if !errors.As(err, &ran) {
+			return "", fmt.Errorf("%w: %w", errNoGit, err)
+		}
 		if msg := strings.TrimSpace(stderr.String()); msg != "" {
 			err = errors.New(msg)
 		}

@@ -1,7 +1,6 @@
 package project
 
 import (
-	"fmt"
 	"strings"
 )
 
@@ -13,8 +12,8 @@ func (h Home) Lock() (func(), error) { return h.lock() }
 // commit holds. A folder that is not a git repository of its own is an error:
 // nothing Forma writes there could be committed.
 func Uncommitted(dir, path string) (bool, error) {
-	if top, err := git(dir, "rev-parse", "--show-toplevel"); err != nil || !sameFile(top, dir) {
-		return false, fmt.Errorf("the project folder %s is not a git repository of its own", dir)
+	if err := ownRepository(dir); err != nil {
+		return false, err
 	}
 	out, err := quietGit(dir, "status", "--porcelain", "--untracked-files=all", "--", path)
 	return strings.TrimSpace(out) != "", err

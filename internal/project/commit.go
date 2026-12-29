@@ -87,8 +87,8 @@ func unstage(dir, file string) error {
 // change of someone else's, staged or not, or git has no identity.
 func readyToCommit(dir, file string) error {
 	// Without this, git would commit to a repository around the home.
-	if top, err := git(dir, "rev-parse", "--show-toplevel"); err != nil || !sameFile(top, dir) {
-		return fmt.Errorf("the project folder %s is not a git repository of its own", dir)
+	if err := ownRepository(dir); err != nil {
+		return err
 	}
 	head, err := quietGit(dir, "rev-parse", "--verify", "--quiet", "HEAD:"+file)
 	clean := err == nil
