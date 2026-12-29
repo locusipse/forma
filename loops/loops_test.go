@@ -5,10 +5,12 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,7 +27,7 @@ func TestAVersionFollowsWhatItsWorkflowHolds(t *testing.T) {
 		t.Fatal(err)
 	}
 	same, err := Write(home, "/opt/one/forma")
-	if err != nil || !slices.Equal(same.Workflows, first.Workflows) {
+	if err != nil || !reflect.DeepEqual(same.Workflows, first.Workflows) {
 		t.Fatal(same, err)
 	}
 	moved, err := Write(home, `/opt/two "quoted"/forma`)
@@ -253,5 +255,32 @@ func TestWriteFailsWhenThereIsNothingToReplace(t *testing.T) {
 				t.Error(err)
 			}
 		})
+	}
+}
+
+// What installed the folder can check it against what was written: each
+// workflow gives every file of its folder with the hash of its bytes.
+func TestEveryWorkflowGivesTheHashesOfItsFiles(t *testing.T) {
+	folder, err := Write(t.TempDir(), "/opt/forma")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range folder.Workflows {
+		dir := filepath.Join(folder.Path, strings.TrimPrefix(w.Name, Prefix+"/"))
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var want []File
+		for _, e := range entries { // in order of their names
+			b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want = append(want, File{Path: e.Name(), SHA256: fmt.Sprintf("%x", sha256.Sum256(b))})
+		}
+		if len(want) != 2 || !slices.Equal(w.Files, want) {
+			t.Errorf("%s: %v, want %v", w.Name, w.Files, want)
+		}
 	}
 }

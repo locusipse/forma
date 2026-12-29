@@ -1821,8 +1821,34 @@ starts it and shows it; the workflow uses two more commands:
 
 | Command | What it does |
 |---|---|
-| `forma workflows [--json]` | Writes `$FORMA_HOME/workflows`, which Centurion loads, and prints its path, the workflows' versions and the `config.toml` lines |
+| `forma workflows [--json]` | Writes `$FORMA_HOME/workflows`, which Centurion loads, and prints its path, the workflows' versions and the `config.toml` lines; `--json` gives [the folder and each file's hash](#forma-workflows---json) |
 | `forma extract-step facts\|select\|task\|check\|apply <project>` | The steps of a run; each answers one JSON object, and a refusal is an answer with `refused` and `why` |
+
+### `forma workflows --json`
+
+```json
+{
+  "path": "/home/you/.forma/workflows",
+  "prefix": "forma",
+  "workflows": [
+    {
+      "name": "forma/extract",
+      "version": 162884095060417,
+      "files": [
+        {"path": "bundle.json", "sha256": "<64 hex>"},
+        {"path": "extract.lua", "sha256": "<64 hex>"}
+      ]
+    }
+  ]
+}
+```
+
+`workflows` lists every workflow of the folder, `extract` first. `files` lists
+what Forma wrote into that workflow's folder, `<path>/<name without forma/>`:
+each `path` under it, in order, with the SHA-256 of the bytes Forma wrote, taken
+before they reach the disk and not read back. A file whose hash differs was
+changed since. A file that someone added is not listed, and neither is the
+folder's own `workflows.json`.
 
 `apply` refuses a graph with changes that are not committed, and a reply drawn
 from other commits or another graph. It applies a change set and commits it. The

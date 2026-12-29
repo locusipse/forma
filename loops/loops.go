@@ -80,6 +80,13 @@ var listed = []string{"extract", "extract-draft", "queue", "queue-brief", "queue
 type Workflow struct {
 	Name    string `json:"name"`
 	Version uint64 `json:"version"`
+	Files   []File `json:"files"` // those of its folder, in order of their paths
+}
+
+// A File is one file of a workflow as it was written.
+type File struct {
+	Path   string `json:"path"`   // under the workflow's folder
+	SHA256 string `json:"sha256"` // of the bytes written, in hex
 }
 
 // A Folder is the written folder.
@@ -178,6 +185,7 @@ func Write(home, program string) (Folder, error) {
 	}
 	files := []file{{"workflows.json", []byte(`{"schema_version": 1, "prefix": "` + Prefix + "\"}\n")}}
 	versions := map[string]uint64{}
+	hashes := map[string][]File{}
 	for _, w := range written {
 		bundle, err := fs.ReadFile(sources, w.dir+"/bundle.json")
 		if err != nil {
@@ -209,7 +217,11 @@ func Write(home, program string) (Folder, error) {
 		}
 		versions[w.name] = versionOf(bundle, script)
 		bundle = bytes.Replace(bundle, []byte(one), []byte(`"version": `+strconv.FormatUint(versions[w.name], 10)+`,`), 1)
-		files = append(files, file{w.name + "/" + w.script, script}, file{w.name + "/bundle.json", bundle})
+		for _, f := range []file{{"bundle.json", bundle}, {w.script, script}} {
+			files = append(files, file{w.name + "/" + f.path, f.content})
+			hashes[w.name] = append(hashes[w.name], File{f.path, fmt.Sprintf("%x", sha256.Sum256(f.content))})
+		}
+		slices.SortFunc(hashes[w.name], func(a, b File) int { return strings.Compare(a.Path, b.Path) })
 	}
 
 	for _, f := range files {
@@ -233,7 +245,7 @@ func Write(home, program string) (Folder, error) {
 	}
 	folder := Folder{Path: dir, Prefix: Prefix}
 	for _, name := range listed {
-		folder.Workflows = append(folder.Workflows, Workflow{Prefix + "/" + name, versions[name]})
+		folder.Workflows = append(folder.Workflows, Workflow{Prefix + "/" + name, versions[name], hashes[name]})
 	}
 	return folder, nil
 }

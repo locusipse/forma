@@ -281,6 +281,13 @@ class Start(Project):
             self.assertEqual(2, ran.returncode, ran.stdout + ran.stderr)
             self.assertIn("--max-cost is from 0.05 to 50", ran.stderr)
 
+    def test_workflows_as_json_gives_the_hash_of_every_file_of_each_workflow(self):
+        written = json.loads(self.forma("workflows", "--json").stdout)
+        for workflow in written["workflows"]:
+            folder = Path(written["path"]) / workflow["name"].split("/")[1]
+            self.assertEqual([{"path": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+                              for p in sorted(folder.iterdir())], workflow["files"])
+
     def test_the_launcher_that_started_forma_is_the_program_a_run_is_granted(self):
         launcher = self.tmp / "bin" / "forma"
         launcher.write_text('#!/bin/sh\nexec "%s" "$@"\n' % self.demo.forma)
