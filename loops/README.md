@@ -106,8 +106,8 @@ deadline that counts the time spent at a gate, and only the first allows a day.
   lost with their briefs, and their records stay open.
 - The gates come one at a time, and an answer is approve or reject. To take
   another option for one record, reject the group and move the record yourself.
-- Centurion has no kinds of gate. The gate's name, `approval-1` and so on, says
-  which kind it is, and nothing in Centurion enforces it.
+- `bundle.json` lists each gate with its kind, and a rehearsal compares it with
+  what the script opens. A gate's name, `approval-1` and so on, says which it is.
 
 ### Its evals
 
@@ -136,6 +136,11 @@ makes one change set of each for you to accept or send back:
 6. Approved, `forma record` applies the whole change. Rejected, nothing is
    applied, your reason is kept on the proposal and the drop is `new` again: the
    next run reads the reason.
+
+In a [Forma project folder](../docs/guides/projects.md) step 6 does not yet
+apply an approved change: a step of the loop does not reach git, so the proposal
+stays open. Run `forma record <proposal> accepted` in the folder, before anything
+else changes the graph. It applies the change and commits it.
 
 Before you approve, it writes two things to your graph: the open proposal, and
 the drop's status with its unused lines. The copy is a temporary folder of the
@@ -290,8 +295,9 @@ which `forma workflows` also writes by itself. It removes the `build` and
 `build-unit` folders that an earlier Forma wrote there. An installer can point
 Centurion at that folder. The workflow can be run without the command, with
 `centurion delivery start forma/extract --input '{"project": "PRJ-..."}'` and
-`centurion gate`; its inputs are `project`, `depth`, `max_cost_usd`,
-`max_read_bytes` and `git`. `delivery start` gives the run the same day. `git`
+`centurion gate`; its inputs are `project` and `git`, and its options, given as
+`"options": {"depth": "systems"}`, are `depth`, `max_cost_usd` and
+`max_read_bytes`. `delivery start` gives the run the same day. `git`
 is what the command reads of your git settings, as a JSON string by folder:
 `{"<folder>": {"author_name": "", "author_email": "", "committer_name": "",
 "committer_email": "", "ignore": ""}}`. A run started without it has no git
