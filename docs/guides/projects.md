@@ -263,18 +263,25 @@ the proposal alone. A proposal of the same name that is there is the answer, wit
 
 ### A change that is cut short
 
-While `apply` writes, `.forma/change.json` in the project folder holds each
-file as it was and as it becomes, and Forma's home names the folder under
-`changes/`. When the program is stopped while it writes, the next `forma`
-command, or a `forma serve` or terminal screen that reads the project, undoes
-it and says so: the files are as they were, or the commit was already made and
-stands. A reader does not do this while another command is at work, and answers
-that the change is not done (`forma serve` with 503). Until then other programs
-can read some files as they were to be. The commits never hold half a change.
+While `apply` writes, Forma's home holds a record under `changes/` of each file
+as it was and as it becomes, and `.forma/change.json` in the project folder
+marks which record that is. When the program is stopped while it writes, the
+next `forma` command, or a `forma serve` or terminal screen that reads the
+project, undoes it and says so: the files are as they were, or the commit was
+already made and stands. A reader does not do this while another command is at
+work, and answers that the change is not done (`forma serve` with 503). Until
+then other programs can read some files as they were to be. The commits never
+hold half a change.
 
-A change stays cut short, and `cut-short` says so, when git cannot be used in
-the folder (a killed git leaves `.git/index.lock`: remove it), or when a file it
-was writing has since been written by someone else: put the files as you want
+Forma acts only on a record that its own home wrote, and only on files in
+`graph/` and `generated/specs/` that no link leads away from. A
+`.forma/change.json` that came with a folder, as with a cloned repository, or
+that another Forma home made, is named and left alone: run a command with that
+home, or delete the file.
+
+A change also stays cut short, and `cut-short` says so, when git cannot be used
+in the folder (a killed git leaves `.git/index.lock`: remove it), or when a file
+it was writing has since been written by someone else: put the files as you want
 them, commit them, and delete `.forma/change.json`.
 
 Nothing is written through a link: `apply` refuses a file that is one or is in a
