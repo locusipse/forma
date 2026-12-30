@@ -2,13 +2,16 @@ package cli
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
+	"github.com/locusipse/forma/internal/folder"
 	"github.com/locusipse/forma/internal/project"
 	"github.com/locusipse/forma/internal/store"
 )
@@ -347,6 +350,7 @@ func runHere(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
+	sayInside(errw)
 	p, claimed, err := h.Find(".")
 	if err != nil {
 		return refuse(errw, err)
@@ -357,6 +361,37 @@ func runHere(args []string, out, errw io.Writer) int {
 		}
 	}
 	return v.open(h, p, out, errw)
+}
+
+// shownInside is how many of the repositories inside one are named.
+const shownInside = 5
+
+// sayInside notes, at the top of a repository that holds others, that what is
+// opened is its own project: the others are not part of it.
+func sayInside(errw io.Writer) {
+	dir, err := os.Getwd()
+	if err == nil {
+		dir, err = filepath.EvalSymlinks(dir)
+	}
+	if err != nil || !project.AtTop(dir) {
+		return
+	}
+	found, err := folder.Find(context.Background(), dir)
+	n := len(found.Repositories)
+	if err != nil || n == 0 {
+		return
+	}
+	var names []string
+	for _, name := range found.Repositories[:min(n, shownInside)] {
+		names = append(names, strconv.Quote(name))
+	}
+	more := ""
+	if n > shownInside {
+		more = fmt.Sprintf(" and %d more", n-shownInside)
+	}
+	fmt.Fprintf(errw, "forma: this folder is a repository that holds others (%s%s): this opens its own project, and they are not looked at. "+
+		"To make projects of them, run forma project onboard on a folder of repositories that is in no repository\n",
+		strings.Join(names, ", "), more)
 }
 
 // askHere puts the one question about a repository that no project claims, and

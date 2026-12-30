@@ -501,3 +501,32 @@ func TestProjectVersionAndItemID(t *testing.T) {
 		t.Errorf("%d %q", code, errw)
 	}
 }
+
+// forma . in a repository that holds others says so: they are not part of what
+// it opens.
+func TestDotSaysThatARepositoryHoldsOthers(t *testing.T) {
+	projectSetup(t)
+	top := codeRepo(t, "shop")
+	t.Chdir(top)
+	mustRun(t, "project", "new")
+	if _, _, errw := run("."); strings.Contains(errw, "holds others") {
+		t.Fatalf("with none inside: %q", errw)
+	}
+	for _, name := range []string{"a", "b", "c", "d", "e", "f", "g"} {
+		if out, err := exec.Command("git", "init", "--quiet", filepath.Join(top, "libs", name)).CombinedOutput(); err != nil {
+			t.Fatal(err, string(out))
+		}
+	}
+	code, _, errw := run(".")
+	want := `forma: this folder is a repository that holds others ("libs/a", "libs/b", "libs/c", "libs/d", "libs/e" and 2 more): ` +
+		"this opens its own project, and they are not looked at. " +
+		"To make projects of them, run forma project onboard on a folder of repositories that is in no repository\n"
+	if code != ExitOK || errw != want {
+		t.Fatalf("exit %d\n%q\n%q", code, errw, want)
+	}
+	// Below the top, nothing is said.
+	t.Chdir(filepath.Join(top, "libs"))
+	if _, _, errw := run("."); strings.Contains(errw, "holds others") {
+		t.Fatalf("below the top: %q", errw)
+	}
+}
