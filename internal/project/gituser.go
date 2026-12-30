@@ -38,8 +38,20 @@ func givenFor(folder string) (GitUser, bool) {
 		return GitUser{}, false
 	}
 	real, err := resolve(folder)
-	u, ok := given[real]
-	return u, err == nil && ok
+	if err != nil {
+		return GitUser{}, false
+	}
+	// The nearest folder given: a project made while a step runs is below one.
+	for {
+		if u, ok := given[real]; ok {
+			return u, true
+		}
+		parent := filepath.Dir(real)
+		if parent == real {
+			return GitUser{}, false
+		}
+		real = parent
+	}
 }
 
 // ReadGitUser reads what git settings say in a folder. A part that is not set
