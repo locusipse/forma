@@ -1,6 +1,7 @@
 package project
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -89,6 +90,23 @@ func ReadGitUser(dir string) GitUser {
 	}
 	u.DefaultBranch, _ = git(dir, "config", "--get", "init.defaultBranch")
 	return u
+}
+
+// CheckBranch fails when git cannot start a repository on the branch that the
+// person's init.defaultBranch names, by starting one. No name is none set.
+func CheckBranch(name string) error {
+	if name == "" {
+		return nil
+	}
+	dir, err := os.MkdirTemp("", "forma-branch-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	if _, err := quietGit(dir, "-c", "init.defaultBranch="+name, "init", "--quiet"); err != nil {
+		return fmt.Errorf("git cannot start a repository on your init.defaultBranch %q: set it to a branch name", name)
+	}
+	return nil
 }
 
 // variables is the identity as git takes it from the environment. An email

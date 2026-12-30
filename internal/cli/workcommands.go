@@ -510,6 +510,9 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 		if user.AuthorName == "" || user.CommitterName == "" {
 			return nil, false, fail(errw, fmt.Errorf("git has no identity to commit with: set user.name and user.email"))
 		}
+		if err := project.CheckBranch(user.DefaultBranch); err != nil {
+			return nil, false, fail(errw, err)
+		}
 		// A project that gains a repository is committed as its own folder says.
 		// What a folder below the home has as the home does is not passed on
 		// again: a step takes the home's for it, and an argument has a limit.
