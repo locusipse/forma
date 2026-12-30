@@ -822,6 +822,36 @@ func keepNode(folder string, n *arch.Node, message string) (string, error) {
 	return "", nil
 }
 
+// committing is the project folder that root names, for a command that commits
+// what it writes: it fails before anything is written when git could not. It is
+// "" when nothing is to be committed.
+func committing(commit bool, root string) (string, error) {
+	if !commit {
+		return "", nil
+	}
+	folder, ok, err := projectFolderOf(root)
+	if err == nil && !ok {
+		err = fmt.Errorf("--commit is for the graph of a project folder, and %s is in none", root)
+	}
+	if err == nil {
+		err = canAccept(folder)
+	}
+	return folder, err
+}
+
+// keepNamed is keepNode for the node with the ID in the graph folder dir.
+func keepNamed(folder, dir, id, message string) (string, error) {
+	g, _, err := arch.Load(dir)
+	if err != nil {
+		return "", err
+	}
+	n, err := g.Resolve(id)
+	if err != nil {
+		return "", err
+	}
+	return keepNode(folder, n, message)
+}
+
 // A readNode is a node as forma change read gives it.
 type readNode struct {
 	ID       string          `json:"id"`

@@ -399,3 +399,37 @@ func TestChangeKeepsTheDropThatStatesADecision(t *testing.T) {
 		t.Fatalf("drops: %v", drops)
 	}
 }
+
+func TestAskAndDropCommitTheirNodeAlone(t *testing.T) {
+	p := newLinkPair(t)
+	replaceIn(t, p.linked, "{", "{ ") // the person's, and stays
+	question := requestFile(t, map[string]any{"name": "how-long", "text": "How long are they kept?", "about": []string{p.graph.ID("second")},
+		"options": []string{"a year", "for good"}, "undo": "cheap"})
+	mustRun(t, "ask", p.site.Dir, question) // written and not committed, as when cut short
+	var a askAnswer
+	if err := json.Unmarshal([]byte(mustRun(t, "ask", "--commit", "--json", p.site.Dir, question)), &a); err != nil {
+		t.Fatal(err)
+	}
+	if !a.Existed || a.Commit == "" || a.Commit != gitOut(t, p.site.Dir, "rev-parse", "HEAD") {
+		t.Fatalf("ask: %+v", a)
+	}
+	if s := gitOut(t, p.site.Dir, "status", "--porcelain", "--untracked-files=all"); !strings.HasPrefix(s, "M graph/") || strings.Contains(s, "\n") {
+		t.Fatalf("status: %q", s)
+	}
+	note := filepath.Join(t.TempDir(), "note.md")
+	if err := os.WriteFile(note, []byte("It requires shop.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mustRun(t, "drop", "--commit", "--name", "requires-shop", p.site.Dir, note)
+	head := gitOut(t, p.site.Dir, "rev-parse", "HEAD")
+	if head == a.Commit || gitOut(t, p.site.Dir, "log", "-1", "--format=%s") != "Drop: requires-shop" {
+		t.Fatal("the drop is not committed")
+	}
+	mustRun(t, "drop", "--commit", "--name", "requires-shop", p.site.Dir, note)
+	if gitOut(t, p.site.Dir, "rev-parse", "HEAD") != head {
+		t.Fatal("asked again it committed again")
+	}
+	if code, _, errw := run("drop", "--commit", t.TempDir(), note); code != ExitUsage {
+		t.Fatalf("outside a project folder: %d %s", code, errw)
+	}
+}
