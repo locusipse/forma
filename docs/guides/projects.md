@@ -345,7 +345,9 @@ is not needed.
 the active one of the same folder or projects, and show it. They need what the
 [loops](../../loops/README.md#run-it) need: Centurion, and Claude Code signed
 in. `--run <ID>` shows a run, `--stop` stops the active one; what you approved
-stays. Nothing is changed before you approve it. Planar is told of new
+stays. A run that is joined keeps the options it was started with. A repair is
+found by any of its projects: one that asks for links of only some of them
+joins it, and one that would repair more is not started beside it. Nothing is changed before you approve it. Planar is told of new
 projects when it is installed, and is not needed.
 
 ### Onboard a folder
@@ -359,7 +361,8 @@ commands that start them are printed. `--max-cost` bounds the proposals and the
 extractions together (default 20 USD, at most 500). When every repository is in
 a project, no model is called and no Centurion is needed: a plan that was not
 carried out whole is finished, and chosen extractions that have not started are
-started. What was approved is kept in Forma's home, under `onboard/`.
+started. What was approved is kept in Forma's home, under `onboard/`. Stopping
+the command during an extraction starts no other.
 
 ### Repair and catch up
 

@@ -3,6 +3,7 @@ against a stand-in Centurion, and then that run with the input the command gave,
 in a built Centurion whose model turns a stand-in `claude` answers. No model is
 called. The tests that need Centurion are skipped without it.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import LOOPS, centurion, granted  # noqa: E402
+from loop_runs import LOOPS, PERSON, as_a_person, centurion, granted  # noqa: E402
 from evals import tools  # noqa: E402
 import offline  # noqa: E402
 import test_loop_commands as commands  # noqa: E402
@@ -93,6 +94,18 @@ class Designs(commands.Project):
         self.identified("run")
         self.demo.run("link", "add", "--project", "site", *(["--pin"] if pin else []), "part", "shop", "run")
 
+    def folder_of(self, *names):
+        """A folder of new repositories."""
+        folder = self.tmp / "folder"
+        for name in names:
+            repository = folder / name
+            repository.mkdir(parents=True)
+            (repository / "README.md").write_text(name + "\n", encoding="utf-8")
+            self.demo.git(repository, "init", "-q", "-b", "main")
+            self.demo.git(repository, "add", "-A")
+            self.demo.git(repository, "commit", "-q", "-m", "start")
+        return folder
+
     def links(self):
         return json.loads(self.demo.run("link", "list", "--project", "site", "--json"))["links"]
 
@@ -111,6 +124,61 @@ class Commands(Designs):
         self.promised()
         _, given, _ = self.start("catch-up", "--project", "site", "--max-cost", "2", cwd=self.tmp)
         self.check_input(given, {"project": self.project("site")["id"], "max_cost_usd": 2.0})
+
+    def second_consumer(self):
+        """A project `depot` that uses what `shop` exposes, as `site` does."""
+        self.made("depot")
+        root, = [n for n in json.loads(self.demo.run("change", "read", "--project", "depot"))["nodes"] if n["kind"] == "product"]
+        self.change("depot", [{"op": "add", "node": "@part", "text": "A part.\n",
+                               "manifest": {"kind": "system", "name": "part", "parent": root["id"]}}])
+        self.demo.run("link", "add", "--project", "depot", "part", "shop", "run")
+
+    def test_a_project_that_cannot_be_recovered_is_left_out_of_all(self):
+        self.linked()
+        self.renamed()
+        mark = Path(self.project("shop")["folder"]) / ".forma"
+        mark.mkdir(exist_ok=True)
+        (mark / "change.json").write_text("not a change\n", encoding="utf-8")
+        _, given, _ = self.start("repair", "--all", cwd=self.tmp)
+        self.assertEqual([self.project("site")["id"]], given["projects"])
+
+    def test_a_repair_of_the_same_links_is_joined_and_stopped(self):
+        self.linked()
+        self.renamed()
+        self.start("repair", "--project", "site", cwd=self.tmp)
+        # --all has more projects, and only those of the run have a broken link.
+        ran = self.forma("repair", "--all", "--max-cost", "1", cwd=self.tmp)
+        self.assertEqual(4, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("joining it", ran.stdout)
+        self.assertIn("It keeps the options it was started with", ran.stdout)
+        self.assertEqual(1, len(self.daemon.asked("run.start_bundle")))
+        ran = self.forma("repair", "--all", "--stop", cwd=self.tmp)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertEqual(1, len(self.daemon.asked("run.cancel")))
+
+    def test_a_repair_of_part_of_these_links_is_not_started_beside(self):
+        self.linked()
+        self.second_consumer()
+        self.renamed()
+        self.start("repair", "--project", "site", cwd=self.tmp)
+        ran = self.forma("repair", "--all", cwd=self.tmp)
+        self.assertEqual(1, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("is already active, and nothing was started", ran.stderr)
+        self.assertEqual(1, len(self.daemon.asked("run.start_bundle")))
+
+    def test_a_run_that_still_carries_a_plan_out_is_joined(self):
+        folder = self.folder_of("api", "web")
+        self.start("project", "onboard", str(folder), cwd=self.tmp)
+        # As while its step keeps notes: all is in projects and the plan is not done.
+        for name in ("api", "web"):
+            self.demo.run("project", "new", str(folder / name))
+        kept = self.demo.home / "onboard"
+        kept.mkdir(mode=0o700, exist_ok=True)
+        (kept / (hashlib.sha256(json.dumps(str(folder)).encode()).hexdigest() + ".json")).write_text(
+            json.dumps({"folder": str(folder), "asked": "a plan", "done": False}), encoding="utf-8")
+        ran = self.forma("project", "onboard", str(folder), cwd=self.tmp)
+        self.assertEqual(4, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("joining it", ran.stdout)
 
     def check_input(self, given, expected):
         given = dict(given)
@@ -205,14 +273,7 @@ class Runs(Designs):
         self.assertIn("Uses what is promised now.", part["text"])
 
     def test_a_folder_is_onboarded(self):
-        folder = self.tmp / "folder"
-        for name in ("api", "web"):
-            repository = folder / name
-            repository.mkdir(parents=True)
-            (repository / "README.md").write_text(name + "\n", encoding="utf-8")
-            self.demo.git(repository, "init", "-q", "-b", "main")
-            self.demo.git(repository, "add", "-A")
-            self.demo.git(repository, "commit", "-q", "-m", "start")
+        folder = self.folder_of("api", "web")
         _, given, _ = self.start("project", "onboard", str(folder), cwd=self.tmp)
         self.install("onboard")
         result, shown = self.finish(given, {"which-1-1": "stock"})
@@ -221,6 +282,20 @@ class Runs(Designs):
         self.assertEqual({"api", "web"}, {r["name"] for r in self.project("stock")["repositories"]})
         ran = self.forma("project", "onboard", str(folder), cwd=self.tmp)
         self.assertIn("forma extract --max-cost", ran.stdout, ran.stderr)
+
+    def test_a_project_that_gains_a_repository_is_committed_as_its_folder_says(self):
+        for env in (self.env, self.demo.env):
+            as_a_person(env)
+        folder = self.folder_of("api", "web")
+        self.demo.run("project", "new", "--name", "stock", str(folder / "api"))
+        kept = Path(self.project("stock")["folder"])
+        self.demo.git(kept, "config", "user.email", "me@work.test")
+        _, given, _ = self.start("project", "onboard", str(folder), cwd=self.tmp)
+        self.install("onboard")
+        self.finish(given, {"which-1-1": "none"})
+        self.assertEqual({"api", "web"}, {r["name"] for r in self.project("stock")["repositories"]})
+        self.assertEqual("me@work.test", self.demo.git(kept, "log", "-1", "--format=%ae").strip())
+        self.assertIn("web", self.demo.git(kept, "log", "-1", "--format=%s"))
 
 
 class Workflows(unittest.TestCase):

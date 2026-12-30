@@ -296,11 +296,12 @@ func (b behindProject) summary(x catchUpDraft, rows []string) string {
 	}
 	fmt.Fprintf(&s, "\nWhat will change, in %s only:\n", b.Project.Folder)
 	for _, m := range b.Links {
-		fmt.Fprintf(&s, "  - the record of the link of %s to %s moves to commit %s of %s (%s), as one commit\n", inQuotes(m.NodeName), named(m.Names, m.Item), shortCommit(m.Commit), inQuotes(m.OtherN), line(m.To, maxName))
+		fmt.Fprintf(&s, "  - the record of the link of %s to %s moves to commit %s of %s (%s)\n", inQuotes(m.NodeName), named(m.Names, m.Item), shortCommit(m.Commit), inQuotes(m.OtherN), line(m.To, maxName))
 	}
 	if len(rows) > 0 {
-		s.WriteString("  - the fixes above are a change set that is accepted and committed\n")
+		s.WriteString("  - the fixes above are made\n")
 	}
+	s.WriteString("All of it is one change set, accepted and committed once.\n")
 	s.WriteString("\nApproving does all of it. Rejecting changes nothing")
 	if b.touched() {
 		s.WriteString("; a reason asks for another draft")
@@ -390,7 +391,7 @@ func catchUpChecked(h project.Home, x catchUpDraft) (behindProject, []arch.Edit,
 	if _, err := tryLinks("try", b.Project, b.request(x, edits)); err != nil {
 		return b, nil, workChecked{Refused: "forma refuses it: " + line(err.Error(), 2000)}, nil
 	}
-	summary := b.summary(x, rows)
+	summary := marked(b.summary(x, rows))
 	if len(summary) > maxSummary {
 		return b, nil, workChecked{Refused: "it is too long to show whole: change less"}, nil
 	}
@@ -411,15 +412,22 @@ func catchUpCheck(h project.Home, x catchUpDraft) (workChecked, error) {
 
 const catchUpMessage = "Catch up with the projects this one requires"
 
+// A keptRequest is what a draft asked for when it was applied.
+type keptRequest struct {
+	Draft   string        `json:"draft"`
+	Request changeRequest `json:"request"`
+}
+
 // catchUpApply applies an approved draft with change apply. The request of an
 // applied draft is remembered, so that asked again it is answered as applied:
 // by then nothing is behind.
 func catchUpApply(h project.Home, x catchUpDraft) (workApplied, error) {
-	kept := filepath.Join(h.Dir, workFolder, "catch-up-"+digest(x)+".json")
 	p, err := workProjectOf(h, x.Project)
 	if err != nil {
 		return workApplied{}, err
 	}
+	// The request applied last of each project stays; it is written over.
+	kept := filepath.Join(h.Dir, workFolder, "catch-up-"+p.ID+".json")
 	b, edits, v, err := catchUpChecked(h, x)
 	if err != nil {
 		return workApplied{Why: "nothing was changed: " + line(err.Error(), 2000)}, nil
@@ -427,12 +435,14 @@ func catchUpApply(h project.Home, x catchUpDraft) (workApplied, error) {
 	req := b.request(x, edits)
 	if !v.OK {
 		// Asked again after it was applied: change apply knows the request.
+		var last keptRequest
 		data, err := os.ReadFile(kept)
-		if !v.Stale || err != nil || json.Unmarshal(data, &req) != nil {
+		if !v.Stale || err != nil || json.Unmarshal(data, &last) != nil || last.Draft != digest(x) {
 			return workApplied{Why: v.Refused}, nil
 		}
+		req = last.Request
 	} else {
-		data, err := json.Marshal(req)
+		data, err := json.Marshal(keptRequest{digest(x), req})
 		if err == nil {
 			err = atomicfile.Write(kept, data)
 		}

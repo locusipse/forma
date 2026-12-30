@@ -199,7 +199,7 @@ func (c repairCardData) check(x repairProposal) workChecked {
 	if b.Len() > maxSummary {
 		return workChecked{Refused: "it is too long to show whole"}
 	}
-	return workChecked{OK: true, Summary: b.String()}
+	return workChecked{OK: true, Summary: marked(b.String())}
 }
 
 func (c repairCardData) name() string { return named(c.Names, c.Item) }

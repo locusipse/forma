@@ -197,7 +197,7 @@ class Daemon:
             return {"hold_id": "hold-1"}
         if op == "bundle.list":
             return {"bundles": [{"name": "forma/" + n, "version": 1, "definition_id": n + "-definition"}
-                                for n in ("extract", "queue", "intake")]
+                                for n in ("extract", "queue", "intake", "repair", "catch-up", "onboard")]
                     + [{"name": name, "version": n, "definition_id": definition}
                        for n, (name, definition, _) in enumerate(self.installed, 2)]}
         if op == "bundle.get":

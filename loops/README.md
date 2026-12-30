@@ -143,8 +143,11 @@ started by [the commands](../docs/guides/projects.md#workflows-over-projects)
 | [onboard](onboard/onboard/) | [onboard-propose](onboard/propose/) | Proposes which repositories form a project |
 
 The children have no tool. Everything that is read, checked or written is a
-step of the `forma` program (`forma work-step`), which the parent runs in an
-empty folder of Forma's home, with at most five minutes each. A turn costs at
+step of the `forma` program (`forma work-step`), which the parent runs in
+`work/` of Forma's home and stops after five minutes. A catch-up leaves a file
+there for each project, `catch-up-<project ID>.json`: the request it applied
+last, by which a step that is run again is answered. The next one writes over
+it. A turn costs at
 most 1 USD, and there are at most three of each kind.
 
 Each child has an eval beside it. **Its recordings are not a model's**: they were

@@ -281,8 +281,12 @@ func onboardCheck(h project.Home, x onboardProposal) (onboardChecked, error) {
 	if err != nil {
 		return onboardChecked{Pages: []string{}}, err
 	}
-	question := folder.Question(plan, x.Limits) + stillChosen(record.Extract)
-	return onboardChecked{OK: true, Pages: f.Pages(plan, x.Limits), Question: question}, nil
+	question := marked(folder.Question(plan, x.Limits) + stillChosen(record.Extract))
+	pages := f.Pages(plan, x.Limits)
+	for i := range pages {
+		pages[i] = marked(pages[i])
+	}
+	return onboardChecked{OK: true, Pages: pages, Question: question}, nil
 }
 
 // stillChosen says which extractions an earlier answer chose and have not
@@ -416,10 +420,32 @@ func carryOut(h project.Home, record *onboarding, limit time.Duration, errw io.W
 	if err != nil {
 		return out, err
 	}
+	lines = append(lines, inPlanar(h, a.Made)...)
 	record.Done = done
 	record.Applied++
 	out.Summary = strings.Join(append(lines, record.Choice.Notes...), "\n")
 	return out, record.save(h)
+}
+
+// inPlanar says when Planar does not know all that was made.
+func inPlanar(h project.Home, made []madeProject) []string {
+	if len(made) == 0 {
+		return nil
+	}
+	ids := make([]string, len(made))
+	for i, m := range made {
+		ids[i] = m.ID
+	}
+	missing, there, err := h.NotInPlanar(ids)
+	switch {
+	case !there:
+		return []string{"Planar is not installed or is off: the projects are in Forma's home only."}
+	case err != nil:
+		return []string{"Planar could not be asked whether it has the projects: " + line(err.Error(), 600)}
+	case len(missing) > 0:
+		return []string{"Not in Planar's registry: " + strings.Join(missing, ", ")}
+	}
+	return nil
 }
 
 // finishPlan words what was made and settles which extractions are chosen.

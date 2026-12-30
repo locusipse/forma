@@ -12,6 +12,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -76,13 +77,18 @@ func workWords(noun string) func(etui.State, centurion.Info) (string, string) {
 
 // A workRun is what one command line asks of the run.
 type workRun struct {
-	runID string // --run
-	stop  bool   // --stop
+	runID  string // --run
+	stop   bool   // --stop
+	capped bool   // --max-cost was given
 }
 
 // A workSubject is what a run is about. Its ID is what an active run is found
 // by: it is the input's "project".
-type workSubject struct{ ID, Name string }
+type workSubject struct {
+	ID, Name string
+	// Projects, of a run that may be of several: a run of any of them is found.
+	Projects []string
+}
 
 // prepared is the input of a run that is about to start, or an exit code when
 // there is none to start.
@@ -119,6 +125,7 @@ func (r runCommand) runWork(asked workRun, subject func(h project.Home) (workSub
 		return r.centurionFailed(errw, c, err)
 	}
 	defer conn.Close()
+	r.covers = s.Projects
 	if asked.stop {
 		return r.stop(ctx, c, conn, p, out, errw)
 	}
@@ -127,7 +134,7 @@ func (r runCommand) runWork(asked workRun, subject func(h project.Home) (workSub
 		return r.centurionFailed(errw, c, err)
 	}
 	var input map[string]any
-	if len(active) == 0 {
+	if len(active) == 0 || r.covers != nil && !r.holdsAll(active[0]) {
 		var finished bool
 		if input, finished, code = prepare(h); finished || code != ExitOK {
 			return code
@@ -136,6 +143,15 @@ func (r runCommand) runWork(asked workRun, subject func(h project.Home) (workSub
 			return fail(errw, err)
 		}
 		input["project"] = s.ID
+		// What has something to do is what a run must be of.
+		if projects, ok := input["projects"].([]string); ok {
+			r.covers = projects
+		}
+	} else {
+		r.before = func() (bool, int) {
+			fmt.Fprintf(errw, "forma: the %s that was active has ended; run the command again\n", r.word)
+			return true, ExitProblems
+		}
 	}
 	run, joined, code := r.joinOrStart(ctx, c, conn, h, p, input, errw)
 	if code != ExitOK || run.id == "" {
@@ -143,6 +159,9 @@ func (r runCommand) runWork(asked workRun, subject func(h project.Home) (workSub
 	}
 	if joined {
 		fmt.Fprintf(out, "%s of %s is already active: joining it.\n", r.a, s.Name)
+		if asked.capped {
+			fmt.Fprintln(out, "It keeps the options it was started with, its limit of cost too.")
+		}
 	}
 	conn.Close()
 	return show(run)
@@ -184,9 +203,7 @@ func identities(input map[string]any, folders ...string) error {
 		if err := project.CanCommit(dir); err != nil {
 			return err
 		}
-		user := project.ReadGitUser(dir)
-		user.Ignore = ""
-		users[dir] = user
+		users[dir] = project.ReadGitUser(dir)
 	}
 	return giveInInput(input, users)
 }
@@ -243,6 +260,7 @@ func runRepair(args []string, out, errw io.Writer) int {
 		return code
 	}
 	given := costGiven(set)
+	set.asked.capped = given
 	if len(pos) > 0 || *all && *named != "" || set.asked.runID != "" && (*named != "" || *all || set.asked.stop) {
 		set.Usage()
 		return ExitUsage
@@ -270,7 +288,7 @@ func runRepair(args []string, out, errw io.Writer) int {
 			refs, names = []string{p.ID}, []string{p.Name}
 		}
 		ids := slices.Sorted(slices.Values(refs))
-		return workSubject{"repair:" + strings.Join(ids, ","), strings.Join(names, ", ")}, ExitOK
+		return workSubject{ID: "repair:" + strings.Join(ids, ","), Name: strings.Join(names, ", "), Projects: ids}, ExitOK
 	}
 	prepare := func(h project.Home) (map[string]any, bool, int) {
 		if len(refs) == 0 {
@@ -278,27 +296,34 @@ func runRepair(args []string, out, errw io.Writer) int {
 			return nil, true, ExitOK
 		}
 		// A change that was cut short leaves a link that does not look broken.
+		var sound []string
 		for _, ref := range refs {
 			p, err := h.Get(ref)
-			if err != nil {
-				return nil, false, refuse(errw, err)
+			if err == nil {
+				var note string
+				note, err = h.RecoverDir(p.Dir)
+				if note != "" {
+					say(errw, []string{note})
+				}
 			}
-			note, err := h.RecoverDir(p.Dir)
-			if note != "" {
-				say(errw, []string{note})
-			}
-			if err != nil {
+			switch {
+			case err != nil && len(refs) == 1:
 				return nil, false, fail(errw, err)
+			case err != nil: // the others are repaired
+				say(errw, []string{err.Error()})
+				continue
 			}
+			sound = append(sound, ref)
 		}
-		found, err := brokenLinks(h, refs)
+		stuck := len(sound) < len(refs)
+		found, err := brokenLinks(h, sound)
 		if err != nil {
 			return nil, false, fail(errw, err)
 		}
 		say(errw, found.Notes)
 		where := strings.Join(found.Names, ", ")
 		if len(found.Cards) == 0 {
-			if found.Found > 0 || len(found.Notes) > 0 {
+			if stuck || found.Found > 0 || len(found.Notes) > 0 {
 				fmt.Fprintln(errw, "forma: nothing can be repaired now, and nothing was changed")
 				return nil, true, ExitProblems
 			}
@@ -338,6 +363,7 @@ func runCatchUp(args []string, out, errw io.Writer) int {
 		return code
 	}
 	given := costGiven(set)
+	set.asked.capped = given
 	if len(pos) > 0 || set.asked.runID != "" && (*named != "" || set.asked.stop) {
 		set.Usage()
 		return ExitUsage
@@ -352,7 +378,7 @@ func runCatchUp(args []string, out, errw io.Writer) int {
 		if p, err = h.Get(ref); err != nil {
 			return workSubject{}, refuse(errw, err)
 		}
-		return workSubject{p.ID, p.Name}, ExitOK
+		return workSubject{ID: p.ID, Name: p.Name}, ExitOK
 	}
 	prepare := func(h project.Home) (map[string]any, bool, int) {
 		// Before anything is called up to date: a change that was cut short may
@@ -409,6 +435,7 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 		return code
 	}
 	given := costGiven(set)
+	set.asked.capped = given
 	if len(pos) > 1 || set.asked.runID != "" && (len(pos) > 0 || set.asked.stop) {
 		set.Usage()
 		return ExitUsage
@@ -445,7 +472,7 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 		return fail(errw, err)
 	}
 	// Nothing to propose: no run is started, and Centurion is not needed.
-	if !set.asked.stop && len(facts.Repositories) > 0 && len(facts.New()) == 0 {
+	if !set.asked.stop && len(facts.Repositories) > 0 && len(facts.New()) == 0 && !stillActive(h, dir) {
 		return onboarded(h, facts, limit, given, out, errw)
 	}
 	var before onboarding
@@ -454,9 +481,12 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 		if before, err = loadOnboarding(h, dir); err != nil {
 			return workSubject{}, fail(errw, err)
 		}
-		return workSubject{dir, dir}, ExitOK
+		return workSubject{ID: dir, Name: dir}, ExitOK
 	}
 	prepare := func(h project.Home) (map[string]any, bool, int) {
+		if len(facts.Repositories) > 0 && len(facts.New()) == 0 {
+			return nil, true, onboarded(h, facts, limit, given, out, errw)
+		}
 		if len(facts.Repositories) == 0 {
 			say(errw, facts.Skipped)
 			fmt.Fprintln(errw, "forma: this folder holds no git repository that is looked at; nothing was changed")
@@ -468,11 +498,17 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 			return nil, false, fail(errw, err)
 		}
 		user := project.ReadGitUser(dir)
-		user.Ignore = ""
 		if user.AuthorName == "" || user.CommitterName == "" {
 			return nil, false, fail(errw, fmt.Errorf("git has no identity to commit with: set user.name and user.email"))
 		}
-		if err := giveInInput(input, map[string]project.GitUser{resolveExisting(h.Dir): user}); err != nil {
+		// A project that gains a repository is committed as its own folder says.
+		users := map[string]project.GitUser{resolveExisting(h.Dir): user}
+		for _, p := range facts.Projects {
+			if own := project.ReadGitUser(p.Dir); own.AuthorName != "" && own.CommitterName != "" {
+				users[resolveExisting(p.Dir)] = own
+			}
+		}
+		if err := giveInInput(input, users); err != nil {
 			return nil, false, fail(errw, err)
 		}
 		fmt.Fprintf(out, "At most %d model turns to propose projects, each at most %.2f USD, and %.2f USD in all with the extractions you choose (--max-cost sets it).\n",
@@ -480,7 +516,7 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 		return input, false, ExitOK
 	}
 	code = onboardCommand.runWork(set.asked, subject, prepare, out, errw)
-	if code != ExitOK || set.asked.stop || len(facts.New()) == 0 {
+	if code != ExitOK || set.asked.stop {
 		return code
 	}
 	after, err := loadOnboarding(h, dir)
@@ -491,6 +527,28 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 		return code // no plan was carried out: the run goes on, or changed nothing
 	}
 	return extractChosen(h, dir, limit, given, out, errw)
+}
+
+// stillActive reports whether a run of the folder is carrying its plan out: it
+// is joined, as it holds what it makes. Nothing is started to find out.
+func stillActive(h project.Home, dir string) bool {
+	record, err := loadOnboarding(h, dir)
+	if err != nil || record.Asked == "" || record.Done {
+		return false
+	}
+	c, err := findCenturion()
+	if err != nil {
+		return false
+	}
+	ctx, done := signals()
+	defer done()
+	conn, err := c.Join(ctx)
+	if err != nil {
+		return false
+	}
+	defer conn.Close()
+	active, err := onboardCommand.active(ctx, conn, dir)
+	return err == nil && len(active) > 0
 }
 
 // onboarded is what there is to do where every repository is in a project: no
@@ -533,9 +591,19 @@ func onboarded(h project.Home, facts *folder.Facts, limit float64, given bool, o
 	return extractChosen(h, facts.Folder, limit, given, out, errw)
 }
 
+// Tests stand in for the terminal and the extraction.
+var (
+	extractionTerminal = onTerminal
+	runExtraction      = func(args []string, out, errw io.Writer) int { return Run(args, out, errw) }
+)
+
 // extractChosen starts the chosen extractions in this terminal, one after
 // another, or says which commands start them.
 func extractChosen(h project.Home, dir string, limit float64, capped bool, out, errw io.Writer) int {
+	// An extraction ends itself on a stop; no other is started after one.
+	stopped := make(chan os.Signal, 1)
+	signal.Notify(stopped, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer signal.Stop(stopped)
 	// One command at a time runs those of a folder.
 	running, err := onboardLock(h, dir, "extract", false)
 	if err != nil {
@@ -593,7 +661,7 @@ func extractChosen(h project.Home, dir string, limit float64, capped bool, out, 
 		return ExitOK
 	}
 	fmt.Fprintf(out, "Still to be extracted: %d, at most %.2f USD in all (--max-cost lowers it).\n", len(pending), total)
-	if !onTerminal(out) {
+	if !extractionTerminal(out) {
 		fmt.Fprintln(out, "To extract what was chosen, run each of these in a terminal:")
 		for _, e := range pending {
 			fmt.Fprintln(out, "  forma "+strings.Join(e.args(), " "))
@@ -602,6 +670,12 @@ func extractChosen(h project.Home, dir string, limit float64, capped bool, out, 
 	}
 	failed := 0
 	for _, e := range pending {
+		select {
+		case <-stopped:
+			fmt.Fprintln(errw, "forma: stopped; no other extraction was started. forma project onboard goes on with what is left")
+			return ExitProblems
+		default:
+		}
 		id := e.ID
 		found := false
 		if _, err := change(func(r *onboarding) bool {
@@ -617,7 +691,7 @@ func extractChosen(h project.Home, dir string, limit float64, capped bool, out, 
 			continue
 		}
 		fmt.Fprintf(out, "Extracting %s, with at most %.2f USD.\n", inQuotes(e.Name), e.USD)
-		code := Run(e.args(), out, errw)
+		code := runExtraction(e.args(), out, errw)
 		if _, err := change(func(r *onboarding) bool {
 			i := slices.IndexFunc(r.Extract, func(x chosenExtraction) bool { return x.ID == id && x.State == extractStarted })
 			switch {

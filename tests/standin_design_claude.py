@@ -29,7 +29,12 @@ def task_of(prompt):
 def answer(task):
     if task["task"] == "onboard":
         repositories = [r["repository"] for r in task["facts"]["repositories"]]
-        return {"projects": [{"name": "stock", "existing": False, "repositories": repositories, "why": "One thing."}],
+        # A project there is takes them.
+        there = [p["project"] for p in task["facts"]["existing_projects"] or []]
+        name, existing = (there[0], True) if there else ("stock", False)
+        repositories = [r for r in repositories if not any(r in p.get("repositories", []) for p in
+                                                           task["facts"]["existing_projects"] or [])]
+        return {"projects": [{"name": name, "existing": existing, "repositories": repositories, "why": "One thing."}],
                 "requires": []}
     if task["task"] == "repair":
         return {"items": [task["exposed"][0]["name"]], "why": "It was renamed."}

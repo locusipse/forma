@@ -80,6 +80,20 @@ func line(text string, max int) string {
 	return text[:max] + " [cut]"
 }
 
+// marked shows the marks that turn the direction of text: a question must read
+// as what it is of.
+func marked(text string) string {
+	var out strings.Builder
+	for _, r := range text {
+		if unicode.Is(unicode.Bidi_Control, r) {
+			fmt.Fprintf(&out, "[U+%04X]", r)
+		} else {
+			out.WriteRune(r)
+		}
+	}
+	return out.String()
+}
+
 // digest names a value by its content.
 func digest(v any) string {
 	data, err := json.Marshal(v)
