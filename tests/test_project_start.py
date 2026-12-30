@@ -41,6 +41,17 @@ sys.exit(subprocess.run([os.environ["REAL_GIT"], *sys.argv[1:]]).returncode)
 '''
 
 
+intake_record = record_of("intake")
+
+# What the stand-in model drafts from the prompt.
+DRAFT = {"first": {
+    "name": "a-till", "text": "A till for the shop.", "undo": "cheap",
+    "edits": [{"op": "add", "node": "@till", "manifest": {
+        "kind": "feature", "name": "till", "parent": "=desk", "audience": "product", "intent": "A shop takes money at a till.",
+        "accept": [{"name": "paid", "given": ["a sale"], "when": ["it is paid"], "then": ["it is kept"]}]}}],
+    "statements": [{"node": "@till", "part": "node", "first": 1, "last": 1, "words": "a till for the shop"}]}}
+
+
 class Start(Project):
     def setUp(self):
         super().setUp()
@@ -257,6 +268,61 @@ class TestAgain(Start):
             self.intake("a")
             self.assertIn("is already active", self.start_in("a", folder=upper).stdout)
 
+    def test_joining_an_active_intake_tells_that_run_s_limit_and_not_this_command_s(self):
+        _, _, said = self.intake("a till")
+        self.assertIn("intake of it starts: it costs at most 10.00 USD", said)
+        self.assertIn("It costs at most 10.00 USD.", said.split("waits for your answer")[1])
+        again = self.start_in("a till", "--max-cost", "2")
+        self.assertEqual(4, again.returncode, again.stdout + again.stderr)
+        self.assertIn("is already active: joining it", again.stdout)
+        self.assertIn("the active intake costs at most 10.00 USD: the --max-cost of 2.00 USD given here does not apply", again.stdout)
+        self.assertNotIn("at most 2.00", again.stdout)
+        self.assertNotIn("intake of it starts", again.stdout)
+        self.assertIn("It costs at most 10.00 USD.", again.stdout.split("waits for your answer")[1])
+        plain = self.start_in("a till")
+        self.assertIn("the active intake costs at most 10.00 USD", plain.stdout)
+        self.assertNotIn("does not apply", plain.stdout)
+        self.assertNotIn("intake of it starts", plain.stdout)
+
+    def propose(self, project):
+        """Draw the change set of the project's prompt, as intake does."""
+        folder = self.projects()[project]["folder"]
+        read = json.loads(self.demo.run("intake", folder, "prompt"))
+        product, = [n for n in read["nodes"] if json.loads(n["manifest"])["kind"] == "product"]
+        edits = dict(DRAFT["first"], graph=read["graph"])
+        edits["edits"][0]["manifest"] = dict(edits["edits"][0]["manifest"], parent=product["id"])
+        made = subprocess.run([self.demo.forma, "propose", "--edits", "-", "--from", read["drop"]["id"], "--json"], cwd=folder,
+                              env=self.demo.env, input=json.dumps(edits), capture_output=True, text=True, timeout=60)
+        self.assertEqual(0, made.returncode, made.stdout + made.stderr)
+        return json.loads(made.stdout)["id"], folder
+
+    def test_a_prompt_that_is_proposed_or_accepted_is_said_to_be_and_no_intake_starts(self):
+        run, _, _ = self.intake("a till for the shop")
+        self.daemon.end(run, "cancelled")
+        proposal, folder = self.propose("desk")
+        for says in ("the prompt is already proposed as the change set a-till, which waits for your decision: forma queue --project desk",
+                     "the prompt was accepted already, as the change set a-till"):
+            ran = self.start_in("a till for the shop")
+            self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+            self.assertIn(says, ran.stdout)
+            self.assertNotIn("in the inbox", ran.stdout)
+            self.assertNotIn("at most", ran.stdout)
+            self.assertEqual([run], list(self.daemon.runs))
+            self.demo.run("record", str(Path(folder) / "graph"), proposal, "accepted") if "proposed" in says else None
+
+    def test_every_refusal_that_made_nothing_says_so(self):
+        folder = self.tmp / "shut"
+        folder.mkdir()
+        folder.chmod(0o500)
+        self.addCleanup(folder.chmod, 0o700)
+        self.nothing_made(self.start_in("a", folder=folder), "nothing was made", folder=folder)
+
+    def test_the_help_says_how_to_give_a_prompt_that_starts_with_a_dash(self):
+        ran = self.start_in("- a till\n- a shop")
+        self.assertEqual(2, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("starts with a dash", ran.stderr)
+        self.assertIn("--file", ran.stderr)
+
     def test_a_repository_of_another_project_is_refused(self):
         orders = self.demo.repositories["orders"]
         ran = self.start_in("a", folder=orders)
@@ -296,17 +362,6 @@ class TestAgain(Start):
         self.assertEqual({"demo", "desk"}, set(self.projects()))
 
 
-intake_record = record_of("intake")
-
-# What the stand-in model drafts from the prompt.
-DRAFT = {"first": {
-    "name": "a-till", "text": "A till for the shop.", "undo": "cheap",
-    "edits": [{"op": "add", "node": "@till", "manifest": {
-        "kind": "feature", "name": "till", "parent": "=desk", "audience": "product", "intent": "A shop takes money at a till.",
-        "accept": [{"name": "paid", "given": ["a sale"], "when": ["it is paid"], "then": ["it is kept"]}]}}],
-    "statements": [{"node": "@till", "part": "node", "first": 1, "last": 1, "words": "a till for the shop"}]}}
-
-
 class OnCenturion(WithCenturion):
     """The whole start on the Centurion that CENTURION names, with the stand-in model: it ends at intake's first gate."""
     record = intake_record
@@ -344,6 +399,7 @@ class OnCenturion(WithCenturion):
         screen.wait_for("Change set a-till, from the drop prompt")
         screen.send("\x03")
         screen.wait_for("Intake goes on.")
+        screen.wait_for("It costs at most 10.00 USD.")
         self.assertEqual(0, screen.exit())
         stopped = subprocess.run([self.demo.forma, "intake", "--stop", "--project", "desk"], env=self.env, cwd=self.tmp,
                                  capture_output=True, text=True, timeout=60)

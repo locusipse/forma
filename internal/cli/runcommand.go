@@ -60,6 +60,10 @@ type runCommand struct {
 	// ctx, when set, is what an interrupt has ended already: nothing is started
 	// after one.
 	ctx context.Context
+	// told, when set, is told of the run that is shown, with its input, and
+	// whether it was active already. It gives what the run screen says while a
+	// model works, and what is said when the screen is closed.
+	told func(input json.RawMessage, joined bool) (progress, lasts string)
 }
 
 // signals ends the context on an interrupt.
@@ -148,6 +152,7 @@ type shownRun struct {
 	id      string
 	name    string
 	started time.Time
+	input   json.RawMessage // of a run that was started or joined
 }
 
 // joinOrStart writes the folder of workflows and gives the active run of the
@@ -184,7 +189,7 @@ func (r runCommand) joinOrStart(ctx context.Context, c *centurion.Centurion, con
 				strings.ToLower(r.a[:1])+r.a[1:], r.word, active[0].ID)
 			return run, false, ExitProblems
 		}
-		run.id, run.started = active[0].ID, active[0].Created
+		run.id, run.started, run.input = active[0].ID, active[0].Created, active[0].Input
 		return run, true, ExitOK
 	}
 	if r.before != nil {
@@ -212,6 +217,9 @@ func (r runCommand) joinOrStart(ctx context.Context, c *centurion.Centurion, con
 		return run, false, fail(errw, fmt.Errorf("start %s: %w", r.word, err))
 	}
 	run.id, run.started = made.ID, made.Created
+	if run.input, err = json.Marshal(input); err != nil {
+		return run, false, fail(errw, err)
+	}
 	return run, false, ExitOK
 }
 

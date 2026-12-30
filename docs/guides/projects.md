@@ -303,13 +303,18 @@ forma project start --file idea.md
 The prompt is the words given, joined by one space, the file, or else the
 standard input (also the word `-` alone). It is kept byte for byte, and may be
 at most 100000 bytes as intake sends it to a model, where each line and quote
-counts for more than itself.
+counts for more than itself. A text that starts with a dash, or holds a word
+that does, is read as a flag among the words: give it with `--file` or on
+standard input, as a program that calls this command should always do.
 
 It makes a project of the folder's repository, puts the prompt into the inbox
 as a drop named `prompt`, commits that drop and starts the
 [intake](../../loops/README.md#intake) of it, which is shown as `forma intake`
 shows it. Where the folder is in no repository it makes an empty one, with no
 commit, and says so. `--max-cost` bounds intake (default 10 USD, 0.05 to 50).
+The limit is printed when a run is started, shown while a model works and said
+again when the screen is closed. An intake that is joined keeps the limit it was
+started with, and that one is shown.
 
 Everything that can be refused is checked before anything is made: the prompt,
 Centurion and Claude Code, git's identity, the name and the folder. In a
@@ -324,8 +329,12 @@ What was done for a folder is recorded under `start/` in Forma's home. After a
 stop or a failure, the same command with the same prompt goes on, and makes no
 second project or drop; while intake is active it joins it. Ctrl-C while the
 project is made stops before intake starts. Another prompt is not added: the
-command says to use `forma drop --commit` and `forma intake`. A repository that
-another project holds is refused the same way.
+command says to use `forma drop --commit` and `forma intake`, and commits the
+first prompt if that was not done. Where the first start was cut short before
+its prompt was kept, the new prompt is taken. A repository that another project
+holds is refused. A prompt that is already a proposal, or was accepted, is said
+to be so, and starts no intake unless the inbox has another new drop. A folder
+that was moved or renamed counts as a new one.
 
 ## Projects from a folder of repositories
 

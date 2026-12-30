@@ -27,6 +27,10 @@ import (
 	"github.com/locusipse/forma/loops"
 )
 
+// errNothingToStart is what a command's check gives when a run would have
+// nothing to do, which it has said.
+var errNothingToStart = errors.New("there is nothing to start")
+
 var queueCommand = runCommand{
 	word: "queue", a: "A queue", noun: "Queue", workflow: loops.Queue, named: "--project ", blanks: true,
 	lasts:   "It ends a day after it started, time at a prompt included; what you approved stays.",
@@ -171,7 +175,9 @@ func (r runCommand) run(asked loopRun, input map[string]any, before func(folder 
 	}
 	r.before = func() (bool, int) {
 		if before != nil {
-			if err := before(p.Dir); err != nil {
+			if err := before(p.Dir); errors.Is(err, errNothingToStart) {
+				return true, ExitOK
+			} else if err != nil {
 				fmt.Fprintln(errw, "forma:", err)
 				return true, ExitProblems
 			}
@@ -184,6 +190,9 @@ func (r runCommand) run(asked loopRun, input map[string]any, before func(folder 
 	}
 	if joined {
 		r.joined(out, p.Name, asked.given)
+	}
+	if r.told != nil {
+		r.progress, r.lasts = r.told(run.input, joined)
 	}
 	conn.Close()
 	return show(ctx, run)

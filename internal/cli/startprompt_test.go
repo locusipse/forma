@@ -74,3 +74,19 @@ func TestThePromptLimitIsUnderIntakes(t *testing.T) {
 		t.Error("intake's limit is another one now: see maxPromptSent", err)
 	}
 }
+
+// The limit of the run that is shown is said where the run screen has room: as
+// a model starts to work, and when the screen is closed.
+func TestTheRunScreenSaysTheLimitOfTheRunThatIsShown(t *testing.T) {
+	var out strings.Builder
+	progress, lasts := tellLimit(&out, []byte(`{"options":{"max_cost_usd":10}}`), true, true, 2)
+	if !strings.HasSuffix(progress, "; the run costs at most 10.00 USD") || !strings.HasPrefix(lasts, "It costs at most 10.00 USD. ") ||
+		strings.Contains(out.String()+progress+lasts, "at most 2.00") {
+		t.Error(progress, lasts, out.String())
+	}
+	out.Reset()
+	progress, lasts = tellLimit(&out, []byte(`{}`), true, true, 2)
+	if progress != intakeCommand.progress || lasts != intakeCommand.lasts || !strings.Contains(out.String(), "keeps the limit") {
+		t.Error(progress, lasts, out.String())
+	}
+}

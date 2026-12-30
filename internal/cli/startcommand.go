@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"github.com/locusipse/forma/internal/arch"
@@ -91,7 +92,8 @@ func runProjectStart(args []string, out, errw io.Writer) int {
 	set.Usage = func() {
 		usage()
 		fmt.Fprintln(errw, "\nRun it in the folder that is to become a project. The prompt is the words given, the file,\n"+
-			"or else the standard input. Intake of the prompt starts, as with forma intake. "+loopExits)
+			"or else the standard input. Give a text that starts with a dash, or holds a word that does,\n"+
+			"with --file or on standard input. Intake of the prompt starts, as with forma intake.\n"+loopExits)
 	}
 	words, code, ok := parse(set, args)
 	if !ok {
@@ -132,21 +134,33 @@ func runProjectStart(args []string, out, errw io.Writer) int {
 		return code
 	}
 	s := starting{h: h, name: *name, prompt: prompt, stop: stop, out: out, errw: errw}
-	p, err := s.make()
+	p, drop, err := s.make()
 	switch {
 	case err != nil:
 		return refused(err)
 	case stop.Err() != nil:
 		return refused(errors.New("stopped; " + keptPrompt + startAgain))
 	}
-	fmt.Fprintf(out, "the prompt is in the inbox of project %s\nintake of it starts: it costs at most %.2f USD\n", p.Name, *maxCost)
+	said, waits, err := promptState(p, drop)
+	if err != nil {
+		return refused(fmt.Errorf("%w; %s", err, keptPrompt))
+	}
+	fmt.Fprintln(out, said)
 
+	given := false
+	set.Visit(func(f *flag.Flag) { given = given || f.Name == "max-cost" })
 	intake := intakeCommand
 	intake.ctx = stop
+	intake.told = func(run json.RawMessage, joined bool) (string, string) {
+		return tellLimit(out, run, joined, given, *maxCost)
+	}
 	input := map[string]any{"options": map[string]any{"max_cost_usd": *maxCost}}
-	code = intake.run(loopRun{named: p.ID}, input, func(folder string) error {
+	code = intake.run(loopRun{named: p.ID, given: given}, input, func(folder string) error {
 		if stop.Err() != nil {
 			return errors.New("stopped; nothing was started")
+		}
+		if !waits {
+			return errNothingToStart
 		}
 		return intakeIdentity(input, folder)
 	}, intakeWords, out, errw)
@@ -154,6 +168,64 @@ func runProjectStart(args []string, out, errw io.Writer) int {
 		fmt.Fprintf(errw, "forma: %s; to go on: forma intake --project %s\n", keptPrompt, project.ShellWord(p.Name))
 	}
 	return code
+}
+
+// promptState says where the project's prompt is, and whether intake has a drop
+// to work: the prompt, or another that is new.
+func promptState(p project.Project, id string) (said string, waits bool, err error) {
+	g, _, err := arch.Load(filepath.Join(p.Dir, project.GraphDir))
+	if err != nil {
+		return "", false, err
+	}
+	for _, n := range g.Nodes {
+		waits = waits || n.Kind == arch.DropKind && n.Manifest.Status == arch.StatusNew
+	}
+	here := "in project " + p.Name
+	drop, err := g.Resolve(id)
+	if err != nil {
+		return "the prompt is no longer in the inbox " + here, waits, nil
+	}
+	switch drop.Manifest.Status {
+	case arch.StatusNew:
+		return "the prompt is in the inbox of project " + p.Name, waits, nil
+	case arch.StatusSetAside:
+		return "the prompt was set aside " + here, waits, nil
+	}
+	if open := g.OpenChange(drop); open != nil {
+		return fmt.Sprintf("the prompt is already proposed as the change set %s, which waits for your decision: forma queue --project %s",
+			open.Path, project.ShellWord(p.Name)), waits, nil
+	}
+	for _, n := range g.Nodes {
+		if n.Kind == "proposal" && n.Manifest.From == drop.ID && n.Manifest.Status == arch.StatusAccepted {
+			return fmt.Sprintf("the prompt was accepted already, as the change set %s %s", n.Path, here), waits, nil
+		}
+	}
+	return "the prompt was taken in already " + here, waits, nil
+}
+
+// tellLimit says what the intake that is shown may cost: this command's limit
+// when it started the run, and else the run's own.
+func tellLimit(out io.Writer, input json.RawMessage, joined, given bool, asked float64) (progress, lasts string) {
+	var run struct {
+		Options struct {
+			Max float64 `json:"max_cost_usd"`
+		} `json:"options"`
+	}
+	progress, lasts = intakeCommand.progress, intakeCommand.lasts
+	if json.Unmarshal(input, &run) != nil || run.Options.Max == 0 {
+		fmt.Fprintln(out, "the active intake keeps the limit of cost that it was started with")
+		return progress, lasts
+	}
+	limit := fmt.Sprintf("at most %.2f USD", run.Options.Max)
+	switch {
+	case !joined:
+		fmt.Fprintf(out, "intake of it starts: it costs %s\n", limit)
+	case given && run.Options.Max != asked:
+		fmt.Fprintf(out, "the active intake costs %s: the --max-cost of %.2f USD given here does not apply\n", limit, asked)
+	default:
+		fmt.Fprintf(out, "the active intake costs %s\n", limit)
+	}
+	return progress + "; the run costs " + limit, "It costs " + limit + ". " + lasts
 }
 
 // canIntake asks, before anything is made, for what intake will need.
@@ -189,51 +261,54 @@ type starting struct {
 
 // make makes the project of the current folder and drops the prompt into it.
 // Everything that can be refused is checked before anything is made.
-func (s starting) make() (project.Project, error) {
+func (s starting) make() (made project.Project, drop string, err error) {
 	var none project.Project
 	cwd, err := os.Getwd()
 	if err != nil {
-		return none, fmt.Errorf("find the current folder: %w", err)
+		return none, "", fmt.Errorf("find the current folder: %w", err)
 	}
 	userHome, err := os.UserHomeDir()
 	if err != nil {
-		return none, err
+		return none, "", err
 	}
 	place, err := s.h.PlaceOf(s.stop, cwd, userHome)
 	if s.stop.Err() != nil {
-		return none, errors.New("stopped; nothing was made")
+		return none, "", errors.New("stopped; nothing was made")
 	}
 	if err != nil {
-		return none, err
+		return none, "", nothingMade(err)
 	}
 	file := startFile(s.h, place.Folder)
 	unlock, err := lockFile(file+".lock", false)
 	if errors.Is(err, syscall.EWOULDBLOCK) {
-		return none, errStarting
+		return none, "", errStarting
 	} else if err != nil {
-		return none, fmt.Errorf("lock this folder: %w", err)
+		return none, "", fmt.Errorf("lock this folder: %w", err)
 	}
 	defer unlock()
 	p, r, err := s.check(file, place)
 	if s.stop.Err() != nil {
-		return none, errors.New("stopped; nothing was made")
+		return none, "", errors.New("stopped; nothing was made")
 	}
 	if err != nil {
-		return none, err
+		return none, "", err
 	}
 	if err := r.save(file); err != nil {
-		return none, err
+		return none, "", nothingMade(err)
 	}
 	initialized := ""
 	if place.Repository == "" {
 		if err := project.Init(place.Folder); err != nil {
-			return none, err
+			if _, left := os.Lstat(filepath.Join(place.Folder, ".git")); errors.Is(left, fs.ErrNotExist) {
+				return none, "", nothingMade(err)
+			}
+			return none, "", fmt.Errorf("%w; %s%s", err, keptRepository, startAgain)
 		}
 		fmt.Fprintln(s.out, "made an empty Git repository in this folder, with no commit")
 		initialized = "; " + keptRepository
 		place.Repository = place.Folder
 		if s.stop.Err() != nil {
-			return none, errors.New("stopped" + initialized + startAgain)
+			return none, "", errors.New("stopped" + initialized + startAgain)
 		}
 	}
 	if p.ID == "" {
@@ -242,27 +317,27 @@ func (s starting) make() (project.Project, error) {
 		if as != base {
 			fmt.Fprintf(s.out, "the repository is called %s in the project: no other form of its folder's name is taken\n", as)
 		}
-		made, code := newProject(s.h, place.Folder, r.Name, as, s.out, s.errw)
+		created, code := newProject(s.h, place.Folder, r.Name, as, s.out, s.errw)
 		if code != ExitOK {
-			return none, errors.New("no project was made" + initialized + startAgain)
+			return none, "", errors.New("no project was made" + initialized + startAgain)
 		}
-		p = made
+		p = created
 	}
 	r.Project = p.ID
 	if err := r.save(file); err != nil {
-		return none, fmt.Errorf("%w; %s%s", err, keptProject, startAgain)
+		return none, "", fmt.Errorf("%w; %s%s", err, keptProject, startAgain)
 	}
 	if s.stop.Err() != nil {
-		return none, errors.New("stopped; " + keptProject + startAgain)
+		return none, "", errors.New("stopped; " + keptProject + startAgain)
 	}
 	if err := s.drop(file, &r, p); err != nil {
 		kept := keptProject
 		if r.Drop != "" {
 			kept = keptPrompt
 		}
-		return none, fmt.Errorf("%w; %s%s", err, kept, startAgain)
+		return none, "", fmt.Errorf("%w; %s%s", err, kept, startAgain)
 	}
-	return p, nil
+	return p, r.Drop, nil
 }
 
 // check refuses what cannot be done, and says what there is already: the
@@ -275,13 +350,13 @@ func (s starting) check(file string, place project.Place) (project.Project, star
 	}
 	old, err := loadStart(file)
 	if err != nil {
-		return none, old, err
+		return none, old, nothingMade(err)
 	}
 	var holder project.Project
 	held := false
 	if place.Repository != "" {
 		if holder, held, err = s.h.Find(place.Folder); err != nil {
-			return none, old, err
+			return none, old, nothingMade(err)
 		}
 	}
 	same := old.Prompt == textDigest(s.prompt)
@@ -316,6 +391,15 @@ func (s starting) check(file string, place project.Place) (project.Project, star
 		return none, old, err
 	}
 	return none, startRecord{Folder: place.Folder, Prompt: textDigest(s.prompt), Name: name}, nil
+}
+
+// nothingMade says of a refusal that nothing was made, where it does not
+// already.
+func nothingMade(err error) error {
+	if strings.Contains(err.Error(), "nothing was made") {
+		return err
+	}
+	return fmt.Errorf("%w; nothing was made", err)
 }
 
 // addCommands are what a person runs to give a project another text.
