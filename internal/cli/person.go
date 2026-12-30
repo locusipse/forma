@@ -30,7 +30,7 @@ func withGitUsers(input map[string]any, p project.Project, folders ...string) er
 // than the identity.
 func withGitIdentity(input map[string]any, folder string) error {
 	user := project.ReadGitUser(folder)
-	user.Ignore = ""
+	user.Ignore, user.DefaultBranch = "", ""
 	return giveInInput(input, map[string]project.GitUser{folder: user})
 }
 
