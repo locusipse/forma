@@ -326,51 +326,14 @@ func (h Home) AddLink(ref, node, other, item string, pinned bool) (LinkStatus, e
 		return none, err
 	}
 	defer release()
-	n, err := g.Resolve(node)
+	add, err := h.newLink(p, g, node, other, item, pinned)
 	if err != nil {
 		return none, err
 	}
-	if n.IsRecord() || n.Kind == arch.ProductKind || n.Kind == "outside" {
-		return none, fmt.Errorf("%s is of kind %s, which has no requires and cannot hold a link", n.Path, n.Kind)
-	}
-	target, err := h.Get(other)
-	if err != nil {
-		return none, err
-	}
-	if target.ID == p.ID {
-		return none, fmt.Errorf("a link reaches another project, and %s is this one", other)
-	}
-	read := h.sources()
-	from := read.get(target.ID)
-	if from.err != nil {
-		return none, from.err
-	}
-	found, err := from.head.Find(item)
-	if err != nil {
-		var ambiguous *AmbiguousError
-		if errors.As(err, &ambiguous) {
-			ambiguous.Graph = filepath.Join(target.Dir, GraphDir)
-		}
-		if from.uncommitted {
-			err = fmt.Errorf("%w (project %s has changes that are not committed, and they are not read)", err, target.Name)
-		}
-		return none, err
-	}
-	if found.ID == "" {
-		return none, fmt.Errorf("the item %s of project %s has no ID: mint one with forma id --expose %s %s %s, commit it there, then link",
-			found, target.Name, ShellWord(found.Names[0]), ShellWord(filepath.Join(target.Dir, GraphDir)), ShellWord(found.node))
-	}
-	req := arch.Requirement{Project: target.ID, Item: found.ID, Follow: arch.FollowLatest}
-	if pinned {
-		req.Follow = arch.FollowPinned
-	}
-	if slices.ContainsFunc(n.Manifest.Requires, func(r arch.Requirement) bool {
-		return r.Project == req.Project && r.Item == req.Item
-	}) {
+	n, found, target, req, read := add.node, add.item, add.target, add.req, add.read
+	if add.had {
 		return none, fmt.Errorf("%s already links to %s of project %s", n.Path, found, target.Name)
 	}
-	checked := from.latest()
-	req.Checked = &checked
 	rel, err := filepath.Rel(p.Dir, n.File())
 	if err != nil {
 		return none, err
@@ -601,4 +564,64 @@ func writeCommitted(p Project, message string, writes []rewrite) (commitHash str
 		return restore(fmt.Errorf("commit in %s: %w", p.Dir, err))
 	}
 	return quietGit(p.Dir, "rev-parse", "--verify", "HEAD^{commit}")
+}
+
+// A newLink is a link that may be written: the node that holds it, the item it
+// names and the project that exposes it.
+type newLink struct {
+	node   *arch.Node
+	item   Item
+	target Project
+	req    arch.Requirement
+	read   sources
+	had    bool // the node has it already
+}
+
+// newLink checks that a node of g, the graph of p, may link to an item of
+// another project, and makes the requirement. Nothing is written.
+func (h Home) newLink(p Project, g *arch.Graph, node, other, item string, pinned bool) (add newLink, err error) {
+	n, err := g.Resolve(node)
+	if err != nil {
+		return add, err
+	}
+	if n.IsRecord() || n.Kind == arch.ProductKind || n.Kind == "outside" {
+		return add, fmt.Errorf("%s is of kind %s, which has no requires and cannot hold a link", n.Path, n.Kind)
+	}
+	target, err := h.Get(other)
+	if err != nil {
+		return add, err
+	}
+	if target.ID == p.ID {
+		return add, fmt.Errorf("a link reaches another project, and %s is this one", other)
+	}
+	read := h.sources()
+	from := read.get(target.ID)
+	if from.err != nil {
+		return add, from.err
+	}
+	found, err := from.head.Find(item)
+	if err != nil {
+		var ambiguous *AmbiguousError
+		if errors.As(err, &ambiguous) {
+			ambiguous.Graph = filepath.Join(target.Dir, GraphDir)
+		}
+		if from.uncommitted {
+			err = fmt.Errorf("%w (project %s has changes that are not committed, and they are not read)", err, target.Name)
+		}
+		return add, err
+	}
+	if found.ID == "" {
+		return add, fmt.Errorf("the item %s of project %s has no ID: mint one with forma id --expose %s %s %s, commit it there, then link",
+			found, target.Name, ShellWord(found.Names[0]), ShellWord(filepath.Join(target.Dir, GraphDir)), ShellWord(found.node))
+	}
+	req := arch.Requirement{Project: target.ID, Item: found.ID, Follow: arch.FollowLatest}
+	if pinned {
+		req.Follow = arch.FollowPinned
+	}
+	had := slices.ContainsFunc(n.Manifest.Requires, func(r arch.Requirement) bool {
+		return r.Project == req.Project && r.Item == req.Item
+	})
+	checked := from.latest()
+	req.Checked = &checked
+	return newLink{n, found, target, req, read, had}, nil
 }

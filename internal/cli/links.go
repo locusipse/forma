@@ -17,6 +17,7 @@ func linkUsage(w io.Writer) {
 	fmt.Fprintln(w, "       forma link list [--project P] [--json]")
 	fmt.Fprintln(w, "       forma link check [--project P] [--json]")
 	fmt.Fprintln(w, "       forma link move [--project P] <node> <item>")
+	fmt.Fprintln(w, "       forma link replace [--project P] [--try] [--at <commit>] <node> <other project> <old item> [<new item>...]")
 }
 
 // runLink adds, lists, checks and moves the links of a project to items that
@@ -35,6 +36,8 @@ func runLink(args []string, out, errw io.Writer) int {
 		return runLinkReport("link check", args[1:], out, errw, project.Home.CheckLinks)
 	case "move":
 		return runLinkMove(args[1:], out, errw)
+	case "replace":
+		return runLinkReplace(args[1:], out, errw)
 	case "-h", "--help", "help":
 		linkUsage(out)
 		return ExitOK

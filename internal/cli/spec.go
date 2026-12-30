@@ -59,21 +59,7 @@ func runUnitSpecs(args []string, out, errw io.Writer) int {
 		return code
 	}
 	dir := filepath.Join(p.root, filepath.FromSlash(units.SpecDir))
-	keep := map[string]bool{}
-	changed := 0
-	for _, u := range set.Units {
-		path := filepath.Join(p.root, filepath.FromSlash(units.SpecPath(u.Name)))
-		keep[filepath.Base(path)] = true
-		data := set.Spec(u)
-		if old, err := os.ReadFile(path); err == nil && bytes.Equal(old, data) {
-			continue
-		}
-		if err := atomicfile.Write(path, data); err != nil {
-			return fail(errw, err)
-		}
-		changed++
-	}
-	removed, err := removeStaleSpecs(dir, keep)
+	changed, removed, err := writeSpecs(p.root, set)
 	if err != nil {
 		return fail(errw, err)
 	}
@@ -82,6 +68,26 @@ func runUnitSpecs(args []string, out, errw io.Writer) int {
 	}
 	fmt.Fprintf(out, "wrote %s: %d specs, %d changed, %d removed\n", dir, len(set.Units), changed, len(removed))
 	return ExitOK
+}
+
+// writeSpecs writes the spec of every unit of set into the project folder root
+// and removes the spec files that no unit owns.
+func writeSpecs(root string, set *units.Set) (changed int, removed []string, err error) {
+	keep := map[string]bool{}
+	for _, u := range set.Units {
+		path := filepath.Join(root, filepath.FromSlash(units.SpecPath(u.Name)))
+		keep[filepath.Base(path)] = true
+		data := set.Spec(u)
+		if old, err := os.ReadFile(path); err == nil && bytes.Equal(old, data) {
+			continue
+		}
+		if err := atomicfile.Write(path, data); err != nil {
+			return changed, nil, err
+		}
+		changed++
+	}
+	removed, err = removeStaleSpecs(filepath.Join(root, filepath.FromSlash(units.SpecDir)), keep)
+	return changed, removed, err
 }
 
 // removeStaleSpecs removes the Markdown files of dir that are not in keep.

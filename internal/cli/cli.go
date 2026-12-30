@@ -33,6 +33,7 @@ func init() {
 		"fmt":          {"Rewrite the graph's files in one canonical layout and assign missing node ids", runFmt},
 		"config":       {"List, set and check what a person can set for Forma on this machine", runConfig},
 		"check":        {"The structure check: the imports of the code the placement file names must be ones the graph allows", runCheck},
+		"change":       {"Change a project's design whole or not at all: read, try, apply, propose", runChange},
 		"ask":          {"Add one open question to the graph, given as JSON in a file or on the standard input given as -", runAsk},
 		"drop":         {"Put a text in the inbox: a file, or the standard input given as -, kept word for word as a drop in the graph", runDrop},
 		"diagram":      {"Draw the architecture graph, or one opened node of it, as Mermaid", runDiagram},
@@ -51,7 +52,7 @@ func init() {
 		"explorer":     {"Serve the graph of a folder and open it in the browser", runExplorer},
 		".":            {"Open the project of the current directory in the terminal screen; with none, ask to start one or to add to one", runHere},
 		"project":      {"Create, extend, list, open (on the terminal screen) and version projects, each a folder in Forma's home: new, add, list, open, version", runProject},
-		"link":         {"Link a node to an item another project exposes, and check the links: add, list, check, move", runLink},
+		"link":         {"Link a node to an item another project exposes, and check the links: add, list, check, move, replace", runLink},
 		"serve":        {"Serve the graph to a page on 127.0.0.1: a JSON API over the view and the notes, and the files of a built page", runServe},
 		"evals":        {"Write the eval data file generated/evals.json for a workflow runner: every accept line, invariant, promise, budget and contract", runEvals},
 		"results":      {"Load the results file a workflow runner wrote into the view, so a node's eval status can be queried", runResults},
@@ -87,6 +88,7 @@ func Run(args []string, out, errw io.Writer) int {
 		usage(errw)
 		return ExitUsage
 	}
+	recoverProjects(errw)
 	return c.run(args[1:], out, errw)
 }
 

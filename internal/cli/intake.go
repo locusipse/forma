@@ -204,20 +204,25 @@ func readEditSet(raw []byte) (editSet, error) {
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
 		return s, errors.New("there is more than one value")
 	}
-	for i := range s.Edits {
+	tidyEdits(s.Edits)
+	return s, nil
+}
+
+// tidyEdits reads edits as a model gives them.
+func tidyEdits(edits []arch.Edit) {
+	for i := range edits {
 		// a manifest may be given as JSON text, which a reply schema can hold
 		var text string
-		if m := s.Edits[i].Manifest; string(m) == "null" {
-			s.Edits[i].Manifest = nil
+		if m := edits[i].Manifest; string(m) == "null" {
+			edits[i].Manifest = nil
 		} else if json.Unmarshal(m, &text) == nil {
-			s.Edits[i].Manifest = json.RawMessage(strings.TrimSpace(text))
+			edits[i].Manifest = json.RawMessage(strings.TrimSpace(text))
 		}
 		// a model that fills every field gives "" for one it does not use
-		if t := s.Edits[i].Text; t != nil && *t == "" {
-			s.Edits[i].Text = nil
+		if t := edits[i].Text; t != nil && *t == "" {
+			edits[i].Text = nil
 		}
 	}
-	return s, nil
 }
 
 // A markedCopy is a copy of a graph with a set of edits made to it.
