@@ -106,6 +106,46 @@ func Find(ctx context.Context, folder string) (Found, error) {
 
 var errStop = errors.New("stop")
 
+// mostNearby bounds the folders that Nearby looks into.
+const mostNearby = 1000
+
+// Nearby names up to most repositories one or two folders below folder, and
+// reports whether it saw more. It runs no git and takes a short time whatever
+// the folder holds: a repository is a folder with a .git folder, and what is
+// hidden, vendored or past the bound is not looked at.
+func Nearby(folder string, most int) (names []string, more bool) {
+	looked := 0
+	var walk func(rel string, depth int)
+	walk = func(rel string, depth int) {
+		entries, err := os.ReadDir(filepath.Join(folder, rel))
+		if err != nil {
+			return
+		}
+		for _, e := range entries {
+			name := e.Name()
+			sub := filepath.ToSlash(filepath.Join(rel, name))
+			if more || looked >= mostNearby {
+				return
+			}
+			if !e.IsDir() || strings.HasPrefix(name, ".") || slices.Contains(vendored, name) || !plain(sub) {
+				continue
+			}
+			looked++
+			info, err := os.Lstat(filepath.Join(folder, sub, ".git"))
+			switch {
+			case err == nil && info.IsDir() && len(names) == most:
+				more = true
+			case err == nil && info.IsDir():
+				names = append(names, sub)
+			case err != nil && depth == 1:
+				walk(sub, 2)
+			}
+		}
+	}
+	walk("", 1)
+	return names, more
+}
+
 // nested names the repositories of their own that are inside the ones found,
 // as deep as the search goes. It has its own bound, so that large working
 // trees take nothing from the search, and reports whether it reached it.

@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bufio"
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -350,7 +349,6 @@ func runHere(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
-	sayInside(errw)
 	p, claimed, err := h.Find(".")
 	if err != nil {
 		return refuse(errw, err)
@@ -364,10 +362,10 @@ func runHere(args []string, out, errw io.Writer) int {
 }
 
 // shownInside is how many of the repositories inside one are named.
-const shownInside = 5
+const shownInside = 3
 
-// sayInside notes, at the top of a repository that holds others, that what is
-// opened is its own project: the others are not part of it.
+// sayInside notes, at the top of a repository that holds others, which of them
+// a question about the current directory is about.
 func sayInside(errw io.Writer) {
 	dir, err := os.Getwd()
 	if err == nil {
@@ -376,28 +374,26 @@ func sayInside(errw io.Writer) {
 	if err != nil || !project.AtTop(dir) {
 		return
 	}
-	found, err := folder.Find(context.Background(), dir)
-	n := len(found.Repositories)
-	if err != nil || n == 0 {
+	names, more := folder.Nearby(dir, shownInside)
+	if len(names) == 0 {
 		return
 	}
-	var names []string
-	for _, name := range found.Repositories[:min(n, shownInside)] {
-		names = append(names, strconv.Quote(name))
+	for i, name := range names {
+		names[i] = strconv.Quote(name)
 	}
-	more := ""
-	if n > shownInside {
-		more = fmt.Sprintf(" and %d more", n-shownInside)
+	rest := ""
+	if more {
+		rest = " and more"
 	}
-	fmt.Fprintf(errw, "forma: this folder is a repository that holds others (%s%s): this opens its own project, and they are not looked at. "+
-		"To make projects of them, run forma project onboard on a folder of repositories that is in no repository\n",
-		strings.Join(names, ", "), more)
+	fmt.Fprintf(errw, "forma: this repository holds others (%s%s): the question is about this one; for another, run forma . in its folder\n",
+		strings.Join(names, ", "), rest)
 }
 
 // askHere puts the one question about a repository that no project claims, and
 // does what the answer says.
 func askHere(h project.Home, out, errw io.Writer) (project.Project, int) {
 	var none project.Project
+	sayInside(errw)
 	if !isTerminal() {
 		fmt.Fprintln(errw, "forma: no project claims this repository, and standard input is not a terminal to ask on. Run one of:")
 		fmt.Fprintln(errw, "  forma project new")

@@ -502,31 +502,63 @@ func TestProjectVersionAndItemID(t *testing.T) {
 	}
 }
 
-// forma . in a repository that holds others says so: they are not part of what
-// it opens.
-func TestDotSaysThatARepositoryHoldsOthers(t *testing.T) {
+// Before forma . asks about a repository that holds others, it says which the
+// answer is about. An opened project is shown with no such line.
+func TestDotSaysWhichRepositoryIsAskedAbout(t *testing.T) {
 	projectSetup(t)
+	isTerminal = func() bool { return false }
 	top := codeRepo(t, "shop")
 	t.Chdir(top)
-	mustRun(t, "project", "new")
-	if _, _, errw := run("."); strings.Contains(errw, "holds others") {
-		t.Fatalf("with none inside: %q", errw)
-	}
-	for _, name := range []string{"a", "b", "c", "d", "e", "f", "g"} {
-		if out, err := exec.Command("git", "init", "--quiet", filepath.Join(top, "libs", name)).CombinedOutput(); err != nil {
+	initAt := func(path string) {
+		t.Helper()
+		if out, err := exec.Command("git", "init", "--quiet", filepath.Join(top, path)).CombinedOutput(); err != nil {
 			t.Fatal(err, string(out))
 		}
 	}
-	code, _, errw := run(".")
-	want := `forma: this folder is a repository that holds others ("libs/a", "libs/b", "libs/c", "libs/d", "libs/e" and 2 more): ` +
-		"this opens its own project, and they are not looked at. " +
-		"To make projects of them, run forma project onboard on a folder of repositories that is in no repository\n"
-	if code != ExitOK || errw != want {
-		t.Fatalf("exit %d\n%q\n%q", code, errw, want)
+	said := func() string {
+		t.Helper()
+		_, _, errw := run(".")
+		line, _, _ := strings.Cut(errw, "\n")
+		if !strings.Contains(line, "holds others") {
+			return ""
+		}
+		return line
 	}
-	// Below the top, nothing is said.
+	// What is not looked for: hidden and vendored folders, a .git file as of
+	// a submodule or worktree, and what is further down.
+	initAt(".cache/x")
+	initAt("vendor/x")
+	initAt("a/b/c")
+	if err := os.MkdirAll(filepath.Join(top, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(top, "sub", ".git"), []byte("gitdir: elsewhere\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if line := said(); line != "" {
+		t.Fatalf("with none to name: %q", line)
+	}
+	initAt("libs/a")
+	want := `forma: this repository holds others ("libs/a"): the question is about this one; for another, run forma . in its folder`
+	if line := said(); line != want {
+		t.Fatalf("got  %q\nwant %q", line, want)
+	}
+	for _, path := range []string{"libs/b", "libs/c", "web"} {
+		initAt(path)
+	}
+	want = `forma: this repository holds others ("libs/a", "libs/b", "libs/c" and more): the question is about this one; for another, run forma . in its folder`
+	if line := said(); line != want {
+		t.Fatalf("got  %q\nwant %q", line, want)
+	}
 	t.Chdir(filepath.Join(top, "libs"))
-	if _, _, errw := run("."); strings.Contains(errw, "holds others") {
-		t.Fatalf("below the top: %q", errw)
+	if line := said(); line != "" {
+		t.Fatalf("below the top: %q", line)
+	}
+	// With a project, one of the inner repositories among its own, nothing.
+	t.Chdir(top)
+	mustRun(t, "project", "new")
+	mustRun(t, "project", "add", "shop", filepath.Join(top, "libs", "a"))
+	if code, _, errw := run("."); code != ExitOK || errw != "" {
+		t.Fatalf("exit %d %q", code, errw)
 	}
 }
