@@ -311,7 +311,8 @@ It makes a project of the folder's repository, puts the prompt into the inbox
 as a drop named `prompt`, commits that drop and starts the
 [intake](../../loops/README.md#intake) of it, which is shown as `forma intake`
 shows it. Where the folder is in no repository it makes an empty one, with no
-commit, and says so. `--max-cost` bounds intake (default 10 USD, 0.05 to 50).
+commit, and says so. That repository and the project's start on your git
+`init.defaultBranch`. `--max-cost` bounds intake (default 10 USD, 0.05 to 50).
 The limit is printed when a run is started, shown while a model works and said
 again when the screen is closed. An intake that is joined keeps the limit it was
 started with, and that one is shown.
@@ -342,7 +343,8 @@ that was moved or renamed counts as a new one.
 each its path, remote, last commit, size, languages, the start of its README and
 the project that has it; which require which, as build files state it (Go, npm,
 Cargo, Python, CMake, Zig, Git submodules); and what was skipped. A repository
-is read at its last commit; nothing of it is run or written.
+is read at its last commit; nothing of it is run or written. A project made from
+the folder, by a run too, starts on your git `init.defaultBranch`.
 
 `forma project make <folder> <file|->` takes the projects to make:
 
@@ -452,6 +454,10 @@ then Enter. Any other answer, an empty one or the end of input does nothing and
 exits 1. When standard input is not a terminal it does not ask: it prints
 `forma project new` and `forma project add <project>`, changes nothing and
 exits 1. Outside a git repository it changes nothing and exits 1.
+
+At the top of a repository that holds others, `forma .`
+first names them on the error stream: they are not part of what it opens. A
+submodule is not counted.
 
 ## Drawing a project's graph from its code
 
