@@ -14,6 +14,7 @@ program runs on macOS and Linux.
 |---|---|
 | `forma .` | Opens the project of the current directory on the [terminal screen](#the-terminal-screen) |
 | `forma project new [--name N] [--as REPO] [dir]` | Creates a project from the repository `dir` is in |
+| `forma project start [--name N] [--max-cost USD] [--file FILE \| prompt...]` | [Starts a project from a prompt](#a-project-from-a-prompt): makes it, drops the prompt into it and starts intake |
 | `forma project add [--as REPO] <project> [dir]` | Adds that repository to a project, given by ID or name |
 | `forma project list [--json]` | Lists the projects with their IDs, folders, repositories and paths |
 | `forma project open [--no-open] [--port N] [--page DIR] <project>` | Opens a project on the [terminal screen](#the-terminal-screen) |
@@ -290,6 +291,51 @@ them, commit them, and delete `.forma/change.json`.
 Nothing is written through a link: `apply` refuses a file that is one or is in a
 linked folder (`files-changed`).
 
+## A project from a prompt
+
+`forma project start` is run in the folder that is to become a project:
+
+```sh
+forma project start a till for a small shop
+forma project start --file idea.md
+```
+
+The prompt is the words given, joined by one space, the file, or else the
+standard input (also the word `-` alone). It is kept byte for byte, and may be
+at most 100000 bytes as intake sends it to a model, where each line and quote
+counts for more than itself. A text that starts with a dash, or holds a word
+that does, is read as a flag among the words: give it with `--file` or on
+standard input, as a program that calls this command should always do.
+
+It makes a project of the folder's repository, puts the prompt into the inbox
+as a drop named `prompt`, commits that drop and starts the
+[intake](../../loops/README.md#intake) of it, which is shown as `forma intake`
+shows it. Where the folder is in no repository it makes an empty one, with no
+commit, and says so. `--max-cost` bounds intake (default 10 USD, 0.05 to 50).
+The limit is printed when a run is started, shown while a model works and said
+again when the screen is closed. An intake that is joined keeps the limit it was
+started with, and that one is shown.
+
+Everything that can be refused is checked before anything is made: the prompt,
+Centurion and Claude Code, git's identity, the name and the folder. In a
+repository it is run at the root; a linked worktree counts as its main
+repository. No repository is made of the root of the file system, your home
+folder or one that holds it, a folder inside Forma's home or that holds it, a
+folder that holds repositories or more than 20000 folders, or one with a
+repository that git cannot read: run `git init` there yourself where that is
+meant.
+
+What was done for a folder is recorded under `start/` in Forma's home. After a
+stop or a failure, the same command with the same prompt goes on, and makes no
+second project or drop; while intake is active it joins it. Ctrl-C while the
+project is made stops before intake starts. Another prompt is not added: the
+command says to use `forma drop --commit` and `forma intake`, and commits the
+first prompt if that was not done. Where the first start was cut short before
+its prompt was kept, the new prompt is taken. A repository that another project
+holds is refused. A prompt that is already a proposal, or was accepted, is said
+to be so, and starts no intake unless the inbox has another new drop. A folder
+that was moved or renamed counts as a new one.
+
 ## Projects from a folder of repositories
 
 `forma project scan <folder>` reads the Git repositories below a folder: for
@@ -347,7 +393,9 @@ the active one of the same folder or projects, and show it. They need what the
 in. `--run <ID>` shows a run, `--stop` stops the active one; what you approved
 stays. A run that is joined keeps the options it was started with. A repair is
 found by any of its projects: one that asks for links of only some of them
-joins it, and one that would repair more is not started beside it. Nothing is changed before you approve it. Planar is told of new
+joins it, and one that would repair more is not started beside it. `--stop`
+stops every repair that has one of the projects asked about, also for its other
+projects, and names them all. Nothing is changed before you approve it. Planar is told of new
 projects when it is installed, and is not needed.
 
 ### Onboard a folder

@@ -54,7 +54,7 @@ func init() {
 		"green":        {"Say whether a node and all under it, or the whole graph, has no mechanical gap, no open question or proposal, and current specs; the judged gaps are not part of it", runGreen},
 		"explorer":     {"Serve the graph of a folder and open it in the browser", runExplorer},
 		".":            {"Open the project of the current directory in the terminal screen; with none, ask to start one or to add to one", runHere},
-		"project":      {"Create, extend, list, open (on the terminal screen) and version projects, each a folder in Forma's home: new, add, list, open, version, scan, make, onboard", runProject},
+		"project":      {"Create, extend, list, open (on the terminal screen) and version projects, each a folder in Forma's home: new, start, add, list, open, version, scan, make, onboard", runProject},
 		"link":         {"Link a node to an item another project exposes, and check the links: add, list, check, move, replace", runLink},
 		"serve":        {"Serve the graph to a page on 127.0.0.1: a JSON API over the view and the notes, and the files of a built page", runServe},
 		"evals":        {"Write the eval data file generated/evals.json for a workflow runner: every accept line, invariant, promise, budget and contract", runEvals},

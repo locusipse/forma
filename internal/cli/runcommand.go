@@ -41,7 +41,9 @@ const centurionAt = "https://github.com/locusipse/centurion"
 type runCommand struct {
 	// covers, when set, are the projects that the run is to be of: it is found
 	// by any of them in its input's "projects", not by "project".
-	covers   []string
+	covers []string
+	// nameOf is the name of a project that such a run is of.
+	nameOf   func(id string) string
 	word     string // the command: forma <word>
 	a        string // the word with its article, such as "An extract"
 	noun     string // the word as a sentence starts with it
@@ -55,6 +57,13 @@ type runCommand struct {
 	// before is asked, with the home's lock held, before a run is started when
 	// none is active. done says there is nothing to start. Optional.
 	before func() (done bool, code int)
+	// ctx, when set, is what an interrupt has ended already: nothing is started
+	// after one.
+	ctx context.Context
+	// told, when set, is told of the run that is shown, with its input, and
+	// whether it was active already. It gives what the run screen says while a
+	// model works, and what is said when the screen is closed.
+	told func(input json.RawMessage, joined bool) (progress, lasts string)
 }
 
 // signals ends the context on an interrupt.
@@ -143,6 +152,7 @@ type shownRun struct {
 	id      string
 	name    string
 	started time.Time
+	input   json.RawMessage // of a run that was started or joined
 }
 
 // joinOrStart writes the folder of workflows and gives the active run of the
@@ -179,7 +189,7 @@ func (r runCommand) joinOrStart(ctx context.Context, c *centurion.Centurion, con
 				strings.ToLower(r.a[:1])+r.a[1:], r.word, active[0].ID)
 			return run, false, ExitProblems
 		}
-		run.id, run.started = active[0].ID, active[0].Created
+		run.id, run.started, run.input = active[0].ID, active[0].Created, active[0].Input
 		return run, true, ExitOK
 	}
 	if r.before != nil {
@@ -207,6 +217,9 @@ func (r runCommand) joinOrStart(ctx context.Context, c *centurion.Centurion, con
 		return run, false, fail(errw, fmt.Errorf("start %s: %w", r.word, err))
 	}
 	run.id, run.started = made.ID, made.Created
+	if run.input, err = json.Marshal(input); err != nil {
+		return run, false, fail(errw, err)
+	}
 	return run, false, ExitOK
 }
 
@@ -332,7 +345,17 @@ func (r runCommand) stop(ctx context.Context, c *centurion.Centurion, conn *cent
 		}
 	}
 	for _, run := range active {
-		fmt.Fprintf(out, "Stopped the %s of %s (run %s). %s\n", r.word, p.Name, run.ID, r.stopped)
+		// A run of several projects stops for all of them, also those that
+		// were not asked about.
+		name := p.Name
+		if r.covers != nil && r.nameOf != nil {
+			var names []string
+			for _, id := range projectsOf(run) {
+				names = append(names, r.nameOf(id))
+			}
+			name = strings.Join(names, ", ")
+		}
+		fmt.Fprintf(out, "Stopped the %s of %s (run %s). %s\n", r.word, name, run.ID, r.stopped)
 	}
 	return ExitOK
 }

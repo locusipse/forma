@@ -243,8 +243,9 @@ type Limits struct {
 }
 
 // Pages words a plan for the person, in as many questions as it takes: none
-// of it is cut.
-func (f *Facts) Pages(plan Plan, limits Limits) []string {
+// of it is cut. show is how a text reads where it is asked; a question is
+// measured as shown.
+func (f *Facts) Pages(plan Plan, limits Limits, show func(string) string) []string {
 	members := 0
 	for _, p := range plan.Projects {
 		members += len(p.Members)
@@ -285,13 +286,33 @@ func (f *Facts) Pages(plan Plan, limits Limits) []string {
 	var pages []string
 	page := ""
 	for _, line := range lines {
-		if page != "" && len(page)+len(line)+1 > maxPage {
-			pages = append(pages, page)
-			page = ""
+		for _, part := range parts(line, show) {
+			if page != "" && len(page)+len(part)+1 > maxPage {
+				pages = append(pages, page)
+				page = ""
+			}
+			page += part + "\n"
 		}
-		page += line + "\n"
 	}
 	return append(pages, page)
+}
+
+// parts is a line as shown, in pieces that a question each holds.
+func parts(line string, show func(string) string) []string {
+	if shown := show(line); len(shown) <= maxPage {
+		return []string{shown}
+	}
+	var out []string
+	part := ""
+	for _, r := range line {
+		next := show(string(r))
+		if len(part)+len(next) > maxPage {
+			out = append(out, part)
+			part = ""
+		}
+		part += next
+	}
+	return append(out, part)
 }
 
 // Question asks which projects to extract.

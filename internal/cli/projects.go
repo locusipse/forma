@@ -18,6 +18,7 @@ var isTerminal = func() bool { return terminal(os.Stdin) }
 
 func projectUsage(w io.Writer) {
 	fmt.Fprintln(w, "Usage: forma project new [--name N] [--as REPO] [dir]")
+	fmt.Fprintln(w, "       forma project start [--name N] [--max-cost USD] [--file FILE | prompt...]")
 	fmt.Fprintln(w, "       forma project add [--as REPO] <project> [dir]")
 	fmt.Fprintln(w, "       forma project list [--json]")
 	fmt.Fprintln(w, "       forma project open [--no-open] [--port N] [--page DIR] <project>")
@@ -44,6 +45,8 @@ func runProject(args []string, out, errw io.Writer) int {
 		return runProjectScan(args[1:], out, errw)
 	case "make":
 		return runProjectMake(args[1:], out, errw)
+	case "start":
+		return runProjectStart(args[1:], out, errw)
 	case "onboard":
 		return runProjectOnboard(args[1:], out, errw)
 	case "open":

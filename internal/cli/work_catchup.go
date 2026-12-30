@@ -391,8 +391,8 @@ func catchUpChecked(h project.Home, x catchUpDraft) (behindProject, []arch.Edit,
 	if _, err := tryLinks("try", b.Project, b.request(x, edits)); err != nil {
 		return b, nil, workChecked{Refused: "forma refuses it: " + line(err.Error(), 2000)}, nil
 	}
-	summary := marked(b.summary(x, rows))
-	if len(summary) > maxSummary {
+	summary, fits := toShow(b.summary(x, rows))
+	if !fits {
 		return b, nil, workChecked{Refused: "it is too long to show whole: change less"}, nil
 	}
 	return b, edits, workChecked{OK: true, Summary: summary}, nil

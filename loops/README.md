@@ -223,6 +223,10 @@ centurion gate approve <run>                           # a change set
 centurion gate reject <run> --reason "..."
 ```
 
+In a folder that is to become a project,
+[`forma project start`](../docs/guides/projects.md#a-project-from-a-prompt) makes
+the project, drops a prompt and starts this loop, in one command.
+
 `forma intake` with a drop prints that drop, as before; with none it starts the
 loop, or comes back to the active one. A run costs at most `--max-cost` USD (10
 unless given; 0.05 to 50), and each model turn at most 2 USD. A drop takes one or
