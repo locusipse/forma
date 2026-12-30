@@ -54,6 +54,9 @@ type Planned struct {
 	Existing bool     `json:"existing,omitempty"`
 	Members  []Member `json:"members"`
 	Why      string   `json:"why,omitempty"`
+	// What extracting it is guessed to take, where it was estimated.
+	Turns    int     `json:"turns,omitempty"`
+	Estimate float64 `json:"estimate_usd,omitempty"`
 }
 
 // Link is a requirement between two projects and where it comes from.
