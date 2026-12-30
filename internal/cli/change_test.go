@@ -123,12 +123,15 @@ func TestChangeApplyIsOneCommitAndAskedAgainIsDone(t *testing.T) {
 	if !again.Before || again.Commit != a.Commit || gitOut(t, p.site.Dir, "rev-parse", "HEAD") != a.Commit {
 		t.Fatalf("again: %+v", again)
 	}
-	// Once a person changed what it wrote, the request is stale and not made again.
+	// Once a person changed what it wrote, it is answered as done before and
+	// not made again.
 	replaceIn(t, p.second, "Keeps the loans.", "Keeps the books.")
 	commitAll(t, p.site)
-	stale := change(t, ExitProblems, "change", "apply", req)
-	if stale.Refused != refusedGraph || !strings.Contains(readFile(t, p.second), "Keeps the books.") {
-		t.Fatalf("stale: %+v", stale)
+	head := gitOut(t, p.site.Dir, "rev-parse", "HEAD")
+	done := change(t, ExitOK, "change", "apply", req)
+	if !done.Before || !done.ChangedSince || done.Commit != a.Commit || gitOut(t, p.site.Dir, "rev-parse", "HEAD") != head ||
+		!strings.Contains(readFile(t, p.second), "Keeps the books.") {
+		t.Fatalf("done: %+v", done)
 	}
 }
 
@@ -255,8 +258,19 @@ func killAt(t *testing.T, after bool, args ...string) {
 	if after {
 		then = fmt.Sprintf("%q \"$@\"; ", real)
 	}
+	killWith(t, then+"kill -9 $PPID; exit 1", args...)
+}
+
+// killWith runs forma as a process of its own, with a git that does at its
+// commit what the shell line says.
+func killWith(t *testing.T, atCommit string, args ...string) {
+	t.Helper()
+	real, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
 	dir := t.TempDir()
-	script := fmt.Sprintf("#!/bin/sh\nfor a in \"$@\"; do if [ \"$a\" = commit ]; then %skill -9 $PPID; exit 1; fi; done\nexec %q \"$@\"\n", then, real)
+	script := fmt.Sprintf("#!/bin/sh\nfor a in \"$@\"; do if [ \"$a\" = commit ]; then %s; fi; done\nexec %q \"$@\"\n", atCommit, real)
 	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -312,6 +326,9 @@ func TestChangeCutShortKeepsWhatAPersonWrote(t *testing.T) {
 	replaceIn(t, p.second, "Keeps the loans.", "Mine.")
 	before := designState(t, p.site)
 	a := change(t, ExitProblems, "change", "apply", req)
+	if !strings.Contains(a.Why, "change.json") || !strings.Contains(a.Why, "delete") {
+		t.Fatalf("no way out in %q", a.Why)
+	}
 	if a.Refused != refusedCutShort || designState(t, p.site) != before || !strings.Contains(readFile(t, p.second), "Mine.") {
 		t.Fatalf("%+v\n%s", a, designState(t, p.site))
 	}

@@ -108,6 +108,21 @@ func TestProjectsAreMadeFromAFolder(t *testing.T) {
 	if len(again.Made) != 2 || !again.Requires[0].Kept || heads() != before {
 		t.Fatalf("%+v", again)
 	}
+	// A note that a person has since edited is not committed for them.
+	notes, err := filepath.Glob(shop + "/graph/DROP-*/text.md")
+	if err != nil || len(notes) != 1 {
+		t.Fatal(notes, err)
+	}
+	replaceIn(t, notes[0], "This project", "Mine: this project")
+	made(ExitOK, w, plan(scan.Digest))
+	if heads() != before {
+		t.Fatal("a person's edit was committed")
+	}
+	// A key that is not known is refused, and nothing is made of it.
+	odd := requestFile(t, map[string]any{"digset": "x", "projects": []any{}})
+	if code, out, _ := run("project", "make", w, odd); code != ExitProblems || !strings.Contains(out, "digset") {
+		t.Fatal(code, out)
+	}
 	// A project that cannot be made does not stop another.
 	for _, name := range []string{"one", "two"} {
 		dir := filepath.Join(root, "x", name)
@@ -125,5 +140,30 @@ func TestProjectsAreMadeFromAFolder(t *testing.T) {
 	}))
 	if len(part.Failed) != 1 || part.Failed[0].Project != "taken" || len(part.Made) != 1 || part.Made[0].Name != "fine" || part.Requires[0].Kept {
 		t.Fatalf("%+v", part)
+	}
+}
+
+// With a limit a run does one part at least and says what is left, so that a
+// caller whose steps end after a while runs it until nothing is.
+func TestProjectsAreMadeWithinALimit(t *testing.T) {
+	root := folderOfRepos(t)
+	plan := requestFile(t, map[string]any{"projects": []map[string]any{
+		{"name": "shop", "repositories": []string{"api"}}, {"name": "web", "repositories": []string{"web"}}, {"name": "lib.go", "repositories": []string{"lib.go"}},
+	}})
+	for runs := 1; ; runs++ {
+		code, out, errw := run("project", "make", "--limit", "1ns", root+"/w", plan)
+		var a makeAnswer
+		if err := json.Unmarshal([]byte(out), &a); err != nil {
+			t.Fatal(code, err, out, errw)
+		}
+		if !a.More {
+			if code != ExitOK || runs != 4 || len(a.Made) != 3 || len(a.Requires) != 1 || !a.Requires[0].Kept {
+				t.Fatalf("run %d: %d %+v", runs, code, a)
+			}
+			return
+		}
+		if code != ExitProblems || runs > 4 || !strings.Contains(errw, "forma: ") {
+			t.Fatalf("run %d: %d %s %+v", runs, code, errw, a)
+		}
 	}
 }

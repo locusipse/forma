@@ -68,6 +68,9 @@ func (s *server) addLinks(view *graphView) error {
 	if !project.IsFolder(s.p.root) {
 		return nil
 	}
+	if err := settled(s.p.root, s.logw); err != nil {
+		return err
+	}
 	g, _, err := arch.Load(s.p.dir)
 	if err != nil {
 		return err
@@ -173,6 +176,10 @@ func (s *server) other(id string) (*server, int, error) {
 // otherNotes lists the notes of another project as they are stored: they are
 // not checked against its graph, which would write to them.
 func (s *server) otherNotes(w http.ResponseWriter, r *http.Request) {
+	if err := settled(s.p.root, s.logw); err != nil {
+		s.refuse(w, err)
+		return
+	}
 	g, _, err := arch.Load(s.p.dir)
 	if err != nil {
 		s.fail(w, err)

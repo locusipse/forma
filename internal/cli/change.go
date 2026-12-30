@@ -23,6 +23,7 @@ import (
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/atomicfile"
 	"github.com/locusipse/forma/internal/impact"
+	"github.com/locusipse/forma/internal/patch"
 	"github.com/locusipse/forma/internal/project"
 	"github.com/locusipse/forma/internal/units"
 )
@@ -60,18 +61,20 @@ type changeAnswer struct {
 	Folder  string `json:"folder"`
 	Applied bool   `json:"applied"`
 	// Before says that the same request was applied earlier and still stands.
-	Before   bool               `json:"before,omitempty"`
-	Commit   string             `json:"commit,omitempty"`
-	Graph    string             `json:"graph"`
-	Proposal string             `json:"proposal,omitempty"`
-	Name     string             `json:"name,omitempty"`
-	Existed  bool               `json:"existed,omitempty"`
-	Files    []string           `json:"files"`
-	Links    []project.LinkDone `json:"links"`
-	Specs    []string           `json:"specs"` // the spec files written
-	Impact   *impact.Report     `json:"impact,omitempty"`
-	Warnings []string           `json:"warnings"`
-	Green    json.RawMessage    `json:"green,omitempty"`
+	Before bool `json:"before,omitempty"`
+	// ChangedSince says, with Before, that a file it wrote has changed since.
+	ChangedSince bool               `json:"changed_since,omitempty"`
+	Commit       string             `json:"commit,omitempty"`
+	Graph        string             `json:"graph"`
+	Proposal     string             `json:"proposal,omitempty"`
+	Name         string             `json:"name,omitempty"`
+	Existed      bool               `json:"existed,omitempty"`
+	Files        []string           `json:"files"`
+	Links        []project.LinkDone `json:"links"`
+	Specs        []string           `json:"specs"` // the spec files written
+	Impact       *impact.Report     `json:"impact,omitempty"`
+	Warnings     []string           `json:"warnings"`
+	Green        json.RawMessage    `json:"green,omitempty"`
 }
 
 // A changeRefused is the answer when nothing is written.
@@ -198,6 +201,14 @@ func changeProject(named string, errw io.Writer) (project.Home, project.Project,
 	if err != nil {
 		return h, p, fail(errw, err)
 	}
+	// One that was cut short from another home is noted there and not here.
+	note, err := h.RecoverDir(p.Dir)
+	if note != "" {
+		fmt.Fprintln(errw, "forma:", note)
+	}
+	if err != nil {
+		fmt.Fprintln(errw, "forma:", err) // the command refuses where it matters
+	}
 	return h, p, ExitOK
 }
 
@@ -239,7 +250,7 @@ func newAnswer(p project.Project) *changeAnswer {
 // change of it is half made and, with all, a commit holds every file of it.
 func committedGraph(dir string, all bool) error {
 	if project.CutShort(dir) {
-		return fmt.Errorf("%w in %s", project.ErrCutShort, dir)
+		return project.CutShortError(dir)
 	}
 	dirty, err := project.Uncommitted(dir, project.GraphDir)
 	if err == nil && dirty && all {
@@ -262,6 +273,12 @@ func (a *changeAnswer) sameGraph(folder, wanted string) error {
 		return refused(refusedGraph, "the graph is not the one the change was made for: its hash is %s, not %s", now, wanted)
 	}
 	return nil
+}
+
+// doneBefore answers a request that commit made earlier.
+func (a *changeAnswer) doneBefore(folder, commit string, stands bool) (*changeAnswer, error) {
+	a.Applied, a.Before, a.ChangedSince, a.Commit = true, true, !stands, commit
+	return a, a.sameGraph(folder, "")
 }
 
 func tryDesign(h project.Home, p project.Project, req changeRequest) (*changeAnswer, error) {
@@ -294,16 +311,22 @@ func applyDesign(h project.Home, p project.Project, req changeRequest) (*changeA
 	defer unlock()
 	a := newAnswer(p)
 	if project.CutShort(p.Dir) {
-		return nil, fmt.Errorf("%w in %s", project.ErrCutShort, p.Dir)
+		return nil, project.CutShortError(p.Dir)
 	}
 	// Asked again, as after a caller that was stopped before it had the answer.
-	made, err := project.MadeBefore(p.Dir, trailer)
+	made, stands, err := project.MadeBefore(p.Dir, trailer)
 	if err != nil {
 		return nil, err
 	}
 	if made != "" {
-		a.Applied, a.Before, a.Commit = true, true, made
-		return a, a.sameGraph(p.Dir, "")
+		now, err := graphHash(p.Dir)
+		if err != nil {
+			return nil, err
+		}
+		// With the design back where the request found it, it is applied again.
+		if stands || req.Graph != now {
+			return a.doneBefore(p.Dir, made, stands)
+		}
 	}
 	if req.Graph == "" {
 		return nil, refused(refusedGraph, `apply takes the "graph" hash that the change was made for: forma change read and try give it`)
@@ -330,7 +353,7 @@ func applyDesign(h project.Home, p project.Project, req changeRequest) (*changeA
 			message += ": " + req.Name
 		}
 	}
-	if a.Commit, err = project.Install(p.Dir, message+"\n\n"+trailer, d.writes); err != nil {
+	if a.Commit, err = h.Install(p.Dir, message+"\n\n"+trailer, d.writes); err != nil {
 		return nil, err
 	}
 	h.TellLinks(p)
@@ -703,7 +726,7 @@ func proposeDesign(h project.Home, p project.Project, req changeRequest) (*chang
 	}
 	defer unlock()
 	if project.CutShort(p.Dir) {
-		return nil, fmt.Errorf("%w in %s", project.ErrCutShort, p.Dir)
+		return nil, project.CutShortError(p.Dir)
 	}
 	a := newAnswer(p)
 	folder, err := os.MkdirTemp("", "forma-propose-*")
@@ -743,7 +766,15 @@ func proposeDesign(h project.Home, p project.Project, req changeRequest) (*chang
 			return a, a.sameGraph(p.Dir, "")
 		}
 	}
-	if err := a.sameGraph(before, req.Graph); err != nil {
+	// The hash change read gives is that of the files on disk, which may hold
+	// what is not committed; the proposal is made from the last commit.
+	wanted := req.Graph
+	if disk, err := graphHash(p.Dir); err != nil {
+		return nil, err
+	} else if wanted == disk {
+		wanted = ""
+	}
+	if err := a.sameGraph(before, wanted); err != nil {
 		return nil, err
 	}
 	was, err := designOf(before, "the project's graph")
@@ -799,7 +830,7 @@ func proposeDesign(h project.Home, p project.Project, req changeRequest) (*chang
 	if message == "" {
 		message = "Propose: " + name
 	}
-	if a.Commit, err = project.Install(p.Dir, message, writes); err != nil {
+	if a.Commit, err = h.Install(p.Dir, message, writes); err != nil {
 		return nil, err
 	}
 	return a, nil
@@ -811,6 +842,11 @@ func keepNode(folder string, n *arch.Node, message string) (string, error) {
 	files := []string{path.Join(project.GraphDir, n.ID, arch.NodeManifestFile)}
 	for _, f := range n.Manifest.Files {
 		files = append(files, path.Join(project.GraphDir, n.ID, f.Path))
+	}
+	// Only a node that was written and not yet committed: what a person has
+	// since done to one is theirs to commit.
+	if _, sum, err := project.AtHead(folder, files[0]); err != nil || sum != patch.None {
+		return "", err
 	}
 	was := project.Head(folder)
 	if err := project.CommitFiles(folder, message, files...); err != nil {
@@ -939,6 +975,24 @@ func readDesign(p project.Project, only []string) (readAnswer, error) {
 	return a, nil
 }
 
+// settled ends a change of the folder that was cut short, for a reader: it
+// does not wait for a command that is at work, and fails while the folder may
+// be half changed.
+func settled(folder string, errw io.Writer) error {
+	if !project.CutShort(folder) {
+		return nil
+	}
+	h, err := project.DefaultHome()
+	if err != nil {
+		return err
+	}
+	note, err := h.RecoverIfFree(folder)
+	if note != "" {
+		fmt.Fprintln(errw, "forma:", note)
+	}
+	return err
+}
+
 // recoverProjects ends the changes of projects of the home that were cut short,
 // before a command reads them.
 func recoverProjects(errw io.Writer) {
@@ -1012,14 +1066,12 @@ func replaceLink(h project.Home, p project.Project, node, other, old string, nex
 			if err != nil {
 				return nil, err
 			}
-			made, err := project.MadeBefore(p.Dir, trailer)
+			made, stands, err := project.MadeBefore(p.Dir, trailer)
 			if err != nil {
 				return nil, err
 			}
 			if made != "" {
-				a := newAnswer(p)
-				a.Applied, a.Before, a.Commit = true, true, made
-				return a, a.sameGraph(p.Dir, "")
+				return newAnswer(p).doneBefore(p.Dir, made, stands)
 			}
 		}
 		return nil, refused(refusedLinks, "%s has %d links to %q of %q", n.Path, len(found), old, other)

@@ -301,6 +301,10 @@ type problemJSON struct {
 // other error is a failure of the server.
 func (s *server) refuse(w http.ResponseWriter, err error) {
 	var refused *lintErrors
+	if errors.Is(err, project.ErrCutShort) {
+		respondError(w, http.StatusServiceUnavailable, err.Error())
+		return
+	}
 	if !errors.As(err, &refused) {
 		s.fail(w, err)
 		return
@@ -335,6 +339,9 @@ func (s *server) fail(w http.ResponseWriter, err error) {
 // built again, once, from a new reading. A graph with lint errors is the
 // error *lintErrors. The caller holds s.mu.
 func (s *server) answer(name string, args ...string) (store.Snapshot, []byte, error) {
+	if err := settled(s.p.root, s.logw); err != nil {
+		return store.Snapshot{}, nil, err
+	}
 	for attempt := 0; ; attempt++ {
 		snap, err := s.p.ensureRows(s.snap, s.logw)
 		if err != nil {
@@ -695,6 +702,10 @@ func (s *server) apiNotes(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if err := settled(s.p.root, s.logw); err != nil {
+		s.refuse(w, err)
+		return
+	}
 	g, problems, err := arch.Load(s.p.dir)
 	if err != nil {
 		s.fail(w, err)

@@ -5,17 +5,21 @@ package cli
 // projects against it and makes them. A repository is only read.
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/locusipse/forma/internal/patch"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/folder"
@@ -61,6 +65,8 @@ type makeAnswer struct {
 	Failed   []notMade     `json:"failed"`
 	Requires []requirement `json:"requires"`
 	Skipped  []string      `json:"skipped"`
+	// More says that the time of --limit was up: run the plan again.
+	More bool `json:"more,omitempty"`
 }
 
 type madeProject struct {
@@ -154,6 +160,7 @@ func runProjectScan(args []string, out, errw io.Writer) int {
 func runProjectMake(args []string, out, errw io.Writer) int {
 	fs := newFlags("project make", "<folder> <file | ->", errw)
 	try := fs.Bool("try", false, "check the plan and say what it would make, and make nothing")
+	limit := fs.Duration("limit", 0, "start no further part after this long, such as 3m, and answer \"more\": run the plan again (default: no limit)")
 	usage := fs.Usage
 	fs.Usage = func() {
 		usage()
@@ -187,7 +194,15 @@ func runProjectMake(args []string, out, errw io.Writer) int {
 		return ExitProblems
 	}
 	var proposal folder.Proposal
-	if err := json.Unmarshal(raw, &proposal); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	err = dec.Decode(&proposal)
+	if err == nil {
+		if _, more := dec.Token(); !errors.Is(more, io.EOF) {
+			err = errors.New("there is more than one value")
+		}
+	}
+	if err != nil {
 		return refuse("plan", fmt.Sprintf("the plan cannot be read: %v", err))
 	}
 	h, err := openHome(errw)
@@ -211,13 +226,13 @@ func runProjectMake(args []string, out, errw io.Writer) int {
 		a.Plan = &plan
 		return writeAnswer(a, out, errw)
 	}
-	if err := makePlan(h, f, plan, &a); err != nil {
+	if err := makePlan(h, f, plan, &a, *limit, errw); err != nil {
 		return fail(errw, err)
 	}
 	if code := writeAnswer(a, out, errw); code != ExitOK {
 		return code
 	}
-	if len(a.Failed) > 0 || slices.ContainsFunc(a.Requires, func(r requirement) bool { return !r.Kept }) {
+	if a.More || len(a.Failed) > 0 || slices.ContainsFunc(a.Requires, func(r requirement) bool { return !r.Kept }) {
 		return ExitProblems
 	}
 	return ExitOK
@@ -226,16 +241,31 @@ func runProjectMake(args []string, out, errw io.Writer) int {
 // makePlan makes the projects of a plan and keeps its requirements. Each part
 // is looked for before it is made, so that a plan carried out again, or one cut
 // short at any point, goes on with no duplicate. A project that cannot be made
-// does not stop the others.
-func makePlan(h project.Home, f *folder.Facts, plan folder.Plan, a *makeAnswer) error {
+// does not stop the others. With a limit, no further part is started once it is
+// up and one has been made, so that each run gets further.
+func makePlan(h project.Home, f *folder.Facts, plan folder.Plan, a *makeAnswer, limit time.Duration, errw io.Writer) error {
+	start, worked := time.Now(), false
+	up := func() bool { return limit > 0 && worked && time.Since(start) > limit }
 	projects, _, err := h.List()
 	if err != nil {
 		return err
 	}
-	failed := map[string]string{}
-	for _, p := range plan.Projects {
-		if err := makeProject(h, p, projects); err != nil {
+	failed, later := map[string]string{}, map[string]bool{}
+	for i, p := range plan.Projects {
+		lacking := slices.ContainsFunc(p.Members, func(m folder.Member) bool {
+			return !slices.ContainsFunc(projects, func(x project.Project) bool { return holds(x, m.Dir) })
+		})
+		if lacking && up() {
+			a.More, later[p.Name] = true, true
+			continue
+		}
+		err := makeProject(h, p, projects)
+		switch {
+		case err != nil:
 			failed[p.Name] = err.Error()
+		case lacking:
+			worked = true
+			fmt.Fprintf(errw, "forma: made project %s (%d of %d)\n", p.Name, i+1, len(plan.Projects))
 		}
 	}
 	if projects, _, err = h.List(); err != nil {
@@ -250,7 +280,7 @@ func makePlan(h project.Home, f *folder.Facts, plan folder.Plan, a *makeAnswer) 
 			if i >= 0 {
 				in = projects[i]
 				m.Repositories = append(m.Repositories, member.Path)
-			} else if failed[p.Name] == "" {
+			} else if failed[p.Name] == "" && !later[p.Name] {
 				failed[p.Name] = "the repository " + member.Path + " is not listed in it"
 			}
 		}
@@ -278,15 +308,26 @@ func makePlan(h project.Home, f *folder.Facts, plan folder.Plan, a *makeAnswer) 
 		return projects[i], true
 	}
 	for _, l := range plan.Links {
+		if later[l.From] || later[l.To] {
+			continue
+		}
 		r := requirement{Link: l}
 		from, okFrom := find(l.From)
 		to, okTo := find(l.To)
 		if !okFrom || !okTo {
 			r.Why = "a project of the two was not made"
-		} else if err := keepRequirement(h, from, to, l); err != nil {
-			r.Why = err.Error()
 		} else {
-			r.Kept = true
+			if up() && !noted(from, to) {
+				a.More = true
+				continue
+			}
+			made, err := keepRequirement(h, from, to, l)
+			if err != nil {
+				r.Why = err.Error()
+			} else {
+				r.Kept = true
+				worked = worked || made
+			}
 		}
 		a.Requires = append(a.Requires, r)
 	}
@@ -353,20 +394,23 @@ func shortSum(s string) string {
 }
 
 // keepRequirement records in from's graph that it requires to, as a committed
-// drop: no link can name a project before it exposes an item.
-func keepRequirement(h project.Home, from, to project.Project, l folder.Link) error {
+// drop: no link can name a project before it exposes an item. made says that
+// it wrote or committed something.
+func keepRequirement(h project.Home, from, to project.Project, l folder.Link) (made bool, err error) {
+	was := project.Head(from.Dir)
+	defer func() { made = project.Head(from.Dir) != was }()
 	graph := filepath.Join(from.Dir, project.GraphDir)
 	if _, err := committing(true, from.Dir); err != nil {
-		return err
+		return false, err
 	}
 	unlock, err := h.Lock()
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer unlock()
 	g, _, err := arch.Load(graph)
 	if err != nil {
-		return err
+		return false, err
 	}
 	name := requirementName(to.Name)
 	message := "Record that this project requires " + to.Name
@@ -377,18 +421,33 @@ func keepRequirement(h project.Home, from, to project.Project, l folder.Link) er
 		if n.Kind == arch.DropKind {
 			_, err = keepNode(from.Dir, n, message)
 		}
-		return err
+		return false, err
 	}
 	text := fmt.Sprintf("This project requires the project %s (%s).\n\nSource: %s.\n\nNo link records this yet: forma links a node to an item "+
 		"the other project exposes, and it exposed none when this was written. Once it does, 'forma link add <node> %s <item>' records the link.\n",
 		to.Name, to.ID, l.Source(), to.ID)
 	id, _, err := g.AddDrop(name, "", []byte(text))
 	if errors.Is(err, arch.ErrDrop) && strings.Contains(err.Error(), "is already used by") {
-		return nil
+		return false, nil
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	_, err = keepNamed(from.Dir, graph, id, message)
-	return err
+	return false, err
+}
+
+// noted reports that from already holds the committed drop that says it
+// requires to.
+func noted(from, to project.Project) bool {
+	g, _, err := arch.Load(filepath.Join(from.Dir, project.GraphDir))
+	if err != nil {
+		return false
+	}
+	n, err := g.Resolve(requirementName(to.Name))
+	if err != nil {
+		return false
+	}
+	_, sum, err := project.AtHead(from.Dir, path.Join(project.GraphDir, n.ID, arch.NodeManifestFile))
+	return err == nil && sum != patch.None
 }
