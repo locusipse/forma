@@ -1,0 +1,53 @@
+{
+  "name": "split",
+  "expect": [
+    "open_orders",
+    "closed_orders"
+  ],
+  "input": {
+    "node": {
+      "id": "LIB-00000000-0000-7000-8000-000000000021",
+      "name": "core.reports",
+      "intent": "reports on every order, the open ones and the closed ones",
+      "says": []
+    },
+    "other": "shop",
+    "old": {
+      "names": [
+        "list_orders"
+      ],
+      "checked": {
+        "version": "0.1.0",
+        "commit": "0000000000000000000000000000000000000000"
+      }
+    },
+    "exposed": [
+      {
+        "name": "open_orders",
+        "node": "core.orders",
+        "promises": [
+          "lists the orders that are open"
+        ],
+        "budgets": []
+      },
+      {
+        "name": "closed_orders",
+        "node": "core.orders",
+        "promises": [
+          "lists the orders that are closed"
+        ],
+        "budgets": []
+      },
+      {
+        "name": "price",
+        "node": "core.orders",
+        "promises": [
+          "prices a cart in cents"
+        ],
+        "budgets": []
+      }
+    ],
+    "feedback": [],
+    "max_budget_usd": 1
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "unit",
+  "input": {
+    "links": [
+      {
+        "node": "LIB-00000000-0000-7000-8000-000000000023",
+        "node_name": "core.totals",
+        "other_name": "shop",
+        "item_names": [
+          "price"
+        ],
+        "from": "version 0.2.0",
+        "to": "version 0.3.0",
+        "versions": [
+          {
+            "version": "0.3.0",
+            "changes": "yes"
+          }
+        ],
+        "touched": true,
+        "now": [
+          {
+            "name": "price",
+            "node": "core.orders",
+            "promises": [
+              "prices a cart in whole euros, never in cents"
+            ],
+            "budgets": []
+          }
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "id": "LIB-00000000-0000-7000-8000-000000000023",
+        "name": "core.totals",
+        "manifest": "{\"intent\": \"adds prices given in cents\"}",
+        "text": ""
+      }
+    ],
+    "feedback": [],
+    "max_budget_usd": 1
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "removal",
+  "expect": [],
+  "input": {
+    "node": {
+      "id": "LIB-00000000-0000-7000-8000-000000000021",
+      "name": "core.faxes",
+      "intent": "faxes the invoice of an order to the customer",
+      "says": []
+    },
+    "other": "shop",
+    "old": {
+      "names": [
+        "send_fax"
+      ],
+      "checked": {
+        "version": "0.1.0",
+        "commit": "0000000000000000000000000000000000000000"
+      }
+    },
+    "exposed": [
+      {
+        "name": "list_orders",
+        "node": "core.orders",
+        "promises": [
+          "lists every order"
+        ],
+        "budgets": []
+      },
+      {
+        "name": "price",
+        "node": "core.orders",
+        "promises": [
+          "prices a cart in cents"
+        ],
+        "budgets": []
+      }
+    ],
+    "feedback": [],
+    "max_budget_usd": 1
+  }
+}

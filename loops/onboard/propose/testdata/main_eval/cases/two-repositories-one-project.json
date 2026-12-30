@@ -1,0 +1,29 @@
+{
+  "input": {
+    "task": "{\"existing_projects\":null,\"repositories\":[{\"repository\":\"billing\",\"languages\":[\"go\"],\"files\":12,\"readme\":\"# billing A library that prices and invoices. Versioned and published on its own; other teams use it.\"},{\"repository\":\"notes\",\"languages\":[\"python\"],\"files\":12,\"readme\":\"# notes My cooking recipes and the script that prints them. Nothing to do with the shop.\"},{\"repository\":\"shop-api\",\"languages\":[\"go\"],\"files\":12,\"readme\":\"# shop-api The shop's HTTP API. A release tags this repository and shop-migrations with one version and deploys both.\"},{\"repository\":\"shop-migrations\",\"languages\":[\"sql\"],\"files\":12,\"readme\":\"# shop-migrations The SQL migrations of the shop's database. Never released on its own: a release of shop-api applies the migrations of the same tag.\"}],\"declared_dependencies\":{\"shop-api\":[\"billing\"]}}",
+    "feedback": [],
+    "max_budget_usd": 1
+  },
+  "expect": {
+    "together": [
+      [
+        "shop-api",
+        "shop-migrations"
+      ]
+    ],
+    "apart": [
+      [
+        "shop-api",
+        "billing"
+      ],
+      [
+        "shop-api",
+        "notes"
+      ],
+      [
+        "billing",
+        "notes"
+      ]
+    ]
+  }
+}

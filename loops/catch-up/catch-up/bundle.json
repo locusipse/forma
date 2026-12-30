@@ -1,0 +1,151 @@
+{
+  "schema_version": 2,
+  "name": "catch-up",
+  "version": 1,
+  "entry": "main.lua",
+  "lua_version": "5.5",
+  "engine_version": "lua-5.5-v11",
+  "purpose": "Brings a pinned project forward: reports what changed in what it uses, drafts fixes and moves its links once a person approves.",
+  "requires": [
+    "the project is one Forma holds",
+    "Claude Code is signed in"
+  ],
+  "input_contract": {
+    "schema_version": 1,
+    "additional_properties": false,
+    "required": {
+      "project": "string",
+      "max_cost_usd": "number",
+      "env": "object",
+      "forma": "string",
+      "git": "string",
+      "work": "string"
+    }
+  },
+  "output_contract": {
+    "required": {
+      "result": {
+        "type": "object",
+        "fields": {
+          "required": {
+            "summary": "string",
+            "cost_usd": "number"
+          }
+        }
+      },
+      "logs": "array"
+    }
+  },
+  "authorized_principals": [
+    "local"
+  ],
+  "needs": [
+    {
+      "capability": "process.exec",
+      "limits": {
+        "worktree": {
+          "from_input": "work"
+        },
+        "programs": [
+          {
+            "from_input": "forma"
+          }
+        ],
+        "env": {
+          "allow": [
+            "PATH",
+            "TMPDIR",
+            "PLANAR_HOME",
+            "FORMA_PLANAR"
+          ]
+        },
+        "max_deadline_ms": 300000,
+        "max_output_bytes": 1048576
+      }
+    },
+    {
+      "capability": "turn.call",
+      "limits": {
+        "vendors": [
+          "claude"
+        ],
+        "models": {
+          "claude": [
+            "sonnet"
+          ]
+        },
+        "efforts": {
+          "claude": [
+            "medium"
+          ]
+        },
+        "max_budget_usd": 1,
+        "max_deadline_ms": 300000
+      }
+    },
+    {
+      "capability": "store.put",
+      "limits": {
+        "records": [
+          "gate",
+          "gate_settlement"
+        ]
+      }
+    },
+    {
+      "capability": "store.read",
+      "limits": {
+        "records": [
+          "gate_answer",
+          "steering_note"
+        ]
+      }
+    }
+  ],
+  "pools": {},
+  "options": {},
+  "steps": [
+    {
+      "id": "read",
+      "kind": "exec"
+    },
+    {
+      "id": "draft-*",
+      "kind": "child",
+      "repeats": "for each draft",
+      "bundle": "forma/catch-up-draft@1"
+    },
+    {
+      "id": "check",
+      "kind": "exec",
+      "repeats": "for each draft"
+    },
+    {
+      "id": "apply",
+      "kind": "exec"
+    }
+  ],
+  "gates": [
+    {
+      "name": "catch-up-*",
+      "kind": "approval",
+      "shows": [
+        "what changed, the fixes and the links that would move"
+      ],
+      "repeats": "for each draft"
+    }
+  ],
+  "children": [
+    "forma/catch-up-draft@1"
+  ],
+  "effects": {
+    "writes": [
+      "the fixes and moved links, committed in the project"
+    ],
+    "never": [
+      "change a project before you approve",
+      "change a project it brings none of the links of"
+    ]
+  },
+  "slots": []
+}

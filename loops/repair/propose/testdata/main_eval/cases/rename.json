@@ -1,0 +1,44 @@
+{
+  "name": "rename",
+  "expect": [
+    "place_order"
+  ],
+  "input": {
+    "node": {
+      "id": "LIB-00000000-0000-7000-8000-000000000021",
+      "name": "core.checkout",
+      "intent": "checks out a cart by creating an order from it",
+      "says": []
+    },
+    "other": "shop",
+    "old": {
+      "names": [
+        "create_order"
+      ],
+      "checked": {
+        "version": "0.1.0",
+        "commit": "0000000000000000000000000000000000000000"
+      }
+    },
+    "exposed": [
+      {
+        "name": "place_order",
+        "node": "core.orders",
+        "promises": [
+          "creates an order from a cart"
+        ],
+        "budgets": []
+      },
+      {
+        "name": "price",
+        "node": "core.orders",
+        "promises": [
+          "prices a cart in cents"
+        ],
+        "budgets": []
+      }
+    ],
+    "feedback": [],
+    "max_budget_usd": 1
+  }
+}

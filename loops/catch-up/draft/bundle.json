@@ -1,0 +1,72 @@
+{
+  "schema_version": 2,
+  "name": "catch-up-draft",
+  "version": 1,
+  "entry": "main.lua",
+  "lua_version": "5.5",
+  "engine_version": "lua-5.5-v11",
+  "purpose": "Drafts the fixes a project needs for what changed in the projects it requires, in one model turn.",
+  "requires": [
+    "Claude Code is signed in"
+  ],
+  "input_contract": {
+    "schema_version": 1,
+    "additional_properties": false,
+    "required": {
+      "links": "array",
+      "nodes": "array",
+      "feedback": "array",
+      "max_budget_usd": "number"
+    }
+  },
+  "output_contract": {
+    "required": {
+      "edits": "array",
+      "why": "string",
+      "cost_usd": "number"
+    }
+  },
+  "authorized_principals": [
+    "local"
+  ],
+  "needs": [
+    {
+      "capability": "turn.call",
+      "limits": {
+        "vendors": [
+          "claude"
+        ],
+        "models": {
+          "claude": [
+            "sonnet"
+          ]
+        },
+        "efforts": {
+          "claude": [
+            "medium"
+          ]
+        },
+        "max_budget_usd": 1,
+        "max_deadline_ms": 300000
+      }
+    }
+  ],
+  "pools": {},
+  "options": {},
+  "steps": [
+    {
+      "id": "phase-*.turn-*",
+      "kind": "model"
+    }
+  ],
+  "gates": [],
+  "children": [],
+  "effects": {
+    "writes": [],
+    "never": [
+      "write a file",
+      "give the model a tool"
+    ]
+  },
+  "slots": []
+}

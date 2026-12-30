@@ -47,7 +47,7 @@ func TestAVersionFollowsWhatItsWorkflowHolds(t *testing.T) {
 	}
 	// Every mark of a script is filled in.
 	scripts, err := filepath.Glob(filepath.Join(home, FolderName, "*", "*.lua"))
-	if err != nil || len(scripts) != len(first.Workflows) || len(scripts) != 7 {
+	if err != nil || len(scripts) != len(first.Workflows) || len(scripts) != 13 {
 		t.Fatal(scripts, err)
 	}
 	for _, file := range scripts {
