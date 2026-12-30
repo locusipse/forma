@@ -18,10 +18,14 @@ program runs on macOS and Linux.
 | `forma project list [--json]` | Lists the projects with their IDs, folders, repositories and paths |
 | `forma project open [--no-open] [--port N] [--page DIR] <project>` | Opens a project on the [terminal screen](#the-terminal-screen) |
 | `forma project version <project> [MAJOR.MINOR.PATCH]` | Reports the project's version and the next one, or sets it |
+| `forma project scan [--json] <folder>` | Reports the [repositories of a folder](#projects-from-a-folder-of-repositories) and what their build files state |
+| `forma project make [--try] <folder> <file\|->` | Makes projects from them as a plan says |
+| `forma change read\|try\|apply\|propose` | [Reads or changes a project's design](#changing-a-design-whole), whole or not at all |
 | `forma link add [--pin] [--project P] <node> <other project> <item>` | [Links](#links-between-projects) a node to an item another project exposes |
 | `forma link list [--project P] [--json]` | Reports each link and its state |
 | `forma link check [--project P] [--json]` | Does the same and moves the records of following links whose item changed |
 | `forma link move [--project P] <node> <item>` | Moves one record to the other project's latest commit |
+| `forma link replace [--try] [--at C] [--project P] <node> <other project> <old item> [<item>...]` | [Replaces a link](#forma-link-replace) by links to the items that took its place |
 
 `dir` defaults to the current directory. The project's name and the
 repository's name default to the repository's folder name. A name is letters,
@@ -130,6 +134,19 @@ commit. `<item>` is the item's ID or one of its names. It also records a commit
 again after the other folder's history was rewritten. It refuses a broken link
 and a project that cannot be read.
 
+### `forma link replace`
+
+Removes the node's link to `<old item>` and adds one to each `<item>`, in one
+commit. With no `<item>` the link is only removed. The new links are pinned when
+the old one was, else they follow. `--at` takes the other project's commit that
+was looked at, in full or its first 12 characters or more, and refuses when its
+last commit is another. `--try` says what it would do and writes nothing. It
+answers as [`forma change apply`](#changing-a-design-whole) does, and the same
+command again, after the change was made, says so and writes nothing.
+
+A change that removes a link and adds none is kept as an accepted proposal that
+says so.
+
 ### Commits
 
 Adding a link and moving a record are each a commit in the project folder that
@@ -184,6 +201,139 @@ error stream: commit or restore it.
 | `uncommitted` | The other graph has changes that are not committed, which are not read |
 | `problem` | Only on a broken or unresolved link: why |
 | `refused` | Only when the record could not be written: why |
+
+## Changing a design whole
+
+`forma change` is for a caller that must not leave a design half changed, such
+as a program. It works on the project `--project` names, or else on that of the
+current directory, and answers JSON. Exit codes: 0 done, 1 refused and nothing
+written, 2 usage or I/O error.
+
+| Command | What it does |
+|---|---|
+| `forma change read [--node <node>]...` | Gives the graph's hash, its commit, whether it has uncommitted changes and the nodes asked for |
+| `forma change try <file\|->` | Makes the change in a copy and says what it would do |
+| `forma change apply <file\|->` | Makes it, in one commit |
+| `forma change propose <file\|->` | Keeps it as an open proposal, which `forma record` applies when accepted |
+
+The input is one JSON object; an unknown key is refused.
+
+| Key | Value |
+|---|---|
+| `graph` | The graph's hash that the change was made for. `apply` needs it |
+| `edits` | Edits of the graph, as [`forma propose --edits`](graph.md#forma-propose---edits-file----from-drop---json-dir) takes them |
+| `links` | Objects with `do` (`add`, `remove` or `move`), `node`, `project`, `item`, and for `add` and `move` optionally `pin` and `at` |
+| `name`, `text`, `undo` | The proposal that keeps the change, why, and what it costs to undo: `cheap`, `costly` or `one-way`. `text` and `undo` are needed with `edits` and to remove a link |
+| `from` | `{"name", "text", "statements"}`: a text kept as a drop that states what the edits add |
+| `specs` | `true` writes the [specs](graph.md#specs-and-the-build-plan) in the same commit |
+| `green` | A node, or `""` for the graph: the answer says whether it would be [green](graph.md#forma-green---json-dir-node) |
+| `message` | The commit's message |
+
+The answer of `try`, `apply` and `propose` has `applied`, `commit`, `graph` (the
+hash afterwards), `files`, `links`, `specs`, `impact`, `warnings` and, when they
+apply, `proposal`, `name`, `existed`, `green` and `before`. A refusal is
+`{"forma":"change","version":1,"refused":"<kind>","why":"..."}`.
+
+| `refused` | Why |
+|---|---|
+| `graph-changed` | The graph is not the one `graph` names |
+| `uncommitted` | The graph has changes that are not committed (`try` and `apply`) |
+| `edits` | The input, an edit or a proposal is refused |
+| `links` | A link cannot be changed |
+| `other-changed` | The other project is not at `at` |
+| `files-changed` | A file the change writes was changed since it was read, or is a link |
+| `cut-short` | An earlier change was [cut short](#a-change-that-is-cut-short) and is not put back |
+
+`apply` marks its commit with the request. The same request again answers with
+that commit and `"before": true`, and `"changed_since": true` when a file it
+wrote has changed since: the change was made, and something else was done
+after it. Only when the design is back to the hash in `graph`, as after a
+revert, is the request applied again. A repeated `link replace` answers the same
+way.
+
+A caller that acts on what a person approved, such as a build, changes links
+with `change apply` and `links`, which refuses a design other than the one in
+`graph` and an `at` that the other project has moved past. `link replace` takes
+no `graph`.
+
+`propose` works from the last commit, so changes that are not committed do not
+stop it: `graph` may be the hash of `read` or that of the last commit. It commits
+the proposal alone. A proposal of the same name that is there is the answer, with
+`"existed": true`, and what was edited in it since stays uncommitted.
+
+### A change that is cut short
+
+While `apply` writes, Forma's home holds a record under `changes/` of each file
+as it was and as it becomes, and `.forma/change.json` in the project folder
+marks which record that is. When the program is stopped while it writes, the
+next `forma` command, or a `forma serve` or terminal screen that reads the
+project, undoes it and says so: the files are as they were, or the commit was
+already made and stands. A reader does not do this while another command is at
+work, and answers that the change is not done (`forma serve` with 503). Until
+then other programs can read some files as they were to be. The commits never
+hold half a change.
+
+Forma acts only on a record that its own home wrote, and only on files in
+`graph/` and `generated/specs/` that no link leads away from. A
+`.forma/change.json` that came with a folder, as with a cloned repository, or
+that another Forma home made, is named and left alone: run a command with that
+home, or delete the file.
+
+A change also stays cut short, and `cut-short` says so, when git cannot be used
+in the folder (a killed git leaves `.git/index.lock`: remove it), or when a file
+it was writing has since been written by someone else: put the files as you want
+them, commit them, and delete `.forma/change.json`.
+
+Nothing is written through a link: `apply` refuses a file that is one or is in a
+linked folder (`files-changed`).
+
+## Projects from a folder of repositories
+
+`forma project scan <folder>` reads the Git repositories below a folder: for
+each its path, remote, last commit, size, languages, the start of its README and
+the project that has it; which require which, as build files state it (Go, npm,
+Cargo, Python, CMake, Zig, Git submodules); and what was skipped. A repository
+is read at its last commit; nothing of it is run or written.
+
+`forma project make <folder> <file|->` takes the projects to make:
+
+```json
+{
+  "digest": "<of scan>",
+  "projects": [{"name": "shop", "existing": false, "repositories": ["api", "web"], "why": "..."}],
+  "requires": [{"from": "shop", "to": "lib", "why": "..."}],
+  "leave": ["docs"]
+}
+```
+
+Every repository that is in no project is placed in one project or named in
+`leave`. A requirement that build files state is added whether or not
+`requires` has it, and one the other way round is refused. With `digest`, the
+plan is refused when the repositories or projects changed since the scan, other
+than by the plan itself. `--try` answers the plan and makes nothing.
+
+No link can name a project before it exposes an item, so each requirement is
+kept as a committed [drop](graph.md#forma-drop---commit---name-name---product-name-dir-file---)
+in the requiring project.
+
+A plan that is refused makes nothing and answers
+`{"forma":"project-make","version":1,"refused":"plan","why":"..."}`, as for a
+key that is not known, or
+`folder-changed` for the digest.
+
+A large folder takes a while: each project that is made is said on the error
+stream, and `--limit <duration>` (such as `3m`) starts no further part once that
+long has passed. The answer then has `"more": true` and the command exits 1:
+run the same plan again until it has not. Each run makes at least one part. The
+limit does not cover reading the folder, which every run does first.
+
+A project that cannot be made does not stop the others. The answer lists
+`made`, `failed`, `requires` (each with `kept`) and `skipped`, and the command
+exits 1 when a part was not done. It is not one commit; running the same plan
+again makes what is missing and nothing twice.
+
+[Planar](#planar) is told of each project as `forma project new` tells it, and
+is not needed.
 
 ## Code and the graph
 

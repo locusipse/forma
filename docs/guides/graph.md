@@ -120,11 +120,11 @@ is the scope it was written in. The schema holds the template of each kind:
 
 A question is written by hand or by a skill like any node, by
 [`forma extract`](#drawing-a-graph-from-code) with what the code does not
-answer, or by [`forma ask`](#forma-ask---json-dir-file---), which takes one as
+answer, or by [`forma ask`](#forma-ask---commit---json-dir-file---), which takes one as
 JSON and writes its folder.
 
 A fourth kind of record, the `drop`, is material and nothing to decide
-([The inbox](#forma-drop---name-name---product-name-dir-file---)).
+([The inbox](#forma-drop---commit---name-name---product-name-dir-file---)).
 
 A decision is replaced by another decision: `supersedes` and `supersededBy`
 name one, never the decision itself. A record cites another in `cites`, each
@@ -1457,7 +1457,7 @@ are always present:
 }
 ```
 
-### `forma drop [--name <name>] [--product <name>] [dir] <file | ->`
+### `forma drop [--commit] [--name <name>] [--product <name>] [dir] <file | ->`
 
 Puts a text in the project's inbox: a brain dump, a conversation, a file. The
 text is kept byte for byte and is never edited. With `-` it is read from the
@@ -1496,7 +1496,12 @@ makes one `processed`, and sending that proposal back makes it `new` again.
 A drop makes nothing stale: no unit, no result of a runner and no build plan
 changes. The page of `forma serve` does not show it.
 
-### `forma ask [--json] [dir] <file | ->`
+`--commit`, for the graph of a [project folder](projects.md), commits the drop
+alone. With `--name`, a new drop of that name and text that is there is
+committed and is the answer, so the command can be run again after it was
+stopped.
+
+### `forma ask [--commit] [--json] [dir] <file | ->`
 
 Adds one open question to the graph. The input is one JSON object, read from a
 file or, with `-`, from the standard input:
@@ -1557,6 +1562,10 @@ A refusal writes nothing, prints the reason on the error stream and exits 1.
 `existed`, which is true when the question was there already, and for a refusal
 `{"refused": "...", "why": "..."}`. Bad usage, and a folder or file that cannot
 be read, exit 2.
+
+`--commit`, for the graph of a project folder, commits the question alone, also
+one that was asked before and is open and not committed. `--json` then has
+`commit` when a commit was made.
 
 ### `forma propose [--base <folder>] [--from <drop>] [--undo <cost>] [dir] <changed>`
 

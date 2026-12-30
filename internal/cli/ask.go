@@ -18,15 +18,17 @@ type askAnswer struct {
 	Folder  string `json:"folder"`
 	Status  string `json:"status"`
 	Existed bool   `json:"existed"` // the question was there, and nothing was written
+	Commit  string `json:"commit,omitempty"`
 }
 
-// runAsk adds one open question to the graph and changes no other node. It does
-// not commit. It holds the home's lock from reading the graph to writing it, as
+// runAsk adds one open question to the graph and changes no other node. It
+// commits only with --commit, and then that node alone. It holds the home's lock from reading the graph to writing it, as
 // accepting a change in a project folder and extract do, so that none of them
 // writes in between.
 func runAsk(args []string, out, errw io.Writer) int {
 	fs := newFlags("ask", "[dir] <file | ->", errw)
 	asJSON := fs.Bool("json", false, "write the answer as JSON")
+	commit := fs.Bool("commit", false, "in a project folder, commit the question alone, also one that was there and is open and not committed")
 	usage := fs.Usage
 	fs.Usage = func() {
 		usage()
@@ -53,6 +55,10 @@ func runAsk(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
+	folder, err := committing(*commit, root)
+	if err != nil {
+		return fail(errw, err)
+	}
 	var raw []byte
 	if from == "-" {
 		raw, err = io.ReadAll(stdin)
@@ -64,6 +70,7 @@ func runAsk(args []string, out, errw io.Writer) int {
 	}
 	q, err := arch.ReadQuestion(raw)
 	var asked arch.Asked
+	var made string
 	if err == nil {
 		h, homeErr := project.DefaultHome()
 		if homeErr != nil {
@@ -79,6 +86,11 @@ func runAsk(args []string, out, errw io.Writer) int {
 			return fail(errw, loadErr)
 		}
 		asked, err = g.Ask(q, problems)
+		if err == nil && *commit && asked.Status == arch.StatusOpen {
+			if made, err = keepNamed(folder, dir, asked.ID, "Ask: "+asked.Name); err != nil {
+				return fail(errw, fmt.Errorf("the question %s is written and not committed: %w; mend that and run the command again", asked.ID, err))
+			}
+		}
 	}
 	var refused *arch.Refusal
 	switch {
@@ -93,7 +105,7 @@ func runAsk(args []string, out, errw io.Writer) int {
 	case err != nil:
 		return fail(errw, err)
 	}
-	answer := askAnswer{asked.ID, asked.Name, filepath.Join(dir, asked.ID), asked.Status, asked.Existed}
+	answer := askAnswer{asked.ID, asked.Name, filepath.Join(dir, asked.ID), asked.Status, asked.Existed, made}
 	if *asJSON {
 		return writeAnswer(answer, out, errw)
 	}

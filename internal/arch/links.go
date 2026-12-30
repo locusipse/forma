@@ -162,3 +162,39 @@ func element(raw []byte, key string, at int) (start, end int, err error) {
 func splice(raw []byte, start, end int, with []byte) []byte {
 	return append(append(append([]byte{}, raw[:start]...), with...), raw[end:]...)
 }
+
+// RemoveLink returns the manifest without its link to the item of the project.
+// With no requires entry left the key goes.
+func RemoveLink(raw []byte, project, item string) ([]byte, error) {
+	var m struct {
+		Requires []json.RawMessage `json:"requires"`
+	}
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil, err
+	}
+	kept := []json.RawMessage{}
+	for _, entry := range m.Requires {
+		var r Requirement
+		if err := json.Unmarshal(entry, &r); err != nil {
+			return nil, err
+		}
+		if !r.IsLink() || r.Project != project || r.Item != item {
+			kept = append(kept, entry)
+		}
+	}
+	if len(kept) == len(m.Requires) {
+		return nil, fmt.Errorf("no link to %s of %s", item, project)
+	}
+	value := []byte("null")
+	if len(kept) > 0 {
+		var err error
+		if value, err = json.Marshal(kept); err != nil {
+			return nil, err
+		}
+	}
+	fields, err := fieldsOf(json.RawMessage(`{"requires":` + string(value) + `}`))
+	if err != nil {
+		return nil, err
+	}
+	return changeManifest(raw, fields, false)
+}

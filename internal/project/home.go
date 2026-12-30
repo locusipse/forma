@@ -6,6 +6,7 @@
 package project
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -76,4 +77,29 @@ func (h Home) lock() (func(), error) {
 		return nil, fmt.Errorf("lock %s: %w", h.Dir, err)
 	}
 	return func() { f.Close() }, nil // closing releases the lock
+}
+
+// tryLock is lock without waiting: free is false when another process holds it.
+func (h Home) tryLock() (unlock func(), free bool, err error) {
+	if err := os.MkdirAll(h.Dir, 0o755); err != nil {
+		return nil, false, fmt.Errorf("create %s: %w", h.Dir, err)
+	}
+	f, err := os.OpenFile(filepath.Join(h.Dir, lockFile), os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return nil, false, fmt.Errorf("lock %s: %w", h.Dir, err)
+	}
+	for {
+		err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		if err != syscall.EINTR {
+			break
+		}
+	}
+	if err != nil {
+		f.Close()
+		if errors.Is(err, syscall.EWOULDBLOCK) {
+			return nil, false, nil
+		}
+		return nil, false, fmt.Errorf("lock %s: %w", h.Dir, err)
+	}
+	return func() { f.Close() }, true, nil
 }

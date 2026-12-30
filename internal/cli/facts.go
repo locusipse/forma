@@ -65,6 +65,10 @@ func newFacts(h project.Home, id string) *facts {
 			}
 		}
 	}
+	// Before anything of the graph is read: what was cut short is put back.
+	if f.err == nil {
+		f.err = settled(f.project.Dir, io.Discard)
+	}
 	f.graph = sync.OnceValues(f.load)
 	f.links = sync.OnceValues(f.readLinks)
 	f.queue = sync.OnceValues(f.readQueue)
@@ -75,6 +79,9 @@ func newFacts(h project.Home, id string) *facts {
 func (f *facts) load() (*loadedGraph, error) {
 	if f.err != nil {
 		return nil, f.err
+	}
+	if err := settled(f.project.Dir, io.Discard); err != nil {
+		return nil, err
 	}
 	p, err := openGraphProject(f.project.Dir)
 	if err != nil {

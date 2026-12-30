@@ -51,7 +51,8 @@ func projectSetup(t *testing.T) (project.Home, *viewerStub) {
 		}
 	}
 	user := realDir(t)
-	config := "[user]\n\tname = Person\n\temail = person@example.com\n"
+	// No maintenance: git would start it behind a test that then removes the folder.
+	config := "[user]\n\tname = Person\n\temail = person@example.com\n[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n"
 	if err := os.WriteFile(filepath.Join(user, ".gitconfig"), []byte(config), 0o644); err != nil {
 		t.Fatal(err)
 	}
