@@ -343,8 +343,35 @@ that was moved or renamed counts as a new one.
 each its path, remote, last commit, size, languages, the start of its README and
 the project that has it; which require which, as build files state it (Go, npm,
 Cargo, Python, CMake, Zig, Git submodules); and what was skipped. A repository
-is read at its last commit; nothing of it is run or written. A project made from
-the folder, by a run too, starts on your git `init.defaultBranch`.
+is read at its last commit; nothing of it is run or written.
+
+Repositories are looked for at most 4 folders down. Symbolic links are not
+followed, and worktrees, submodules, bare repositories, hidden folders and
+vendored or build folders are left out; a repository inside another is named as
+skipped. A build file over 512 KB, or past the first 100 of a repository, is
+named and not read, and one run takes at most 300 repositories, fewer when their
+paths are very long. These are the dependencies read:
+
+| File | Read |
+|---|---|
+| `go.mod`, `go.work` | `module`; `require` (not `// indirect`), `replace` and `use` |
+| `package.json` | `name`; `dependencies`, `devDependencies`, `peerDependencies` and `optionalDependencies`, by name, folder (`file:`, `link:`, `portal:`, `./`, `../`), Git URL, `owner/repository`, `npm:` alias or archive address; `resolutions` with a folder or address; `workspaces` |
+| `Cargo.toml` | the package name; `workspace.members`; each table of dependencies, by name, `path`, `git` and `package`; `patch` with a folder or repository |
+| `pyproject.toml` | the project name; `project.dependencies`, `project.optional-dependencies` and `dependency-groups`; the Poetry dependency tables; `tool.uv.sources` |
+| `CMakeLists.txt`, `*.cmake` | `project` (of `CMakeLists.txt`), `find_package`, `add_subdirectory`, and `GIT_REPOSITORY`, `URL` and `SOURCE_DIR` of `FetchContent_Declare` and `ExternalProject_Add` |
+| `.gitmodules` at the root | each `url` |
+| `build.zig.zon` | the name; each dependency, by name, `.path` or `.url` |
+
+A value that a build computes is not seen. Among what is not read are
+`overrides` in `package.json`, Cargo's `[replace]` and a top-level
+`dependencies.name.path` key, and `build-system.requires` in `pyproject.toml`.
+Look in the plan for a dependency stated in another way; a model may propose
+one, marked as judged.
+
+A project made from the folder starts on your git `init.defaultBranch`. A run
+reads it in that folder, so one that a conditional include sets only for Forma's
+home is not followed. A name git cannot start a branch with is refused before a
+run starts.
 
 `forma project make <folder> <file|->` takes the projects to make:
 
@@ -455,9 +482,10 @@ exits 1. When standard input is not a terminal it does not ask: it prints
 `forma project new` and `forma project add <project>`, changes nothing and
 exits 1. Outside a git repository it changes nothing and exits 1.
 
-At the top of a repository that holds others, `forma .`
-first names them on the error stream: they are not part of what it opens. A
-submodule is not counted.
+Before the question, at the top of a repository with others one or two folders
+below it, up to three of them are named: what you answer is about the top one,
+and `forma .` in an inner one is about that one. Submodules, worktrees, hidden
+folders and vendored or build folders are not looked at for this.
 
 ## Drawing a project's graph from its code
 
