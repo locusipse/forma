@@ -201,7 +201,7 @@ func changeProject(named string, errw io.Writer) (project.Home, project.Project,
 	if err != nil {
 		return h, p, fail(errw, err)
 	}
-	// One that was cut short from another home is noted there and not here.
+	// Its folder may be elsewhere than those looked in before the command.
 	note, err := h.RecoverDir(p.Dir)
 	if note != "" {
 		fmt.Fprintln(errw, "forma:", note)

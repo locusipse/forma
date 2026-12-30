@@ -4,6 +4,7 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"os/exec"
@@ -58,6 +59,13 @@ func TestRecoveryFindsAFolderThatPlanarHoldsElsewhere(t *testing.T) {
 	if designState(t, p.site) == before {
 		t.Fatal("the folder Planar holds was not the one changed")
 	}
+	// Another home did not begin it: it names the mark and leaves it.
+	half := designState(t, p.site)
+	t.Setenv(project.HomeVariable, p.h.Dir)
+	if _, _, errw := run("project", "list"); !strings.Contains(errw, "change.json") || designState(t, p.site) != half || !project.CutShort(p.site.Dir) {
+		t.Fatalf("the other home: %s", errw)
+	}
+	t.Setenv(project.HomeVariable, home)
 	recovered(t, p.site, before)
 }
 
@@ -293,5 +301,137 @@ func TestChangeRefusesALinkedSpecsFolder(t *testing.T) {
 	}
 	if left, err := os.ReadDir(filepath.Join(outside, "specs")); err != nil || len(left) != 0 {
 		t.Fatal("written through the link", left, err)
+	}
+}
+
+// A home that moved after a change was cut short still puts it back.
+func TestRecoveryAfterTheHomeMoved(t *testing.T) {
+	p := newLinkPair(t)
+	before := designState(t, p.site)
+	killAt(t, false, "change", "apply", requestFile(t, p.intent("Keeps the loans.")))
+	home := filepath.Join(filepath.Dir(p.h.Dir), "moved")
+	if err := os.Rename(p.h.Dir, home); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(project.HomeVariable, home)
+	p.site.Dir = strings.Replace(p.site.Dir, p.h.Dir, home, 1)
+	recovered(t, p.site, before)
+}
+
+// git commits after recovery looked at the last commit and before it took the
+// files out of the index.
+func TestRecoveryLeavesTheIndexAsACommitThatCameLate(t *testing.T) {
+	p := newLinkPair(t)
+	killAt(t, false, "change", "apply", requestFile(t, p.intent("Keeps the loans.")))
+	real, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	runWith(t, "rm", real+" -C \"$2\" commit -q -m late", "project", "list")
+	if s := gitOut(t, p.site.Dir, "status", "--porcelain", "--untracked-files=all"); s != "" || project.CutShort(p.site.Dir) {
+		t.Fatalf("left: %q", s)
+	}
+}
+
+func TestRecoveryIsNotStoppedByASignal(t *testing.T) {
+	p := newLinkPair(t)
+	before := designState(t, p.site)
+	killAt(t, false, "change", "apply", requestFile(t, p.intent("Keeps the loans.")))
+	runWith(t, "rm", "kill -TERM $PPID; sleep 1", "project", "list")
+	if project.CutShort(p.site.Dir) || designState(t, p.site) != before {
+		t.Fatalf("stopped half way:\n%s", designState(t, p.site))
+	}
+}
+
+func TestRecoveryOfEveryFolderWaitsForTheLock(t *testing.T) {
+	p := newLinkPair(t)
+	before := designState(t, p.site)
+	killAt(t, false, "change", "apply", requestFile(t, p.intent("Keeps the loans.")))
+	half := designState(t, p.site)
+	unlock, err := p.h.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(os.Args[0], "project", "list")
+	cmd.Env = append(os.Environ(), asForma+"=1")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case <-done:
+		t.Fatal("recovery did not wait for the lock")
+	case <-time.After(2 * time.Second):
+	}
+	if designState(t, p.site) != half || !project.CutShort(p.site.Dir) {
+		t.Fatal("put back under another's lock")
+	}
+	unlock()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	recovered(t, p.site, before)
+}
+
+// runWith runs forma as a process of its own, with a git that runs the shell
+// line first where its arguments hold word.
+func runWith(t *testing.T, word, first string, args ...string) {
+	t.Helper()
+	real, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	script := fmt.Sprintf("#!/bin/sh\nfor a in \"$@\"; do if [ \"$a\" = %s ]; then %s; fi; done\nexec %q \"$@\"\n", word, first, real)
+	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(os.Args[0], args...)
+	cmd.Env = append(os.Environ(), asForma+"=1", "PATH="+dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	// How it ends is not asked: a test looks at what it left.
+	_, _ = cmd.CombinedOutput()
+}
+
+// Once a person deleted the mark, the home's record goes too.
+func TestARecordWhoseMarkIsGoneIsDropped(t *testing.T) {
+	p := newLinkPair(t)
+	killAt(t, false, "change", "apply", requestFile(t, p.intent("Keeps the loans.")))
+	if err := os.Remove(filepath.Join(p.site.Dir, ".forma", "change.json")); err != nil {
+		t.Fatal(err)
+	}
+	half := designState(t, p.site)
+	_, _, errw := run("project", "list")
+	left, err := os.ReadDir(filepath.Join(p.h.Dir, "changes"))
+	if errw != "" || err != nil || len(left) != 0 || designState(t, p.site) != half {
+		t.Fatal(errw, err, left)
+	}
+}
+
+// A change that starts while a page is being answered is not a failure of the
+// server.
+func TestServeAnswersBusyForAChangeThatStartsMidway(t *testing.T) {
+	p := newLinkPair(t)
+	s := serveOf(t, p.site.Dir)
+	var unlock func()
+	s.betweenReads = func() {
+		if unlock != nil {
+			return
+		}
+		var err error
+		if unlock, err = p.h.Lock(); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(p.site.Dir, ".forma"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(p.site.Dir, ".forma", "change.json"), []byte("{}"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w := ask(s, "GET", "/api/graph", "")
+	unlock()
+	if w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("%d %s", w.Code, w.Body)
 	}
 }

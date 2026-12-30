@@ -2,14 +2,17 @@ package project
 
 // A change of several files of a project folder is made whole or not at all,
 // though the process that makes it may be killed at any point. The old and the
-// new content of every file is written down first. A later command that finds
-// that record puts the old content back, unless the commit was made. It takes
-// only those files out of git's index, and does nothing where a file holds
-// something that is neither: that is a person's work. The home notes which
-// folders hold such a record, wherever they are.
-
+// new content of every file is written down first, in Forma's home: what a
+// recovery writes and removes is only ever what this home wrote down, never
+// something that came with a folder, as with a cloned repository. The folder
+// holds a mark of it, which names that record. A later command that finds both
+// puts the old content back, unless the commit was made. It takes only those
+// files out of git's index, stays inside the graph and the specs, and does
+// nothing where a file holds something that is neither: that is a person's
+// work.
 import (
 	"bytes"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -33,13 +36,39 @@ type FileChange struct {
 	After  []byte `json:"after"`
 }
 
+// A journal is the record of a change, in the home. Folder is where it is made:
+// a path in the home where the folder is in it, so that a home can be moved.
 type journal struct {
+	ID      string       `json:"id"`
+	Folder  string       `json:"folder"`
 	Message string       `json:"message"`
 	Files   []FileChange `json:"files"`
 }
 
-// journalPath is in the folder of what Forma derives, which git ignores.
+// A mark says in a project folder that a change of it is being made, and which
+// record of which home it is. Nothing else of it is read.
+type mark struct {
+	Change string `json:"change"`
+}
+
+// journalPath is the mark, in the folder of what Forma derives, which git
+// ignores.
 const journalPath = ".forma/change.json"
+
+// designFolders are what a change writes in: nothing else is written or removed.
+var designFolders = []string{"graph/", "generated/specs/"}
+
+// inDesign fails for a path of a record that is not a file of the design, or
+// that a link leads elsewhere.
+func inDesign(dir, file string) error {
+	ok := file == path.Clean(file) && filepath.IsLocal(filepath.FromSlash(file)) && !strings.Contains(file, "\\") &&
+		slices.ContainsFunc(designFolders, func(folder string) bool { return strings.HasPrefix(file, folder) }) &&
+		!slices.ContainsFunc(strings.Split(file, "/"), func(part string) bool { return strings.EqualFold(part, ".git") })
+	if !ok {
+		return fmt.Errorf("%w: %q is not a file of the graph or the specs", ErrFilesChanged, file)
+	}
+	return noLink(dir, file)
+}
 
 // ErrCutShort refuses a change of a folder where an earlier one was cut short
 // and cannot be put back without losing what a person wrote.
@@ -49,13 +78,57 @@ var ErrCutShort = errors.New("an earlier change was cut short")
 // command holds the home's lock, so it is left to it.
 var ErrBeingMade = fmt.Errorf("%w or is being made", ErrCutShort)
 
-// changesFolder is the folder of the home that names the folders a change is
-// being made in.
+// changesFolder is the folder of the home that holds the records.
 const changesFolder = "changes"
 
-func (h Home) changeNote(dir string) string {
-	sum := sha256.Sum256([]byte(dir))
-	return filepath.Join(h.Dir, changesFolder, hex.EncodeToString(sum[:8]))
+// folderKey is how the home names a folder: by the path it resolves to, from
+// the home where the folder is in it.
+func (h Home) folderKey(dir string) string {
+	resolve := func(p string) string {
+		if real, err := filepath.EvalSymlinks(p); err == nil {
+			p = real
+		}
+		if abs, err := filepath.Abs(p); err == nil {
+			p = abs
+		}
+		return p
+	}
+	at := resolve(dir)
+	if rel, err := filepath.Rel(resolve(h.Dir), at); err == nil && filepath.IsLocal(rel) {
+		return filepath.ToSlash(rel)
+	}
+	return at
+}
+
+// folderAt is the folder a key names.
+func (h Home) folderAt(key string) string {
+	if filepath.IsAbs(key) {
+		return key
+	}
+	return filepath.Join(h.Dir, filepath.FromSlash(key))
+}
+
+// changeFile is the home's record of a change of the folder.
+func (h Home) changeFile(dir string) string {
+	sum := sha256.Sum256([]byte(h.folderKey(dir)))
+	return filepath.Join(h.Dir, changesFolder, hex.EncodeToString(sum[:8])+".json")
+}
+
+func readJournal(file string) (journal, error) {
+	var j journal
+	data, err := os.ReadFile(file)
+	if err == nil {
+		err = json.Unmarshal(data, &j)
+	}
+	return j, err
+}
+
+// foreign is the refusal for a folder that holds the mark of a change that this
+// home did not begin.
+func foreign(dir string) error {
+	return fmt.Errorf("%w or is being made: %s marks a change that this Forma home did not begin, and it is left alone: "+
+		"if another Forma home was changing the folder, run a command with that one; else delete the file",
+		ErrCutShort, filepath.Join(dir, filepath.FromSlash(journalPath)))
 }
 
 // CutShortError is the refusal for a folder that holds the record of a change,
@@ -119,8 +192,11 @@ func (h Home) Install(dir, message string, files []FileChange) (commitHash strin
 		}
 	}
 	var other []string
+	if err := noLink(dir, journalPath); err != nil {
+		return "", err
+	}
 	for _, f := range files {
-		if err := noLink(dir, f.Path); err != nil {
+		if err := inDesign(dir, f.Path); err != nil {
 			return "", err
 		}
 		now, err := readOptional(dir, f.Path)
@@ -139,16 +215,25 @@ func (h Home) Install(dir, message string, files []FileChange) (commitHash strin
 		return "", fmt.Errorf("%w: %s in %s: commit or restore them, then run the command again", ErrFilesChanged, strings.Join(other, ", "), dir)
 	}
 	defer holdSignals()()
-	record, err := json.Marshal(journal{message, files})
+	random := make([]byte, 16)
+	if _, err := rand.Read(random); err != nil {
+		return "", err
+	}
+	id := hex.EncodeToString(random)
+	record, err := json.Marshal(journal{id, h.folderKey(dir), message, files})
 	if err != nil {
 		return "", err
 	}
-	note := h.changeNote(dir)
-	if err := atomicfile.Write(note, []byte(dir)); err != nil {
+	marked, err := json.Marshal(mark{id})
+	if err != nil {
 		return "", err
 	}
-	if err := atomicfile.Write(filepath.Join(dir, filepath.FromSlash(journalPath)), record); err != nil {
+	kept, made := h.changeFile(dir), filepath.Join(dir, filepath.FromSlash(journalPath))
+	if err := atomicfile.Write(kept, record); err != nil {
 		return "", err
+	}
+	if err := atomicfile.Write(made, marked); err != nil {
+		return "", errors.Join(err, os.Remove(kept))
 	}
 	paths := make([]string, len(files))
 	for i, f := range files {
@@ -168,16 +253,15 @@ func (h Home) Install(dir, message string, files []FileChange) (commitHash strin
 		}
 		return "", err
 	}
-	if err := os.Remove(filepath.Join(dir, filepath.FromSlash(journalPath))); err != nil {
+	if err := h.ended(dir); err != nil {
 		return "", err
 	}
-	_ = os.Remove(note)
 	return quietGit(dir, "rev-parse", "--verify", "HEAD^{commit}")
 }
 
 var inProgress = map[string]string{"MERGE_HEAD": "a merge", "CHERRY_PICK_HEAD": "a cherry-pick", "REVERT_HEAD": "a revert"}
 
-// CutShort reports whether the folder holds the record of a change that has not
+// CutShort reports whether the folder holds the mark of a change that has not
 // ended.
 func CutShort(dir string) bool {
 	_, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(journalPath)))
@@ -186,25 +270,36 @@ func CutShort(dir string) bool {
 
 // Recover ends a change of the folder that was cut short: with nothing to do
 // when its commit was made, else by putting the files back. It returns what to
-// tell the person, "" when there was nothing to put back. The caller holds the
-// home's lock.
+// tell the person, "" when there was nothing to put back. It acts only on a
+// record of this home that the folder's mark names. The caller holds the home's
+// lock.
 func (h Home) Recover(dir string) (note string, err error) {
-	defer func() {
-		if err == nil {
-			_ = os.Remove(h.changeNote(dir))
-		}
-	}()
-	record := filepath.Join(dir, filepath.FromSlash(journalPath))
-	data, err := os.ReadFile(record)
-	if errors.Is(err, fs.ErrNotExist) {
+	kept, at := h.changeFile(dir), filepath.Join(dir, filepath.FromSlash(journalPath))
+	j, err := readJournal(kept)
+	marked := CutShort(dir)
+	switch {
+	case errors.Is(err, fs.ErrNotExist) && marked:
+		return "", foreign(dir)
+	case errors.Is(err, fs.ErrNotExist):
 		return "", nil
+	case err != nil:
+		return "", wayOut(dir, fmt.Sprintf("its record %s cannot be read: %v", kept, err))
+	case !marked:
+		// Nothing was written yet, or a person ended it.
+		return "", os.Remove(kept)
 	}
-	if err != nil {
-		return "", err
+	if err := noLink(dir, journalPath); err != nil {
+		return "", wayOut(dir, err.Error())
 	}
-	var j journal
-	if err := json.Unmarshal(data, &j); err != nil {
-		return "", fmt.Errorf("%w in %s, and its record %s cannot be read: %v", ErrCutShort, dir, record, err)
+	var m mark
+	if data, err := os.ReadFile(at); err != nil || json.Unmarshal(data, &m) != nil || m.Change != j.ID {
+		return "", foreign(dir)
+	}
+	// Before anything is written or removed.
+	for _, f := range j.Files {
+		if err := inDesign(dir, f.Path); err != nil {
+			return "", wayOut(dir, err.Error())
+		}
 	}
 	// What the last commit holds says whether the change was made. Blobs are
 	// compared as git stores them, whatever it does to line ends.
@@ -213,7 +308,7 @@ func (h Home) Recover(dir string) (note string, err error) {
 		return "", wayOut(dir, err.Error())
 	}
 	if made {
-		return "", os.Remove(record)
+		return "", h.madeAll(dir, j.Files)
 	}
 	var other []string
 	for _, f := range j.Files {
@@ -244,12 +339,12 @@ func (h Home) Recover(dir string) (note string, err error) {
 		}
 	}
 	if len(added) > 0 {
-		if _, err := quietGit(dir, append([]string{"rm", "--cached", "--quiet", "--ignore-unmatch", "--"}, added...)...); err != nil {
+		if _, err := quietGit(dir, append([]string{"--literal-pathspecs", "rm", "--cached", "--quiet", "--ignore-unmatch", "--"}, added...)...); err != nil {
 			return "", wayOut(dir, err.Error())
 		}
 	}
 	if len(staged) > 0 {
-		if _, err := quietGit(dir, append([]string{"reset", "--quiet", "HEAD", "--"}, staged...)...); err != nil {
+		if _, err := quietGit(dir, append([]string{"--literal-pathspecs", "reset", "--quiet", "HEAD", "--"}, staged...)...); err != nil {
 			return "", wayOut(dir, err.Error())
 		}
 	}
@@ -257,7 +352,7 @@ func (h Home) Recover(dir string) (note string, err error) {
 	if made, _, err = inCommit(dir, j.Files); err != nil {
 		return "", wayOut(dir, err.Error())
 	} else if made {
-		return "", os.Remove(record)
+		return "", h.madeAll(dir, j.Files)
 	}
 	for _, f := range j.Files {
 		removeTemporary(filepath.Join(dir, filepath.FromSlash(path.Dir(f.Path))))
@@ -269,10 +364,41 @@ func (h Home) Recover(dir string) (note string, err error) {
 			return "", wayOut(dir, err.Error())
 		}
 	}
-	if err := os.Remove(record); err != nil {
+	if err := h.ended(dir); err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("a change in %s was cut short: it is as it was before the change", dir), nil
+}
+
+// ended takes away the mark of a change and then its record.
+func (h Home) ended(dir string) error {
+	for _, file := range []string{filepath.Join(dir, filepath.FromSlash(journalPath)), h.changeFile(dir)} {
+		if err := os.Remove(file); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
+}
+
+// madeAll ends a change whose commit was made. A commit that came after the
+// files were taken out of the index leaves them staged as deleted, and the next
+// commit of a person would remove them: those are set as the last commit is.
+func (h Home) madeAll(dir string, files []FileChange) error {
+	args := []string{"--literal-pathspecs", "diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D", "-z", "HEAD", "--"}
+	for _, f := range files {
+		args = append(args, f.Path)
+	}
+	out, err := quietGit(dir, args...)
+	if err != nil {
+		return wayOut(dir, err.Error())
+	}
+	gone := strings.FieldsFunc(out, func(r rune) bool { return r == 0 })
+	if len(gone) > 0 {
+		if _, err := quietGit(dir, append([]string{"--literal-pathspecs", "reset", "--quiet", "HEAD", "--"}, gone...)...); err != nil {
+			return wayOut(dir, err.Error())
+		}
+	}
+	return h.ended(dir)
 }
 
 // inCommit reports whether the last commit holds every file as it is after the
@@ -380,7 +506,7 @@ func headContent(dir, file string) ([]byte, error) {
 func same(a, b []byte) bool { return (a == nil) == (b == nil) && bytes.Equal(a, b) }
 
 // RecoverAll is Recover for every folder a change left half made: those the
-// home notes, wherever they are, and its projects. It waits for a change that
+// home has a record of, wherever they are, and its projects. It waits for a change that
 // still runs.
 func (h Home) RecoverAll() (notes []string, err error) {
 	if len(h.cutShort()) == 0 {
@@ -401,24 +527,37 @@ func (h Home) RecoverAll() (notes []string, err error) {
 	return notes, err
 }
 
-// cutShort are the folders that hold the record of a change. Folders are listed
-// and read by name: no path is taken as a pattern.
+// cutShort are the folders that the home has a record of, and its projects that
+// hold a mark. Folders are listed and read by name: no path is taken as a
+// pattern.
 func (h Home) cutShort() []string {
 	var dirs []string
 	if entries, err := os.ReadDir(h.projects()); err == nil {
 		for _, e := range entries {
-			dirs = append(dirs, filepath.Join(h.projects(), e.Name()))
+			if dir := filepath.Join(h.projects(), e.Name()); CutShort(dir) {
+				dirs = append(dirs, dir)
+			}
 		}
 	}
 	if entries, err := os.ReadDir(filepath.Join(h.Dir, changesFolder)); err == nil {
 		for _, e := range entries {
-			if dir, err := os.ReadFile(filepath.Join(h.Dir, changesFolder, e.Name())); err == nil {
-				dirs = append(dirs, string(dir))
+			j, err := readJournal(filepath.Join(h.Dir, changesFolder, e.Name()))
+			if err != nil || j.Folder == "" {
+				continue
+			}
+			// A folder that is away keeps its record.
+			if dir := h.folderAt(j.Folder); isDir(dir) {
+				dirs = append(dirs, dir)
 			}
 		}
 	}
-	slices.Sort(dirs)
-	return slices.DeleteFunc(slices.Compact(dirs), func(dir string) bool { return !filepath.IsAbs(dir) || !CutShort(dir) })
+	slices.SortFunc(dirs, func(a, b string) int { return strings.Compare(h.folderKey(a), h.folderKey(b)) })
+	return slices.CompactFunc(dirs, func(a, b string) bool { return h.folderKey(a) == h.folderKey(b) })
+}
+
+func isDir(dir string) bool {
+	info, err := os.Stat(dir)
+	return err == nil && info.IsDir()
 }
 
 // RecoverDir is Recover for one folder, waiting for the home's lock.

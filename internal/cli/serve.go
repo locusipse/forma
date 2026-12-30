@@ -484,7 +484,7 @@ func (s *server) apiGraph(w http.ResponseWriter, r *http.Request) {
 	view := newGraphView(snap, evals)
 	view.Project = s.as
 	if err := s.addLinks(&view); err != nil {
-		s.fail(w, err)
+		s.refuse(w, err)
 		return
 	}
 	if r.URL.Query().Get("diagrams") == "1" {

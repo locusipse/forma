@@ -22,6 +22,10 @@ func folderOfRepos(t *testing.T) string {
 	} {
 		t.Setenv(k, v)
 	}
+	// No maintenance: git would start it behind a test that then removes the folder.
+	if err := os.WriteFile(root+"/gitconfig", []byte("[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	// An inherited repository must not be written to.
 	t.Setenv("GIT_DIR", root+"/nowhere")
 	for name, text := range map[string]string{
