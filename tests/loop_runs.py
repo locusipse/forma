@@ -154,10 +154,33 @@ class WithCenturion(unittest.TestCase):
         return root
 
 
-def granted(folder, program):
-    """The lines of Centurion's config that a person's approval at a first start writes, for a test that is not about it."""
-    return '\n[grant_folder."test"]\npath = %s\n\n[grant_program."forma"]\npath = %s\n' % (
-        json.dumps(os.path.realpath(folder)), json.dumps(os.path.realpath(program)))
+def granted(centurion, env, workflows, folder, program):
+    """The lines of Centurion's config that a person's approval at a first start of each workflow of the folder `workflows`
+    writes, for a test that is not about it. A Centurion without `workflow digest` holds an approval of a folder or a
+    program for every workflow, and is written that."""
+    paths = (("grant_folder", os.path.realpath(folder)), ("grant_program", os.path.realpath(program)))
+
+    def centurion_says(*args):
+        return subprocess.run([centurion, "workflow", "digest", *args], env=env, capture_output=True, text=True, timeout=120)
+
+    known = centurion_says("--help")
+    if known.returncode or "workflow digest" not in known.stdout:
+        approved = [{}]
+    else:
+        said = centurion_says(str(workflows), "--json")
+        if said.returncode:
+            raise AssertionError("centurion workflow digest: " + said.stderr)
+        approved = []
+        for each in json.loads(said.stdout)["workflows"]:
+            if each["missing"]:
+                raise AssertionError("%s starts workflows that are not there: %s" % (each["name"], each["missing"]))
+            keys = {"workflow": "%s@%d" % (each["name"], each["version"]), "digest": each["content_sha256"]}
+            if each["children_sha256"]:
+                keys["children"] = each["children_sha256"]
+            approved.append(keys)
+    return "".join('\n[%s."test %d"]\n' % (table, number) + "".join(
+        "%s = %s\n" % (key, json.dumps(value)) for key, value in {"path": path, **keys}.items())
+        for number, keys in enumerate(approved) for table, path in paths)
 
 
 # What a test writes in the person's git configuration, and reads back from a commit.
@@ -217,16 +240,20 @@ class Runs(WithCenturion):
         ran = subprocess.run([str(forma), "workflows", "--json"], env=self.env, capture_output=True, text=True, timeout=120)
         self.assertEqual(0, ran.returncode, ran.stderr)
         written = json.loads(ran.stdout)
-        config = Path(self.env["CENTURION_HOME"]) / "config.toml"
-        config.parent.mkdir(parents=True, exist_ok=True)
-        # What a person approves at a first start, written ahead: every folder of these tests is under self.tmp.
-        config.write_text('[workflow_folder."forma"]\npath = %s\n' % json.dumps(written["path"]) + granted(self.tmp, forma),
-                          encoding="utf-8")
+        self.approve(written["path"], forma)
         self.versions = {w["name"]: "%s@%d" % (w["name"], w["version"]) for w in written["workflows"]}
         name = "forma/" + self.loop
         ran = self.centurion("workflow", "install", *[n for n in self.versions if n == name or n.startswith(name + "-")])
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
         self.bundle, self.forma = self.versions[name], forma
+
+    def approve(self, workflows, forma):
+        """List forma's folder of workflows, and what a person approves at a first start of each as it is now, written
+        ahead: every folder of these tests is under self.tmp."""
+        config = Path(self.env["CENTURION_HOME"]) / "config.toml"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text('[workflow_folder."forma"]\npath = %s\n' % json.dumps(str(workflows))
+                          + granted(self.program, self.env, workflows, self.tmp, forma), encoding="utf-8")
 
     def start_input(self):
         return json.dumps({"project": str(self.project), "forma": str(self.forma)})

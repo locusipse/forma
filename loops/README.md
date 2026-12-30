@@ -233,17 +233,27 @@ Centurion grants a run only the folders and programs its `config.toml` lists.
    path = "/home/you/.forma/workflows"
    ```
 
-2. What a run may be granted. The first run that needs a folder or program the
-   file does not list waits and asks, on the screen or with
-   `centurion gate approve`, naming the bundle and everything missing. Approved,
-   it is listed, and no later start asks.
+2. What a run may be granted. A run that needs a folder or program which is not
+   listed for its workflow waits and asks, on the screen or with
+   `centurion gate approve`, naming the workflow and everything missing.
+   Approved, it is listed for that workflow.
+
+An approval holds for one workflow exactly as it was approved, with those it
+starts: `forma/queue` with `forma/queue-brief` and `forma/queue-group`, and so
+on. A start of the same workflow, unchanged, does not ask again for what is
+listed. A workflow that changed, or one of those it starts, asks again under its
+new version; a changed workflow under the version that is installed is refused.
+Forma makes the version from what the files hold, so an update of them asks, and
+a file edited by hand, with its version left, is refused once that version is
+installed. An approval of one workflow holds for no other. `centurion grant list` shows what is
+listed and `centurion grant remove <label>` takes one back.
 
 Queue and intake are installed once for all projects. A run is told the graph's
-folder and the `forma` program, and is granted those two, so each new project
-asks once. A project folder under Forma's home is not asked for when that home
-is listed already, as it is after a first `forma extract`, because a listed
-folder covers what is under it. A run is still granted its own project's folder
-only.
+folder and the `forma` program, and is granted those two, so each workflow asks
+once for each new project folder. A listed folder covers what is under it, for
+the workflow it was approved for: after a first `forma extract`, which asks for
+Forma's home, queue still asks for a project's folder under it. A run is granted
+its own project's folder only.
 
 This fixes which program runs and where it starts. It does not stop that program
 from reading or changing files elsewhere.
@@ -251,8 +261,9 @@ from reading or changing files elsewhere.
 The grant names the program by its file, so a `forma` at a new path is asked
 about again. An installer that keeps a launcher at a fixed path sets
 `FORMA_LAUNCHER` to it, a file named `forma` that can be run and answers
-`--version` as `forma` does: the grants then name the launcher, and an update
-asks nothing.
+`--version` as `forma` does: the grants then name the launcher. An update of
+`forma` then asks again only for the workflows it changed. Extract's holds the
+paths of the program and of Forma's home, so another path changes it too.
 
 Queue and intake need a Centurion with this list; an older one is named before
 anything is installed or started.
