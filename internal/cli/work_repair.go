@@ -196,10 +196,11 @@ func (c repairCardData) check(x repairProposal) workChecked {
 	fmt.Fprintf(&b, "  - the link to %s is removed\n", c.name())
 	b.WriteString("All of it is one change set, accepted and committed once.\n")
 	b.WriteString("\nApproving does this. Rejecting changes nothing; a reason asks for another proposal.")
-	if b.Len() > maxSummary {
+	summary, fits := toShow(b.String())
+	if !fits {
 		return workChecked{Refused: "it is too long to show whole"}
 	}
-	return workChecked{OK: true, Summary: marked(b.String())}
+	return workChecked{OK: true, Summary: summary}
 }
 
 func (c repairCardData) name() string { return named(c.Names, c.Item) }

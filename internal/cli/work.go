@@ -94,6 +94,12 @@ func marked(text string) string {
 	return out.String()
 }
 
+// toShow is text as a question shows it, and whether one holds it.
+func toShow(text string) (string, bool) {
+	text = marked(text)
+	return text, len(text) <= maxSummary
+}
+
 // digest names a value by its content.
 func digest(v any) string {
 	data, err := json.Marshal(v)

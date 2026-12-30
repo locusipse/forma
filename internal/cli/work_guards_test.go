@@ -11,7 +11,9 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"unicode/utf8"
 
+	"github.com/locusipse/forma/internal/folder"
 	"github.com/locusipse/forma/internal/project"
 )
 
@@ -323,5 +325,33 @@ func TestOnboardingTellsPlanarAndSaysWhatItLacks(t *testing.T) {
 		} else if !strings.Contains(applied.Summary, "Planar is not installed") {
 			t.Fatal(applied.Summary)
 		}
+	}
+}
+
+// A mark that turns the direction of text is written out, and takes more bytes
+// so: what fits is judged by what is shown.
+func TestWhatIsShownIsMeasuredWithItsMarksWrittenOut(t *testing.T) {
+	marks := strings.Repeat("\u202e", maxSummary/5)
+	if _, fits := toShow(marks); fits {
+		t.Error("it fits by its own bytes, and not as it is shown")
+	}
+	if got, fits := toShow("a\u202eb"); !fits || got != "a[U+202E]b" {
+		t.Error(got, fits)
+	}
+	f := &folder.Facts{Folder: "/code"}
+	plan := folder.Plan{}
+	for range 8 {
+		plan.Projects = append(plan.Projects, folder.Planned{Name: "stock", Why: strings.Repeat("\u202e", 1500)})
+	}
+	plan.Projects = append(plan.Projects, folder.Planned{Name: "one", Why: strings.Repeat("\u202e", 6000)})
+	pages := f.Pages(plan, folder.Limits{Max: 5}, marked)
+	all := strings.Join(pages, "")
+	for i, page := range pages {
+		if len(page) > 16_000 || !utf8.ValidString(page) {
+			t.Error("page", i, len(page))
+		}
+	}
+	if got, want := strings.Count(all, "[U+202E]"), 8*1500+6000; got != want {
+		t.Error("cut:", got, want)
 	}
 }

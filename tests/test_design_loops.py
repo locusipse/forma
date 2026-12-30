@@ -166,6 +166,43 @@ class Commands(Designs):
         self.assertIn("is already active, and nothing was started", ran.stderr)
         self.assertEqual(1, len(self.daemon.asked("run.start_bundle")))
 
+    def test_a_stop_names_every_project_of_the_run_it_stops(self):
+        self.linked()
+        self.second_consumer()
+        self.renamed()
+        self.start("repair", "--all", cwd=self.tmp)
+        ran = self.forma("repair", "--project", "site", "--stop", cwd=self.tmp)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        said = ran.stdout.split(" (run ")[0]
+        self.assertTrue(said.startswith("Stopped the repair of "), ran.stdout)
+        self.assertEqual({"site", "depot"}, set(said.removeprefix("Stopped the repair of ").split(", ")))
+
+    def test_a_run_that_ends_before_it_is_joined_does_not_have_the_extractions_told_twice(self):
+        folder = self.folder_of("api", "web")
+        self.start("project", "onboard", str(folder), cwd=self.tmp)
+        for name in ("api", "web"):
+            self.demo.run("project", "new", str(folder / name))
+        api = self.project("api")["id"]
+        kept = self.demo.home / "onboard"
+        kept.mkdir(mode=0o700, exist_ok=True)
+        (kept / (hashlib.sha256(json.dumps(str(folder)).encode()).hexdigest() + ".json")).write_text(json.dumps({
+            "folder": str(folder), "asked": "a plan", "done": False,
+            "choice": {"extract": ["api"], "shares": {"api": 1}, "max_cost_usd": 20},
+            "extract": [{"name": "api", "id": api, "max_cost_usd": 1, "state": "pending"}]}), encoding="utf-8")
+        handle = self.daemon.handle
+
+        def ends_after_the_first_list(op, args):
+            answer = handle(op, args)
+            if op == "run.list":
+                for run in answer["runs"]:
+                    self.daemon.end(run["id"], "completed")
+            return answer
+
+        self.daemon.handle = ends_after_the_first_list
+        ran = self.forma("project", "onboard", str(folder), cwd=self.tmp)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertEqual(1, ran.stdout.count("forma extract --max-cost"), ran.stdout + ran.stderr)
+
     def test_a_run_that_still_carries_a_plan_out_is_joined(self):
         folder = self.folder_of("api", "web")
         self.start("project", "onboard", str(folder), cwd=self.tmp)
@@ -290,7 +327,9 @@ class Runs(Designs):
         self.demo.run("project", "new", "--name", "stock", str(folder / "api"))
         kept = Path(self.project("stock")["folder"])
         self.demo.git(kept, "config", "user.email", "me@work.test")
+        self.made("other")  # one that commits as the home does: it is not passed on by itself
         _, given, _ = self.start("project", "onboard", str(folder), cwd=self.tmp)
+        self.assertEqual({str(self.demo.home.resolve()), str(kept)}, set(json.loads(given["git"])))
         self.install("onboard")
         self.finish(given, {"which-1-1": "none"})
         self.assertEqual({"api", "web"}, {r["name"] for r in self.project("stock")["repositories"]})

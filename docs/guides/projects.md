@@ -384,7 +384,9 @@ the active one of the same folder or projects, and show it. They need what the
 in. `--run <ID>` shows a run, `--stop` stops the active one; what you approved
 stays. A run that is joined keeps the options it was started with. A repair is
 found by any of its projects: one that asks for links of only some of them
-joins it, and one that would repair more is not started beside it. Nothing is changed before you approve it. Planar is told of new
+joins it, and one that would repair more is not started beside it. `--stop`
+stops every repair that has one of the projects asked about, also for its other
+projects, and names them all. Nothing is changed before you approve it. Planar is told of new
 projects when it is installed, and is not needed.
 
 ### Onboard a folder

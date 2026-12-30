@@ -287,10 +287,7 @@ func onboardCheck(h project.Home, x onboardProposal) (onboardChecked, error) {
 		return onboardChecked{Pages: []string{}}, err
 	}
 	question := marked(folder.Question(plan, x.Limits) + stillChosen(record.Extract))
-	pages := f.Pages(plan, x.Limits)
-	for i := range pages {
-		pages[i] = marked(pages[i])
-	}
+	pages := f.Pages(plan, x.Limits, marked)
 	return onboardChecked{OK: true, Pages: pages, Question: question}, nil
 }
 

@@ -41,7 +41,9 @@ const centurionAt = "https://github.com/locusipse/centurion"
 type runCommand struct {
 	// covers, when set, are the projects that the run is to be of: it is found
 	// by any of them in its input's "projects", not by "project".
-	covers   []string
+	covers []string
+	// nameOf is the name of a project that such a run is of.
+	nameOf   func(id string) string
 	word     string // the command: forma <word>
 	a        string // the word with its article, such as "An extract"
 	noun     string // the word as a sentence starts with it
@@ -335,7 +337,17 @@ func (r runCommand) stop(ctx context.Context, c *centurion.Centurion, conn *cent
 		}
 	}
 	for _, run := range active {
-		fmt.Fprintf(out, "Stopped the %s of %s (run %s). %s\n", r.word, p.Name, run.ID, r.stopped)
+		// A run of several projects stops for all of them, also those that
+		// were not asked about.
+		name := p.Name
+		if r.covers != nil && r.nameOf != nil {
+			var names []string
+			for _, id := range projectsOf(run) {
+				names = append(names, r.nameOf(id))
+			}
+			name = strings.Join(names, ", ")
+		}
+		fmt.Fprintf(out, "Stopped the %s of %s (run %s). %s\n", r.word, name, run.ID, r.stopped)
 	}
 	return ExitOK
 }

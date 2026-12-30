@@ -126,6 +126,12 @@ func (r runCommand) runWork(asked workRun, subject func(h project.Home) (workSub
 	}
 	defer conn.Close()
 	r.covers = s.Projects
+	r.nameOf = func(id string) string {
+		if p, err := h.Get(id); err == nil {
+			return p.Name
+		}
+		return id
+	}
 	if asked.stop {
 		return r.stop(ctx, c, conn, p, out, errw)
 	}
@@ -483,8 +489,11 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 		}
 		return workSubject{ID: dir, Name: dir}, ExitOK
 	}
+	// Set when the run that was to be joined had ended, and all was told here.
+	told := false
 	prepare := func(h project.Home) (map[string]any, bool, int) {
 		if len(facts.Repositories) > 0 && len(facts.New()) == 0 {
+			told = true
 			return nil, true, onboarded(h, facts, limit, given, out, errw)
 		}
 		if len(facts.Repositories) == 0 {
@@ -502,10 +511,15 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 			return nil, false, fail(errw, fmt.Errorf("git has no identity to commit with: set user.name and user.email"))
 		}
 		// A project that gains a repository is committed as its own folder says.
-		users := map[string]project.GitUser{resolveExisting(h.Dir): user}
+		// What a folder below the home has as the home does is not passed on
+		// again: a step takes the home's for it, and an argument has a limit.
+		home := resolveExisting(h.Dir)
+		users := map[string]project.GitUser{home: user}
 		for _, p := range facts.Projects {
-			if own := project.ReadGitUser(p.Dir); own.AuthorName != "" && own.CommitterName != "" {
-				users[resolveExisting(p.Dir)] = own
+			own, at := project.ReadGitUser(p.Dir), resolveExisting(p.Dir)
+			below := strings.HasPrefix(at, home+string(filepath.Separator))
+			if own.AuthorName != "" && own.CommitterName != "" && (own != user || !below) {
+				users[at] = own
 			}
 		}
 		if err := giveInInput(input, users); err != nil {
@@ -516,7 +530,7 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 		return input, false, ExitOK
 	}
 	code = onboardCommand.runWork(set.asked, subject, prepare, out, errw)
-	if code != ExitOK || set.asked.stop {
+	if code != ExitOK || set.asked.stop || told {
 		return code
 	}
 	after, err := loadOnboarding(h, dir)
