@@ -13,7 +13,10 @@ for a decision, [intake](#the-intake-loop) works what you drop into the graph,
 and [extract](#extract) draws a graph from existing code. None of them builds
 code: see [building from a design](../docs/guides/graph.md#building-from-a-design).
 
-Centurion loads all three from a folder that `forma` writes
+Three further [workflows work on projects](#workflows-over-projects) and their
+links.
+
+Centurion loads all of them from a folder that `forma` writes
 ([the first start](#the-first-start)), and `forma queue`, `forma intake` and
 `forma extract` start them.
 
@@ -126,6 +129,33 @@ centurion delivery start forma/queue --input '{"project": "<folder>", "forma": "
 `brief` and `group` have an eval beside them, run by `centurion eval` against
 recorded replies. [The evals guide](../evals/README.md) says what is checked, how the
 recordings were made and what they do not show.
+
+## Workflows over projects
+
+Three more workflows work on projects and the links between them, and are
+started by [the commands](../docs/guides/projects.md#workflows-over-projects)
+`forma repair`, `forma catch-up` and `forma project onboard`:
+
+| Workflow | Child | What the child's one model turn does |
+|---|---|---|
+| [repair](repair/repair/) | [repair-propose](repair/propose/) | Says what replaces an item that is no longer exposed |
+| [catch-up](catch-up/catch-up/) | [catch-up-draft](catch-up/draft/) | Drafts the fixes for what changed |
+| [onboard](onboard/onboard/) | [onboard-propose](onboard/propose/) | Proposes which repositories form a project |
+
+The children have no tool. Everything that is read, checked or written is a
+step of the `forma` program (`forma work-step`), which the parent runs in
+`work/` of Forma's home and stops after five minutes. A catch-up leaves a file
+there for each project, `catch-up-<project ID>.json`: the request it applied
+last, by which a step that is run again is answered. The next one writes over
+it. A turn costs at
+most 1 USD, and there are at most three of each kind.
+
+Each child has an eval beside it. **Its recordings are not a model's**: they were
+made from replies written by hand and show the shape of a turn only.
+
+```sh
+centurion --daemon never eval --out <a new folder> ./repair/... ./catch-up/... ./onboard/...
+```
 
 ## The intake loop
 

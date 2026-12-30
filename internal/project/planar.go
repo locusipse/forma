@@ -132,6 +132,26 @@ func (h Home) ReadingPlanar(warn io.Writer) Home {
 	return h
 }
 
+// NotInPlanar are those of the projects that Planar's registry does not have.
+// there is false when this home tells no Planar.
+func (h Home) NotInPlanar(ids []string) (missing []string, there bool, err error) {
+	if h.planar == nil {
+		return nil, false, nil
+	}
+	if h.planar.off {
+		return nil, true, errPlanarOff
+	}
+	if err := h.planar.list(); err != nil {
+		return nil, true, err
+	}
+	for _, id := range ids {
+		if _, ok := h.planar.projects[id]; !ok {
+			missing = append(missing, id)
+		}
+	}
+	return missing, true, nil
+}
+
 func (h Home) asksPlanar() bool { return h.planar != nil && !h.planar.off }
 
 // safe quotes a text that would not print as one plain line: what Planar holds

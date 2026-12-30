@@ -89,3 +89,26 @@ func TestWhatGitSettingsSayIsReadAndGivenAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A step is given the git settings of a folder, and commits in projects that it
+// makes below it.
+func TestTheSettingsGivenForAFolderReachWhatIsBelowIt(t *testing.T) {
+	above := t.TempDir()
+	home, near := filepath.Join(above, "home"), filepath.Join(above, "home", "projects", "near")
+	made := filepath.Join(near, "deeper")
+	if err := os.MkdirAll(made, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	old := given
+	t.Cleanup(func() { given = old })
+	GiveGitUsers(map[string]GitUser{home: {AuthorName: "of the home"}, near: {AuthorName: "of the near one"}})
+	for folder, want := range map[string]string{home: "of the home", filepath.Join(home, "projects"): "of the home",
+		near: "of the near one", made: "of the near one"} {
+		if u, ok := givenFor(folder); !ok || u.AuthorName != want {
+			t.Errorf("%s: %q, %v", folder, u.AuthorName, ok)
+		}
+	}
+	if u, ok := givenFor(above); ok {
+		t.Errorf("%s was not given: %v", above, u)
+	}
+}

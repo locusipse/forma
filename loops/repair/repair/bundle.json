@@ -1,0 +1,159 @@
+{
+  "schema_version": 2,
+  "name": "repair",
+  "version": 1,
+  "entry": "main.lua",
+  "lua_version": "5.5",
+  "engine_version": "lua-5.5-v11",
+  "purpose": "Repairs links that point at nothing: a model proposes what each item became, and a person approves it.",
+  "requires": [
+    "the projects are ones Forma holds",
+    "Claude Code is signed in"
+  ],
+  "input_contract": {
+    "schema_version": 1,
+    "additional_properties": false,
+    "required": {
+      "projects": "array",
+      "max_cost_usd": "number",
+      "env": "object",
+      "forma": "string",
+      "git": "string",
+      "project": "string",
+      "work": "string"
+    }
+  },
+  "output_contract": {
+    "required": {
+      "result": {
+        "type": "object",
+        "fields": {
+          "required": {
+            "summary": "string",
+            "repaired": "array",
+            "left": "array",
+            "cost_usd": "number"
+          }
+        }
+      },
+      "logs": "array"
+    }
+  },
+  "authorized_principals": [
+    "local"
+  ],
+  "needs": [
+    {
+      "capability": "process.exec",
+      "limits": {
+        "worktree": {
+          "from_input": "work"
+        },
+        "programs": [
+          {
+            "from_input": "forma"
+          }
+        ],
+        "env": {
+          "allow": [
+            "PATH",
+            "TMPDIR",
+            "PLANAR_HOME",
+            "FORMA_PLANAR"
+          ]
+        },
+        "max_deadline_ms": 300000,
+        "max_output_bytes": 1048576
+      }
+    },
+    {
+      "capability": "turn.call",
+      "limits": {
+        "vendors": [
+          "claude"
+        ],
+        "models": {
+          "claude": [
+            "sonnet"
+          ]
+        },
+        "efforts": {
+          "claude": [
+            "medium"
+          ]
+        },
+        "max_budget_usd": 1,
+        "max_deadline_ms": 300000
+      }
+    },
+    {
+      "capability": "store.put",
+      "limits": {
+        "records": [
+          "gate",
+          "gate_settlement"
+        ]
+      }
+    },
+    {
+      "capability": "store.read",
+      "limits": {
+        "records": [
+          "gate_answer",
+          "steering_note"
+        ]
+      }
+    }
+  ],
+  "pools": {},
+  "options": {},
+  "steps": [
+    {
+      "id": "read",
+      "kind": "exec"
+    },
+    {
+      "id": "reread",
+      "kind": "exec",
+      "repeats": "for each link after the first"
+    },
+    {
+      "id": "propose-*",
+      "kind": "child",
+      "repeats": "for each proposal",
+      "bundle": "forma/repair-propose@1"
+    },
+    {
+      "id": "check",
+      "kind": "exec",
+      "repeats": "for each proposal"
+    },
+    {
+      "id": "apply",
+      "kind": "exec",
+      "repeats": "for each approved repair"
+    }
+  ],
+  "gates": [
+    {
+      "name": "link-*",
+      "kind": "approval",
+      "shows": [
+        "the link, what would replace its item and why"
+      ],
+      "repeats": "for each proposal"
+    }
+  ],
+  "children": [
+    "forma/repair-propose@1"
+  ],
+  "effects": {
+    "writes": [
+      "the repaired links, committed in their projects"
+    ],
+    "never": [
+      "change a project before you approve"
+    ]
+  },
+  "slots": []
+}

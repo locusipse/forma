@@ -1,0 +1,168 @@
+{
+  "schema_version": 2,
+  "name": "onboard",
+  "version": 1,
+  "entry": "main.lua",
+  "lua_version": "5.5",
+  "engine_version": "lua-5.5-v11",
+  "purpose": "Makes projects of the repositories of a folder: a model proposes them, a person approves and says which to extract.",
+  "requires": [
+    "a folder that holds git repositories",
+    "Claude Code is signed in"
+  ],
+  "input_contract": {
+    "schema_version": 1,
+    "additional_properties": false,
+    "required": {
+      "folder": "string",
+      "max_cost_usd": "number",
+      "env": "object",
+      "forma": "string",
+      "git": "string",
+      "project": "string",
+      "work": "string"
+    }
+  },
+  "output_contract": {
+    "required": {
+      "result": {
+        "type": "object",
+        "fields": {
+          "required": {
+            "summary": "string",
+            "cost_usd": "number"
+          }
+        }
+      },
+      "logs": "array"
+    }
+  },
+  "authorized_principals": [
+    "local"
+  ],
+  "needs": [
+    {
+      "capability": "process.exec",
+      "limits": {
+        "worktree": {
+          "from_input": "work"
+        },
+        "programs": [
+          {
+            "from_input": "forma"
+          }
+        ],
+        "env": {
+          "allow": [
+            "PATH",
+            "TMPDIR",
+            "PLANAR_HOME",
+            "FORMA_PLANAR"
+          ]
+        },
+        "max_deadline_ms": 300000,
+        "max_output_bytes": 1048576
+      }
+    },
+    {
+      "capability": "turn.call",
+      "limits": {
+        "vendors": [
+          "claude"
+        ],
+        "models": {
+          "claude": [
+            "sonnet"
+          ]
+        },
+        "efforts": {
+          "claude": [
+            "medium"
+          ]
+        },
+        "max_budget_usd": 1,
+        "max_deadline_ms": 300000
+      }
+    },
+    {
+      "capability": "store.put",
+      "limits": {
+        "records": [
+          "gate",
+          "gate_settlement"
+        ]
+      }
+    },
+    {
+      "capability": "store.read",
+      "limits": {
+        "records": [
+          "gate_answer",
+          "steering_note"
+        ]
+      }
+    }
+  ],
+  "pools": {},
+  "options": {},
+  "steps": [
+    {
+      "id": "read",
+      "kind": "exec",
+      "repeats": "again when the choice was out of date"
+    },
+    {
+      "id": "propose-*",
+      "kind": "child",
+      "repeats": "for each proposal",
+      "bundle": "forma/onboard-propose@1"
+    },
+    {
+      "id": "check",
+      "kind": "exec",
+      "repeats": "for each proposal"
+    },
+    {
+      "id": "select",
+      "kind": "exec",
+      "repeats": "for each answer"
+    },
+    {
+      "id": "apply",
+      "kind": "exec",
+      "repeats": "until the plan is carried out"
+    }
+  ],
+  "gates": [
+    {
+      "name": "plan-*",
+      "kind": "approval",
+      "shows": [
+        "the projects that would be made and their repositories"
+      ],
+      "repeats": "for each page of each proposal"
+    },
+    {
+      "name": "which-*",
+      "kind": "question",
+      "shows": [
+        "which of the new projects to extract"
+      ],
+      "repeats": "until the answer is understood"
+    }
+  ],
+  "children": [
+    "forma/onboard-propose@1"
+  ],
+  "effects": {
+    "writes": [
+      "projects and their links in Forma and Planar"
+    ],
+    "never": [
+      "write before you approve",
+      "write in a repository's code",
+      "extract a project"
+    ]
+  },
+  "slots": []
+}

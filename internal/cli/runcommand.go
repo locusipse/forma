@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -38,6 +39,9 @@ const centurionAt = "https://github.com/locusipse/centurion"
 
 // A runCommand is one such command.
 type runCommand struct {
+	// covers, when set, are the projects that the run is to be of: it is found
+	// by any of them in its input's "projects", not by "project".
+	covers   []string
 	word     string // the command: forma <word>
 	a        string // the word with its article, such as "An extract"
 	noun     string // the word as a sentence starts with it
@@ -170,6 +174,11 @@ func (r runCommand) joinOrStart(ctx context.Context, c *centurion.Centurion, con
 		return run, false, r.centurionFailed(errw, c, err)
 	}
 	if len(active) > 0 {
+		if r.covers != nil && !r.holdsAll(active[0]) {
+			fmt.Fprintf(errw, "forma: %s of some of these projects is already active, and nothing was started. Follow it with forma %s --run %s, and run this again when it has ended.\n",
+				strings.ToLower(r.a[:1])+r.a[1:], r.word, active[0].ID)
+			return run, false, ExitProblems
+		}
 		run.id, run.started = active[0].ID, active[0].Created
 		return run, true, ExitOK
 	}
@@ -283,9 +292,27 @@ func (r runCommand) active(ctx context.Context, conn *centurion.Conn, projectID 
 		var input struct {
 			Project string `json:"project"`
 		}
-		if json.Unmarshal(run.Input, &input) == nil && sameProject(input.Project, projectID) {
+		switch {
+		case r.covers != nil:
+			// A run of any of these projects; one that has them all first.
+			if has := projectsOf(run); slices.ContainsFunc(r.covers, func(id string) bool { return slices.Contains(has, id) }) {
+				out = append(out, run)
+			}
+		case json.Unmarshal(run.Input, &input) == nil && sameProject(input.Project, projectID):
 			out = append(out, run)
 		}
+	}
+	if r.covers != nil {
+		slices.SortStableFunc(out, func(a, b centurion.Run) int {
+			x, y := r.holdsAll(a), r.holdsAll(b)
+			switch {
+			case x == y:
+				return 0
+			case x:
+				return -1
+			}
+			return 1
+		})
 	}
 	return out, nil
 }
@@ -397,4 +424,21 @@ func (r runCommand) show(ctx context.Context, c *centurion.Centurion, run shownR
 	}
 	fmt.Fprintf(out, "%s goes on. To come back: %s\n%s\n", r.noun, back, r.lasts)
 	return ExitOK
+}
+
+// projectsOf are the projects that a run's input names.
+func projectsOf(run centurion.Run) []string {
+	var input struct {
+		Projects []string `json:"projects"`
+	}
+	if json.Unmarshal(run.Input, &input) != nil {
+		return nil
+	}
+	return input.Projects
+}
+
+// holdsAll reports whether the run is of every project that this command covers.
+func (r runCommand) holdsAll(run centurion.Run) bool {
+	has := projectsOf(run)
+	return !slices.ContainsFunc(r.covers, func(id string) bool { return !slices.Contains(has, id) })
 }

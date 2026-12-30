@@ -1,0 +1,21 @@
+{
+  "input": {
+    "task": "{\"existing_projects\":[{\"project\":\"shop\",\"repositories\":[\"shop-api\"]}],\"repositories\":[{\"repository\":\"shop-admin\",\"languages\":[\"typescript\"],\"files\":12,\"readme\":\"# shop-admin The admin screens of the shop. Part of the shop: released with shop-api under one version number, never alone.\"},{\"repository\":\"weather\",\"languages\":[\"go\"],\"files\":12,\"readme\":\"# weather A command that prints tomorrow's weather. Released on its own.\"}],\"declared_dependencies\":{}}",
+    "feedback": [],
+    "max_budget_usd": 1
+  },
+  "expect": {
+    "joins": [
+      [
+        "shop-admin",
+        "shop"
+      ]
+    ],
+    "apart": [
+      [
+        "shop-admin",
+        "weather"
+      ]
+    ]
+  }
+}

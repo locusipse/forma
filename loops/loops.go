@@ -1,7 +1,8 @@
 // Package loops is the folder of workflows that Forma ships for Centurion:
 // extract, which draws a graph from existing code, queue, which works a
-// graph's open questions and proposals, and intake, which works its new drops
-// into it.
+// graph's open questions and proposals, intake, which works its new drops into
+// it, repair and catch-up, which mend and bring forward the links between
+// projects, and onboard, which makes projects of a folder of repositories.
 //
 // Centurion grants absolute paths and never changes an installed name and
 // version. So the folder is written into Forma's home, extract with the paths of
@@ -36,6 +37,9 @@ const (
 	Extract     = Prefix + "/extract"
 	Queue       = Prefix + "/queue"
 	Intake      = Prefix + "/intake"
+	Repair      = Prefix + "/repair"
+	CatchUp     = Prefix + "/catch-up"
+	Onboard     = Prefix + "/onboard"
 	FolderName  = "workflows"
 	programMark = "/REPLACE/WITH/FORMA/PROGRAM"
 	homeMark    = "/REPLACE/WITH/FORMA/HOME"
@@ -48,6 +52,9 @@ var (
 	//go:embed queue/queue/bundle.json queue/queue/queue.lua queue/brief/bundle.json queue/brief/brief.lua
 	//go:embed queue/group/bundle.json queue/group/group.lua
 	//go:embed intake/intake/bundle.json intake/intake/intake.lua intake/draft/bundle.json intake/draft/draft.lua
+	//go:embed repair/repair/bundle.json repair/repair/main.lua repair/propose/bundle.json repair/propose/main.lua
+	//go:embed catch-up/catch-up/bundle.json catch-up/catch-up/main.lua catch-up/draft/bundle.json catch-up/draft/main.lua
+	//go:embed onboard/onboard/bundle.json onboard/onboard/main.lua onboard/propose/bundle.json onboard/propose/main.lua
 	embedded embed.FS
 
 	// sources is where the files of the workflows are read; a test changes one.
@@ -71,10 +78,17 @@ var written = []source{
 	{"queue", "queue/queue", "queue.lua", []string{"queue-brief", "queue-group"}},
 	{"intake-draft", "intake/draft", "draft.lua", nil},
 	{"intake", "intake/intake", "intake.lua", []string{"intake-draft"}},
+	{"repair-propose", "repair/propose", "main.lua", nil},
+	{"repair", "repair/repair", "main.lua", []string{"repair-propose"}},
+	{"catch-up-draft", "catch-up/draft", "main.lua", nil},
+	{"catch-up", "catch-up/catch-up", "main.lua", []string{"catch-up-draft"}},
+	{"onboard-propose", "onboard/propose", "main.lua", nil},
+	{"onboard", "onboard/onboard", "main.lua", []string{"onboard-propose"}},
 }
 
 // listed is the order in which the folder's workflows are told: extract first.
-var listed = []string{"extract", "extract-draft", "queue", "queue-brief", "queue-group", "intake", "intake-draft"}
+var listed = []string{"extract", "extract-draft", "queue", "queue-brief", "queue-group", "intake", "intake-draft",
+	"repair", "repair-propose", "catch-up", "catch-up-draft", "onboard", "onboard-propose"}
 
 // A Workflow is one workflow of the folder.
 type Workflow struct {

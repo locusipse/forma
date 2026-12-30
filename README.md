@@ -131,7 +131,7 @@ operations produce a new version and preserve requirement IDs.
 | [Lending desk graph](examples/graph/lending-desk/) | The worked example the commands' tests use |
 | [Extract](loops/README.md#extract) | `forma extract`: draw a project's graph from its code, in Centurion |
 | [Building from a design](docs/guides/graph.md#building-from-a-design) | For someone writing a builder: `forma units`, the commit of a built unit and `forma results` |
-| [Loops](loops/README.md) | The Centurion workflows: the queue and intake loops, and extract, which draws a graph from code |
+| [Loops](loops/README.md) | The Centurion workflows: the queue and intake loops, extract, which draws a graph from code, and repair, catch-up and onboarding over projects |
 | [Skill evals](evals/README.md) | The cases, graders and live runner of the graph skills and of the six shapes, and the evals of the queue loop |
 
 The [Planar license notice](licenses/planar.txt) accompanies the adapted

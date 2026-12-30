@@ -24,6 +24,7 @@ func projectUsage(w io.Writer) {
 	fmt.Fprintln(w, "       forma project version <project> [MAJOR.MINOR.PATCH]")
 	fmt.Fprintln(w, "       forma project scan [--json] <folder of repositories>")
 	fmt.Fprintln(w, "       forma project make [--try] <folder of repositories> <file | ->")
+	fmt.Fprintln(w, "       forma project onboard [--max-cost USD] [folder of repositories]")
 }
 
 // runProject creates, extends, lists, opens and versions the projects of Forma's home.
@@ -43,6 +44,8 @@ func runProject(args []string, out, errw io.Writer) int {
 		return runProjectScan(args[1:], out, errw)
 	case "make":
 		return runProjectMake(args[1:], out, errw)
+	case "onboard":
+		return runProjectOnboard(args[1:], out, errw)
 	case "open":
 		return runProjectOpen(args[1:], out, errw)
 	case "version":
