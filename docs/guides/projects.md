@@ -20,6 +20,9 @@ program runs on macOS and Linux.
 | `forma project version <project> [MAJOR.MINOR.PATCH]` | Reports the project's version and the next one, or sets it |
 | `forma project scan [--json] <folder>` | Reports the [repositories of a folder](#projects-from-a-folder-of-repositories) and what their build files state |
 | `forma project make [--try] <folder> <file\|->` | Makes projects from them as a plan says |
+| `forma project onboard [--max-cost USD] [folder]` | Has a model [propose projects](#onboard-a-folder) of them, in Centurion, and makes what you approve |
+| `forma repair [--project P\|--all] [--max-cost USD]` | [Repairs broken links](#repair-and-catch-up), in Centurion, one approval each |
+| `forma catch-up [--project P] [--max-cost USD]` | [Brings pinned links forward](#repair-and-catch-up), in Centurion, after your approval |
 | `forma change read\|try\|apply\|propose` | [Reads or changes a project's design](#changing-a-design-whole), whole or not at all |
 | `forma link add [--pin] [--project P] <node> <other project> <item>` | [Links](#links-between-projects) a node to an item another project exposes |
 | `forma link list [--project P] [--json]` | Reports each link and its state |
@@ -334,6 +337,41 @@ again makes what is missing and nothing twice.
 
 [Planar](#planar) is told of each project as `forma project new` tells it, and
 is not needed.
+
+## Workflows over projects
+
+`forma project onboard`, `forma repair` and `forma catch-up` start a
+[workflow](../../loops/README.md#workflows-over-projects) in Centurion, or join
+the active one of the same folder or projects, and show it. They need what the
+[loops](../../loops/README.md#run-it) need: Centurion, and Claude Code signed
+in. `--run <ID>` shows a run, `--stop` stops the active one; what you approved
+stays. Nothing is changed before you approve it. Planar is told of new
+projects when it is installed, and is not needed.
+
+### Onboard a folder
+
+`forma project onboard [folder]` (default: the current directory) takes a folder
+that holds repositories. A model proposes which of them form a project, you
+approve the plan and say which new projects to
+[extract](../../loops/README.md#extract), and the projects are made. In a
+terminal the chosen extractions then start one after another; without one, the
+commands that start them are printed. `--max-cost` bounds the proposals and the
+extractions together (default 20 USD, at most 500). When every repository is in
+a project, no model is called and no Centurion is needed: a plan that was not
+carried out whole is finished, and chosen extractions that have not started are
+started. What was approved is kept in Forma's home, under `onboard/`.
+
+### Repair and catch up
+
+`forma repair` looks for [links](#links-between-projects) whose item the other
+project no longer exposes, in one project or with `--all` in every one. For
+each, a model proposes what replaced it, or that nothing did; you approve, and
+the link is replaced in one commit.
+
+`forma catch-up` takes a project's pinned links that are behind. It says what
+changed in what the project uses; where something did, a model drafts the fixes.
+You approve the fixes and the moved links together, and they are committed once.
+Where no change reaches the project, no model is called.
 
 ## Code and the graph
 
