@@ -2,6 +2,7 @@ package project
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -195,4 +196,27 @@ func (r repository) remote() string {
 		return ""
 	}
 	return publicRemote(url)
+}
+
+// ReadGit runs a git command that only reads, in a repository that may
+// configure anything: no program it names is started, nothing is fetched and no
+// index is refreshed. It returns what git wrote, as it is.
+func ReadGit(ctx context.Context, dir string, stdin []byte, args ...string) ([]byte, error) {
+	cmd := GitCommand(dir, append([]string{"--no-pager", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+		"-c", "log.showSignature=false"}, args...)...)
+	cmd.Env = append(cmd.Env, "GIT_NO_LAZY_FETCH=1", "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0")
+	if stdin != nil {
+		cmd.Stdin = bytes.NewReader(stdin)
+	}
+	var out, said bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &said
+	if err := cmd.Start(); err != nil {
+		return nil, fmt.Errorf("%w: %w", errNoGit, err)
+	}
+	stop := context.AfterFunc(ctx, func() { _ = cmd.Process.Kill() })
+	defer stop()
+	if err := cmd.Wait(); err != nil {
+		return out.Bytes(), fmt.Errorf("git in %s: %w: %s", dir, err, strings.TrimSpace(said.String()))
+	}
+	return out.Bytes(), nil
 }
