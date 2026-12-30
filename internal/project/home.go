@@ -9,8 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
 	"syscall"
+	"testing"
 )
 
 // HomeVariable names the environment variable that moves Forma's home.
@@ -35,6 +37,23 @@ type Home struct {
 
 // DefaultHome is the home named by FORMA_HOME, or ~/.forma when it is not set.
 func DefaultHome() (Home, error) {
+	h, err := defaultHome()
+	if err == nil && testing.Testing() {
+		refuseThePersonsHome(h)
+	}
+	return h, err
+}
+
+// refuseThePersonsHome panics where a test asks for the home of the account it
+// runs as: a command there changes what is in it.
+func refuseThePersonsHome(h Home) {
+	account, err := user.Current()
+	if err == nil && h.Dir == filepath.Join(account.HomeDir, ".forma") {
+		panic("a test opened " + h.Dir + ": give it a home of its own")
+	}
+}
+
+func defaultHome() (Home, error) {
 	if dir := os.Getenv(HomeVariable); dir != "" {
 		if !filepath.IsAbs(dir) {
 			return Home{}, fmt.Errorf("%s must be an absolute path, not %q", HomeVariable, dir)

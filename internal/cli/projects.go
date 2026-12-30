@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
+	"github.com/locusipse/forma/internal/folder"
 	"github.com/locusipse/forma/internal/project"
 	"github.com/locusipse/forma/internal/store"
 )
@@ -359,10 +361,39 @@ func runHere(args []string, out, errw io.Writer) int {
 	return v.open(h, p, out, errw)
 }
 
+// shownInside is how many of the repositories inside one are named.
+const shownInside = 3
+
+// sayInside notes, at the top of a repository that holds others, which of them
+// a question about the current directory is about.
+func sayInside(errw io.Writer) {
+	dir, err := os.Getwd()
+	if err == nil {
+		dir, err = filepath.EvalSymlinks(dir)
+	}
+	if err != nil || !project.AtTop(dir) {
+		return
+	}
+	names, more := folder.Nearby(dir, shownInside)
+	if len(names) == 0 {
+		return
+	}
+	for i, name := range names {
+		names[i] = strconv.Quote(name)
+	}
+	rest := ""
+	if more {
+		rest = " and more"
+	}
+	fmt.Fprintf(errw, "forma: this repository holds others (%s%s): the question is about this one; for another, run forma . in its folder\n",
+		strings.Join(names, ", "), rest)
+}
+
 // askHere puts the one question about a repository that no project claims, and
 // does what the answer says.
 func askHere(h project.Home, out, errw io.Writer) (project.Project, int) {
 	var none project.Project
+	sayInside(errw)
 	if !isTerminal() {
 		fmt.Fprintln(errw, "forma: no project claims this repository, and standard input is not a terminal to ask on. Run one of:")
 		fmt.Fprintln(errw, "  forma project new")

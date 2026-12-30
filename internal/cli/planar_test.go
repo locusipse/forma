@@ -635,3 +635,11 @@ func TestPlanarFound(t *testing.T) {
 		})
 	}
 }
+
+// Whatever a test sets Planar to, its home is not the person's.
+func TestNoTestMeetsThePersonsPlanarHome(t *testing.T) {
+	home := os.Getenv("PLANAR_HOME")
+	if !strings.HasPrefix(home, resolveExisting(os.TempDir())+string(filepath.Separator)) {
+		t.Errorf("PLANAR_HOME is %q", home)
+	}
+}

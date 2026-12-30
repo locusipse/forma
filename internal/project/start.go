@@ -71,6 +71,12 @@ func (h Home) PlaceOf(ctx context.Context, dir, userHome string) (Place, error) 
 	return p, nil
 }
 
+// AtTop reports whether folder is the top of a working tree.
+func AtTop(folder string) bool {
+	top, err := ReadGit(context.Background(), folder, nil, "rev-parse", "--show-toplevel")
+	return err == nil && sameFile(strings.TrimRight(string(top), "\r\n"), folder)
+}
+
 // rootOf is the root of the repository whose top folder is. A linked worktree
 // belongs to its main repository.
 func rootOf(ctx context.Context, folder string) (string, error) {

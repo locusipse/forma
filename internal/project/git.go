@@ -56,6 +56,9 @@ func GitCommand(dir string, args ...string) *exec.Cmd {
 	if ok && user.Ignore != "" {
 		options = append(options, "-c", "core.excludesFile="+user.Ignore)
 	}
+	if ok && user.DefaultBranch != "" {
+		options = append(options, "-c", "init.defaultBranch="+user.DefaultBranch)
+	}
 	cmd := exec.Command("git", append(options, args...)...)
 	for _, v := range os.Environ() {
 		if name, _, _ := strings.Cut(v, "="); !strings.HasPrefix(name, "GIT_") || slices.Contains(keptVariables, name) {

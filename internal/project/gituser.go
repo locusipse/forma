@@ -1,6 +1,7 @@
 package project
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,14 +17,15 @@ type GitUser struct {
 	AuthorEmail    string `json:"author_email,omitempty"`
 	CommitterName  string `json:"committer_name,omitempty"`
 	CommitterEmail string `json:"committer_email,omitempty"`
-	Ignore         string `json:"ignore,omitempty"` // the file of their ignore patterns
+	Ignore         string `json:"ignore,omitempty"`         // the file of their ignore patterns
+	DefaultBranch  string `json:"default_branch,omitempty"` // what a new repository starts on
 }
 
 // given is by folder, links resolved. A step command sets it once.
 var given map[string]GitUser
 
-// GiveGitUsers makes git in each of the folders commit and ignore as the
-// person does there.
+// GiveGitUsers makes git in each of the folders commit, ignore and start a
+// repository as the person does there.
 func GiveGitUsers(users map[string]GitUser) {
 	given = map[string]GitUser{}
 	for dir, u := range users {
@@ -86,7 +88,25 @@ func ReadGitUser(dir string) GitUser {
 	if filepath.IsAbs(path) {
 		u.Ignore = path
 	}
+	u.DefaultBranch, _ = git(dir, "config", "--get", "init.defaultBranch")
 	return u
+}
+
+// CheckBranch fails when git cannot start a repository on the branch that the
+// person's init.defaultBranch names, by starting one. No name is none set.
+func CheckBranch(name string) error {
+	if name == "" {
+		return nil
+	}
+	dir, err := os.MkdirTemp("", "forma-branch-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	if _, err := quietGit(dir, "-c", "init.defaultBranch="+name, "init", "--quiet"); err != nil {
+		return fmt.Errorf("git cannot start a repository on your init.defaultBranch %q: set it to a branch name", name)
+	}
+	return nil
 }
 
 // variables is the identity as git takes it from the environment. An email

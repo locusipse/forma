@@ -41,7 +41,7 @@ func TestWhatGitSettingsSayIsReadAndGivenAgain(t *testing.T) {
 	write(ignore, "*.local\n")
 	write(filepath.Join(home, ".gitconfig"), "[user]\nname = Ada\nemail = ada@home.test\n")
 	must(dir, "config", "user.email", "ada@work.test")
-	want := GitUser{"Ada", "ada@work.test", "Ada", "ada@work.test", ignore}
+	want := GitUser{"Ada", "ada@work.test", "Ada", "ada@work.test", ignore, ""}
 	got := ReadGitUser(dir)
 	if got != want {
 		t.Fatalf("got %+v, want %+v", got, want)
@@ -110,5 +110,51 @@ func TestTheSettingsGivenForAFolderReachWhatIsBelowIt(t *testing.T) {
 	}
 	if u, ok := givenFor(above); ok {
 		t.Errorf("%s was not given: %v", above, u)
+	}
+}
+
+// A repository or project made by a step starts on the branch the person's
+// settings name, as one they make themselves does.
+func TestARunsNewRepositoryStartsOnThePersonsBranch(t *testing.T) {
+	root := t.TempDir()
+	home, empty := filepath.Join(root, "home"), filepath.Join(root, "empty")
+	code := filepath.Join(root, "code")
+	for _, dir := range []string{home, empty, code} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	config := "[user]\nname = Ada\nemail = ada@home.test\n[init]\ndefaultBranch = trunk\n"
+	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte(config), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for name, value := range map[string]string{"HOME": home, "XDG_CONFIG_HOME": "", "GIT_CONFIG_NOSYSTEM": "1",
+		"GIT_CONFIG_GLOBAL": filepath.Join(home, ".gitconfig")} {
+		t.Setenv(name, value)
+	}
+	user := ReadGitUser(code)
+
+	// As in a run: nothing of the home is read, and what was given is used.
+	t.Setenv("HOME", empty)
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	old := given
+	t.Cleanup(func() { given = old })
+	GiveGitUsers(map[string]GitUser{code: user})
+
+	repository := filepath.Join(code, "made")
+	if err := os.Mkdir(repository, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := Init(repository); err != nil {
+		t.Fatal(err)
+	}
+	made, err := (Home{Dir: code}).Create(repository, "shop", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{repository, made.Dir} {
+		if branch, err := git(dir, "symbolic-ref", "--short", "HEAD"); err != nil || branch != "trunk" {
+			t.Errorf("%s is on %q, %v", dir, branch, err)
+		}
 	}
 }

@@ -217,6 +217,16 @@ class Commands(Designs):
         self.assertEqual(4, ran.returncode, ran.stdout + ran.stderr)
         self.assertIn("joining it", ran.stdout)
 
+    def test_a_branch_name_git_cannot_start_with_is_refused_before_a_run(self):
+        folder = self.folder_of("api", "web")
+        config = self.tmp / "gitconfig"
+        config.write_text('[init]\ndefaultBranch = "bad name"\n')
+        self.env["GIT_CONFIG_GLOBAL"] = str(config)
+        ran = self.forma("project", "onboard", str(folder), cwd=self.tmp)
+        self.assertEqual(2, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("init.defaultBranch", ran.stderr)
+        self.assertEqual({}, self.daemon.runs)
+
     def check_input(self, given, expected):
         given = dict(given)
         self.assertEqual(self.program, given.pop("forma"))

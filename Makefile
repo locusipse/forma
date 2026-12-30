@@ -1,11 +1,16 @@
-.PHONY: test go-check build host-test viewer-test serve
+.PHONY: test test-run go-check build host-test viewer-test serve
 
 GO_DIRS := cmd internal loops schema $(wildcard *.go)
 
 # make test: the package checks, the Go gate and the model-free layer of the
 # skill evals. All run offline: the Go module is vendored. The live layer of
-# the evals calls models and is not part of it (evals/README.md).
-test: go-check
+# the evals calls models and is not part of it (evals/README.md). It runs with
+# a trap for a home, and fails when anything wrote in the Forma, Planar or
+# Centurion home of it (tests/trap.py).
+test:
+	python3 tests/trap.py $(MAKE) test-run
+
+test-run: go-check
 	python3 -m unittest discover -s tests
 	python3 -m unittest discover -s evals -t . -p 'test_*.py'
 

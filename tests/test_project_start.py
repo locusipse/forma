@@ -148,6 +148,14 @@ class TestStart(Start):
             drop, = self.inbox(name)
             self.assertEqual(text.encode(), self.text(name, drop["id"]))
 
+    def test_the_repositories_it_makes_start_on_the_persons_branch(self):
+        config = self.tmp / "gitconfig"
+        config.write_text("[init]\ndefaultBranch = trunk\n")
+        self.env["GIT_CONFIG_GLOBAL"] = str(config)
+        self.intake("a")
+        for folder in (self.desk, self.projects()["desk"]["folder"]):
+            self.assertEqual("trunk\n", self.git(folder, "symbolic-ref", "--short", "HEAD"))
+
     def test_what_is_refused_before_anything_is_made(self):
         home = Path(self.env["HOME"])
         self.nothing_made(self.start_in("-", "a"), "not two", code=2)

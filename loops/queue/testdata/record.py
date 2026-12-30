@@ -23,7 +23,10 @@ QUEUE = HERE.parent
 FAKE = HERE / "claude"
 sys.path.insert(0, str(ROOT / "loops/testdata"))
 
+sys.path.insert(0, str(ROOT))
+
 import offline  # noqa: E402
+from evals import tools  # noqa: E402,F401  (its import gives what runs forma here a home of its own)
 
 BACKLOG = ROOT / "evals/cases/queue/backlog/project"
 PROPOSALS = HERE / "proposals"

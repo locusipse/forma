@@ -17,6 +17,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/locusipse/forma/internal/testutil"
 )
 
 func TestMain(m *testing.M) {
@@ -29,9 +31,7 @@ func TestMain(m *testing.M) {
 		os.Setenv(killOnTell, strconv.Itoa(os.Getpid()))
 		os.Exit(Run(os.Args[1:], os.Stdout, os.Stderr))
 	}
-	// No test meets the person's Planar.
-	os.Setenv("FORMA_PLANAR", "off")
-	os.Exit(m.Run())
+	os.Exit(testutil.Run(m))
 }
 
 // With asForma set the test binary is forma; killOnTell is the process that the

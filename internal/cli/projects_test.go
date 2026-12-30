@@ -501,3 +501,64 @@ func TestProjectVersionAndItemID(t *testing.T) {
 		t.Errorf("%d %q", code, errw)
 	}
 }
+
+// Before forma . asks about a repository that holds others, it says which the
+// answer is about. An opened project is shown with no such line.
+func TestDotSaysWhichRepositoryIsAskedAbout(t *testing.T) {
+	projectSetup(t)
+	isTerminal = func() bool { return false }
+	top := codeRepo(t, "shop")
+	t.Chdir(top)
+	initAt := func(path string) {
+		t.Helper()
+		if out, err := exec.Command("git", "init", "--quiet", filepath.Join(top, path)).CombinedOutput(); err != nil {
+			t.Fatal(err, string(out))
+		}
+	}
+	said := func() string {
+		t.Helper()
+		_, _, errw := run(".")
+		line, _, _ := strings.Cut(errw, "\n")
+		if !strings.Contains(line, "holds others") {
+			return ""
+		}
+		return line
+	}
+	// What is not looked for: hidden and vendored folders, a .git file as of
+	// a submodule or worktree, and what is further down.
+	initAt(".cache/x")
+	initAt("vendor/x")
+	initAt("a/b/c")
+	if err := os.MkdirAll(filepath.Join(top, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(top, "sub", ".git"), []byte("gitdir: elsewhere\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if line := said(); line != "" {
+		t.Fatalf("with none to name: %q", line)
+	}
+	initAt("libs/a")
+	want := `forma: this repository holds others ("libs/a"): the question is about this one; for another, run forma . in its folder`
+	if line := said(); line != want {
+		t.Fatalf("got  %q\nwant %q", line, want)
+	}
+	for _, path := range []string{"libs/b", "libs/c", "web"} {
+		initAt(path)
+	}
+	want = `forma: this repository holds others ("libs/a", "libs/b", "libs/c" and more): the question is about this one; for another, run forma . in its folder`
+	if line := said(); line != want {
+		t.Fatalf("got  %q\nwant %q", line, want)
+	}
+	t.Chdir(filepath.Join(top, "libs"))
+	if line := said(); line != "" {
+		t.Fatalf("below the top: %q", line)
+	}
+	// With a project, one of the inner repositories among its own, nothing.
+	t.Chdir(top)
+	mustRun(t, "project", "new")
+	mustRun(t, "project", "add", "shop", filepath.Join(top, "libs", "a"))
+	if code, _, errw := run("."); code != ExitOK || errw != "" {
+		t.Fatalf("exit %d %q", code, errw)
+	}
+}
