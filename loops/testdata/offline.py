@@ -27,7 +27,8 @@ def offline_env(tmp, fake):
     home = tmp / "home"
     home.mkdir(exist_ok=True)
     return {"PATH": path, "HOME": str(home), "TMPDIR": str(tmp), "CENTURION_HOME": str(home / "centurion"),
-            "CENTURION_CLAUDE": str(fake), "CENTURION_CODEX": str(fake)}
+            "CENTURION_CLAUDE": str(fake), "CENTURION_CODEX": str(fake),
+            "FORMA_PLANAR": "off", "PLANAR_HOME": str(home / "planar")}
 
 
 def evaluate(centurion, tmp, fake, loop, *options, cwd=LOOPS):

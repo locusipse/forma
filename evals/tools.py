@@ -15,6 +15,12 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _built = None
 
+# What runs forma for a test or an eval asks no Planar and reads no home of the
+# person's. A caller that wants either gives its own.
+_home = tempfile.TemporaryDirectory(prefix="forma-evals-home-")
+os.environ["FORMA_HOME"] = _home.name
+os.environ["FORMA_PLANAR"] = "off"
+
 
 class FormaError(Exception):
     """forma refused or failed; the message is its error output."""
