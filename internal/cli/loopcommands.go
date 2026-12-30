@@ -12,8 +12,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"os/signal"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/locusipse/etui-go"
@@ -114,6 +117,10 @@ func (r runCommand) run(asked loopRun, input map[string]any, before func(folder 
 		return fail(errw, err)
 	}
 	ctx, done := signals()
+	if r.ctx != nil {
+		done()
+		ctx, done = signal.NotifyContext(r.ctx, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	}
 	defer done()
 	c, code := r.find(errw)
 	if code != ExitOK {

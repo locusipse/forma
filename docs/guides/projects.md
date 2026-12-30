@@ -14,6 +14,7 @@ program runs on macOS and Linux.
 |---|---|
 | `forma .` | Opens the project of the current directory on the [terminal screen](#the-terminal-screen) |
 | `forma project new [--name N] [--as REPO] [dir]` | Creates a project from the repository `dir` is in |
+| `forma project start [--name N] [--max-cost USD] [--file FILE \| prompt...]` | [Starts a project from a prompt](#a-project-from-a-prompt): makes it, drops the prompt into it and starts intake |
 | `forma project add [--as REPO] <project> [dir]` | Adds that repository to a project, given by ID or name |
 | `forma project list [--json]` | Lists the projects with their IDs, folders, repositories and paths |
 | `forma project open [--no-open] [--port N] [--page DIR] <project>` | Opens a project on the [terminal screen](#the-terminal-screen) |
@@ -289,6 +290,42 @@ them, commit them, and delete `.forma/change.json`.
 
 Nothing is written through a link: `apply` refuses a file that is one or is in a
 linked folder (`files-changed`).
+
+## A project from a prompt
+
+`forma project start` is run in the folder that is to become a project:
+
+```sh
+forma project start a till for a small shop
+forma project start --file idea.md
+```
+
+The prompt is the words given, joined by one space, the file, or else the
+standard input (also the word `-` alone). It is kept byte for byte, and may be
+at most 100000 bytes as intake sends it to a model, where each line and quote
+counts for more than itself.
+
+It makes a project of the folder's repository, puts the prompt into the inbox
+as a drop named `prompt`, commits that drop and starts the
+[intake](../../loops/README.md#intake) of it, which is shown as `forma intake`
+shows it. Where the folder is in no repository it makes an empty one, with no
+commit, and says so. `--max-cost` bounds intake (default 10 USD, 0.05 to 50).
+
+Everything that can be refused is checked before anything is made: the prompt,
+Centurion and Claude Code, git's identity, the name and the folder. In a
+repository it is run at the root; a linked worktree counts as its main
+repository. No repository is made of the root of the file system, your home
+folder or one that holds it, a folder inside Forma's home or that holds it, a
+folder that holds repositories or more than 20000 folders, or one with a
+repository that git cannot read: run `git init` there yourself where that is
+meant.
+
+What was done for a folder is recorded under `start/` in Forma's home. After a
+stop or a failure, the same command with the same prompt goes on, and makes no
+second project or drop; while intake is active it joins it. Ctrl-C while the
+project is made stops before intake starts. Another prompt is not added: the
+command says to use `forma drop --commit` and `forma intake`. A repository that
+another project holds is refused the same way.
 
 ## Projects from a folder of repositories
 

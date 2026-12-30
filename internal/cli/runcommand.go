@@ -55,6 +55,9 @@ type runCommand struct {
 	// before is asked, with the home's lock held, before a run is started when
 	// none is active. done says there is nothing to start. Optional.
 	before func() (done bool, code int)
+	// ctx, when set, is what an interrupt has ended already: nothing is started
+	// after one.
+	ctx context.Context
 }
 
 // signals ends the context on an interrupt.

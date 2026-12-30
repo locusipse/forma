@@ -98,7 +98,12 @@ func (r onboarding) save(h project.Home) error {
 // onboardLock locks what the home keeps of one folder, as name, and waits for
 // it unless told not to.
 func onboardLock(h project.Home, dir, name string, wait bool) (unlock func(), err error) {
-	file := strings.TrimSuffix(onboardFile(h, dir), ".json") + "." + name
+	return lockFile(strings.TrimSuffix(onboardFile(h, dir), ".json")+"."+name, wait)
+}
+
+// lockFile takes the lock of a file, which it makes, and returns the function
+// that releases it.
+func lockFile(file string, wait bool) (unlock func(), err error) {
 	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return nil, err
 	}
