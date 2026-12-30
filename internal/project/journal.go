@@ -105,8 +105,10 @@ func (h Home) Install(dir, message string, files []FileChange) (commitHash strin
 	if err := ownRepository(dir); err != nil {
 		return "", err
 	}
-	if _, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(journalPath))); !errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(journalPath))); err == nil {
 		return "", CutShortError(dir)
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return "", err
 	}
 	if err := checkIdentity(dir); err != nil {
 		return "", err
