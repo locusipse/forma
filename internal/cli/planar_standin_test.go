@@ -17,6 +17,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/locusipse/forma/internal/testutil"
 )
 
 func TestMain(m *testing.M) {
@@ -29,18 +31,7 @@ func TestMain(m *testing.M) {
 		os.Setenv(killOnTell, strconv.Itoa(os.Getpid()))
 		os.Exit(Run(os.Args[1:], os.Stdout, os.Stderr))
 	}
-	// No test meets the person's Planar: it is off, and a test that turns it
-	// on finds a home that is not the person's.
-	os.Setenv("FORMA_PLANAR", "off")
-	planarHome, err := os.MkdirTemp("", "planar-home-*")
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	os.Setenv("PLANAR_HOME", planarHome)
-	code := m.Run()
-	os.RemoveAll(planarHome)
-	os.Exit(code)
+	os.Exit(testutil.Run(m))
 }
 
 // With asForma set the test binary is forma; killOnTell is the process that the

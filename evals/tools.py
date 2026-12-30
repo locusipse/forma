@@ -16,9 +16,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _built = None
 
 # What runs forma for a test or an eval asks no Planar and reads no home of the
-# person's. A caller that wants either gives its own.
+# person's: importing this replaces what their environment names. A caller that
+# wants a home or a Planar of its own sets it after.
 _home = tempfile.TemporaryDirectory(prefix="forma-evals-home-")
-os.environ["FORMA_HOME"] = _home.name
+for _name, _folder in (("FORMA_HOME", "forma"), ("PLANAR_HOME", "planar"), ("CENTURION_HOME", "centurion")):
+    os.environ[_name] = os.path.join(_home.name, _folder)
+os.environ.pop("CENTURION_DATABASE", None)
 os.environ["FORMA_PLANAR"] = "off"
 
 
