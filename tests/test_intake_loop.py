@@ -385,7 +385,7 @@ exec '%s' "$@"
         for text in ("Change set copies-and-late-no, from the drop after-the-meeting\n", "Nodes: 2 added, 3 changed, 0 removed.",
                      "It decides the open question evenings.last-moment. Accepting marks it answered.", "Parts: 5 stated in the drop, 5 inferred.",
                      "  7: somebody please bring biscuits\n", '\n  line 6: "the calendar shows who said no at once"',
-                     "forma query record " + proposal):
+                     "record " + proposal):
             self.assertIn(text, summary)
         # What was made up is shown before what the drop says.
         self.assertLess(summary.index("Inferred, not in the drop:"), summary.index("Stated in the drop:"))
@@ -490,7 +490,8 @@ exec '%s' "$@"
         self.assertEqual([{"first": n, "last": n} for n in (1, 4, 6)], self.manifest(self.ids()["sunday"])["unplaced"])
         self.lints()
         # The drop is processed, so another run has none to work.
-        self.assertEqual({"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 0, "max_cost_usd": 10},
+        self.assertEqual({"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 0, "unknown_usd": 0,
+                          "max_cost_usd": 10},
                          {k: v for k, v in self.done("again").items() if k != "skill_sha256"})
         self.assertEqual(2, len(self.prompts()))
 
@@ -539,6 +540,17 @@ exec '%s' "$@"
         self.assertEqual((4, 4), (result["cost_usd"], result["unknown_usd"]))
         self.assertEqual("the draft ended failed: two turns gave nothing usable; the last: invalid_output (invalid_stdout)",
                          result["left"][0]["why"])
+
+    def test_the_command_a_gate_gives_for_the_whole_difference_runs_from_any_folder(self):
+        self.start("two-systems")
+        summary = self.waits("approval-1")
+        line, = [each for each in summary.splitlines() if each.startswith("The whole difference: ")]
+        elsewhere = self.tmp / "elsewhere"
+        elsewhere.mkdir()
+        ran = subprocess.run(["sh", "-c", line.removeprefix("The whole difference: ")], cwd=elsewhere, env=self.env,
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn(self.only_proposed("after-the-meeting"), ran.stdout)
 
     def test_the_gate_names_what_a_decision_settles_and_replaces(self):
         choice = {"name": "two-machines", "text": "Settles the question and replaces the decision.", "undo": "cheap",
@@ -666,7 +678,7 @@ fi
         self.assertNotIn("Stated in the drop:", summary)
         self.assertIn("\nNot shown here: %d more rows.\n" % (stated + inferred - parts + 1), summary)
         self.assertIn(" [cut]\n", summary)
-        self.assertIn("The whole difference: forma query record PROP-", summary)
+        self.assertRegex(summary, r"The whole difference: \S+ query \S+ record PROP-")
         self.assertIn("\n  2: and it rains\n", summary)
         self.say("reject", "approval-1", "--reason", "Too much.")
         self.done()

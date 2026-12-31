@@ -116,6 +116,18 @@ if #drops > 0 then
   end
 end
 
+-- text as one word of a shell's command line.
+local function word(text)
+  local out, plain = {}, text ~= ""
+  for at = 1, #text do
+    local byte = string.sub(text, at, at)
+    plain = plain and (byte >= "a" and byte <= "z" or byte >= "A" and byte <= "Z" or byte >= "0" and byte <= "9"
+      or byte == "/" or byte == "." or byte == "_" or byte == "-")
+    out[at] = byte == "'" and "'\\''" or byte
+  end
+  return plain and text or "'" .. table.concat(out) .. "'"
+end
+
 local gates = {}
 local function gate(kind, summary)
   gates[kind] = (gates[kind] or 0) + 1
@@ -171,7 +183,7 @@ local function summary_of(drop, made)
   end
   local foot = {
     "",
-    "The whole difference: forma query record " .. made.id,
+    "The whole difference: " .. word(input.forma) .. " query " .. word(input.project) .. " record " .. made.id,
     questions[QUESTION].asks .. " Approving applies all of it. Rejecting applies none, keeps your reason with it and makes the drop new again.",
   }
 
