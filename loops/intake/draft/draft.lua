@@ -3,8 +3,9 @@
 -- before, and, when the program refused an earlier reply, why ("refused") and that reply ("earlier"), or "" for both;
 -- "budget_usd", what the turns may cost together; and the plugin's files as `forma skill show --json` gives them: the
 -- steer skill ("skill"), the files it refers to ("references") and the text of its questions.json ("questions").
--- Result: {"asks", "name", "text", "undo", "edits", "statements", "skill_sha256", "cost_usd"}: questions for the author, or
--- edits as `forma propose --edits` reads them.
+-- Result: {"asks", "name", "text", "undo", "edits", "statements", "skill_sha256", "cost_usd", "unknown_usd"}: questions for
+-- the author, or edits as `forma propose --edits` reads them. "unknown_usd" is the part of "cost_usd" that no turn reported
+-- and that is counted for the limit. A failure says both, and as "turn" how the last turn ended.
 --
 -- This checks what can be told from the reply alone. The program checks the rest: it makes the edits in a copy of the
 -- graph, lints it and looks for the words of each statement in the drop.
@@ -130,12 +131,14 @@ local function wrong(reply)
   end
 end
 
-local cost = 0
+local cost, unknown = 0, 0
+-- How the last turn ended.
+local last = nil
 problem = nil
 
 -- A failure says what the turns before it cost.
 local function give_up(code, message)
-  return workflow.fail(json.encode({ code = code, message = message, cost_usd = cost }))
+  return workflow.fail(json.encode({ code = code, message = message, cost_usd = cost, unknown_usd = unknown, turn = last }))
 end
 
 for _ = 1, 2 do
@@ -163,8 +166,13 @@ for _ = 1, 2 do
   })
   for _, call in ipairs(reply.model_calls or {}) do
     -- A turn whose cost is not known is taken to have cost all it was allowed.
-    cost = cost + (type(call.cost_usd) == "number" and call.cost_usd or budget)
+    if type(call.cost_usd) == "number" then
+      cost = cost + call.cost_usd
+    else
+      cost, unknown = cost + budget, unknown + budget
+    end
   end
+  last = { outcome = reply.outcome, reason = reply.reason }
   if reply.outcome == "completed" then
     local said = reply.structured
     problem = wrong(said)
@@ -178,6 +186,7 @@ for _ = 1, 2 do
         statements = list(said.statements),
         skill_sha256 = json.array(sums),
         cost_usd = cost,
+        unknown_usd = unknown,
       }))
     end
   elseif reply.outcome == "invalid_output" then
@@ -185,5 +194,10 @@ for _ = 1, 2 do
   else
     return give_up("turn_" .. reply.outcome, "the model turn did not complete: " .. reply.outcome)
   end
+end
+if last ~= nil and last.outcome == "invalid_output" then
+  -- No reply that could be read came of it: the turn did not get as far as being wrong.
+  return give_up("invalid_draft", "two turns gave nothing usable; the last: invalid_output"
+    .. (last.reason and " (" .. last.reason .. ")" or ""))
 end
 return give_up("invalid_draft", "two replies could not be used; the last: " .. problem)

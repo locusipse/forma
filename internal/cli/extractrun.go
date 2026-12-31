@@ -192,7 +192,7 @@ func showExtract(ctx context.Context, c *centurion.Centurion, h project.Home, ru
 func extractWords(h project.Home, state etui.State, info centurion.Info) (string, string) {
 	switch state {
 	case etui.Cancelled:
-		return "", "Extract was stopped. What you approved is in the graph; forma extract goes on from it."
+		return "", "Extract was stopped. What you approved is in the graph; " + formaRun("extract") + " goes on from it."
 	case etui.Failed:
 		var failure struct {
 			Code    string `json:"code"`
@@ -221,6 +221,7 @@ func extractWords(h project.Home, state etui.State, info centurion.Info) (string
 		LeftOut     []string        `json:"left_out"`
 		CodeChanges []string        `json:"code_changes"`
 		Cost        float64         `json:"cost_usd"`
+		Unknown     float64         `json:"unknown_usd"`
 		MaxCost     float64         `json:"max_cost_usd"`
 		Wrapped     json.RawMessage `json:"result"`
 	}
@@ -236,7 +237,7 @@ func extractWords(h project.Home, state etui.State, info centurion.Info) (string
 	}
 	lines := []string{"Extract is done."}
 	if result.State == "stopped_at_cost" {
-		lines[0] = "Extract stopped at its cost limit: run forma extract again to draw what is missing."
+		lines[0] = "Extract stopped at its cost limit: run " + formaRun("extract") + " again to draw what is missing."
 	}
 	var added []string
 	for _, a := range result.Added {
@@ -268,9 +269,9 @@ func extractWords(h project.Home, state etui.State, info centurion.Info) (string
 		}
 		lines = append(lines, line)
 	}
-	lines = append(lines, fmt.Sprintf("Cost: %.2f USD of at most %.2f.", result.Cost, result.MaxCost))
+	lines = append(lines, costLine(result.Cost, result.Unknown, result.MaxCost))
 	if p, err := h.Get(result.Project); err == nil {
-		lines = append(lines, "Look: forma project open "+project.ShellWord(p.Name)+", or the folder "+filepath.Join(p.Dir, project.GraphDir))
+		lines = append(lines, "Look: "+formaRun("project open "+project.ShellWord(p.Name))+", or the folder "+filepath.Join(p.Dir, project.GraphDir))
 	}
 	return strings.Join(lines, "\n"), ""
 }

@@ -12,6 +12,22 @@ local TURNS, TURN_USD, LEAST_USD = 3, 1.0, 0.05
 local HOME = "/REPLACE/WITH/FORMA/HOME"
 local input = json.decode(workflow.input())
 local spent = 0
+-- The part of "spent" that no turn reported, and how the last turn that gave nothing ended.
+local unknown, model_failed = 0, nil
+
+-- What a child's run that did not complete says of its turn: why it gave nothing. Its cost is counted here; one that says
+-- none is taken to have cost all it was allowed.
+local function turn_lost(body, budget)
+  local why = tostring(body)
+  local failure = string.sub(why, 1, 1) == "{" and json.decode(why) or {}
+  if type(failure.cost_usd) == "number" then
+    spent, unknown = spent + failure.cost_usd, unknown + (failure.unknown_usd or 0)
+  else
+    spent, unknown = spent + budget, unknown + budget
+  end
+  model_failed = failure.turn or { outcome = "lost" }
+  return failure.message or why
+end
 
 -- Runs one step of forma, or returns nil and why it did not run.
 local function step(key, name, value)
@@ -25,7 +41,7 @@ local function step(key, name, value)
 end
 
 local function finish(text)
-  return wf.finish({ summary = text, cost_usd = spent })
+  return wf.finish({ summary = text, cost_usd = spent, unknown_usd = unknown, model_failed = model_failed })
 end
 
 local read, problem = step("read", "catch-up-read", { project = input.project })
@@ -67,21 +83,11 @@ for turn = 1, touched and TURNS or 1 do
     })
     local status, body = workflow.child_result(key, "draft")
     if status ~= "completed" then
-      local why = tostring(body)
-      local cost = budget -- unless the failure says what it cost
-      if string.sub(why, 1, 1) == "{" then
-        local failure = json.decode(why)
-        if type(failure.cost_usd) == "number" then
-          cost = failure.cost_usd
-        end
-        why = failure.message or why
-      end
-      spent = spent + cost
-      outcome = "no draft: " .. why
+      outcome = "no draft: " .. turn_lost(body, budget)
       break
     end
     made = json.decode(body)
-    spent = spent + made.cost_usd
+    spent, unknown = spent + made.cost_usd, unknown + (made.unknown_usd or 0)
   end
   local draft = { project = read.project.id, digest = read.digest, edits = json.array(made.edits), why = made.why }
   local checked, unchecked = step("check-" .. turn, "catch-up-check", draft)

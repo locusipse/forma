@@ -297,6 +297,9 @@ class Loop(WithCenturion):
         self.assertEqual(1, len(self.prompts()), "a turn started that could pass the limit")
         self.assertEqual(("stopped_at_cost", 0.05), (result["state"], result["cost_usd"]))
         self.assertIn("reported no cost", " ".join(result["notes"]))
+        # What is counted for the limit is told apart from what was reported.
+        self.assertGreater(result["unknown_usd"], 0)
+        self.assertLessEqual(result["unknown_usd"], result["cost_usd"])
 
     def test_a_run_that_is_not_started_changes_nothing(self):
         before = tree(self.demo.folder)

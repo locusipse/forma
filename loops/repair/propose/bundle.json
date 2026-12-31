@@ -25,7 +25,8 @@
     "required": {
       "items": "array",
       "why": "string",
-      "cost_usd": "number"
+      "cost_usd": "number",
+      "unknown_usd": "number"
     }
   },
   "authorized_principals": [

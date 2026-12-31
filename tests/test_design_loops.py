@@ -15,7 +15,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import LOOPS, PERSON, as_a_person, centurion, granted  # noqa: E402
+from loop_runs import LOOPS, PERSON, as_a_person, broken_host, centurion, granted  # noqa: E402
 from evals import tools  # noqa: E402
 import offline  # noqa: E402
 import test_loop_commands as commands  # noqa: E402
@@ -271,8 +271,10 @@ class Runs(Designs):
             self.skipTest("no Centurion")
         self.database_of_run = self.tmp / "run.db"
 
+    host = FAKE
+
     def real(self, *args):
-        env = dict(self.demo.env, CENTURION_CLAUDE=str(FAKE), CENTURION_CODEX=str(FAKE))
+        env = dict(self.demo.env, CENTURION_CLAUDE=str(self.host), CENTURION_CODEX=str(self.host))
         return subprocess.run([self.program_of_centurion, "--database", str(self.database_of_run), "--daemon", "never",
                                "--json", *args], env=env, cwd=self.tmp, capture_output=True, text=True, timeout=180)
 
@@ -330,6 +332,33 @@ class Runs(Designs):
         self.assertIn("was brought forward: 1 link moved, with the fixes", result["summary"])
         part, = [n for n in json.loads(self.demo.run("change", "read", "--project", "site"))["nodes"] if n["name"] == "part"]
         self.assertIn("Uses what is promised now.", part["text"])
+
+    def failed(self, loop, given):
+        """Run it with a host that fails, and give its result."""
+        self.host = broken_host(self.tmp)
+        self.install(loop)
+        result, shown = self.finish(given)
+        self.assertEqual([], shown)
+        self.assertEqual({"outcome": "invalid_output", "reason": "invalid_stdout"}, result["model_failed"])
+        self.assertEqual(result["cost_usd"], result["unknown_usd"])
+        self.assertGreater(result["unknown_usd"], 0)
+        return result
+
+    def test_a_repair_whose_host_fails_says_so(self):
+        self.linked()
+        self.renamed()
+        _, given, _ = self.start("repair", "--project", "site", cwd=self.tmp)
+        self.assertEqual(0, len(self.failed("repair", given)["repaired"]))
+
+    def test_a_catch_up_whose_host_fails_says_so(self):
+        self.linked(pin=True)
+        self.promised()
+        _, given, _ = self.start("catch-up", "--project", "site", cwd=self.tmp)
+        self.assertIn("Nothing was changed", self.failed("catch-up", given)["summary"])
+
+    def test_an_onboarding_whose_host_fails_says_so(self):
+        _, given, _ = self.start("project", "onboard", str(self.folder_of("api", "web")), cwd=self.tmp)
+        self.assertIn("Nothing was changed", self.failed("onboard", given)["summary"])
 
     def test_a_folder_is_onboarded(self):
         folder = self.folder_of("api", "web")

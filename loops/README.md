@@ -231,7 +231,11 @@ the project, drops a prompt and starts this loop, in one command.
 loop, or comes back to the active one. A run costs at most `--max-cost` USD (10
 unless given; 0.05 to 50), and each model turn at most 2 USD. A drop takes one or
 two turns, and up to eight when the model asks questions and its drafts are
-refused. A drop the limit no longer covers is left, and said so. To start the
+refused. A drop the limit no longer covers is left, and said so. When a turn
+gives nothing, as when the model's program is not signed in, the command says so
+and exits 1; a turn that reports no cost counts its whole budget for the limit,
+and the cost is shown as unknown and at most that. Repair, catch-up and
+onboarding do the same. To start the
 run by hand, give `centurion delivery start forma/intake` the input that
 `forma intake --start-input [dir]` prints.
 
@@ -404,7 +408,7 @@ given on the screen.
 | Exit code | Meaning |
 |---|---|
 | 0 | It ended, or you left it running |
-| 1 | It failed or was stopped, or no project claims the repository and there is no terminal to ask on |
+| 1 | It failed or was stopped, a model turn of intake, repair, catch-up or onboarding gave nothing, or no project claims the repository and there is no terminal to ask on |
 | 2 | Usage, or a file or connection that failed |
 | 3 | Centurion or Claude Code cannot be used: not installed, not newer than 0.4.0, the folder not listed, or a daemon that does not start. Nothing of Forma's is changed |
 | 4 | It waits for an answer and there is no terminal |

@@ -14,7 +14,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import LOOPS, PERSON, ROOT, SKILLS, Runs, WithCenturion, as_a_person, beside, record_of, tree  # noqa: E402
+from loop_runs import (LOOPS, PERSON, ROOT, SKILLS, Runs, WithCenturion, as_a_person, beside, broken_host, record_of,  # noqa: E402
+                       tree)
 from evals import cases, intake, tools  # noqa: E402
 import offline  # noqa: E402
 
@@ -528,6 +529,16 @@ exec '%s' "$@"
         self.assertTrue(result["left"][1]["why"].startswith("the draft ended failed: the model turn did not complete: "),
                         result["left"][1]["why"])
         self.assertAlmostEqual(0.004, result["cost_usd"])
+
+    def test_a_host_that_fails_is_said_to_and_its_cost_is_not_known(self):
+        self.start_with([("a", "is it so\n")], {})
+        self.env["CENTURION_CLAUDE"] = str(broken_host(self.tmp))
+        result = self.done()
+        self.assertEqual({"outcome": "invalid_output", "reason": "invalid_stdout"}, result["model_failed"])
+        # The limit counts each turn in full, and none of that is a cost anyone reported.
+        self.assertEqual((4, 4), (result["cost_usd"], result["unknown_usd"]))
+        self.assertEqual("the draft ended failed: two turns gave nothing usable; the last: invalid_output (invalid_stdout)",
+                         result["left"][0]["why"])
 
     def test_the_gate_names_what_a_decision_settles_and_replaces(self):
         choice = {"name": "two-machines", "text": "Settles the question and replaces the decision.", "undo": "cheap",

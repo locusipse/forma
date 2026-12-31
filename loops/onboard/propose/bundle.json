@@ -21,7 +21,8 @@
   "output_contract": {
     "required": {
       "reply": "object",
-      "cost_usd": "number"
+      "cost_usd": "number",
+      "unknown_usd": "number"
     }
   },
   "authorized_principals": [

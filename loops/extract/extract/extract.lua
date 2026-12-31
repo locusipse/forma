@@ -38,6 +38,8 @@ if math.type(max_read) ~= "integer" then
 end
 
 local cost = 0
+-- The part of "cost" that no turn reported.
+local unknown = 0
 local added, questions, applied = {}, {}, {}
 local rejected, failed, notes = {}, {}, {}
 local left_out, seen_left_out = {}, {}
@@ -97,13 +99,15 @@ local function result(state)
   return workflow.complete(json.encode({
     project = project, state = state, added = json.array(added), questions = json.array(questions),
     applied = json.array(applied), rejected = json.array(rejected), failed = json.array(failed), notes = json.array(notes),
-    left_out = json.array(left_out), code_changes = json.array(code_changes), cost_usd = cost, max_cost_usd = max_cost,
+    left_out = json.array(left_out), code_changes = json.array(code_changes), cost_usd = cost, unknown_usd = unknown,
+    max_cost_usd = max_cost,
   }))
 end
 
 -- A turn whose cost is not known is taken to have cost all it was allowed.
 local function count_in_full(budget, reported)
   cost = cost + math.max(budget, reported)
+  unknown = unknown + math.max(budget - reported, 0)
   notes[#notes + 1] = string.format("A model turn reported no cost: its whole limit of %.2f USD is counted.", budget)
 end
 

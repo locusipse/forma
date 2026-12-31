@@ -60,6 +60,7 @@ var onboardCommand = runCommand{
 type workResult struct {
 	Summary string  `json:"summary"`
 	Cost    float64 `json:"cost_usd"`
+	turnFacts
 }
 
 func workWords(noun string) func(etui.State, centurion.Info) (string, string) {
@@ -71,7 +72,7 @@ func workWords(noun string) func(etui.State, centurion.Info) (string, string) {
 		if !resultOf(info, &result, func(r workResult) bool { return r.Summary != "" }) {
 			return noun + " ended: " + string(info.Result), ""
 		}
-		return fmt.Sprintf("%s\nCost: %.2f USD.", result.Summary, result.Cost), ""
+		return result.Summary + "\n" + costLine(result.Cost, result.Unknown, 0), ""
 	}
 }
 
@@ -473,7 +474,7 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 	// What was done for it is kept and locked by its path: one spelling of it.
 	dir = project.Canonical(dir)
 	if _, err := project.ReadGit(context.Background(), dir, nil, "rev-parse", "--git-dir"); err == nil {
-		fmt.Fprintf(errw, "forma: %s is in a git repository: forma . opens its project. Name a folder that holds repositories\n", dir)
+		fmt.Fprintf(errw, "forma: %s is in a git repository: %s opens its project. Name a folder that holds repositories\n", dir, formaRun("."))
 		return ExitProblems
 	}
 	h, err := openHome(errw)
@@ -674,9 +675,9 @@ func extractChosen(h project.Home, dir string, limit float64, capped bool, out, 
 	for _, e := range record.Extract {
 		switch {
 		case e.State == extractStarted:
-			fmt.Fprintf(errw, "forma: the extraction of %s was started before; to come back to it: forma extract %s\n", inQuotes(e.Name), e.ID)
+			fmt.Fprintf(errw, "forma: the extraction of %s was started before; to come back to it: %s\n", inQuotes(e.Name), formaRun("extract "+e.ID))
 		case e.ID == "":
-			fmt.Fprintf(errw, "forma: %s stays chosen for extraction and is not made yet; run forma project onboard again\n", inQuotes(e.Name))
+			fmt.Fprintf(errw, "forma: %s stays chosen for extraction and is not made yet; run %s again\n", inQuotes(e.Name), formaRun("project onboard"))
 		default:
 			pending, total = append(pending, e), total+e.USD
 		}
@@ -688,7 +689,7 @@ func extractChosen(h project.Home, dir string, limit float64, capped bool, out, 
 	if !extractionTerminal(out) {
 		fmt.Fprintln(out, "To extract what was chosen, run each of these in a terminal:")
 		for _, e := range pending {
-			fmt.Fprintln(out, "  forma "+strings.Join(e.args(), " "))
+			fmt.Fprintln(out, "  "+formaRun(strings.Join(e.args(), " ")))
 		}
 		return ExitOK
 	}
@@ -696,7 +697,7 @@ func extractChosen(h project.Home, dir string, limit float64, capped bool, out, 
 	for _, e := range pending {
 		select {
 		case <-stopped:
-			fmt.Fprintln(errw, "forma: stopped; no other extraction was started. forma project onboard goes on with what is left")
+			fmt.Fprintln(errw, "forma: stopped; no other extraction was started. "+formaRun("project onboard")+" goes on with what is left")
 			return ExitProblems
 		default:
 		}
@@ -733,14 +734,14 @@ func extractChosen(h project.Home, dir string, limit float64, capped bool, out, 
 		}
 		switch code {
 		case ExitUnavailable:
-			fmt.Fprintln(errw, "forma: forma extract cannot run here; run forma project onboard again once it can")
+			fmt.Fprintf(errw, "forma: %s cannot run here; run %s again once it can\n", formaRun("extract"), formaRun("project onboard"))
 			return ExitUnavailable
 		case ExitWaiting:
 			fmt.Fprintf(out, "The extraction of %s waits for an answer.\n", inQuotes(e.Name))
 		case ExitOK:
 		default:
 			failed++
-			fmt.Fprintf(errw, "forma: the extraction of %s did not end well; to try again: forma extract %s\n", inQuotes(e.Name), id)
+			fmt.Fprintf(errw, "forma: the extraction of %s did not end well; to try again: %s\n", inQuotes(e.Name), formaRun("extract "+id))
 		}
 	}
 	if failed > 0 {

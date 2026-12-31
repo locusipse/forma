@@ -75,8 +75,11 @@ end
 if not reported then
   cost = input.max_budget_usd
 end
+local unknown = reported and 0 or cost
+-- A failure says what the turn cost, how much of that no one reported, and how it ended.
 local function fail(code, message)
-  return workflow.fail(json.encode({ code = code, message = message, cost_usd = cost }))
+  return workflow.fail(json.encode({ code = code, message = message, cost_usd = cost, unknown_usd = unknown,
+    turn = { outcome = reply.outcome, reason = reply.reason } }))
 end
 if reply.outcome ~= "completed" then
   return fail("turn_" .. reply.outcome, "the model turn did not complete: " .. reply.outcome)
@@ -118,4 +121,5 @@ for at, p in ipairs(made.projects) do
 end
 return workflow.complete(json.encode({
   reply = { projects = json.array(projects), requires = json.array(made.requires) }, cost_usd = cost,
+  unknown_usd = unknown,
 }))

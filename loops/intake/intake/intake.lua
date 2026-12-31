@@ -248,6 +248,8 @@ end
 
 local CHILD_GRANTS = { "turn.call" }
 local cost, skill_sha256 = 0, nil
+-- The part of "cost" that no turn reported, and how the last turn that gave nothing ended.
+local unknown, model_failed = 0, nil
 
 -- The skills are read when the run first drafts, so the loop follows the plugin's own files and holds no copy of them. A
 -- draft's run is given them, and holds a model and nothing else.
@@ -304,18 +306,19 @@ local function draft(key, read, answers, refused, earlier)
   local status, body = workflow.child_result(key, "draft")
   if status ~= "completed" then
     local why = tostring(body)
-    if string.sub(why, 1, 1) == "{" then
-      local failure = json.decode(why)
-      cost = cost + (type(failure.cost_usd) == "number" and failure.cost_usd or budget)
-      why = failure.message or why
+    local failure = string.sub(why, 1, 1) == "{" and json.decode(why) or {}
+    -- A run whose cost is not known is taken to have cost all it was allowed.
+    if type(failure.cost_usd) == "number" then
+      cost, unknown = cost + failure.cost_usd, unknown + (failure.unknown_usd or 0)
     else
-      -- A run whose cost is not known is taken to have cost all it was allowed.
-      cost = cost + budget
+      cost, unknown = cost + budget, unknown + budget
     end
+    model_failed = failure.turn or { outcome = "lost" }
+    why = failure.message or why
     return nil, "the draft ended " .. status .. ": " .. why
   end
   local done = json.decode(body)
-  cost = cost + done.cost_usd
+  cost, unknown = cost + done.cost_usd, unknown + (done.unknown_usd or 0)
   skill_sha256 = done.skill_sha256
   return done
 end
@@ -453,5 +456,7 @@ return workflow.complete(json.encode({
   waiting = json.array(waiting),
   skill_sha256 = skill_sha256,
   cost_usd = cost,
+  unknown_usd = unknown,
+  model_failed = model_failed,
   max_cost_usd = max_cost,
 }))

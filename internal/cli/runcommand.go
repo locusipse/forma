@@ -102,7 +102,7 @@ func findCenturion() (*centurion.Centurion, error) {
 
 // needsCenturion is what is said when Centurion is not installed.
 func (r runCommand) needsCenturion() string {
-	return r.word + " needs Centurion, which is not installed: install it (" + centurionAt + "), then run forma " + r.word + " again"
+	return r.word + " needs Centurion, which is not installed: install it (" + centurionAt + "), then run " + formaRun(r.word) + " again"
 }
 
 // ready asks for all that a start needs: a Centurion that lists Forma's
@@ -118,7 +118,7 @@ func (r runCommand) ready(ctx context.Context, c *centurion.Centurion, h project
 		}
 	}
 	if !centurion.ClaudeCode() {
-		return unavailable(errw, r.word+" needs Claude Code, which is not installed: install it and sign in, then run forma "+r.word+" again")
+		return unavailable(errw, r.word+" needs Claude Code, which is not installed: install it and sign in, then run "+formaRun(r.word)+" again")
 	}
 	dir := filepath.Join(resolveExisting(h.Dir), loops.FolderName) // where Centurion must list the workflows
 	if !lists(listing, dir) {
@@ -171,7 +171,7 @@ func (r runCommand) joinOrStart(ctx context.Context, c *centurion.Centurion, con
 	}
 	for _, w := range listing.Workflows {
 		if strings.HasPrefix(w.Name, loops.Prefix+"/") && len(w.Problems) > 0 {
-			return run, false, unavailable(errw, fmt.Sprintf("Centurion cannot load %s: %s; see centurion workflow list", w.Name, w.Problems[0]))
+			return run, false, unavailable(errw, fmt.Sprintf("Centurion cannot load %s: %s; see %s", w.Name, w.Problems[0], centurionRun(c, "workflow list")))
 		}
 	}
 	unlock, err := h.Lock()
@@ -185,8 +185,8 @@ func (r runCommand) joinOrStart(ctx context.Context, c *centurion.Centurion, con
 	}
 	if len(active) > 0 {
 		if r.covers != nil && !r.holdsAll(active[0]) {
-			fmt.Fprintf(errw, "forma: %s of some of these projects is already active, and nothing was started. Follow it with forma %s --run %s, and run this again when it has ended.\n",
-				strings.ToLower(r.a[:1])+r.a[1:], r.word, active[0].ID)
+			fmt.Fprintf(errw, "forma: %s of some of these projects is already active, and nothing was started. Follow it with %s --run %s, and run this again when it has ended.\n",
+				strings.ToLower(r.a[:1])+r.a[1:], formaRun(r.word), active[0].ID)
 			return run, false, ExitProblems
 		}
 		run.id, run.started, run.input = active[0].ID, active[0].Created, active[0].Input
@@ -233,10 +233,10 @@ func (r runCommand) centurionFailed(errw io.Writer, c *centurion.Centurion, err 
 	switch {
 	case errors.Is(err, centurion.ErrOldDaemon):
 		return unavailable(errw, r.word+" needs "+centurion.Needed+", and the running Centurion daemon is older: "+
-			"stop it with centurion serve stop, then run forma "+r.word+" again")
+			"stop it with "+centurionRun(c, "serve stop")+", then run "+formaRun(r.word)+" again")
 	case errors.Is(err, centurion.ErrTooOld):
 		return unavailable(errw, r.word+" needs "+centurion.Needed+", and "+c.Program+" is older: update it, "+
-			"stop its daemon with centurion serve stop, then run forma "+r.word+" again")
+			"stop its daemon with "+centurionRun(c, "serve stop")+", then run "+formaRun(r.word)+" again")
 	case errors.As(err, &daemon):
 		return unavailable(errw, daemon.Error())
 	}
@@ -244,8 +244,8 @@ func (r runCommand) centurionFailed(errw io.Writer, c *centurion.Centurion, err 
 }
 
 func (r runCommand) unlisted(errw io.Writer, c *centurion.Centurion, dir string) int {
-	fmt.Fprintf(errw, "forma: Centurion does not list Forma's workflows: add these lines to %s, then run forma %s again:\n\n%s\n",
-		c.ConfigFile(), r.word, loops.Folder{Path: dir}.Config())
+	fmt.Fprintf(errw, "forma: Centurion does not list Forma's workflows: add these lines to %s, then run %s again:\n\n%s\n",
+		c.ConfigFile(), formaRun(r.word), loops.Folder{Path: dir}.Config())
 	return ExitUnavailable
 }
 
@@ -355,7 +355,9 @@ func (r runCommand) stop(ctx context.Context, c *centurion.Centurion, conn *cent
 			}
 			name = strings.Join(names, ", ")
 		}
-		fmt.Fprintf(out, "Stopped the %s of %s (run %s). %s\n", r.word, name, run.ID, r.stopped)
+		// What follows may name a command of Forma's.
+		fmt.Fprintf(out, "Stopped the %s of %s (run %s). %s\n", r.word, name, run.ID,
+			strings.ReplaceAll(r.stopped, "forma ", formaRun("")))
 	}
 	return ExitOK
 }
@@ -394,7 +396,7 @@ func (r runCommand) activeHere(ctx context.Context, c *centurion.Centurion, h pr
 func (r runCommand) joined(out io.Writer, name string, given bool) {
 	fmt.Fprintf(out, "%s of %s is already active: joining it.\n", r.a, name)
 	if given {
-		back := "forma " + r.word + " " + r.named + project.ShellWord(name)
+		back := formaRun(r.word + " " + r.named + project.ShellWord(name))
 		fmt.Fprintf(out, "It keeps the options it was started with. To start over: %s --stop, then %s.\n", back, back)
 	}
 }
@@ -420,7 +422,7 @@ func (r runCommand) show(ctx context.Context, c *centurion.Centurion, run shownR
 		// Nothing can be answered here, so there is nothing to wait for.
 		source.Waiting = func() { waits = true; cancel() }
 	}
-	again := "forma " + r.word + " --run " + run.id
+	again := formaRun(r.word + " --run " + run.id)
 	outcome, err := etui.Run(ctx, source, etui.Options{
 		RunID: run.id, Started: run.started, In: stdin, Out: out,
 		AnswerHint: func(etui.Prompt) string { return "in a terminal, run: " + again },
@@ -430,6 +432,14 @@ func (r runCommand) show(ctx context.Context, c *centurion.Centurion, run shownR
 	case state.Final():
 		switch state {
 		case etui.Finished:
+			// A run that ends well may still tell of a model turn that gave
+			// nothing, which is a failure of the command. An extract says so
+			// itself, of the step that was not drawn.
+			_, info := source.End()
+			if facts := factsOf(info); facts.Failed != nil {
+				fmt.Fprintf(errw, "forma: %s failed: %s. %s\n", r.word, facts.why(), next)
+				return ExitProblems
+			}
 			return ExitOK
 		case etui.Failed:
 			fmt.Fprintf(errw, "forma: %s failed (exit code %d)\n", r.word, ExitProblems)
@@ -443,7 +453,7 @@ func (r runCommand) show(ctx context.Context, c *centurion.Centurion, run shownR
 	}
 	back := again
 	if run.name != "" {
-		back = "forma " + r.word + " " + r.named + project.ShellWord(run.name) + " (or, once it has ended, " + again + ")"
+		back = formaRun(r.word+" "+r.named+project.ShellWord(run.name)) + " (or, once it has ended, " + again + ")"
 	}
 	fmt.Fprintf(out, "%s goes on. To come back: %s\n%s\n", r.noun, back, r.lasts)
 	return ExitOK
