@@ -275,6 +275,21 @@ class Commands(Designs):
         ran = self.onboard(folder, "--stop")
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
 
+    def test_a_stop_on_one_of_two_folders_that_swapped_names_stops_one_run(self):
+        first = self.folder_of("api", "web")
+        second = shutil.copytree(first, self.tmp / "second")
+        for folder in (first, second):
+            self.start("project", "onboard", str(folder), cwd=self.tmp)
+        _, two = self.daemon.runs
+        first.rename(self.tmp / "aside")
+        second.rename(first)
+        (self.tmp / "aside").rename(second)
+        ran = self.onboard(first, "--stop")
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        # The run of the folder that has this name now, and no other.
+        self.assertEqual(1, ran.stdout.count("Stopped the project onboard"), ran.stdout)
+        self.assertIn("(run %s)" % two, ran.stdout)
+
     def test_a_run_from_before_is_joined_by_its_path_as_it_was(self):
         folder = self.folder_of("api", "web")
         self.start("project", "onboard", str(folder), cwd=self.tmp)
@@ -297,7 +312,8 @@ class Commands(Designs):
         ran = self.onboard(folder)
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
         self.assertIn("is not taken up: this is another folder", ran.stderr)
-        self.assertIn("forma extract %s" % api, ran.stderr)
+        # The limit that was approved, not the default.
+        self.assertIn("forma extract --max-cost 1.00 %s" % api, ran.stderr)
         self.assertNotIn("forma extract --max-cost", ran.stdout)
         self.assertNotIn("rest of the approved plan", ran.stderr)
 
@@ -449,6 +465,8 @@ class Runs(Designs):
             self.assertEqual(0, self.real("gate", "answer", run["id"], "stock", "--gate", "which-1-1", "--local").returncode)
             run = self.go_on(given)
         self.assertIn("is not the one this run was started for", json.dumps(run))
+        # The run has ended with this: there is nothing to stop.
+        self.assertNotIn("--stop", json.dumps(run))
         self.assertEqual([], [p for p in json.loads(self.demo.run("project", "list", "--json")) if p["name"] == "stock"])
 
     def test_a_project_that_gains_a_repository_is_committed_as_its_folder_says(self):

@@ -312,8 +312,7 @@ func (r runCommand) active(ctx context.Context, conn *centurion.Conn, projectID 
 	var out []centurion.Run
 	for _, run := range live {
 		var input struct {
-			Project  string `json:"project"`
-			FolderID string `json:"folder_id"`
+			Project string `json:"project"`
 		}
 		switch {
 		case r.covers != nil:
@@ -322,7 +321,7 @@ func (r runCommand) active(ctx context.Context, conn *centurion.Conn, projectID 
 				out = append(out, run)
 			}
 		case json.Unmarshal(run.Input, &input) == nil &&
-			(sameProject(input.Project, projectID) || r.folder != "" && input.FolderID == folderID(r.folder)):
+			(sameProject(input.Project, projectID) || r.folder != "" && ofFolder(r.folder, run)):
 			out = append(out, run)
 		}
 	}
@@ -354,6 +353,13 @@ func (r runCommand) stop(ctx context.Context, c *centurion.Centurion, conn *cent
 	if len(active) == 0 {
 		fmt.Fprintf(errw, "forma: no %s of %s is active\n", r.word, p.Name)
 		return ExitProblems
+	}
+	// Two folders can have swapped names: the run of the folder that is here now
+	// is stopped, and one that only names this path is left.
+	if r.folder != "" {
+		if own := slices.DeleteFunc(slices.Clone(active), func(run centurion.Run) bool { return !ofFolder(r.folder, run) }); len(own) > 0 {
+			active = own
+		}
 	}
 	for _, run := range active {
 		if err := c.Cancel(ctx, run.ID, "forma "+r.word+" --stop"); err != nil {

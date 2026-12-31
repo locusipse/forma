@@ -1,7 +1,7 @@
 -- Makes projects of the repositories of a folder. A model proposes which of
 -- them form a project, code checks the proposal, and a person approves the
 -- plan and says which projects to extract. Nothing is written before that.
--- Input: {"folder": path, "folder_id": its device and inode, "max_cost_usd": n, "env": {...}}.
+-- Input: {"folder": path, "folder_id": what tells it from another at that path, "max_cost_usd": n, "env": {...}}.
 -- A step refuses a folder at that path that is not the one of "folder_id".
 -- Every read, check and write is a step of the forma program, which the input
 -- names along with a folder it runs in and the person's git settings.

@@ -183,9 +183,6 @@ func onboardRead(h project.Home, x struct {
 	FolderID string `json:"folder_id"`
 }) (onboardReadAnswer, error) {
 	var out onboardReadAnswer
-	if err := sameFolder(x.Folder, x.FolderID); err != nil {
-		return out, err
-	}
 	// What a plan of this folder still makes is waited for: what is read
 	// before its end is stale once the person has answered.
 	unlock, err := onboardLock(h, x.Folder, "lock", true)
@@ -193,6 +190,10 @@ func onboardRead(h project.Home, x struct {
 		return out, err
 	}
 	defer unlock()
+	// After the wait: the folder can have been replaced in it.
+	if err := sameFolder(x.Folder, x.FolderID); err != nil {
+		return out, err
+	}
 	f, err := folderFacts(h, x.Folder)
 	if err != nil {
 		return out, err
@@ -379,14 +380,14 @@ type onboardApplied struct {
 // it goes on from where it came.
 func onboardApply(h project.Home, x onboardProposal) (onboardApplied, error) {
 	var out onboardApplied
-	if err := sameFolder(x.Folder, x.FolderID); err != nil {
-		return out, err
-	}
 	unlock, err := onboardLock(h, x.Folder, "lock", true)
 	if err != nil {
 		return out, err
 	}
 	defer unlock()
+	if err := sameFolder(x.Folder, x.FolderID); err != nil {
+		return out, err
+	}
 	record, err := loadOnboarding(h, x.Folder)
 	if err != nil {
 		return out, err
