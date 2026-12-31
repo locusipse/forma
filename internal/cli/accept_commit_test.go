@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -77,5 +78,76 @@ func TestAcceptBesideCodeMakesNoCommit(t *testing.T) {
 	mustRun(t, "record", dir, "zero", "accepted")
 	if got := strings.TrimSpace(gitIn(t, dir, "rev-list", "--count", "HEAD")); got != "1" {
 		t.Errorf("%s commits", got)
+	}
+}
+
+// draftedInProject is a project folder with a committed drop and an open change
+// set made from it, as intake leaves them at its gate.
+func draftedInProject(t *testing.T) (folder, drop string) {
+	t.Helper()
+	h, _ := projectSetup(t)
+	codeRepo(t, "engine")
+	mustRun(t, "project", "new", "--name", "shop")
+	folder = listed(t, h)[0].Dir
+	dropped(t, "--commit", "--name", "talk", folder, writeText(t, "talk.md", "A shop takes money.\n"))
+	product := nodeByPath(t, folder, "shop")
+	code, out, errw := run("intake", folder, "talk")
+	var read map[string]any
+	if err := json.Unmarshal([]byte(out), &read); code != ExitOK || err != nil {
+		t.Fatalf("intake: exit %d %v %s", code, err, errw)
+	}
+	file := editsFile(t, map[string]any{"graph": read["graph"], "name": "zero", "text": "A till.", "undo": "cheap",
+		"edits": []any{edit{"op": "add", "node": "@pooled", "text": "Is it so?",
+			"manifest": edit{"kind": "question", "name": "one-till", "parent": product.ID, "about": []any{product.ID},
+				"options": []any{"Yes.", "No."}, "undo": "cheap"}}},
+		"statements": []any{}})
+	mustRun(t, "propose", "--edits", file, "--from", "talk", folder)
+	return folder, "graph/" + nodeByPath(t, folder, "talk").ID + "/node.json"
+}
+
+// The drop a change set was made from is marked processed when it is proposed,
+// and accepting the set commits that with it.
+func TestAcceptCommitsTheDropAsProcessed(t *testing.T) {
+	folder, drop := draftedInProject(t)
+	mustRun(t, "record", folder, "zero", "accepted")
+	if got := strings.TrimSpace(gitIn(t, folder, "status", "--porcelain")); got != "" {
+		t.Errorf("left: %q", got)
+	}
+	if got := gitIn(t, folder, "show", "--format=", "--name-only", "HEAD"); !strings.Contains(got, drop) {
+		t.Errorf("the commit does not hold the drop: %s", got)
+	}
+}
+
+// What a person changed in the drop is theirs to commit.
+func TestAcceptLeavesADropThatAPersonChanged(t *testing.T) {
+	folder, drop := draftedInProject(t)
+	file := filepath.Join(folder, filepath.FromSlash(drop))
+	held, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mine := strings.Replace(string(held), "\n", "\n\n", 1)
+	testutil.Write(t, folder, map[string]string{drop: mine})
+	mustRun(t, "record", folder, "zero", "accepted")
+	if got := gitIn(t, folder, "show", "--format=", "--name-only", "HEAD"); strings.Contains(got, drop) {
+		t.Errorf("the commit holds a drop that was changed by hand: %s", got)
+	}
+	if now, err := os.ReadFile(file); err != nil || string(now) != mine {
+		t.Errorf("the drop was rewritten: %v", err)
+	}
+}
+
+// An accept that was cut short before its commit is finished with the drop.
+func TestAcceptingAgainCommitsTheDropToo(t *testing.T) {
+	folder, drop := draftedInProject(t)
+	was := strings.TrimSpace(gitIn(t, folder, "rev-parse", "HEAD"))
+	mustRun(t, "record", folder, "zero", "accepted")
+	gitIn(t, folder, "reset", "--quiet", was)
+	mustRun(t, "record", folder, "zero", "accepted")
+	if got := strings.TrimSpace(gitIn(t, folder, "status", "--porcelain")); got != "" {
+		t.Errorf("left: %q", got)
+	}
+	if got := gitIn(t, folder, "show", "--format=", "--name-only", "HEAD"); !strings.Contains(got, drop) {
+		t.Errorf("the commit does not hold the drop: %s", got)
 	}
 }
