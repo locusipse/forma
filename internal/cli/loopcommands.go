@@ -14,6 +14,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -371,6 +372,7 @@ type intakeResult struct {
 		Why   string `json:"why"`
 	} `json:"left"`
 	Waiting []string `json:"waiting"`
+	Project string   `json:"project"` // the folder of the graph
 	Cost    float64  `json:"cost_usd"`
 	MaxCost float64  `json:"max_cost_usd"`
 	turnFacts
@@ -408,7 +410,49 @@ func intakeWords(state etui.State, info centurion.Info) (string, string) {
 		lines = append(lines, "Waiting for another run: "+strings.Join(result.Waiting, ", "))
 	}
 	lines = append(lines, costLine(result.Cost, result.Unknown, result.MaxCost))
+	lines = append(lines, whatNext(result.Project)...)
 	return strings.Join(lines, "\n"), ""
+}
+
+// whatNext says what waits for a person in the graph of this folder after an
+// intake, and where the design is. A result of an earlier version of the
+// workflow names no folder, and a graph that cannot be read is left out.
+func whatNext(folder string) []string {
+	if folder == "" {
+		return nil
+	}
+	dir, err := arch.Dir(folder)
+	if err != nil {
+		return nil
+	}
+	g, _, err := arch.Load(dir)
+	if err != nil {
+		return nil
+	}
+	open := 0
+	for _, n := range g.Nodes {
+		if n.Kind == "question" && n.Manifest.Status == arch.StatusOpen {
+			open++
+		}
+	}
+	name, look := folder, "the folder "+dir
+	if h, err := project.DefaultHome(); err == nil {
+		known, _, err := h.List()
+		at := slices.IndexFunc(known, func(p project.Project) bool { return sameProject(p.Dir, folder) })
+		if err == nil && at >= 0 {
+			name = known[at].Name
+			look = formaRun("project open "+project.ShellWord(name)) + ", or " + look
+		}
+	}
+	queue := formaRun("queue --project " + project.ShellWord(name))
+	var lines []string
+	switch {
+	case open == 1:
+		lines = append(lines, "1 open question in the design. To answer it: "+queue)
+	case open > 1:
+		lines = append(lines, fmt.Sprintf("%d open questions in the design. To answer them: %s", open, queue))
+	}
+	return append(lines, "The design: "+look)
 }
 
 var errNoLimit = errors.New("--max-cost is from 0.05 to 50")

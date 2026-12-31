@@ -495,7 +495,7 @@ exec '%s' "$@"
         self.lints()
         # The drop is processed, so another run has none to work.
         self.assertEqual({"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 0, "unknown_usd": 0,
-                          "max_cost_usd": 10},
+                          "max_cost_usd": 10, "project": str(self.project)},
                          {k: v for k, v in self.done("again").items() if k != "skill_sha256"})
         self.assertEqual(2, len(self.prompts()))
 
@@ -586,6 +586,8 @@ exec '%s' "$@"
         for words in ("- Adds counter.book intent: Keeps every sale.", "- Adds counter.book exposes[0]: ", "Stated in the drop:"):
             self.assertIn(words, summary)
         self.assertNotIn("Not shown here", summary)
+        self.say("approve", "approval-1")
+        self.assertEqual(str(self.project), self.done()["project"])
 
     def test_a_question_s_gate_says_what_was_spent(self):
         self.start("contradiction")

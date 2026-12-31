@@ -17,6 +17,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from loop_runs import ROOT, WithCenturion, record_of  # noqa: E402
+from evals import tools  # noqa: E402
 import offline  # noqa: E402
 import standin_centurion as standin  # noqa: E402
 from terminal import Terminal  # noqa: E402
@@ -419,6 +420,48 @@ class ModelFailed(Project):
         self.env["CENTURION"] = str(self.tmp / "none")
         self.env["PATH"] = self.env["PATH"].replace(str(launcher.parent) + os.pathsep, "")
         self.assertIn("then run %s queue again" % launcher, self.forma("queue").stderr)
+
+
+class AfterIntake(Project):
+    """What comes next is told when an intake ends."""
+
+    def ended(self, folder):
+        self.serve()
+        self.daemon.runs["r"] = {"bundle": "intake", "input": {}, "status": "running", "gates": [], "events": [],
+                                 "result": None, "error": None, "step": None}
+        self.daemon.end("r", "completed", result={"change_sets": [], "not_committed": [], "left": [], "waiting": [],
+                                                  "cost_usd": 0.1, "max_cost_usd": 3, "project": str(folder)})
+        ran = self.forma("intake", "--run", "r", cwd=self.tmp)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        return ran.stdout
+
+    def open_questions(self, folder):
+        return sum(m["kind"] == "question" and m.get("status") == "open" for m in tools.manifests(str(folder)).values())
+
+    def ask(self, folder):
+        product = next(i for i, m in tools.manifests(str(folder)).items() if m["kind"] == "product")
+        question = self.tmp / "question.json"
+        question.write_text(json.dumps({"name": "one-more", "about": [product],
+                                        "options": ["Yes.", "No."], "undo": "cheap", "text": "Is it so?"}))
+        self.demo.run("ask", str(folder), str(question))
+
+    def test_the_open_questions_and_where_the_design_is(self):
+        folder = self.demo.folder
+        said = self.ended(folder)
+        count = self.open_questions(folder)
+        if count == 0:
+            self.ask(folder)
+            count, said = 1, self.ended(folder)
+        self.assertIn("%d open question%s in the design. To answer %s: forma queue --project demo\n" %
+                      ((count, "", "it") if count == 1 else (count, "s", "them")), said)
+        self.assertIn("The design: forma project open demo, or the folder %s\n" % (folder / "graph"), said)
+
+    def test_a_graph_beside_code_is_named_by_its_folder(self):
+        said = self.ended(self.beside)
+        if self.open_questions(self.beside):
+            self.assertIn("forma queue --project %s\n" % self.beside, said)
+        self.assertIn("The design: the folder %s\n" % (self.beside / "graph"), said)
+        self.assertNotIn("forma project open", said)
 
 
 class Skill(Project):

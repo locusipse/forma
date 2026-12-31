@@ -528,6 +528,7 @@ for at, drop in ipairs(drops) do
 end
 
 return workflow.complete(json.encode({
+  project = input.project,
   change_sets = json.array(done),
   not_committed = not_committed,
   left = json.array(left),

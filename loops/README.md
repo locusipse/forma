@@ -180,6 +180,9 @@ makes one change set of each for you to accept or send back:
    applied, your reason is kept on the proposal and the drop is `new` again: the
    next run reads the reason.
 
+When it ends, the command says how many questions of the graph are open, the
+`forma queue` command that takes them and where the design is.
+
 In a [Forma project folder](../docs/guides/projects.md) step 6 also commits the
 change, under your git name and email. A step has an empty home, so they are
 read when you start the run, by `forma intake`. The step that runs `git` takes
