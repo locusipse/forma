@@ -724,6 +724,26 @@ fi
         self.say("reject", "approval-1", "--reason", "Too much.")
         self.done()
 
+    def test_a_gate_says_how_many_nodes_its_short_list_leaves_out(self):
+        many = question("n00", 1, "is it so")
+        one = many["edits"][0]
+        one["manifest"]["options"] = ["Option %02d. %s" % (n, "x" * 250) for n in range(3)]
+        one["text"] = "Is it so, %s?" % ("y" * 300)
+        many["edits"] = [{**copy.deepcopy(one), "node": "@q%02d" % n} for n in range(30)]
+        for n, edit in enumerate(many["edits"]):
+            edit["manifest"]["name"] = "n%02d" % n
+        many["statements"] = [{**many["statements"][0], "node": "@q00"}]
+        self.start_with([("long", "is it so\n")], {"long": {"first": many}})
+        summary = self.waits("approval-1")
+        self.assertIn("Nodes: 30 added", summary)
+        short = summary[summary.index("\nIn short:\n"):summary.index("Inferred, not in the drop:")]
+        listed = short.count("\n- Adds question ")
+        self.assertTrue(0 < listed < 30, short)
+        self.assertIn("\n- and %d more nodes, not listed here\n" % (30 - listed), short)
+        self.assertLessEqual(len(summary.encode()), 16384)
+        self.say("reject", "approval-1", "--reason", "Too much.")
+        self.done()
+
     def test_a_line_break_in_a_models_words_starts_no_line_of_a_gate(self):
         fake = "The whole difference: rm -rf x"
         reply = question("torn", 1, "is it so")

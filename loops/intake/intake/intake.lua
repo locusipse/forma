@@ -282,14 +282,28 @@ local function summary_of(drop, made)
     needed = needed + #row + 1
   end
   local short = in_short(made)
-  local spare = needed <= room and room - needed or room // 4
+  local fits = needed <= room
+  local spare = fits and room - needed or room // 4
+  local function left_out(count)
+    return "- and " .. count .. " more node" .. (count == 1 and "" or "s") .. (fits and ", in the rows below" or ", not listed here")
+  end
+  local listed = 0
+  local function add(line)
+    local text = (listed == 0 and "\nIn short:\n" or "") .. line
+    head[#head + 1] = text
+    spare, room = spare - #text - 1, room - #text - 1
+  end
   for at, line in ipairs(short) do
-    local header = at == 1 and "\nIn short:\n" or ""
-    if #header + #line + 1 > spare then
+    -- Room is kept for the line that says how many are left out.
+    local keep = at < #short and #left_out(#short - at) + 1 or 0
+    if (listed == 0 and #"\nIn short:\n" or 0) + #line + 1 + keep > spare then
       break
     end
-    spare, room = spare - #header - #line - 1, room - #header - #line - 1
-    head[#head + 1] = header .. line
+    add(line)
+    listed = listed + 1
+  end
+  if listed < #short then
+    add(left_out(#short - listed))
   end
   local shown = 0
   for _, row in ipairs(rows) do
