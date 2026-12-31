@@ -160,6 +160,28 @@ end
 
 local VERB = { add = "Adds", change = "Changes", remove = "Removes" }
 
+-- A line for each node that a change set adds, changes or removes: its kind, its name and, where the change gives them,
+-- the words that say what it is.
+local function in_short(made)
+  local says = {}
+  for _, item in ipairs(made.report.items or {}) do
+    if item.part == "intent" or item.part == "text" and says[item.name] == nil then
+      says[item.name] = item.value
+    end
+  end
+  local lines = {}
+  for _, each in ipairs({ { "add", "added" }, { "change", "changed" }, { "remove", "removed" } }) do
+    for _, node in ipairs(made.report.impact.nodes[each[2]]) do
+      local line = "- " .. VERB[each[1]] .. " " .. node.kind .. " " .. node.name
+      if says[node.name] ~= nil then
+        line = line .. ": " .. says[node.name]
+      end
+      lines[#lines + 1] = cut(line, MAX_ITEM_BYTES)
+    end
+  end
+  return lines
+end
+
 -- What the person is shown of a change set. The lists are cut when they do not fit one gate, and it says so and where the whole is.
 local function summary_of(drop, made)
   local head = {
@@ -171,7 +193,21 @@ local function summary_of(drop, made)
   }
   local impact = made.report.impact
   head[#head + 1] = "Nodes: " .. #impact.nodes.added .. " added, " .. #impact.nodes.changed .. " changed, "
-    .. #impact.nodes.removed .. " removed. Units gone stale: " .. #impact.units .. ". Evals to redo: " .. #impact.evals .. "."
+    .. #impact.nodes.removed .. " removed."
+  -- A unit or an eval that the change adds was never built or run: it is not stale, and there is nothing to redo.
+  local new, stale, redo = {}, 0, 0
+  for _, node in ipairs(impact.nodes.added) do
+    new[node.id] = true
+  end
+  for _, unit in ipairs(impact.units) do
+    stale = stale + (new[unit.id] and 0 or 1)
+  end
+  for _, eval in ipairs(impact.evals) do
+    redo = redo + (eval.why == "added" and 0 or 1)
+  end
+  if stale + redo > 0 then
+    head[#head] = head[#head] .. " Units gone stale: " .. stale .. ". Evals to redo: " .. redo .. "."
+  end
   if not made.applies then
     head[#head + 1] = "It cannot be accepted as the graph is now: " .. cut(made.why, 1000)
   end
@@ -217,6 +253,21 @@ local function summary_of(drop, made)
   head[#head + 1] = "Parts: " .. stated .. " stated in the drop, " .. #(made.report.items or {}) - stated .. " inferred."
 
   local room = MAX_GATE_BYTES - #table.concat(head, "\n") - #table.concat(foot, "\n") - 100
+  -- Before the fields, what each node is. It takes the room that the fields leave, or a quarter when they do not fit.
+  local needed = 0
+  for _, row in ipairs(rows) do
+    needed = needed + #row + 1
+  end
+  local short = in_short(made)
+  local spare = needed <= room and room - needed or room // 4
+  for at, line in ipairs(short) do
+    local header = at == 1 and "\nIn short:\n" or ""
+    if #header + #line + 1 > spare then
+      break
+    end
+    spare, room = spare - #header - #line - 1, room - #header - #line - 1
+    head[#head + 1] = header .. line
+  end
   local shown = 0
   for _, row in ipairs(rows) do
     if #row + 1 > room then
