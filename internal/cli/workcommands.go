@@ -465,6 +465,8 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, fmt.Errorf("find the folder: %w", err))
 	}
+	// What was done for it is kept and locked by its path: one spelling of it.
+	dir = project.Canonical(dir)
 	if _, err := project.ReadGit(context.Background(), dir, nil, "rev-parse", "--git-dir"); err == nil {
 		fmt.Fprintf(errw, "forma: %s is in a git repository: forma . opens its project. Name a folder that holds repositories\n", dir)
 		return ExitProblems
