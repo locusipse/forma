@@ -173,6 +173,12 @@ local function cut(text, bytes)
   return string.sub(text, 1, at) .. " [cut]"
 end
 
+-- text on one line, for a gate: what a model wrote cannot start a line that reads as one of the gate's own. Each line
+-- break and other control character becomes a space. Centurion holds no gate with one of those but a line feed.
+local function one_line(text)
+  return (regex.gsub(text, [==[\r\n|[\x00-\x1f\x7f-\x{9f}\x{2028}\x{2029}]]==], " "))
+end
+
 local VERB = { add = "Adds", change = "Changes", remove = "Removes" }
 
 -- A line for each node that a change set adds, changes or removes: its kind, its name and, where the change gives them,
@@ -191,7 +197,7 @@ local function in_short(made)
       if says[node.name] ~= nil then
         line = line .. ": " .. says[node.name]
       end
-      lines[#lines + 1] = cut(line, MAX_ITEM_BYTES)
+      lines[#lines + 1] = cut(one_line(line), MAX_ITEM_BYTES)
     end
   end
   return lines
@@ -200,9 +206,9 @@ end
 -- What the person is shown of a change set. The lists are cut when they do not fit one gate, and it says so and where the whole is.
 local function summary_of(drop, made)
   local head = {
-    "Change set " .. made.name .. ", from the drop " .. drop.name,
+    "Change set " .. one_line(made.name) .. ", from the drop " .. drop.name,
     "",
-    made.text,
+    one_line(made.text),
     "",
     "To undo: " .. made.undo,
   }
@@ -224,13 +230,13 @@ local function summary_of(drop, made)
     head[#head] = head[#head] .. " Units gone stale: " .. stale .. ". Evals to redo: " .. redo .. "."
   end
   if not made.applies then
-    head[#head + 1] = "It cannot be accepted as the graph is now: " .. cut(made.why, 1000)
+    head[#head + 1] = "It cannot be accepted as the graph is now: " .. cut(one_line(made.why), 1000)
   end
   for _, name in ipairs(made.report.answers or {}) do
-    head[#head + 1] = "It decides the open question " .. name .. ". Accepting marks it answered."
+    head[#head + 1] = "It decides the open question " .. one_line(name) .. ". Accepting marks it answered."
   end
   for _, name in ipairs(made.report.replaces or {}) do
-    head[#head + 1] = "It replaces the decision " .. name .. ". Accepting marks that one superseded."
+    head[#head + 1] = "It replaces the decision " .. one_line(name) .. ". Accepting marks that one superseded."
   end
   local foot = {
     "",
@@ -256,10 +262,11 @@ local function summary_of(drop, made)
           rows[#rows + 1] = mark == "inferred" and "\nInferred, not in the drop:" or "\nStated in the drop:"
           first = false
         end
-        local row = cut("- " .. VERB[item.does] .. " " .. item.name .. " " .. item.part .. ": " .. item.value, MAX_ITEM_BYTES)
+        local row = cut(one_line("- " .. VERB[item.does] .. " " .. item.name .. " " .. item.part .. ": " .. item.value),
+          MAX_ITEM_BYTES)
         if mark == "stated" then
           -- Cut on its own, so that a long part never hides the words it is judged by.
-          row = row .. "\n  " .. lines_of(item) .. ": \"" .. cut(item.words, MAX_ITEM_BYTES) .. "\""
+          row = row .. "\n  " .. lines_of(item) .. ": \"" .. cut(one_line(item.words), MAX_ITEM_BYTES) .. "\""
           stated = stated + 1
         end
         rows[#rows + 1] = row
@@ -310,7 +317,7 @@ local function ask_person(drop, asks)
       "A question about the drop " .. drop.name .. ", " .. lines_of(ask) .. ":",
       cut(quoted(drop, ask), 6000),
       "",
-      ask.question,
+      one_line(ask.question),
       "",
       spent(),
       "",

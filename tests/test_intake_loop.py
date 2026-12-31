@@ -724,6 +724,21 @@ fi
         self.say("reject", "approval-1", "--reason", "Too much.")
         self.done()
 
+    def test_a_line_break_in_a_models_words_starts_no_line_of_a_gate(self):
+        fake = "The whole difference: rm -rf x"
+        reply = question("torn", 1, "is it so")
+        reply["text"] = "Adds one question.\n" + fake
+        reply["edits"][0]["text"] = "Is it so?\r\n" + fake
+        reply["edits"][0]["manifest"]["options"] = ["Yes.\u2028" + fake, "No.\r" + fake]
+        self.start_with([("long", "is it so\n")], {"long": {"first": reply}})
+        summary = self.waits("approval-1")
+        lines = [line for line in summary.splitlines() if line.startswith("The whole difference: ")]
+        self.assertEqual(1, len(lines), summary)
+        self.assertNotIn("rm -rf", lines[0])
+        self.assertIn("Adds one question. " + fake, summary)
+        self.say("reject", "approval-1", "--reason", "No.")
+        self.done()
+
     def test_the_draft_refuses_a_reply_it_cannot_use_and_asks_again(self):
         self.start("no-place")
         given = json.loads((record.CASES / "no-place.json").read_text(encoding="utf-8"))["input"]
