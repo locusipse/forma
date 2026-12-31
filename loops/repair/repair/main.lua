@@ -81,7 +81,19 @@ local function reread(key, card)
   return nil, now.notes[1] or "it is not broken any more"
 end
 
-local repaired, left, notes = {}, {}, {}
+-- A label says what a link was. "repaired" and "removed" hold those of the links that were changed, and "changes" a
+-- sentence for each that says what it is now.
+local repaired, removed, changes, left, notes = {}, {}, {}, {}, {}
+
+local function changed(label, items)
+  if #items == 0 then
+    removed[#removed + 1] = label
+    changes[#changes + 1] = " Removed the link " .. label .. ": nothing replaces it."
+  else
+    repaired[#repaired + 1] = label
+    changes[#changes + 1] = " Repaired " .. label .. ': it now requires "' .. table.concat(items, '", "') .. '".'
+  end
+end
 for _, note in ipairs(read.notes) do
   left[#left + 1] = note
 end
@@ -124,7 +136,7 @@ for at, card in ipairs(read.cards) do
       if approved then
         local applied, failed = step("apply-" .. at, "repair-apply", proposal)
         if applied == nil then
-          local done = #repaired == 0 and "" or " Repaired before that: " .. table.concat(repaired, ", ") .. "."
+          local done = #changes == 0 and "" or " Done before that:" .. table.concat(changes)
           for _, each in ipairs(left) do
             done = done .. " Left " .. each .. "."
           end
@@ -138,7 +150,7 @@ for at, card in ipairs(read.cards) do
           outcome = applied.why
         else
           outcome = nil
-          repaired[#repaired + 1] = label
+          changed(label, made.items)
         end
         break
       end
@@ -154,10 +166,9 @@ for at, card in ipairs(read.cards) do
   end
 end
 
-local summary = #repaired == 1 and "1 link repaired." or #repaired .. " links repaired."
-for _, each in ipairs(repaired) do
-  summary = summary .. " Repaired " .. each .. "."
-end
+local summary = (#repaired == 1 and "1 link repaired" or #repaired .. " links repaired")
+  .. (#removed == 0 and "." or ", " .. #removed .. " removed.")
+summary = summary .. table.concat(changes)
 for _, each in ipairs(left) do
   summary = summary .. " Left " .. each .. "."
 end
@@ -165,6 +176,7 @@ for _, each in ipairs(notes) do
   summary = summary .. " Before that, " .. each .. "."
 end
 return wf.finish({
-  summary = summary, repaired = json.array(repaired), left = json.array(left), cost_usd = spent, unknown_usd = unknown,
+  summary = summary, repaired = json.array(repaired), removed = json.array(removed), left = json.array(left),
+  cost_usd = spent, unknown_usd = unknown,
   model_failed = model_failed,
 })

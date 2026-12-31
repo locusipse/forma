@@ -37,6 +37,8 @@ def answer(task):
         return {"projects": [{"name": name, "existing": existing, "repositories": repositories, "why": "One thing."}],
                 "requires": []}
     if task["task"] == "repair":
+        if "gone" in task["old"]["names"]:
+            return {"items": [], "why": "Nothing replaces it."}
         return {"items": [task["exposed"][0]["name"]], "why": "It was renamed."}
     return {"edits": [{"node": task["nodes"][0]["id"], "manifest": "{}", "text": "Uses what is promised now.\n"}],
             "why": "The promise changed."}

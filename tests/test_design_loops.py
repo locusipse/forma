@@ -400,6 +400,26 @@ class Runs(Designs):
         self.assertEqual(1, len(result["repaired"]), result)
         self.assertEqual([self.item()], [link["item"] for link in self.links()])
 
+    def test_a_repair_says_what_each_link_was_and_is_and_counts_the_removed(self):
+        self.linked()
+        both = self.exposes("run", "Runs it.", self.item())
+        both["exposes"].append({"names": ["gone"], "promise": "Goes."})
+        self.change("shop", [{"op": "change", "node": self.provider["id"], "manifest": both}])
+        self.demo.run("id", "--expose", "gone", str(Path(self.project("shop")["folder"]) / "graph"), self.provider["id"])
+        self.demo.git(Path(self.project("shop")["folder"]), "commit", "-q", "-a", "-m", "name another")
+        self.demo.run("link", "add", "--project", "site", "part", "shop", "gone")
+        self.renamed()
+        _, given, _ = self.start("repair", "--project", "site", cwd=self.tmp)
+        self.install("repair")
+        result, shown = self.finish(given)
+        self.assertEqual(2, len(shown))
+        self.assertEqual((1, 1), (len(result["repaired"]), len(result["removed"])), result)
+        for said in ("1 link repaired, 1 removed.",
+                     ' Repaired "part" to "run" in "site": it now requires "execute".',
+                     ' Removed the link "part" to "gone" in "site": nothing replaces it.'):
+            self.assertIn(said, result["summary"])
+        self.assertNotIn('Repaired "part" to "gone"', result["summary"])
+
     def test_a_pinned_link_is_brought_forward_with_the_fix(self):
         self.linked(pin=True)
         self.promised()

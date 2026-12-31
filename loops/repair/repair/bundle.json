@@ -31,6 +31,7 @@
           "required": {
             "summary": "string",
             "repaired": "array",
+            "removed": "array",
             "left": "array",
             "cost_usd": "number"
           }
