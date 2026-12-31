@@ -227,6 +227,18 @@ class Commands(Designs):
         self.assertIn("init.defaultBranch", ran.stderr)
         self.assertEqual({}, self.daemon.runs)
 
+    def test_a_folder_spelled_another_way_has_no_second_run(self):
+        folder = self.folder_of("api", "web")
+        other = folder.with_name(folder.name.upper())
+        self.assertNotEqual(folder, other)
+        if not other.exists():
+            self.skipTest("this disk tells letter case apart")
+        self.start("project", "onboard", str(folder), cwd=self.tmp)
+        ran = self.forma("project", "onboard", str(other), cwd=self.tmp)
+        self.assertEqual(4, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("joining it", ran.stdout)
+        self.assertEqual(1, len(self.daemon.runs))
+
     def check_input(self, given, expected):
         given = dict(given)
         self.assertEqual(self.program, given.pop("forma"))

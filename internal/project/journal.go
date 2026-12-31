@@ -91,7 +91,7 @@ func (h Home) folderKey(dir string) string {
 		if abs, err := filepath.Abs(p); err == nil {
 			p = abs
 		}
-		return p
+		return Canonical(p)
 	}
 	at := resolve(dir)
 	if rel, err := filepath.Rel(resolve(h.Dir), at); err == nil && filepath.IsLocal(rel) {

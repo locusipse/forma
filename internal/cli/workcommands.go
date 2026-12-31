@@ -214,15 +214,12 @@ func identities(input map[string]any, folders ...string) error {
 	return giveInInput(input, users)
 }
 
-// maxCostOf reads --max-cost, at most most; unset it is unset.
-func maxCostOf(flag, unset, most float64, given bool) (float64, error) {
+// maxCostOf is --max-cost, at most most; unset it is unset.
+func maxCostOf(flag, unset, most float64, given bool) float64 {
 	if !given {
-		return unset, nil
+		return unset
 	}
-	if math.IsNaN(flag) || flag < folder.LeastUSD {
-		return 0, fmt.Errorf("--max-cost takes US dollars, at least %.2f", folder.LeastUSD)
-	}
-	return math.Min(flag, most), nil
+	return math.Min(flag, most)
 }
 
 // workFlags are the flags the three commands share.
@@ -251,6 +248,17 @@ func costGiven(set *workSet) (given bool) {
 	return given
 }
 
+// noLimit refuses a --max-cost that is no amount to stop at: what is not a
+// number, has no end or is under the least a run can be given. It is asked
+// before anything else is, so that no command takes one.
+func (s *workSet) noLimit(errw io.Writer) bool {
+	if !costGiven(s) || s.cost >= folder.LeastUSD && !math.IsInf(s.cost, 1) {
+		return false
+	}
+	fmt.Fprintf(errw, "forma: --max-cost takes US dollars, at least %.2f\n", folder.LeastUSD)
+	return true
+}
+
 func say(w io.Writer, notes []string) {
 	for _, n := range notes {
 		fmt.Fprintln(w, "forma:", n)
@@ -264,6 +272,9 @@ func runRepair(args []string, out, errw io.Writer) int {
 	pos, code, ok := parse(set.FlagSet, args)
 	if !ok {
 		return code
+	}
+	if set.noLimit(errw) {
+		return ExitUsage
 	}
 	given := costGiven(set)
 	set.asked.capped = given
@@ -337,11 +348,7 @@ func runRepair(args []string, out, errw io.Writer) int {
 			return nil, true, ExitOK
 		}
 		most := len(found.Cards) * workTurns
-		total, err := maxCostOf(set.cost, float64(most)*turnUSD, float64(most)*turnUSD, given)
-		if err != nil {
-			fmt.Fprintln(errw, "forma:", err)
-			return nil, false, ExitUsage
-		}
+		total := maxCostOf(set.cost, float64(most)*turnUSD, float64(most)*turnUSD, given)
 		var projects, folders []string
 		for _, card := range found.Cards {
 			if !slices.Contains(projects, card.Project.ID) {
@@ -367,6 +374,9 @@ func runCatchUp(args []string, out, errw io.Writer) int {
 	pos, code, ok := parse(set.FlagSet, args)
 	if !ok {
 		return code
+	}
+	if set.noLimit(errw) {
+		return ExitUsage
 	}
 	given := costGiven(set)
 	set.asked.capped = given
@@ -413,11 +423,7 @@ func runCatchUp(args []string, out, errw io.Writer) int {
 		if behind.touched() {
 			bound = workTurns * turnUSD
 		}
-		total, err := maxCostOf(set.cost, bound, max(bound, folder.LeastUSD), given)
-		if err != nil {
-			fmt.Fprintln(errw, "forma:", err)
-			return nil, false, ExitUsage
-		}
+		total := maxCostOf(set.cost, bound, max(bound, folder.LeastUSD), given)
 		input := map[string]any{"max_cost_usd": total}
 		if err := identities(input, p.Dir); err != nil {
 			return nil, false, fail(errw, err)
@@ -440,17 +446,16 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 	if !ok {
 		return code
 	}
+	if set.noLimit(errw) {
+		return ExitUsage
+	}
 	given := costGiven(set)
 	set.asked.capped = given
 	if len(pos) > 1 || set.asked.runID != "" && (len(pos) > 0 || set.asked.stop) {
 		set.Usage()
 		return ExitUsage
 	}
-	limit, err := maxCostOf(set.cost, folder.DefaultMaxUSD, folder.MostMaxUSD, given)
-	if err != nil {
-		fmt.Fprintln(errw, "forma:", err)
-		return ExitUsage
-	}
+	limit := maxCostOf(set.cost, folder.DefaultMaxUSD, folder.MostMaxUSD, given)
 	dir := "."
 	if len(pos) == 1 {
 		dir = pos[0]
@@ -458,13 +463,15 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 	if set.asked.runID != "" {
 		return onboardCommand.runWork(set.asked, nil, nil, out, errw)
 	}
-	dir, err = filepath.Abs(dir)
+	dir, err := filepath.Abs(dir)
 	if err == nil {
 		dir, err = filepath.EvalSymlinks(dir)
 	}
 	if err != nil {
 		return fail(errw, fmt.Errorf("find the folder: %w", err))
 	}
+	// What was done for it is kept and locked by its path: one spelling of it.
+	dir = project.Canonical(dir)
 	if _, err := project.ReadGit(context.Background(), dir, nil, "rev-parse", "--git-dir"); err == nil {
 		fmt.Fprintf(errw, "forma: %s is in a git repository: forma . opens its project. Name a folder that holds repositories\n", dir)
 		return ExitProblems

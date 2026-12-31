@@ -47,7 +47,7 @@ func (h Home) PlaceOf(ctx context.Context, dir, userHome string) (Place, error) 
 	if err != nil {
 		return Place{}, err
 	}
-	p := Place{Folder: canonical(resolved)}
+	p := Place{Folder: Canonical(resolved)}
 	if _, err := ReadGit(ctx, p.Folder, nil, "rev-parse", "--git-dir"); err == nil {
 		if p.Repository, err = rootOf(ctx, p.Folder); err != nil {
 			return p, err
@@ -167,32 +167,32 @@ func holds(ctx context.Context, folder string) (string, error) {
 	return found, err
 }
 
-// canonical is path with each name as its folder lists it: a file system that
-// does not tell letter case apart takes others.
-func canonical(path string) string {
+// Canonical is path with each name as its folder lists it: a file system that
+// does not tell letter case, or the forms of a letter, apart takes others. A
+// folder spelled two ways is one folder, and has one record.
+func Canonical(path string) string {
 	parent := filepath.Dir(path)
 	if parent == path {
 		return path
 	}
-	parent = canonical(parent)
+	parent = Canonical(parent)
 	given := filepath.Join(parent, filepath.Base(path))
 	entries, err := os.ReadDir(parent)
 	if err != nil {
 		return given
 	}
-	other := ""
 	for _, e := range entries {
 		if e.Name() == filepath.Base(path) {
 			return given
 		}
-		if other == "" && strings.EqualFold(e.Name(), filepath.Base(path)) && sameFile(filepath.Join(parent, e.Name()), given) {
-			other = e.Name()
+	}
+	// Another spelling: the entry that is the same file.
+	for _, e := range entries {
+		if at := filepath.Join(parent, e.Name()); e.Type()&fs.ModeSymlink == 0 && sameFile(at, given) {
+			return at
 		}
 	}
-	if other == "" {
-		return given
-	}
-	return filepath.Join(parent, other)
+	return given
 }
 
 var notOfName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)

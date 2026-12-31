@@ -102,6 +102,9 @@ func runIntake(args []string, out, errw io.Writer) int {
 		asked.given = asked.given || f.Name == "max-cost"
 		loop = loop || f.Name != "start-input" && f.Name != "project"
 	})
+	if asked.given && !(*maxCost >= 0.05 && *maxCost <= 50) {
+		return fail(errw, errNoLimit)
+	}
 	if *start {
 		if len(pos) > 1 || loop || len(pos) == 1 && asked.named != "" {
 			fs.Usage()
@@ -117,9 +120,6 @@ func runIntake(args []string, out, errw io.Writer) int {
 		if asked.runID != "" && (asked.named != "" || asked.stop) {
 			fs.Usage()
 			return ExitUsage
-		}
-		if !(*maxCost >= 0.05 && *maxCost <= 50) {
-			return fail(errw, errNoLimit)
 		}
 		input := map[string]any{"options": map[string]any{"max_cost_usd": *maxCost}}
 		return intakeCommand.run(asked, input, func(folder string) error { return intakeIdentity(input, folder) },
