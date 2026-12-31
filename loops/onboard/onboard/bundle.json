@@ -15,6 +15,7 @@
     "additional_properties": false,
     "required": {
       "folder": "string",
+      "folder_id": "string",
       "max_cost_usd": "number",
       "env": "object",
       "forma": "string",

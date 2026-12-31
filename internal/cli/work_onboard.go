@@ -52,10 +52,12 @@ func (e chosenExtraction) args() []string {
 
 // An onboarding is what was approved for a folder and how far it came.
 type onboarding struct {
-	Folder string        `json:"folder"`
-	Asked  string        `json:"asked"` // names what was approved
-	Plan   folder.Plan   `json:"plan"`
-	Choice folder.Choice `json:"choice"`
+	Folder string `json:"folder"`
+	// FolderID is the folder it was approved for, or "" of an earlier Forma.
+	FolderID string        `json:"folder_id,omitempty"`
+	Asked    string        `json:"asked"` // names what was approved
+	Plan     folder.Plan   `json:"plan"`
+	Choice   folder.Choice `json:"choice"`
 	// Done says that the whole plan was carried out, as far as it can be.
 	Done    bool               `json:"done"`
 	Extract []chosenExtraction `json:"extract"`
@@ -72,7 +74,24 @@ func onboardFile(h project.Home, dir string) string {
 	return filepath.Join(h.Dir, "onboard", digest(dir)+".json")
 }
 
+// loadOnboarding is what was done for the folder at dir. What the home keeps for
+// another folder that was at that path is left out.
 func loadOnboarding(h project.Home, dir string) (onboarding, error) {
+	r, err := readOnboarding(h, dir)
+	if err == nil && !r.of(dir) {
+		r = onboarding{Folder: dir}
+	}
+	return r, err
+}
+
+// of reports whether the record is of the folder that is at dir now.
+func (r onboarding) of(dir string) bool {
+	now := folderID(dir)
+	return r.FolderID == "" || now == "" || r.FolderID == now
+}
+
+// readOnboarding is what the home keeps under the path dir.
+func readOnboarding(h project.Home, dir string) (onboarding, error) {
 	r := onboarding{Folder: dir}
 	data, err := os.ReadFile(onboardFile(h, dir))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -160,7 +179,8 @@ type onboardReadAnswer struct {
 }
 
 func onboardRead(h project.Home, x struct {
-	Folder string `json:"folder"`
+	Folder   string `json:"folder"`
+	FolderID string `json:"folder_id"`
 }) (onboardReadAnswer, error) {
 	var out onboardReadAnswer
 	// What a plan of this folder still makes is waited for: what is read
@@ -170,6 +190,10 @@ func onboardRead(h project.Home, x struct {
 		return out, err
 	}
 	defer unlock()
+	// After the wait: the folder can have been replaced in it.
+	if err := sameFolder(x.Folder, x.FolderID); err != nil {
+		return out, err
+	}
 	f, err := folderFacts(h, x.Folder)
 	if err != nil {
 		return out, err
@@ -240,15 +264,20 @@ func resumeOf(f *folder.Facts, record onboarding) *folder.Proposal {
 
 // An onboardProposal is what onboard-check, -select and -apply are given.
 type onboardProposal struct {
-	Folder string          `json:"folder"`
-	Digest string          `json:"digest"`
-	Reply  json.RawMessage `json:"reply"`
-	Words  string          `json:"words"`
+	Folder string `json:"folder"`
+	// Left out when empty, so that what an earlier run approved is named as before.
+	FolderID string          `json:"folder_id,omitempty"`
+	Digest   string          `json:"digest"`
+	Reply    json.RawMessage `json:"reply"`
+	Words    string          `json:"words"`
 	folder.Limits
 }
 
 // plan reads the folder again and makes the plan of the proposal.
 func (x onboardProposal) plan(h project.Home) (f *folder.Facts, plan folder.Plan, refused string, stale bool, err error) {
+	if err = sameFolder(x.Folder, x.FolderID); err != nil {
+		return
+	}
 	if f, err = folderFacts(h, x.Folder); err != nil {
 		return
 	}
@@ -356,6 +385,9 @@ func onboardApply(h project.Home, x onboardProposal) (onboardApplied, error) {
 		return out, err
 	}
 	defer unlock()
+	if err := sameFolder(x.Folder, x.FolderID); err != nil {
+		return out, err
+	}
 	record, err := loadOnboarding(h, x.Folder)
 	if err != nil {
 		return out, err
@@ -387,7 +419,7 @@ func onboardApply(h project.Home, x onboardProposal) (onboardApplied, error) {
 				}
 			}
 		}
-		record = onboarding{Folder: x.Folder, Asked: asked, Plan: plan, Choice: choice,
+		record = onboarding{Folder: x.Folder, FolderID: x.FolderID, Asked: asked, Plan: plan, Choice: choice,
 			Extract: approvedExtractions(record.Extract, plan, choice), Applied: record.Applied, Spent: x.Spent}
 		if err := record.save(h); err != nil {
 			return out, err

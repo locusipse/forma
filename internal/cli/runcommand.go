@@ -42,6 +42,9 @@ type runCommand struct {
 	// covers, when set, are the projects that the run is to be of: it is found
 	// by any of them in its input's "projects", not by "project".
 	covers []string
+	// folder, when set, is the folder that such a run is of: a run of it is
+	// found also after a rename, and one of another folder is not joined.
+	folder string
 	// nameOf is the name of a project that such a run is of.
 	nameOf   func(id string) string
 	word     string // the command: forma <word>
@@ -184,6 +187,12 @@ func (r runCommand) joinOrStart(ctx context.Context, c *centurion.Centurion, con
 		return run, false, r.centurionFailed(errw, c, err)
 	}
 	if len(active) > 0 {
+		if r.folder != "" {
+			if why := notThisFolder(p.ID, active[0]); why != "" {
+				fmt.Fprintln(errw, "forma:", why)
+				return run, false, ExitProblems
+			}
+		}
 		if r.covers != nil && !r.holdsAll(active[0]) {
 			fmt.Fprintf(errw, "forma: %s of some of these projects is already active, and nothing was started. Follow it with %s --run %s, and run this again when it has ended.\n",
 				strings.ToLower(r.a[:1])+r.a[1:], formaRun(r.word), active[0].ID)
@@ -311,9 +320,15 @@ func (r runCommand) active(ctx context.Context, conn *centurion.Conn, projectID 
 			if has := projectsOf(run); slices.ContainsFunc(r.covers, func(id string) bool { return slices.Contains(has, id) }) {
 				out = append(out, run)
 			}
-		case json.Unmarshal(run.Input, &input) == nil && sameProject(input.Project, projectID):
+		case json.Unmarshal(run.Input, &input) == nil &&
+			(sameProject(input.Project, projectID) || r.folder != "" && ofFolder(r.folder, run)):
 			out = append(out, run)
 		}
+	}
+	if r.folder != "" { // one that can be joined first
+		slices.SortStableFunc(out, func(a, b centurion.Run) int {
+			return len(notThisFolder(r.folder, a)) - len(notThisFolder(r.folder, b))
+		})
 	}
 	if r.covers != nil {
 		slices.SortStableFunc(out, func(a, b centurion.Run) int {
@@ -338,6 +353,13 @@ func (r runCommand) stop(ctx context.Context, c *centurion.Centurion, conn *cent
 	if len(active) == 0 {
 		fmt.Fprintf(errw, "forma: no %s of %s is active\n", r.word, p.Name)
 		return ExitProblems
+	}
+	// Two folders can have swapped names: the run of the folder that is here now
+	// is stopped, and one that only names this path is left.
+	if r.folder != "" {
+		if own := slices.DeleteFunc(slices.Clone(active), func(run centurion.Run) bool { return !ofFolder(r.folder, run) }); len(own) > 0 {
+			active = own
+		}
 	}
 	for _, run := range active {
 		if err := c.Cancel(ctx, run.ID, "forma "+r.word+" --stop"); err != nil {
