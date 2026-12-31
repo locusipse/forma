@@ -246,11 +246,35 @@ func dropMarked(folder string, g *arch.Graph, proposal *arch.Node) (file string,
 	if err != nil {
 		return "", false, err
 	}
-	marked, err := arch.SetDropStatus(held, arch.StatusProcessed, drop.Manifest.Unplaced)
+	unplaced, err := unusedLines(drop, proposal)
+	if err != nil {
+		return "", false, err
+	}
+	marked, err := arch.SetDropStatus(held, arch.StatusProcessed, unplaced)
 	if err != nil {
 		return "", false, nil // the commit holds what is no drop's manifest
 	}
 	return file, !bytes.Equal(held, now) && bytes.Equal(marked, now), nil
+}
+
+// unusedLines are the lines of a drop that nothing of its change set was made
+// from, as proposing found them: by the parts that the proposal's report records
+// and the drop's text, and never by what the drop's manifest says now. A change
+// set that was not made from edits records none.
+func unusedLines(drop, proposal *arch.Node) ([]arch.Span, error) {
+	var report changeReport
+	raw, err := proposal.ChangeReport()
+	if err == nil && raw != nil {
+		err = json.Unmarshal(raw, &report)
+	}
+	if err != nil || report.Edits == "" {
+		return nil, err
+	}
+	text, err := drop.Prose()
+	if err != nil {
+		return nil, err
+	}
+	return arch.Unplaced(text, report.Items), nil
 }
 
 // leftOf says which files of an accepted change are still to be committed, by

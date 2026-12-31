@@ -89,7 +89,7 @@ func draftedInProject(t *testing.T) (folder, drop string) {
 	codeRepo(t, "engine")
 	mustRun(t, "project", "new", "--name", "shop")
 	folder = listed(t, h)[0].Dir
-	dropped(t, "--commit", "--name", "talk", folder, writeText(t, "talk.md", "A shop takes money.\n"))
+	dropped(t, "--commit", "--name", "talk", folder, writeText(t, "talk.md", "A shop takes money.\nIt has a till.\nAnd a door.\n"))
 	product := nodeByPath(t, folder, "shop")
 	code, out, errw := run("intake", folder, "talk")
 	var read map[string]any
@@ -131,6 +131,29 @@ func TestAcceptLeavesADropThatAPersonChanged(t *testing.T) {
 	mustRun(t, "record", folder, "zero", "accepted")
 	if got := gitIn(t, folder, "show", "--format=", "--name-only", "HEAD"); strings.Contains(got, drop) {
 		t.Errorf("the commit holds a drop that was changed by hand: %s", got)
+	}
+	if now, err := os.ReadFile(file); err != nil || string(now) != mine {
+		t.Errorf("the drop was rewritten: %v", err)
+	}
+}
+
+// The lines nothing was made from are what the proposal says they are, never
+// what the drop's manifest says by the time it is accepted.
+func TestAcceptLeavesADropWhoseUnusedLinesWereEdited(t *testing.T) {
+	folder, drop := draftedInProject(t)
+	file := filepath.Join(folder, filepath.FromSlash(drop))
+	held, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mine := strings.Replace(string(held), `"last": 3`, `"last": 2`, 1)
+	if mine == string(held) {
+		t.Fatalf("the drop has no unused lines to edit: %s", held)
+	}
+	testutil.Write(t, folder, map[string]string{drop: mine})
+	mustRun(t, "record", folder, "zero", "accepted")
+	if got := gitIn(t, folder, "show", "--format=", "--name-only", "HEAD"); strings.Contains(got, drop) {
+		t.Errorf("the commit holds a hand edit of the drop: %s", got)
 	}
 	if now, err := os.ReadFile(file); err != nil || string(now) != mine {
 		t.Errorf("the drop was rewritten: %v", err)
