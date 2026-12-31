@@ -437,7 +437,7 @@ func (r runCommand) show(ctx context.Context, c *centurion.Centurion, run shownR
 			// itself, of the step that was not drawn.
 			_, info := source.End()
 			if facts := factsOf(info); facts.Failed != nil {
-				fmt.Fprintf(errw, "forma: %s failed: %s. %s\n", r.word, facts.why(), next)
+				fmt.Fprintf(errw, "forma: %s failed: %s. %s\n", r.word, facts.why(), facts.next())
 				return ExitProblems
 			}
 			return ExitOK

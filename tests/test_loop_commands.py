@@ -366,6 +366,10 @@ class ModelFailed(Project):
                 self.setUp()
                 ran = self.shown("intake", self.intake_result(model_failed=turn(outcome, reason)), "Cost: 3.00 USD")
                 self.assertIn(says, ran.stderr)
+                # Signing in is advised only where the program itself failed: a model that answered is signed in.
+                advised = "signed in" in ran.stderr
+                self.assertEqual(outcome in ("vendor_failed", "backend_unavailable"), advised, ran.stderr)
+                self.assertIn("run the command again." if advised else "Run the command again.", ran.stderr)
 
     def test_repair_catch_up_and_onboarding_say_the_same(self):
         for command in ("repair", "catch-up", "project/onboard"):

@@ -49,8 +49,16 @@ func (f turnFacts) why() string {
 	return "the turn did not finish"
 }
 
-// next says what a person does about a turn that gave nothing.
-const next = "Check that Claude Code is signed in and answers, then run the command again."
+// next says what a person does about a turn that gave nothing. Signing in is
+// advised only where the program itself failed: one that answered is signed in.
+func (f turnFacts) next() string {
+	switch outcome := f.Failed.Outcome; {
+	case outcome == "vendor_failed", outcome == "backend_unavailable",
+		outcome == "invalid_output" && f.Failed.Reason == "invalid_stdout":
+		return "Check that Claude Code is signed in and answers, then run the command again."
+	}
+	return "Run the command again."
+}
 
 // costLine says what a run cost. most is the run's limit, or 0 where the result
 // does not say it. A cost that no turn reported is not shown as spent: it is
