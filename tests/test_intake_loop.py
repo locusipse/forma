@@ -389,7 +389,7 @@ exec '%s' "$@"
         for text in ("Change set copies-and-late-no, from the drop after-the-meeting\n", "Nodes: 2 added, 3 changed, 0 removed.",
                      "It decides the open question evenings.last-moment. Accepting marks it answered.", "Parts: 5 stated in the drop, 5 inferred.",
                      "  7: somebody please bring biscuits\n", '\n  line 6: "the calendar shows who said no at once"',
-                     "record " + proposal, "Units gone stale: "):
+                     "record " + proposal, "Units gone stale: ", "Spent so far: 0.00 USD of at most 10.00."):
             self.assertIn(text, summary)
         # What was made up is shown before what the drop says.
         self.assertLess(summary.index("Inferred, not in the drop:"), summary.index("Stated in the drop:"))
@@ -586,6 +586,10 @@ exec '%s' "$@"
         for words in ("- Adds counter.book intent: Keeps every sale.", "- Adds counter.book exposes[0]: ", "Stated in the drop:"):
             self.assertIn(words, summary)
         self.assertNotIn("Not shown here", summary)
+
+    def test_a_question_s_gate_says_what_was_spent(self):
+        self.start("contradiction")
+        self.assertIn("Spent so far: 0.00 USD of at most 10.00.", self.waits("question-1"))
 
     def test_the_gate_names_what_a_decision_settles_and_replaces(self):
         choice = {"name": "two-machines", "text": "Settles the question and replaces the decision.", "undo": "cheap",

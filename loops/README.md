@@ -175,7 +175,7 @@ makes one change set of each for you to accept or send back:
 5. It stops at an approval gate (`approval-1` and so on). The gate shows what the
    change costs to undo, a line for each node it touches, the lines it did not use,
    what was inferred and what was stated, with the words, and the command that shows the whole difference from any
-   folder.
+   folder. Each gate of intake says what the run has spent.
 6. Approved, `forma record` applies the whole change. Rejected, nothing is
    applied, your reason is kept on the proposal and the drop is `new` again: the
    next run reads the reason.

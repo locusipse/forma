@@ -116,6 +116,21 @@ if #drops > 0 then
   end
 end
 
+local cost, skill_sha256 = 0, nil
+-- The part of "cost" that no turn reported, and how the last turn that gave nothing ended.
+local unknown, model_failed = 0, nil
+
+-- What a gate says the run has spent.
+local function spent()
+  local of = string.format(" of at most %.2f.", max_cost)
+  if unknown <= 0 then
+    return "Spent so far: " .. string.format("%.2f USD", cost) .. of
+  end
+  local known = cost - unknown
+  local reported = known < 0.005 and "" or string.format(" %.2f USD was reported,", known)
+  return "Spent so far: unknown," .. reported .. string.format(" at most %.2f USD", cost) .. of
+end
+
 -- text as one word of a shell's command line.
 local function word(text)
   local out, plain = {}, text ~= ""
@@ -219,6 +234,7 @@ local function summary_of(drop, made)
   end
   local foot = {
     "",
+    spent(),
     "The whole difference: " .. word(input.forma) .. " query " .. word(input.project) .. " record " .. made.id,
     questions[QUESTION].asks .. " Approving applies all of it. Rejecting applies none, keeps your reason with it and makes the drop new again.",
   }
@@ -296,6 +312,8 @@ local function ask_person(drop, asks)
       "",
       ask.question,
       "",
+      spent(),
+      "",
       "Answer in words: an approval takes your words as the answer. On forma intake's screen press a, write the "
         .. "answer as the reason and confirm. Without a screen run centurion gate approve <run> --note \"<your answer>\". "
         .. "Rejecting, or approving with no note, leaves the drop as it is.",
@@ -310,9 +328,6 @@ local function ask_person(drop, asks)
 end
 
 local CHILD_GRANTS = { "turn.call" }
-local cost, skill_sha256 = 0, nil
--- The part of "cost" that no turn reported, and how the last turn that gave nothing ended.
-local unknown, model_failed = 0, nil
 
 -- The skills are read when the run first drafts, so the loop follows the plugin's own files and holds no copy of them. A
 -- draft's run is given them, and holds a model and nothing else.
