@@ -14,6 +14,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -168,7 +169,7 @@ func (r runCommand) run(asked loopRun, input map[string]any, before func(folder 
 	// Asked before the home is locked: another command does not wait for a
 	// person's answer. A run that is active is joined, and nothing is asked.
 	if active, err := r.active(ctx, conn, p.ID); err == nil && len(active) == 0 {
-		if earlier(ctx, conn, r.word, p, out) && onTerminal(out) && !agreed(ctx, out) {
+		if earlier(ctx, c, conn, r.word, p, out) && onTerminal(out) && !agreed(ctx, out) {
 			fmt.Fprintln(errw, "forma: nothing was started")
 			return ExitProblems
 		}
@@ -205,7 +206,7 @@ const earlierWait = 3 * time.Second
 // "forma-<word>", still waits or works on this folder: it is not joined, so a
 // new one asks the same again. It reports whether it named one; what cannot be
 // read in time is left out.
-func earlier(ctx context.Context, conn *centurion.Conn, word string, p project.Project, out io.Writer) bool {
+func earlier(ctx context.Context, c *centurion.Centurion, conn *centurion.Conn, word string, p project.Project, out io.Writer) bool {
 	ctx, cancel := context.WithTimeout(ctx, earlierWait)
 	defer cancel()
 	runs, err := conn.GrantedTo(ctx, "forma-"+word, p.Dir)
@@ -214,8 +215,8 @@ func earlier(ctx context.Context, conn *centurion.Conn, word string, p project.P
 	}
 	for _, run := range runs {
 		fmt.Fprintf(out, "An earlier install's %s of %s is still active (run %s), and is not joined here. "+
-			"To answer it: centurion gate list %[3]s. To stop it: centurion run cancel %[3]s\n",
-			word, p.Name, project.ShellWord(run.ID))
+			"To answer it: %[4]s %[3]s. To stop it: %[5]s %[3]s\n",
+			word, p.Name, project.ShellWord(run.ID), centurionRun(c, "gate list"), centurionRun(c, "run cancel"))
 	}
 	return len(runs) > 0
 }
@@ -371,8 +372,10 @@ type intakeResult struct {
 		Why   string `json:"why"`
 	} `json:"left"`
 	Waiting []string `json:"waiting"`
+	Project string   `json:"project"` // the folder of the graph
 	Cost    float64  `json:"cost_usd"`
 	MaxCost float64  `json:"max_cost_usd"`
+	turnFacts
 }
 
 func intakeWords(state etui.State, info centurion.Info) (string, string) {
@@ -384,6 +387,9 @@ func intakeWords(state etui.State, info centurion.Info) (string, string) {
 		return "Intake ended: " + string(info.Result), ""
 	}
 	lines := []string{"Intake is done."}
+	if result.Failed != nil {
+		lines[0] = "Intake ended, and a model turn failed."
+	}
 	if len(result.ChangeSets) == 0 {
 		lines = append(lines, "No change set was made.")
 	}
@@ -403,8 +409,50 @@ func intakeWords(state etui.State, info centurion.Info) (string, string) {
 	if len(result.Waiting) > 0 {
 		lines = append(lines, "Waiting for another run: "+strings.Join(result.Waiting, ", "))
 	}
-	lines = append(lines, fmt.Sprintf("Cost: %.2f USD of at most %.2f.", result.Cost, result.MaxCost))
+	lines = append(lines, costLine(result.Cost, result.Unknown, result.MaxCost))
+	lines = append(lines, whatNext(result.Project)...)
 	return strings.Join(lines, "\n"), ""
+}
+
+// whatNext says what waits for a person in the graph of this folder after an
+// intake, and where the design is. A result of an earlier version of the
+// workflow names no folder, and a graph that cannot be read is left out.
+func whatNext(folder string) []string {
+	if folder == "" {
+		return nil
+	}
+	dir, err := arch.Dir(folder)
+	if err != nil {
+		return nil
+	}
+	g, _, err := arch.Load(dir)
+	if err != nil {
+		return nil
+	}
+	open := 0
+	for _, n := range g.Nodes {
+		if n.Kind == "question" && n.Manifest.Status == arch.StatusOpen {
+			open++
+		}
+	}
+	name, look := folder, "the folder "+dir
+	if h, err := project.DefaultHome(); err == nil {
+		known, _, err := h.List()
+		at := slices.IndexFunc(known, func(p project.Project) bool { return sameProject(p.Dir, folder) })
+		if err == nil && at >= 0 {
+			name = known[at].Name
+			look = formaRun("project open "+project.ShellWord(name)) + ", or " + look
+		}
+	}
+	queue := formaRun("queue --project " + project.ShellWord(name))
+	var lines []string
+	switch {
+	case open == 1:
+		lines = append(lines, "1 open question in the design. To answer it: "+queue)
+	case open > 1:
+		lines = append(lines, fmt.Sprintf("%d open questions in the design. To answer them: %s", open, queue))
+	}
+	return append(lines, "The design: "+look)
 }
 
 var errNoLimit = errors.New("--max-cost is from 0.05 to 50")

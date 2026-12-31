@@ -385,8 +385,8 @@ func sayInside(errw io.Writer) {
 	if more {
 		rest = " and more"
 	}
-	fmt.Fprintf(errw, "forma: this repository holds others (%s%s): the question is about this one; for another, run forma . in its folder\n",
-		strings.Join(names, ", "), rest)
+	fmt.Fprintf(errw, "forma: this repository holds others (%s%s): the question is about this one; for another, run %s in its folder\n",
+		strings.Join(names, ", "), rest, formaRun("."))
 }
 
 // askHere puts the one question about a repository that no project claims, and
@@ -396,8 +396,8 @@ func askHere(h project.Home, out, errw io.Writer) (project.Project, int) {
 	sayInside(errw)
 	if !isTerminal() {
 		fmt.Fprintln(errw, "forma: no project claims this repository, and standard input is not a terminal to ask on. Run one of:")
-		fmt.Fprintln(errw, "  forma project new")
-		fmt.Fprintln(errw, "  forma project add <project>")
+		fmt.Fprintln(errw, "  "+formaRun("project new"))
+		fmt.Fprintln(errw, "  "+formaRun("project add <project>"))
 		return none, ExitProblems
 	}
 	projects, problems, err := h.List()

@@ -80,8 +80,11 @@ const (
 	keptRepository = "the Git repository made in this folder is kept"
 	keptProject    = "the project is kept"
 	keptPrompt     = "the project and the prompt are kept"
-	startAgain     = "; run forma project start again with the same prompt to go on"
 )
+
+func startAgain() string {
+	return "; run " + formaRun("project start") + " again with the same prompt to go on"
+}
 
 func runProjectStart(args []string, out, errw io.Writer) int {
 	set := newFlags("project start", "[prompt...]", errw)
@@ -139,7 +142,7 @@ func runProjectStart(args []string, out, errw io.Writer) int {
 	case err != nil:
 		return refused(err)
 	case stop.Err() != nil:
-		return refused(errors.New("stopped; " + keptPrompt + startAgain))
+		return refused(errors.New("stopped; " + keptPrompt + startAgain()))
 	}
 	said, waits, err := promptState(p, drop)
 	if err != nil {
@@ -165,7 +168,7 @@ func runProjectStart(args []string, out, errw io.Writer) int {
 		return intakeIdentity(input, folder)
 	}, intakeWords, out, errw)
 	if code == ExitProblems || code == ExitUsage || code == ExitUnavailable {
-		fmt.Fprintf(errw, "forma: %s; to go on: forma intake --project %s\n", keptPrompt, project.ShellWord(p.Name))
+		fmt.Fprintf(errw, "forma: %s; to go on: %s\n", keptPrompt, formaRun("intake --project "+project.ShellWord(p.Name)))
 	}
 	return code
 }
@@ -192,8 +195,8 @@ func promptState(p project.Project, id string) (said string, waits bool, err err
 		return "the prompt was set aside " + here, waits, nil
 	}
 	if open := g.OpenChange(drop); open != nil {
-		return fmt.Sprintf("the prompt is already proposed as the change set %s, which waits for your decision: forma queue --project %s",
-			open.Path, project.ShellWord(p.Name)), waits, nil
+		return fmt.Sprintf("the prompt is already proposed as the change set %s, which waits for your decision: %s",
+			open.Path, formaRun("queue --project "+project.ShellWord(p.Name))), waits, nil
 	}
 	for _, n := range g.Nodes {
 		if n.Kind == "proposal" && n.Manifest.From == drop.ID && n.Manifest.Status == arch.StatusAccepted {
@@ -302,13 +305,13 @@ func (s starting) make() (made project.Project, drop string, err error) {
 			if _, left := os.Lstat(filepath.Join(place.Folder, ".git")); errors.Is(left, fs.ErrNotExist) {
 				return none, "", nothingMade(err)
 			}
-			return none, "", fmt.Errorf("%w; %s%s", err, keptRepository, startAgain)
+			return none, "", fmt.Errorf("%w; %s%s", err, keptRepository, startAgain())
 		}
 		fmt.Fprintln(s.out, "made an empty Git repository in this folder, with no commit")
 		initialized = "; " + keptRepository
 		place.Repository = place.Folder
 		if s.stop.Err() != nil {
-			return none, "", errors.New("stopped" + initialized + startAgain)
+			return none, "", errors.New("stopped" + initialized + startAgain())
 		}
 	}
 	if p.ID == "" {
@@ -319,23 +322,23 @@ func (s starting) make() (made project.Project, drop string, err error) {
 		}
 		created, code := newProject(s.h, place.Folder, r.Name, as, s.out, s.errw)
 		if code != ExitOK {
-			return none, "", errors.New("no project was made" + initialized + startAgain)
+			return none, "", errors.New("no project was made" + initialized + startAgain())
 		}
 		p = created
 	}
 	r.Project = p.ID
 	if err := r.save(file); err != nil {
-		return none, "", fmt.Errorf("%w; %s%s", err, keptProject, startAgain)
+		return none, "", fmt.Errorf("%w; %s%s", err, keptProject, startAgain())
 	}
 	if s.stop.Err() != nil {
-		return none, "", errors.New("stopped; " + keptProject + startAgain)
+		return none, "", errors.New("stopped; " + keptProject + startAgain())
 	}
 	if err := s.drop(file, &r, p); err != nil {
 		kept := keptProject
 		if r.Drop != "" {
 			kept = keptPrompt
 		}
-		return none, "", fmt.Errorf("%w; %s%s", err, kept, startAgain)
+		return none, "", fmt.Errorf("%w; %s%s", err, kept, startAgain())
 	}
 	return p, r.Drop, nil
 }
@@ -367,7 +370,7 @@ func (s starting) check(file string, place project.Place) (project.Project, star
 		if ours && s.name != "" && s.name != holder.Name {
 			if same {
 				return none, old, fmt.Errorf("this repository is in project %s, which was started with this prompt: "+
-					"to go on, run forma project start without --name; nothing was made", holder.Name)
+					"to go on, run %s without --name; nothing was made", holder.Name, formaRun("project start"))
 			}
 			ours = false
 		}
@@ -404,7 +407,7 @@ func nothingMade(err error) error {
 
 // addCommands are what a person runs to give a project another text.
 func addCommands(p project.Project) string {
-	return "forma drop --commit " + project.ShellWord(p.Dir) + " -, then forma intake --project " + project.ShellWord(p.Name)
+	return formaRun("drop --commit "+project.ShellWord(p.Dir)+" -") + ", then " + formaRun("intake --project "+project.ShellWord(p.Name))
 }
 
 func heldBy(p project.Project) error {

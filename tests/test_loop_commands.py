@@ -17,6 +17,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from loop_runs import ROOT, WithCenturion, record_of  # noqa: E402
+from evals import tools  # noqa: E402
 import offline  # noqa: E402
 import standin_centurion as standin  # noqa: E402
 from terminal import Terminal  # noqa: E402
@@ -314,6 +315,157 @@ class Start(Project):
         self.serve()
         _, given, _ = self.start("queue")
         self.assertEqual(self.program, given["forma"])
+
+
+def turn(outcome, reason=None):
+    return {"outcome": outcome, **({"reason": reason} if reason else {})}
+
+
+class ModelFailed(Project):
+    """What a command says, and how it ends, when its run tells of a model turn that gave nothing."""
+
+    def shown(self, command, result, cost_line, code=1):
+        self.serve()
+        self.daemon.runs["r"] = {"bundle": command, "input": {}, "status": "running", "gates": [], "events": [],
+                                 "result": None, "error": None, "step": None}
+        self.daemon.end("r", "completed", result=result)
+        ran = self.forma(*command.split("/"), "--run", "r")
+        self.assertEqual(code, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn(cost_line, ran.stdout)
+        return ran
+
+    def intake_result(self, **more):
+        return {"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 3, "max_cost_usd": 3, **more}
+
+    def test_an_intake_whose_host_failed_says_why_what_next_and_that_the_cost_is_unknown(self):
+        ran = self.shown("intake", self.intake_result(unknown_usd=3, model_failed=turn("invalid_output", "invalid_stdout")),
+                         "Cost: unknown, at most 3.00 USD of at most 3.00.")
+        self.assertIn("Intake ended, and a model turn failed.", ran.stdout)
+        self.assertNotIn("Intake is done", ran.stdout)
+        self.assertIn("forma: intake failed: the model's program ended with an error, and nothing usable came back.", ran.stderr)
+        self.assertIn("Check that Claude Code is signed in and answers, then run the command again.", ran.stderr)
+
+    def test_what_was_reported_is_told_beside_what_was_not(self):
+        self.shown("intake", self.intake_result(cost_usd=2.5, unknown_usd=2, model_failed=turn("backend_unavailable",
+                   "claude_not_found")), "Cost: unknown: 0.50 USD was reported, at most 2.50 USD in all of at most 3.00.")
+
+    def test_an_unknown_cost_is_said_to_be_when_no_turn_failed(self):
+        ran = self.shown("intake", self.intake_result(unknown_usd=1), "Cost: unknown: 2.00 USD was reported", code=0)
+        self.assertEqual("", ran.stderr)
+
+    def test_each_reason_is_told(self):
+        for number, (outcome, reason, says) in enumerate((
+                ("vendor_failed", "nonzero_exit", "the model's program ended with an error"),
+                ("backend_unavailable", "claude_not_found", "the model's program could not be started"),
+                ("deadline_exceeded", None, "the model did not answer in time"),
+                ("rate_limited", None, "rate limit"),
+                ("invalid_output", "schema_unmet", "the model's replies could not be used"),
+                ("completed", None, "the model's replies could not be used"),
+                ("lost", None, "the turn did not finish"))):
+            with self.subTest(outcome):
+                self.setUp()
+                ran = self.shown("intake", self.intake_result(model_failed=turn(outcome, reason)), "Cost: 3.00 USD")
+                self.assertIn(says, ran.stderr)
+                # Signing in is advised only where the program itself failed: a model that answered is signed in.
+                advised = "signed in" in ran.stderr
+                self.assertEqual(outcome in ("vendor_failed", "backend_unavailable"), advised, ran.stderr)
+                self.assertIn("run the command again." if advised else "Run the command again.", ran.stderr)
+
+    def test_repair_catch_up_and_onboarding_say_the_same(self):
+        for command in ("repair", "catch-up", "project/onboard"):
+            with self.subTest(command):
+                self.setUp()
+                result = {"result": {"summary": "Nothing was changed.", "cost_usd": 2, "unknown_usd": 2,
+                                     "model_failed": turn("invalid_output", "invalid_stdout")}, "logs": []}
+                ran = self.shown(command, result, "Cost: unknown, at most 2.00 USD.")
+                self.assertIn("failed: the model's program ended with an error", ran.stderr)
+
+    def test_a_result_of_an_earlier_version_reads_as_before(self):
+        ran = self.shown("intake", self.intake_result(), "Cost: 3.00 USD of at most 3.00.", code=0)
+        self.assertIn("Intake is done.", ran.stdout)
+
+    def test_a_started_intake_ends_with_1_and_project_start_says_how_to_go_on(self):
+        daemon = self.serve()
+        running = subprocess.Popen([self.demo.forma, "project", "start", "a till"], cwd=self.desk(), env=self.env,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(running.kill)
+        deadline = time.monotonic() + 30
+        while not daemon.runs and running.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.05)
+        run, = daemon.runs
+        daemon.end(run, "completed", result=self.intake_result(unknown_usd=3, model_failed=turn("invalid_output",
+                                                                                                "invalid_stdout")))
+        out, errors = running.communicate(timeout=60)
+        self.assertEqual(1, running.returncode, out + errors)
+        self.assertIn("forma: intake failed: the model's program ended with an error", errors)
+        self.assertIn("to go on: forma intake --project desk", errors)
+
+    def desk(self):
+        folder = self.tmp / "desk"
+        folder.mkdir()
+        return folder
+
+    def test_the_commands_named_are_ones_that_run_here(self):
+        # What installed Forma keeps a launcher that is not on PATH, and its Centurion is not there either.
+        launcher = self.tmp / "install" / "forma"
+        launcher.parent.mkdir()
+        launcher.write_text('#!/bin/sh\nexec "%s" "$@"\n' % self.demo.forma)
+        launcher.chmod(0o755)
+        self.env["FORMA_LAUNCHER"] = str(launcher)
+        daemon = self.serve()
+        daemon.earlier("forma-queue", str(self.demo.folder), "old-mine")
+        _, _, out = self.start("queue")
+        self.assertIn("In a terminal, run: %s queue --run " % launcher, out)
+        self.assertIn("%s run cancel old-mine" % (self.bin / "centurion"), out)
+        # On PATH, the short names are the ones that run.
+        self.env["PATH"] = os.pathsep.join([str(launcher.parent), str(self.bin), self.env["PATH"]])
+        again = self.forma("queue")
+        self.assertIn("In a terminal, run: forma queue --run ", again.stdout, again.stderr)
+        self.env["CENTURION"] = str(self.tmp / "none")
+        self.env["PATH"] = self.env["PATH"].replace(str(launcher.parent) + os.pathsep, "")
+        self.assertIn("then run %s queue again" % launcher, self.forma("queue").stderr)
+
+
+class AfterIntake(Project):
+    """What comes next is told when an intake ends."""
+
+    def ended(self, folder):
+        self.serve()
+        self.daemon.runs["r"] = {"bundle": "intake", "input": {}, "status": "running", "gates": [], "events": [],
+                                 "result": None, "error": None, "step": None}
+        self.daemon.end("r", "completed", result={"change_sets": [], "not_committed": [], "left": [], "waiting": [],
+                                                  "cost_usd": 0.1, "max_cost_usd": 3, "project": str(folder)})
+        ran = self.forma("intake", "--run", "r", cwd=self.tmp)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        return ran.stdout
+
+    def open_questions(self, folder):
+        return sum(m["kind"] == "question" and m.get("status") == "open" for m in tools.manifests(str(folder)).values())
+
+    def ask(self, folder):
+        product = next(i for i, m in tools.manifests(str(folder)).items() if m["kind"] == "product")
+        question = self.tmp / "question.json"
+        question.write_text(json.dumps({"name": "one-more", "about": [product],
+                                        "options": ["Yes.", "No."], "undo": "cheap", "text": "Is it so?"}))
+        self.demo.run("ask", str(folder), str(question))
+
+    def test_the_open_questions_and_where_the_design_is(self):
+        folder = self.demo.folder
+        said = self.ended(folder)
+        count = self.open_questions(folder)
+        if count == 0:
+            self.ask(folder)
+            count, said = 1, self.ended(folder)
+        self.assertIn("%d open question%s in the design. To answer %s: forma queue --project demo\n" %
+                      ((count, "", "it") if count == 1 else (count, "s", "them")), said)
+        self.assertIn("The design: forma project open demo, or the folder %s\n" % (folder / "graph"), said)
+
+    def test_a_graph_beside_code_is_named_by_its_folder(self):
+        said = self.ended(self.beside)
+        if self.open_questions(self.beside):
+            self.assertIn("forma queue --project %s\n" % self.beside, said)
+        self.assertIn("The design: the folder %s\n" % (self.beside / "graph"), said)
+        self.assertNotIn("forma project open", said)
 
 
 class Skill(Project):

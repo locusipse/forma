@@ -183,6 +183,23 @@ def granted(centurion, env, workflows, folder, program):
         for number, keys in enumerate(approved) for table, path in paths)
 
 
+# A model host that fails: it answers --version, and every turn ends with an error and nothing written.
+BROKEN_HOST = '''#!/bin/sh
+[ "$1" = --version ] && { echo '2.1.339 (Claude Code)'; exit 0; }
+cat >/dev/null
+echo 'not signed in' >&2
+exit 97
+'''
+
+
+def broken_host(folder):
+    """Write BROKEN_HOST into the folder, and give its path."""
+    path = folder / "broken-claude"
+    path.write_text(BROKEN_HOST, encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
+
 # What a test writes in the person's git configuration, and reads back from a commit.
 PERSON = "Ada Person <ada@example.test>"
 

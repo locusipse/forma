@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -188,6 +189,11 @@ func acceptInProject(folder, ref string, plain bool, move func() int, out, errw 
 				"else make them what %s shows and run forma record %s accepted in %s",
 				n.Path, strings.Join(unknown, ", "), path.Join(project.GraphDir, n.ID), project.ShellWord(n.ID), folder))
 		}
+		if drop, ok, err := dropMarked(folder, g, n); err != nil {
+			return notCommitted(err)
+		} else if ok {
+			left = append(left, drop)
+		}
 		if len(left) == 0 {
 			fmt.Fprintf(out, "%s is accepted and committed already: nothing to commit\n", n.Path)
 			return ExitOK
@@ -203,6 +209,14 @@ func acceptInProject(folder, ref string, plain bool, move func() int, out, errw 
 			paths = append(paths, path.Join(project.GraphDir, f.Path))
 		}
 		defer project.HoldSignals()()
+		// Read before the move: it is what proposing left of the drop.
+		drop, ok, err := dropMarked(folder, g, n)
+		if err != nil {
+			return fail(errw, err)
+		}
+		if ok {
+			paths = append(paths, drop)
+		}
 		if code := move(); code != ExitOK {
 			return code
 		}
@@ -212,6 +226,55 @@ func acceptInProject(folder, ref string, plain bool, move func() int, out, errw 
 	}
 	fmt.Fprintf(out, "committed in %s: %s\n", folder, message)
 	return ExitOK
+}
+
+// dropMarked is the manifest of the drop that a change set was made from, when
+// the one thing in it that the last commit does not hold is that proposing
+// marked it processed: that goes with the accepted change. A drop that no commit
+// holds, or that somebody changed in any other way, is theirs to commit.
+func dropMarked(folder string, g *arch.Graph, proposal *arch.Node) (file string, ok bool, err error) {
+	drop := g.ByID(proposal.Manifest.From)
+	if drop == nil || drop.Kind != arch.DropKind {
+		return "", false, nil
+	}
+	file = path.Join(project.GraphDir, drop.ID, arch.NodeManifestFile)
+	held, sum, err := project.AtHead(folder, file)
+	if err != nil || sum == patch.None {
+		return "", false, err
+	}
+	now, err := os.ReadFile(filepath.Join(folder, filepath.FromSlash(file)))
+	if err != nil {
+		return "", false, err
+	}
+	unplaced, err := unusedLines(drop, proposal)
+	if err != nil {
+		return "", false, err
+	}
+	marked, err := arch.SetDropStatus(held, arch.StatusProcessed, unplaced)
+	if err != nil {
+		return "", false, nil // the commit holds what is no drop's manifest
+	}
+	return file, !bytes.Equal(held, now) && bytes.Equal(marked, now), nil
+}
+
+// unusedLines are the lines of a drop that nothing of its change set was made
+// from, as proposing found them: by the parts that the proposal's report records
+// and the drop's text, and never by what the drop's manifest says now. A change
+// set that was not made from edits records none.
+func unusedLines(drop, proposal *arch.Node) ([]arch.Span, error) {
+	var report changeReport
+	raw, err := proposal.ChangeReport()
+	if err == nil && raw != nil {
+		err = json.Unmarshal(raw, &report)
+	}
+	if err != nil || report.Edits == "" {
+		return nil, err
+	}
+	text, err := drop.Prose()
+	if err != nil {
+		return nil, err
+	}
+	return arch.Unplaced(text, report.Items), nil
 }
 
 // leftOf says which files of an accepted change are still to be committed, by

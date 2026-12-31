@@ -56,8 +56,11 @@ end
 if not reported then
   cost = input.max_budget_usd
 end
+local unknown = reported and 0 or cost
+-- A failure says what the turn cost, how much of that no one reported, and how it ended.
 local function fail(code, message)
-  return workflow.fail(json.encode({ code = code, message = message, cost_usd = cost }))
+  return workflow.fail(json.encode({ code = code, message = message, cost_usd = cost, unknown_usd = unknown,
+    turn = { outcome = reply.outcome, reason = reply.reason } }))
 end
 if reply.outcome ~= "completed" then
   return fail("turn_" .. reply.outcome, "the model turn did not complete: " .. reply.outcome)
@@ -84,5 +87,5 @@ if not (type(made) == "table" and type(made.why) == "string"
   return fail("turn_invalid_output", "the model's answer does not have the shape asked for")
 end
 return workflow.complete(json.encode({
-  edits = json.array(made.edits), why = made.why, cost_usd = cost,
+  edits = json.array(made.edits), why = made.why, cost_usd = cost, unknown_usd = unknown,
 }))

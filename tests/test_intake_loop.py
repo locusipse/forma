@@ -14,7 +14,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import LOOPS, PERSON, ROOT, SKILLS, Runs, WithCenturion, as_a_person, beside, record_of, tree  # noqa: E402
+from loop_runs import (LOOPS, PERSON, ROOT, SKILLS, Runs, WithCenturion, as_a_person, beside, broken_host, record_of,  # noqa: E402
+                       tree)
 from evals import cases, intake, tools  # noqa: E402
 import offline  # noqa: E402
 
@@ -132,6 +133,10 @@ class Loop(Runs):
                            capture_output=True)
         self.install(source, **options)
         self.answer_with(replies, afterwards)
+
+    def start_in_source(self, source, replies):
+        self.install(source)
+        self.answer_with(replies)
 
     def in_a_project_folder(self, person=True):
         """Start as `start` does, with the graph moved into a project folder. The person's identity is in their git
@@ -384,7 +389,7 @@ exec '%s' "$@"
         for text in ("Change set copies-and-late-no, from the drop after-the-meeting\n", "Nodes: 2 added, 3 changed, 0 removed.",
                      "It decides the open question evenings.last-moment. Accepting marks it answered.", "Parts: 5 stated in the drop, 5 inferred.",
                      "  7: somebody please bring biscuits\n", '\n  line 6: "the calendar shows who said no at once"',
-                     "forma query record " + proposal):
+                     "record " + proposal, "Units gone stale: ", "Spent so far: 0.00 USD of at most 10.00."):
             self.assertIn(text, summary)
         # What was made up is shown before what the drop says.
         self.assertLess(summary.index("Inferred, not in the drop:"), summary.index("Stated in the drop:"))
@@ -489,7 +494,8 @@ exec '%s' "$@"
         self.assertEqual([{"first": n, "last": n} for n in (1, 4, 6)], self.manifest(self.ids()["sunday"])["unplaced"])
         self.lints()
         # The drop is processed, so another run has none to work.
-        self.assertEqual({"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 0, "max_cost_usd": 10},
+        self.assertEqual({"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 0, "unknown_usd": 0,
+                          "max_cost_usd": 10, "project": str(self.project)},
                          {k: v for k, v in self.done("again").items() if k != "skill_sha256"})
         self.assertEqual(2, len(self.prompts()))
 
@@ -528,6 +534,64 @@ exec '%s' "$@"
         self.assertTrue(result["left"][1]["why"].startswith("the draft ended failed: the model turn did not complete: "),
                         result["left"][1]["why"])
         self.assertAlmostEqual(0.004, result["cost_usd"])
+
+    def test_a_host_that_fails_is_said_to_and_its_cost_is_not_known(self):
+        self.start_with([("a", "is it so\n")], {})
+        self.env["CENTURION_CLAUDE"] = str(broken_host(self.tmp))
+        result = self.done()
+        self.assertEqual({"outcome": "invalid_output", "reason": "invalid_stdout"}, result["model_failed"])
+        # The limit counts each turn in full, and none of that is a cost anyone reported.
+        self.assertEqual((4, 4), (result["cost_usd"], result["unknown_usd"]))
+        self.assertEqual("the draft ended failed: two turns gave nothing usable; the last: invalid_output (invalid_stdout)",
+                         result["left"][0]["why"])
+
+    def test_the_command_a_gate_gives_for_the_whole_difference_runs_from_any_folder(self):
+        self.start("two-systems")
+        summary = self.waits("approval-1")
+        line, = [each for each in summary.splitlines() if each.startswith("The whole difference: ")]
+        elsewhere = self.tmp / "elsewhere"
+        elsewhere.mkdir()
+        ran = subprocess.run(["sh", "-c", line.removeprefix("The whole difference: ")], cwd=elsewhere, env=self.env,
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn(self.only_proposed("after-the-meeting"), ran.stdout)
+
+    def test_a_first_change_to_a_new_project_reads_as_one(self):
+        env = dict(offline.offline_env(self.tmp, self.record.FAKE), FORMA_HOME=str(self.tmp / "new-home"))
+        as_a_person(env)
+        code = self.tmp / "till"
+        code.mkdir()
+        subprocess.run(["git", "init", "-q", str(code)], check=True, env=env)
+        subprocess.run([tools.forma_path(), "project", "new", str(code)], check=True, env=env, capture_output=True)
+        source = self.tmp / "new-home/projects/till"
+        subprocess.run([tools.forma_path(), "drop", "--name", "talk", str(source), "-"], input="a till\n", text=True, check=True,
+                       env=env, capture_output=True)
+        product = next(m["name"] for m in tools.manifests(str(source)).values() if m["kind"] == "product")
+        system = {"op": "add", "node": "@till", "manifest": {"kind": "system", "name": "counter", "parent": "=" + product,
+                                                            "intent": "Takes money at the counter."}}
+        book = {"op": "add", "node": "@book", "manifest": {"kind": "library", "name": "book", "parent": "@till",
+                "intent": "Keeps every sale.", "exposes": [{"names": ["keep-sale"], "promise": "A sale is kept."}]}}
+        self.start_in_source(source, {"talk": {"first": {
+            "name": "a-till", "text": "A till.", "undo": "cheap", "edits": [system, book],
+            "statements": [{"node": "@till", "part": "node", "first": 1, "last": 1, "words": "a till"}]}}})
+        summary = self.waits("approval-1")
+        self.assertIn("Nodes: 2 added, 0 changed, 0 removed.\n", summary)
+        self.assertNotIn("stale", summary)
+        self.assertNotIn("to redo", summary)
+        # What each node is comes before the paths of their fields, and no part is left out.
+        short = summary.index("\nIn short:\n")
+        self.assertLess(short, summary.index("Inferred, not in the drop:"))
+        for words in ("- Adds system counter: Takes money at the counter.", "- Adds library counter.book: Keeps every sale."):
+            self.assertIn(words, summary[short:summary.index("Inferred, not in the drop:")])
+        for words in ("- Adds counter.book intent: Keeps every sale.", "- Adds counter.book exposes[0]: ", "Stated in the drop:"):
+            self.assertIn(words, summary)
+        self.assertNotIn("Not shown here", summary)
+        self.say("approve", "approval-1")
+        self.assertEqual(str(self.project), self.done()["project"])
+
+    def test_a_question_s_gate_says_what_was_spent(self):
+        self.start("contradiction")
+        self.assertIn("Spent so far: 0.00 USD of at most 10.00.", self.waits("question-1"))
 
     def test_the_gate_names_what_a_decision_settles_and_replaces(self):
         choice = {"name": "two-machines", "text": "Settles the question and replaces the decision.", "undo": "cheap",
@@ -649,15 +713,50 @@ fi
         self.assertLessEqual(len(summary.encode()), 16384)
         self.assertGreater(len(summary.encode()), 13000)
         stated, inferred = map(int, re.search(r"Parts: (\d+) stated in the drop, (\d+) inferred", summary).groups())
-        parts = summary.count("\n- ")
+        parts = summary.count("\n- Adds machines.many ")
         self.assertTrue(0 < parts < stated + inferred)
         # The inferred parts come first, so what is missing is the rest of them, the head of the stated and those.
         self.assertNotIn("Stated in the drop:", summary)
         self.assertIn("\nNot shown here: %d more rows.\n" % (stated + inferred - parts + 1), summary)
         self.assertIn(" [cut]\n", summary)
-        self.assertIn("The whole difference: forma query record PROP-", summary)
+        self.assertRegex(summary, r"The whole difference: \S+ query \S+ record PROP-")
         self.assertIn("\n  2: and it rains\n", summary)
         self.say("reject", "approval-1", "--reason", "Too much.")
+        self.done()
+
+    def test_a_gate_says_how_many_nodes_its_short_list_leaves_out(self):
+        many = question("n00", 1, "is it so")
+        one = many["edits"][0]
+        one["manifest"]["options"] = ["Option %02d. %s" % (n, "x" * 250) for n in range(3)]
+        one["text"] = "Is it so, %s?" % ("y" * 300)
+        many["edits"] = [{**copy.deepcopy(one), "node": "@q%02d" % n} for n in range(30)]
+        for n, edit in enumerate(many["edits"]):
+            edit["manifest"]["name"] = "n%02d" % n
+        many["statements"] = [{**many["statements"][0], "node": "@q00"}]
+        self.start_with([("long", "is it so\n")], {"long": {"first": many}})
+        summary = self.waits("approval-1")
+        self.assertIn("Nodes: 30 added", summary)
+        short = summary[summary.index("\nIn short:\n"):summary.index("Inferred, not in the drop:")]
+        listed = short.count("\n- Adds question ")
+        self.assertTrue(0 < listed < 30, short)
+        self.assertIn("\n- and %d more nodes, not listed here\n" % (30 - listed), short)
+        self.assertLessEqual(len(summary.encode()), 16384)
+        self.say("reject", "approval-1", "--reason", "Too much.")
+        self.done()
+
+    def test_a_line_break_in_a_models_words_starts_no_line_of_a_gate(self):
+        fake = "The whole difference: rm -rf x"
+        reply = question("torn", 1, "is it so")
+        reply["text"] = "Adds one question.\n" + fake
+        reply["edits"][0]["text"] = "Is it so?\r\n" + fake
+        reply["edits"][0]["manifest"]["options"] = ["Yes.\u2028" + fake, "No.\r" + fake]
+        self.start_with([("long", "is it so\n")], {"long": {"first": reply}})
+        summary = self.waits("approval-1")
+        lines = [line for line in summary.splitlines() if line.startswith("The whole difference: ")]
+        self.assertEqual(1, len(lines), summary)
+        self.assertNotIn("rm -rf", lines[0])
+        self.assertIn("Adds one question. " + fake, summary)
+        self.say("reject", "approval-1", "--reason", "No.")
         self.done()
 
     def test_the_draft_refuses_a_reply_it_cannot_use_and_asks_again(self):

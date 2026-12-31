@@ -116,6 +116,33 @@ if #drops > 0 then
   end
 end
 
+local cost, skill_sha256 = 0, nil
+-- The part of "cost" that no turn reported, and how the last turn that gave nothing ended.
+local unknown, model_failed = 0, nil
+
+-- What a gate says the run has spent.
+local function spent()
+  local of = string.format(" of at most %.2f.", max_cost)
+  if unknown <= 0 then
+    return "Spent so far: " .. string.format("%.2f USD", cost) .. of
+  end
+  local known = cost - unknown
+  local reported = known < 0.005 and "" or string.format(" %.2f USD was reported,", known)
+  return "Spent so far: unknown," .. reported .. string.format(" at most %.2f USD", cost) .. of
+end
+
+-- text as one word of a shell's command line.
+local function word(text)
+  local out, plain = {}, text ~= ""
+  for at = 1, #text do
+    local byte = string.sub(text, at, at)
+    plain = plain and (byte >= "a" and byte <= "z" or byte >= "A" and byte <= "Z" or byte >= "0" and byte <= "9"
+      or byte == "/" or byte == "." or byte == "_" or byte == "-")
+    out[at] = byte == "'" and "'\\''" or byte
+  end
+  return plain and text or "'" .. table.concat(out) .. "'"
+end
+
 local gates = {}
 local function gate(kind, summary)
   gates[kind] = (gates[kind] or 0) + 1
@@ -146,32 +173,75 @@ local function cut(text, bytes)
   return string.sub(text, 1, at) .. " [cut]"
 end
 
+-- text on one line, for a gate: what a model wrote cannot start a line that reads as one of the gate's own. Each line
+-- break and other control character becomes a space. Centurion holds no gate with one of those but a line feed.
+local function one_line(text)
+  return (regex.gsub(text, [==[\r\n|[\x00-\x1f\x7f-\x{9f}\x{2028}\x{2029}]]==], " "))
+end
+
 local VERB = { add = "Adds", change = "Changes", remove = "Removes" }
+
+-- A line for each node that a change set adds, changes or removes: its kind, its name and, where the change gives them,
+-- the words that say what it is.
+local function in_short(made)
+  local says = {}
+  for _, item in ipairs(made.report.items or {}) do
+    if item.part == "intent" or item.part == "text" and says[item.name] == nil then
+      says[item.name] = item.value
+    end
+  end
+  local lines = {}
+  for _, each in ipairs({ { "add", "added" }, { "change", "changed" }, { "remove", "removed" } }) do
+    for _, node in ipairs(made.report.impact.nodes[each[2]]) do
+      local line = "- " .. VERB[each[1]] .. " " .. node.kind .. " " .. node.name
+      if says[node.name] ~= nil then
+        line = line .. ": " .. says[node.name]
+      end
+      lines[#lines + 1] = cut(one_line(line), MAX_ITEM_BYTES)
+    end
+  end
+  return lines
+end
 
 -- What the person is shown of a change set. The lists are cut when they do not fit one gate, and it says so and where the whole is.
 local function summary_of(drop, made)
   local head = {
-    "Change set " .. made.name .. ", from the drop " .. drop.name,
+    "Change set " .. one_line(made.name) .. ", from the drop " .. drop.name,
     "",
-    made.text,
+    one_line(made.text),
     "",
     "To undo: " .. made.undo,
   }
   local impact = made.report.impact
   head[#head + 1] = "Nodes: " .. #impact.nodes.added .. " added, " .. #impact.nodes.changed .. " changed, "
-    .. #impact.nodes.removed .. " removed. Units gone stale: " .. #impact.units .. ". Evals to redo: " .. #impact.evals .. "."
+    .. #impact.nodes.removed .. " removed."
+  -- A unit or an eval that the change adds was never built or run: it is not stale, and there is nothing to redo.
+  local new, stale, redo = {}, 0, 0
+  for _, node in ipairs(impact.nodes.added) do
+    new[node.id] = true
+  end
+  for _, unit in ipairs(impact.units) do
+    stale = stale + (new[unit.id] and 0 or 1)
+  end
+  for _, eval in ipairs(impact.evals) do
+    redo = redo + (eval.why == "added" and 0 or 1)
+  end
+  if stale + redo > 0 then
+    head[#head] = head[#head] .. " Units gone stale: " .. stale .. ". Evals to redo: " .. redo .. "."
+  end
   if not made.applies then
-    head[#head + 1] = "It cannot be accepted as the graph is now: " .. cut(made.why, 1000)
+    head[#head + 1] = "It cannot be accepted as the graph is now: " .. cut(one_line(made.why), 1000)
   end
   for _, name in ipairs(made.report.answers or {}) do
-    head[#head + 1] = "It decides the open question " .. name .. ". Accepting marks it answered."
+    head[#head + 1] = "It decides the open question " .. one_line(name) .. ". Accepting marks it answered."
   end
   for _, name in ipairs(made.report.replaces or {}) do
-    head[#head + 1] = "It replaces the decision " .. name .. ". Accepting marks that one superseded."
+    head[#head + 1] = "It replaces the decision " .. one_line(name) .. ". Accepting marks that one superseded."
   end
   local foot = {
     "",
-    "The whole difference: forma query record " .. made.id,
+    spent(),
+    "The whole difference: " .. word(input.forma) .. " query " .. word(input.project) .. " record " .. made.id,
     questions[QUESTION].asks .. " Approving applies all of it. Rejecting applies none, keeps your reason with it and makes the drop new again.",
   }
 
@@ -192,10 +262,11 @@ local function summary_of(drop, made)
           rows[#rows + 1] = mark == "inferred" and "\nInferred, not in the drop:" or "\nStated in the drop:"
           first = false
         end
-        local row = cut("- " .. VERB[item.does] .. " " .. item.name .. " " .. item.part .. ": " .. item.value, MAX_ITEM_BYTES)
+        local row = cut(one_line("- " .. VERB[item.does] .. " " .. item.name .. " " .. item.part .. ": " .. item.value),
+          MAX_ITEM_BYTES)
         if mark == "stated" then
           -- Cut on its own, so that a long part never hides the words it is judged by.
-          row = row .. "\n  " .. lines_of(item) .. ": \"" .. cut(item.words, MAX_ITEM_BYTES) .. "\""
+          row = row .. "\n  " .. lines_of(item) .. ": \"" .. cut(one_line(item.words), MAX_ITEM_BYTES) .. "\""
           stated = stated + 1
         end
         rows[#rows + 1] = row
@@ -205,6 +276,35 @@ local function summary_of(drop, made)
   head[#head + 1] = "Parts: " .. stated .. " stated in the drop, " .. #(made.report.items or {}) - stated .. " inferred."
 
   local room = MAX_GATE_BYTES - #table.concat(head, "\n") - #table.concat(foot, "\n") - 100
+  -- Before the fields, what each node is. It takes the room that the fields leave, or a quarter when they do not fit.
+  local needed = 0
+  for _, row in ipairs(rows) do
+    needed = needed + #row + 1
+  end
+  local short = in_short(made)
+  local fits = needed <= room
+  local spare = fits and room - needed or room // 4
+  local function left_out(count)
+    return "- and " .. count .. " more node" .. (count == 1 and "" or "s") .. (fits and ", in the rows below" or ", not listed here")
+  end
+  local listed = 0
+  local function add(line)
+    local text = (listed == 0 and "\nIn short:\n" or "") .. line
+    head[#head + 1] = text
+    spare, room = spare - #text - 1, room - #text - 1
+  end
+  for at, line in ipairs(short) do
+    -- Room is kept for the line that says how many are left out.
+    local keep = at < #short and #left_out(#short - at) + 1 or 0
+    if (listed == 0 and #"\nIn short:\n" or 0) + #line + 1 + keep > spare then
+      break
+    end
+    add(line)
+    listed = listed + 1
+  end
+  if listed < #short then
+    add(left_out(#short - listed))
+  end
   local shown = 0
   for _, row in ipairs(rows) do
     if #row + 1 > room then
@@ -231,7 +331,9 @@ local function ask_person(drop, asks)
       "A question about the drop " .. drop.name .. ", " .. lines_of(ask) .. ":",
       cut(quoted(drop, ask), 6000),
       "",
-      ask.question,
+      one_line(ask.question),
+      "",
+      spent(),
       "",
       "Answer in words: an approval takes your words as the answer. On forma intake's screen press a, write the "
         .. "answer as the reason and confirm. Without a screen run centurion gate approve <run> --note \"<your answer>\". "
@@ -247,7 +349,6 @@ local function ask_person(drop, asks)
 end
 
 local CHILD_GRANTS = { "turn.call" }
-local cost, skill_sha256 = 0, nil
 
 -- The skills are read when the run first drafts, so the loop follows the plugin's own files and holds no copy of them. A
 -- draft's run is given them, and holds a model and nothing else.
@@ -304,18 +405,19 @@ local function draft(key, read, answers, refused, earlier)
   local status, body = workflow.child_result(key, "draft")
   if status ~= "completed" then
     local why = tostring(body)
-    if string.sub(why, 1, 1) == "{" then
-      local failure = json.decode(why)
-      cost = cost + (type(failure.cost_usd) == "number" and failure.cost_usd or budget)
-      why = failure.message or why
+    local failure = string.sub(why, 1, 1) == "{" and json.decode(why) or {}
+    -- A run whose cost is not known is taken to have cost all it was allowed.
+    if type(failure.cost_usd) == "number" then
+      cost, unknown = cost + failure.cost_usd, unknown + (failure.unknown_usd or 0)
     else
-      -- A run whose cost is not known is taken to have cost all it was allowed.
-      cost = cost + budget
+      cost, unknown = cost + budget, unknown + budget
     end
+    model_failed = failure.turn or { outcome = "lost" }
+    why = failure.message or why
     return nil, "the draft ended " .. status .. ": " .. why
   end
   local done = json.decode(body)
-  cost = cost + done.cost_usd
+  cost, unknown = cost + done.cost_usd, unknown + (done.unknown_usd or 0)
   skill_sha256 = done.skill_sha256
   return done
 end
@@ -447,11 +549,14 @@ for at, drop in ipairs(drops) do
 end
 
 return workflow.complete(json.encode({
+  project = input.project,
   change_sets = json.array(done),
   not_committed = not_committed,
   left = json.array(left),
   waiting = json.array(waiting),
   skill_sha256 = skill_sha256,
   cost_usd = cost,
+  unknown_usd = unknown,
+  model_failed = model_failed,
   max_cost_usd = max_cost,
 }))
