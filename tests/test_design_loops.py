@@ -239,6 +239,68 @@ class Commands(Designs):
         self.assertIn("joining it", ran.stdout)
         self.assertEqual(1, len(self.daemon.runs))
 
+    def onboard(self, folder, *more):
+        return self.forma("project", "onboard", *more, str(folder), cwd=self.tmp)
+
+    def record(self, folder, **kept):
+        """Write what was done for a folder, as an onboarding keeps it."""
+        directory = self.demo.home / "onboard"
+        directory.mkdir(mode=0o700, exist_ok=True)
+        name = hashlib.sha256(json.dumps(str(folder)).encode()).hexdigest() + ".json"
+        (directory / name).write_text(json.dumps({"folder": str(folder), **kept}), encoding="utf-8")
+
+    def test_a_folder_renamed_while_its_run_is_open_has_no_second_run(self):
+        folder = self.folder_of("api", "web")
+        self.start("project", "onboard", str(folder), cwd=self.tmp)
+        moved = folder.rename(self.tmp / "moved")
+        ran = self.onboard(moved)
+        self.assertEqual(1, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("was started when this folder was at %s" % folder, ran.stderr)
+        self.assertIn("forma project onboard --stop %s" % moved, ran.stderr)
+        self.assertEqual(1, len(self.daemon.runs))
+        ran = self.onboard(moved, "--stop")
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.start("project", "onboard", str(moved), cwd=self.tmp)
+
+    def test_the_run_of_a_folder_is_not_taken_up_by_another_at_its_path(self):
+        folder = self.folder_of("api", "web")
+        self.start("project", "onboard", str(folder), cwd=self.tmp)
+        folder.rename(self.tmp / "first")
+        self.folder_of("api", "web")
+        ran = self.onboard(folder)
+        self.assertEqual(1, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("another folder is at %s now" % folder, ran.stderr)
+        self.assertIn("forma project onboard --stop %s" % folder, ran.stderr)
+        self.assertEqual(1, len(self.daemon.runs))
+        ran = self.onboard(folder, "--stop")
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+
+    def test_a_run_from_before_is_joined_by_its_path_as_it_was(self):
+        folder = self.folder_of("api", "web")
+        self.start("project", "onboard", str(folder), cwd=self.tmp)
+        run, = self.daemon.runs.values()
+        del run["input"]["folder_id"]
+        folder.rename(self.tmp / "first")
+        self.folder_of("api", "web")
+        ran = self.onboard(folder)
+        self.assertEqual(4, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("joining it", ran.stdout)
+
+    def test_what_was_approved_for_another_folder_at_this_path_is_not_taken_up(self):
+        folder = self.folder_of("api", "web")
+        for name in ("api", "web"):
+            self.demo.run("project", "new", str(folder / name))
+        api = self.project("api")["id"]
+        self.record(folder, asked="a plan", done=False, folder_id="1:1",
+                    choice={"extract": ["api"], "shares": {"api": 1}, "max_cost_usd": 20},
+                    extract=[{"name": "api", "id": api, "max_cost_usd": 1, "state": "pending"}])
+        ran = self.onboard(folder)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("is not taken up: this is another folder", ran.stderr)
+        self.assertIn("forma extract %s" % api, ran.stderr)
+        self.assertNotIn("forma extract --max-cost", ran.stdout)
+        self.assertNotIn("rest of the approved plan", ran.stderr)
+
     def check_input(self, given, expected):
         given = dict(given)
         self.assertEqual(self.program, given.pop("forma"))
@@ -370,6 +432,24 @@ class Runs(Designs):
         self.assertEqual({"api", "web"}, {r["name"] for r in self.project("stock")["repositories"]})
         ran = self.forma("project", "onboard", str(folder), cwd=self.tmp)
         self.assertIn("forma extract --max-cost", ran.stdout, ran.stderr)
+
+    def test_a_run_writes_nothing_in_another_folder_at_its_path(self):
+        folder = self.folder_of("api", "web")
+        _, given, _ = self.start("project", "onboard", str(folder), cwd=self.tmp)
+        self.install("onboard")
+        run = self.go_on(given)
+        self.assertEqual("waiting_user", run["status"], run)
+        # A copy: all that is read of it is the same.
+        folder.rename(self.tmp / "first")
+        shutil.copytree(self.tmp / "first", folder)
+        ran = self.real("gate", "approve", run["id"], "--gate", "plan-1-1", "--local")
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        run = self.go_on(given)
+        if run["status"] == "waiting_user":
+            self.assertEqual(0, self.real("gate", "answer", run["id"], "stock", "--gate", "which-1-1", "--local").returncode)
+            run = self.go_on(given)
+        self.assertIn("is not the one this run was started for", json.dumps(run))
+        self.assertEqual([], [p for p in json.loads(self.demo.run("project", "list", "--json")) if p["name"] == "stock"])
 
     def test_a_project_that_gains_a_repository_is_committed_as_its_folder_says(self):
         for env in (self.env, self.demo.env):

@@ -441,6 +441,13 @@ carried out whole is finished, and chosen extractions that have not started are
 started. What was approved is kept in Forma's home, under `onboard/`. Stopping
 the command during an extraction starts no other.
 
+A folder is told apart by its device and inode, kept with what was approved and
+with a run. A folder renamed while its run is open starts no second run: give it
+its name again, or stop the run and onboard it anew. A run started for another
+folder at the same path is not joined and writes nothing: stop it with
+`forma project onboard --stop`. What was approved for another folder at that
+path is not taken up. A copy or a restored backup is another folder.
+
 ### Repair and catch up
 
 `forma repair` looks for [links](#links-between-projects) whose item the other

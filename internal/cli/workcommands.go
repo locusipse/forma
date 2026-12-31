@@ -485,6 +485,9 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
+	tellNotTakenUp(h, dir, errw)
+	ofFolder := onboardCommand
+	ofFolder.folder = dir
 	// Nothing to propose: no run is started, and Centurion is not needed.
 	if !set.asked.stop && len(facts.Repositories) > 0 && len(facts.New()) == 0 && !stillActive(h, dir) {
 		return onboarded(h, facts, limit, given, out, errw)
@@ -509,7 +512,7 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 			fmt.Fprintln(errw, "forma: this folder holds no git repository that is looked at; nothing was changed")
 			return nil, true, ExitProblems
 		}
-		input := map[string]any{"folder": dir, "max_cost_usd": limit}
+		input := map[string]any{"folder": dir, "folder_id": folderID(dir), "max_cost_usd": limit}
 		// New projects are folders below the home, and are committed there.
 		if err := os.MkdirAll(h.Dir, 0o755); err != nil {
 			return nil, false, fail(errw, err)
@@ -540,7 +543,7 @@ func runProjectOnboard(args []string, out, errw io.Writer) int {
 			workTurns, math.Min(turnUSD, limit), limit)
 		return input, false, ExitOK
 	}
-	code = onboardCommand.runWork(set.asked, subject, prepare, out, errw)
+	code = ofFolder.runWork(set.asked, subject, prepare, out, errw)
 	if code != ExitOK || set.asked.stop || told {
 		return code
 	}
@@ -572,7 +575,9 @@ func stillActive(h project.Home, dir string) bool {
 		return false
 	}
 	defer conn.Close()
-	active, err := onboardCommand.active(ctx, conn, dir)
+	of := onboardCommand
+	of.folder = dir
+	active, err := of.active(ctx, conn, dir)
 	return err == nil && len(active) > 0
 }
 

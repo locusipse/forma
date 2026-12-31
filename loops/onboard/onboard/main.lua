@@ -1,7 +1,8 @@
 -- Makes projects of the repositories of a folder. A model proposes which of
 -- them form a project, code checks the proposal, and a person approves the
 -- plan and says which projects to extract. Nothing is written before that.
--- Input: {"folder": path, "max_cost_usd": n, "env": {...}}.
+-- Input: {"folder": path, "folder_id": its device and inode, "max_cost_usd": n, "env": {...}}.
+-- A step refuses a folder at that path that is not the one of "folder_id".
 -- Every read, check and write is a step of the forma program, which the input
 -- names along with a folder it runs in and the person's git settings.
 local wf = require("centurion.workflow")
@@ -76,7 +77,7 @@ local function finish(text)
 end
 
 local function read(key)
-  local found, why = step(key, "onboard-read", { folder = input.folder })
+  local found, why = step(key, "onboard-read", { folder = input.folder, folder_id = input.folder_id })
   if found == nil then
     return wf.fail("unreadable", why)
   end
@@ -109,7 +110,7 @@ for round = 1, ROUNDS do
   end
   reply = lists(reply)
   local proposal = {
-    folder = input.folder, digest = found.digest, reply = reply,
+    folder = input.folder, folder_id = input.folder_id, digest = found.digest, reply = reply,
     max_cost_usd = input.max_cost_usd, spent_usd = spent,
   }
   local checked, unchecked = step("check-" .. round, "onboard-check", proposal)
