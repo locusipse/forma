@@ -58,3 +58,24 @@ func repositoriesOf(t *testing.T, read onboardReadAnswer) (all []string) {
 	}
 	return all
 }
+
+// A limit that is no amount of money is refused by every command that takes one,
+// before anything is looked for.
+func TestALimitThatIsNoAmountIsRefused(t *testing.T) {
+	projectSetup(t)
+	t.Chdir(codeRepo(t, "shop"))
+	mustRun(t, "project", "new")
+	folder := folderOfRepos(t)
+	for _, command := range [][]string{{"repair"}, {"repair", "--all"}, {"catch-up", "--project", "shop"}, {"project", "onboard", folder},
+		{"project", "start", "a prompt"}, {"intake"}, {"intake", "--run", "x"}, {"extract"}, {"extract", "--stop"}} {
+		for _, limit := range []string{"inf", "+Inf", "-inf", "nan", "0", "-1"} {
+			args := append(append([]string{}, command...), "--max-cost="+limit)
+			if command[len(command)-1] == "a prompt" {
+				args = []string{"project", "start", "--max-cost=" + limit, "a prompt"}
+			}
+			if code, _, errw := run(args...); code != ExitUsage || !strings.Contains(errw, "--max-cost") {
+				t.Errorf("%v: exit %d %q", args, code, errw)
+			}
+		}
+	}
+}
