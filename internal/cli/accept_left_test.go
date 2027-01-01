@@ -202,5 +202,5 @@ func TestAcceptDuringARevertSaysToFinishIt(t *testing.T) {
 	gitIn(t, folder, "add", "x")
 	gitIn(t, folder, "commit", "-qm", "x")
 	gitIn(t, folder, "revert", "--no-commit", "HEAD")
-	notCommitted(t, folder, proposal, "a revert is in progress")
+	acceptRefused(t, folder, proposal, "a revert is in progress")
 }

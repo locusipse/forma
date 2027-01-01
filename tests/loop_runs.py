@@ -225,6 +225,8 @@ class Runs(WithCenturion):
     """Whole runs of a loop on a copy of a project, answered by the stand-in."""
     loop = None  # the folder in loops/, which is also the workflow to start
     input = None  # the run's input, as JSON, when it is not the project and the program
+    # How a command reaches the engine: in its own process, or through a daemon that a test serves itself.
+    reach, local = "never", ("--local",)
 
     def setUp(self):
         super().setUp()
@@ -276,13 +278,13 @@ class Runs(WithCenturion):
         return json.dumps({"project": str(self.project), "forma": str(self.forma)})
 
     def centurion(self, *args):
-        return subprocess.run([self.program, "--database", str(self.database), "--daemon", "never", "--json", *args],
+        return subprocess.run([self.program, "--database", str(self.database), "--daemon", self.reach, "--json", *args],
                               env=self.env, cwd=self.tmp, capture_output=True, text=True, timeout=120)
 
     def go_on(self, key="run"):
         """Start the run, or go on with it, until it waits at a gate or ends, and return it as Centurion shows it."""
         given = self.input or self.start_input()
-        ran = self.centurion("delivery", "start", self.bundle, "--input", given, "--key", key, "--wait", "--local",
+        ran = self.centurion("delivery", "start", self.bundle, "--input", given, "--key", key, "--wait", *self.local,
                              "--timeout", "60")
         self.assertTrue(ran.stdout, ran.stderr)
         return json.loads(ran.stdout)

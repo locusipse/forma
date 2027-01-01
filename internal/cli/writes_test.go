@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -140,4 +141,179 @@ func TestRecordCommitsAnAcceptedProposalWithNoChange(t *testing.T) {
 	if got := strings.TrimSpace(gitIn(t, folder, "log", "-1", "--format=%s")); got != "Accepted: by-hand" {
 		t.Errorf("%q", got)
 	}
+}
+
+// A command that is cut and asked again: the record is where it should be, and
+// what of it no commit holds is committed.
+func TestRecordCommitAskedAgainCommitsWhatIsLeft(t *testing.T) {
+	folder := askedProject(t)
+	// Cut between the move and the commit.
+	mustRun(t, "record", "--answer", "a year", folder, "how-long", "answered")
+	again := []string{"record", "--commit", "--answer", "a year", "--if-hash", "as-it-was-before", folder, "how-long", "answered"}
+	mustRun(t, again...)
+	if got := strings.TrimSpace(gitIn(t, folder, "status", "--porcelain", "--", "graph")); got != "" {
+		t.Errorf("left: %q", got)
+	}
+	// Cut after the commit: there is nothing to do, and no commit is made.
+	was := gitIn(t, folder, "rev-parse", "HEAD")
+	mustRun(t, again...)
+	if gitIn(t, folder, "rev-parse", "HEAD") != was {
+		t.Error("a second commit")
+	}
+	// Answered otherwise is not where it should be.
+	if code, _, _ := run("record", "--commit", "--answer", "for good", folder, "how-long", "answered"); code != ExitProblems {
+		t.Errorf("another answer: %d", code)
+	}
+}
+
+// merging leaves a merge of the project folder in progress.
+func merging(t *testing.T, folder string) {
+	t.Helper()
+	head := gitIn(t, folder, "rev-parse", "HEAD")
+	if err := os.WriteFile(filepath.Join(folder, ".git", "MERGE_HEAD"), []byte(head), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestNothingMovesWhileAMergeIsInProgress(t *testing.T) {
+	folder := askedProject(t)
+	merging(t, folder)
+	before := graphBytes(t, folder)
+	for _, args := range [][]string{
+		{"record", "--commit", "--answer", "a year", folder, "how-long", "answered"},
+		{"spec", "--commit", folder},
+	} {
+		if code, _, errw := run(args...); code == ExitOK || !strings.Contains(errw, "a merge is in progress") {
+			t.Errorf("%v: %d %s", args, code, errw)
+		}
+	}
+	if !maps.Equal(before, graphBytes(t, folder)) {
+		t.Error("the graph changed")
+	}
+	if _, err := os.Stat(filepath.Join(folder, "generated", "specs")); err == nil {
+		t.Error("specs were written")
+	}
+}
+
+// specedProject is a project folder with a committed graph of one system and
+// its committed specs, and the manifest of a unit of it.
+func specedProject(t *testing.T) (folder, manifest, spec string) {
+	t.Helper()
+	p := newLinkPair(t)
+	commitAll(t, p.site)
+	said := commitSpecsOf(t, p.site.Dir)
+	return p.site.Dir, filepath.Join(p.site.Dir, "graph", p.graph.ID("second"), "node.json"),
+		filepath.Join(p.site.Dir, filepath.FromSlash(said.Written[0]))
+}
+
+func setIntent(t *testing.T, manifest, intent string) {
+	t.Helper()
+	src, err := os.ReadFile(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var node map[string]any
+	if err := json.Unmarshal(src, &node); err != nil {
+		t.Fatal(err)
+	}
+	node["intent"] = intent
+	if src, err = json.Marshal(node); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifest, src, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSpecCommitMakesNoSpecOfAnEditThatNoCommitHolds(t *testing.T) {
+	folder, manifest, spec := specedProject(t)
+	setIntent(t, manifest, "Half written.")
+	was, _ := os.ReadFile(spec)
+	head := gitIn(t, folder, "rev-parse", "HEAD")
+	code, _, errw := run("spec", "--commit", folder)
+	rel, _ := filepath.Rel(folder, manifest)
+	if code != ExitProblems || !strings.Contains(errw, filepath.ToSlash(rel)) {
+		t.Fatalf("%d %s", code, errw)
+	}
+	if now, _ := os.ReadFile(spec); string(now) != string(was) || gitIn(t, folder, "rev-parse", "HEAD") != head {
+		t.Error("a spec was written")
+	}
+}
+
+// An edit that changes no spec, as the mark that intake leaves on a drop, does
+// not hold the specs back.
+func TestSpecCommitGoesOnBesideAnEditThatChangesNoSpec(t *testing.T) {
+	folder, manifest, spec := specedProject(t)
+	src, err := os.ReadFile(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifest, append(src, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(spec); err != nil {
+		t.Fatal(err)
+	}
+	if said := commitSpecsOf(t, folder); len(said.Written) != 1 {
+		t.Fatalf("%+v", said)
+	}
+}
+
+// A spec that forma spec wrote and no commit held, of a graph that has since
+// moved on, is still Forma's.
+func TestSpecCommitTakesASpecOfAnEarlierCommitsGraphAsItsOwn(t *testing.T) {
+	folder, manifest, spec := specedProject(t)
+	setIntent(t, manifest, "The second.")
+	gitIn(t, folder, "commit", "-qam", "second")
+	mustRun(t, "spec", folder) // and not committed
+	setIntent(t, manifest, "The third.")
+	gitIn(t, folder, "add", "graph")
+	gitIn(t, folder, "commit", "-qm", "third")
+	if said := commitSpecsOf(t, folder); len(said.Left) != 0 || len(said.Written) == 0 {
+		t.Fatalf("%+v", said)
+	}
+	var all strings.Builder
+	specs, _ := filepath.Glob(filepath.Join(filepath.Dir(spec), "*.md"))
+	for _, file := range specs {
+		got, _ := os.ReadFile(file)
+		all.Write(got)
+	}
+	if !strings.Contains(all.String(), "The third.") {
+		t.Errorf("%s", all.String())
+	}
+}
+
+func TestSpecCommitWritesThroughNoLink(t *testing.T) {
+	p := newLinkPair(t)
+	commitAll(t, p.site)
+	elsewhere := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(p.site.Dir, "generated"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(elsewhere, filepath.Join(p.site.Dir, "generated", "specs")); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, errw := run("spec", "--commit", p.site.Dir); code == ExitOK || !strings.Contains(errw, "is a link") {
+		t.Errorf("%d %s", code, errw)
+	}
+	if entries, _ := os.ReadDir(elsewhere); len(entries) != 0 {
+		t.Errorf("written outside the project: %v", entries)
+	}
+}
+
+// The same for an accepted change that was applied and not committed: the queue
+// asks again with the hash it read, which the accepted proposal no longer has.
+func TestRecordCommitAskedAgainCommitsAnAppliedChange(t *testing.T) {
+	folder := proposedProject(t)
+	proposal := nodeByPath(t, folder, "zero").ID
+	// The change is applied and git takes no commit.
+	if err := os.WriteFile(filepath.Join(folder, ".git", "index.lock"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	notCommitted(t, folder, proposal, "index.lock")
+	if err := os.Remove(filepath.Join(folder, ".git", "index.lock")); err != nil {
+		t.Fatal(err)
+	}
+	mustRun(t, "record", "--commit", "--if-hash", "as-it-was-before", folder, proposal, "accepted")
+	mustHold(t, folder, proposal)
 }

@@ -324,6 +324,17 @@ for at, group in ipairs(grouped.groups) do
       end
       local ran = forma(key, argv)
       local outcome = ran.passed and "moved" or outcome_of(key .. ".check", record, target, member.choice)
+      if outcome == "moved" and users ~= nil and not ran.passed then
+        -- A command that ended between the move and its commit: asked again, it commits what is left.
+        local again = { "record", "--commit", "--git", users, record.id, target }
+        if record.kind == "question" then
+          table.insert(again, 2, "--answer=" .. member.choice)
+        end
+        local mended = forma(key .. ".commit", again)
+        if mended.passed then
+          ran = mended
+        end
+      end
       if outcome == "moved" then
         moved[#moved + 1] = { id = member.id, status = target, choice = member.choice }
         if users ~= nil and not ran.passed then

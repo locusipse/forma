@@ -575,6 +575,10 @@ adding a repository, setting the version,
 [adding a link and moving a record](#commits) and accepting a proposal with a
 change are each another, as are `forma record --commit`, by which a queue moves a
 record, and [`forma spec --commit`](graph.md#forma-spec---commit---json---git-json-dir).
+Neither moves anything while a merge,
+a cherry-pick or a revert is in progress. `forma record --commit` on a record that
+is where it should be already commits what of it is not committed, so a move that
+was cut off is mended by asking again.
 A commit holds only the files Forma wrote, and for an
 accepted change the proposal too, and the drop it was made from when the one
 thing changed in it is that proposing marked it `processed`. Other edits in the

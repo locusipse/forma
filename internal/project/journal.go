@@ -146,6 +146,9 @@ func wayOut(dir, why string) error {
 		ErrCutShort, dir, why, filepath.Join(dir, ".git", "index.lock"), filepath.Join(dir, filepath.FromSlash(journalPath)))
 }
 
+// NoLink fails when a part of the path of a file in a folder is a link.
+func NoLink(dir, file string) error { return noLink(dir, file) }
+
 // noLink fails when a file of the folder, or a folder it is in, is a link: it
 // would be written somewhere else.
 func noLink(dir, file string) error {

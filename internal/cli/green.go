@@ -31,6 +31,7 @@ type greenReport struct {
 	Green      bool         `json:"green"`
 	Missing    greenMissing `json:"missing"`
 	JudgedGaps string       `json:"judged_gaps"` // "not checked"
+	inProject  bool         // the graph is that of a project folder
 }
 
 type greenNode struct {
@@ -93,6 +94,7 @@ func runGreen(args []string, out, errw io.Writer) int {
 	if err != nil {
 		return fail(errw, err)
 	}
+	_, report.inProject, _ = projectFolderOf(root)
 	return report.write(ref, *asJSON, out, errw)
 }
 
@@ -200,8 +202,12 @@ func (r greenReport) write(ref string, asJSON bool, out, errw io.Writer) int {
 	for _, q := range r.Missing.Records {
 		fmt.Fprintf(out, "  open %s: %s\n", q.Kind, q.Name)
 	}
+	write := "forma spec"
+	if r.inProject {
+		write += " --commit" // which writes over nothing a person wrote
+	}
 	for _, s := range r.Missing.Specs {
-		fmt.Fprintf(out, "  spec %s: %s (forma spec)\n", s.State, s.Path)
+		fmt.Fprintf(out, "  spec %s: %s (%s)\n", s.State, s.Path, write)
 	}
 	fmt.Fprintln(out, judgedNote)
 	return code

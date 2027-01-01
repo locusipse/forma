@@ -37,28 +37,55 @@ type ownSpecs struct {
 	then   map[string]map[string][]byte // by commit: the specs of its graph
 }
 
-// wrote says whether the file holds what forma made of the graph as it stood
-// when a commit last set the file, with no edit since. What cannot be told is
-// taken to be the person's.
+// pastGraphs is how many of the last commits of the graph a spec may be from.
+const pastGraphs = 10
+
+// wrote says whether the file holds what forma makes of the graph as it stood at
+// the commit that last set the file, or at one of the last commits of the graph.
+// What cannot be told is taken to be the person's.
 func (o *ownSpecs) wrote(file string, disk []byte) bool {
-	_, head, err := project.AtHead(o.folder, file)
+	commits, err := project.CommitsOf(o.folder, project.GraphDir, pastGraphs)
 	if err != nil {
 		return false
 	}
-	if differs, err := project.Differs(o.folder, file); err != nil || differs || head == "" {
-		return false
+	if set, err := project.LastCommitOf(o.folder, file); err == nil && set != "" {
+		commits = append([]string{set}, commits...)
 	}
-	commit, err := project.LastCommitOf(o.folder, file)
-	if err != nil || commit == "" {
-		return false
+	for _, commit := range commits {
+		if want, ok := o.at(commit)[file]; ok && bytes.Equal(want, disk) {
+			return true
+		}
 	}
+	return false
+}
+
+func (o *ownSpecs) at(commit string) map[string][]byte {
 	specs, known := o.then[commit]
 	if !known {
 		specs = specsAt(o.folder, commit)
 		o.then[commit] = specs
 	}
-	want, ok := specs[file]
-	return ok && bytes.Equal(want, disk)
+	return specs
+}
+
+// uncommittedDesign fails when edits of the graph that no commit holds change a
+// spec: specs are made from the committed design alone.
+func (o *ownSpecs) uncommittedDesign(set *units.Set) error {
+	files, err := project.UncommittedFiles(o.folder, project.GraphDir)
+	if err != nil || len(files) == 0 {
+		return err
+	}
+	committed := o.at(project.Head(o.folder))
+	same := committed != nil && len(committed) == len(set.Units)
+	for _, u := range set.Units {
+		same = same && bytes.Equal(committed[units.SpecPath(u.Name)], set.Spec(u))
+	}
+	if same {
+		return nil
+	}
+	return fmt.Errorf("the specs are not written: they are made from the committed design, and edits that no commit holds "+
+		"change them. Not committed: %s. Commit what is yours in %s, then run %s",
+		strings.Join(files, ", "), o.folder, formaRun("spec --commit "+project.ShellWord(o.folder)))
 }
 
 // specsAt is the specs that the graph of a commit gives, by file, or nil where
@@ -112,12 +139,23 @@ func commitSpecs(root string, set *units.Set, asJSON bool, out, errw io.Writer) 
 	}
 	a := specsAnswer{Forma: "specs", Version: 1, Written: []string{}, Removed: []string{}, Left: []string{}}
 	own := ownSpecs{folder: folder, then: map[string]map[string][]byte{}}
+	// Nothing is written through a link, which could lead out of the project.
+	if err := project.NoLink(folder, units.SpecDir); err != nil {
+		return fail(errw, err)
+	}
+	if err := own.uncommittedDesign(set); err != nil {
+		fmt.Fprintln(errw, "forma:", err)
+		return ExitProblems
+	}
 	defer project.HoldSignals()()
 	var commit []string
 	keep := map[string]bool{}
 	for _, u := range set.Units {
 		file := units.SpecPath(u.Name)
 		keep[path.Base(file)] = true
+		if err := project.NoLink(folder, file); err != nil {
+			return fail(errw, err)
+		}
 		at := filepath.Join(folder, filepath.FromSlash(file))
 		data := set.Spec(u)
 		old, err := os.ReadFile(at)

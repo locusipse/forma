@@ -4,6 +4,7 @@ Centurion (standin_centurion.py). No Centurion is needed and no model is called.
 """
 import hashlib
 import json
+import re
 import os
 from pathlib import Path
 import shutil
@@ -488,7 +489,7 @@ class AfterIntake(Project):
         product = next(i for i, m in tools.manifests(str(folder)).items() if m["kind"] == "product")
         self.bare_library(folder, product)
         said = self.ended(folder)
-        self.assertIn("Specs that are missing or stale. To write them: forma spec %s\n" % folder, said)
+        self.assertIn("Specs that are missing or stale. To write them: forma spec --commit %s\n" % folder, said)
         self.assertIn("To list them: forma green %s\n" % folder, said)
         self.assertIn("forma:gap-check", said)
         self.assertNotIn("The design is green", said)
@@ -504,9 +505,18 @@ class AfterIntake(Project):
                 {"forma": "node", "version": 1, "id": ident, "kind": kind, "name": name, "parent": parent, "files": []}))
 
     def test_a_spec_a_person_wrote_is_named(self):
-        said = self.ended(self.demo.folder, specs_left=["generated/specs/mine.md"])
-        self.assertIn("generated/specs/mine.md", said)
-        self.assertIn("writes over it", said)
+        folder = self.demo.folder
+        mine = folder / "generated/specs/my-notes.md"
+        mine.parent.mkdir(parents=True, exist_ok=True)
+        mine.write_text("my notes\n")
+        said = self.ended(folder, specs_left=["generated/specs/my-notes.md"])
+        self.assertIn("generated/specs/my-notes.md", said)
+        # No command that is named writes over or removes the file: the person moves it first.
+        self.assertIn("Move it out of generated/specs to keep it; then forma spec --commit %s writes what is "
+                      "missing.\n" % folder, said)
+        self.assertNotIn("writes over", said)
+        for command in re.findall(r"forma spec [^\n]*?%s" % re.escape(str(folder)), said):
+            self.assertIn("--commit", command)
 
     def test_queue_ends_with_the_same_and_says_that_an_answer_binds_no_build(self):
         self.serve()
@@ -520,7 +530,7 @@ class AfterIntake(Project):
         ran = self.forma("queue", "--run", "q", cwd=self.tmp)
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
         self.assertIn("NOT COMMITTED: x is answered", ran.stdout)
-        self.assertIn("only a decision binds what is built", ran.stdout)
+        self.assertIn("only a decision binds what is built; the forma:steer skill writes one.", ran.stdout)
         self.assertIn("The design: forma project open demo", ran.stdout)
 
     def test_a_graph_beside_code_is_named_by_its_folder(self):

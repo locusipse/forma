@@ -1288,8 +1288,11 @@ so a change to the graph changes only the specs it is about.
 `--commit`, for the graph of a [project folder](projects.md), also commits the
 specs, and writes over nothing a person wrote: a spec is written or removed only
 where it is missing, or holds what the program made of the graph as it stood
-when a commit last set the file, with no edit since. Any other is left as it is
-and named. `--json` answers with `written`, `removed`, `left` and, when it made
+at one of the last commits of the graph, or at the commit that last set the file.
+Any other is left as it is and named. Specs are made from the committed design
+alone: while edits of the graph that no commit holds would change them, it writes
+none, names what is not committed and exits 1. So it does while a merge, a
+cherry-pick or a revert is in progress. `--json` answers with `written`, `removed`, `left` and, when it made
 one, `commit`. Intake and queue run it in a project folder.
 
 A spec holds, in this order:
@@ -1763,9 +1766,10 @@ In a project folder, accepting a change set also commits it: the files of the
 change and the proposal's own, each named, whatever an ignore file says of them,
 and no other file. An edit of your own that was not committed in one of those
 files goes into that commit; `git show` shows it. The `processed` status of the
-drop is not committed. When git fails after the change is applied, the command
-exits non-zero and says `applied and not committed`; a merge, cherry-pick or
-revert in progress is such a failure. Run it again once git works. On a proposal
+drop is not committed. While a merge, a cherry-pick or a revert is in progress,
+no record is moved and committed: nothing changes. When git fails after the
+change is applied, the command exits non-zero and says `applied and not
+committed`. Run it again once git works. On a proposal
 that is accepted already it goes by the content the change recorded for each
 file: what the last commit holds is done, and what only the disk holds is
 committed. If any file is neither, for example because you edited it since or a

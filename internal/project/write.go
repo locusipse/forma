@@ -135,12 +135,8 @@ func CommitFiles(dir, message string, files ...string) error {
 	if len(changed) == 0 {
 		return nil
 	}
-	// git commits no chosen files then, and what is staged would go into the
-	// person's own commit.
-	for ref, what := range map[string]string{"MERGE_HEAD": "a merge", "CHERRY_PICK_HEAD": "a cherry-pick", "REVERT_HEAD": "a revert"} {
-		if _, err := quietGit(dir, "rev-parse", "--quiet", "--verify", ref); err == nil {
-			return fmt.Errorf("%s is in progress in %s: finish it first (resolve what conflicts, then git commit)", what, dir)
-		}
+	if err := InProgress(dir); err != nil {
+		return err
 	}
 	defer holdSignals()()
 	if len(gone) > 0 {
@@ -169,6 +165,44 @@ func CommitFiles(dir, message string, files ...string) error {
 // HoldSignals keeps an interrupt from stopping the program between a write of
 // another package and its commit, until the function it returns is called.
 func HoldSignals() (release func()) { return holdSignals() }
+
+// InProgress fails while a merge, a cherry-pick or a revert is in progress in a
+// folder: git commits no chosen files then, and what is staged would go into the
+// person's own commit.
+func InProgress(dir string) error {
+	for ref, what := range map[string]string{"MERGE_HEAD": "a merge", "CHERRY_PICK_HEAD": "a cherry-pick", "REVERT_HEAD": "a revert"} {
+		if _, err := quietGit(dir, "rev-parse", "--quiet", "--verify", ref); err == nil {
+			return fmt.Errorf("%s is in progress in %s: finish it first (resolve what conflicts, then git commit)", what, dir)
+		}
+	}
+	return nil
+}
+
+// UncommittedFiles are the files under a path of a folder that the last commit
+// does not hold as they are: changed, added or removed.
+func UncommittedFiles(dir, path string) ([]string, error) {
+	out, err := GitCommand(dir, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", path).Output()
+	if err != nil {
+		return nil, fmt.Errorf("git in %s: list what is not committed: %w", dir, err)
+	}
+	var files []string
+	for _, entry := range strings.Split(string(out), "\x00") {
+		if len(entry) > 3 {
+			files = append(files, entry[3:])
+		}
+	}
+	return files, nil
+}
+
+// CommitsOf are the last commits that changed a file or folder, the latest
+// first, at most limit.
+func CommitsOf(dir, path string, limit int) ([]string, error) {
+	if !hasCommit(dir) {
+		return nil, nil
+	}
+	out, err := quietGit(dir, "--literal-pathspecs", "log", fmt.Sprintf("-%d", limit), "--format=%H", "--no-renames", "HEAD", "--", path)
+	return strings.Fields(out), err
+}
 
 // LastCommitOf is the last commit that changed a file or folder, "" when none
 // did.

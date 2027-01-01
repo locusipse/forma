@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -116,6 +117,20 @@ func TestAcceptingAgainCommitsTheFilesAHandCommitLeftOut(t *testing.T) {
 	mustHold(t, folder, proposal)
 }
 
+// acceptRefused accepts the proposal where git could not commit it: it says why, and
+// nothing is applied.
+func acceptRefused(t *testing.T, folder, proposal, why string) {
+	t.Helper()
+	before := graphBytes(t, folder)
+	code, out, errw := run("record", folder, proposal, "accepted")
+	if code == ExitOK || !strings.Contains(errw, why) {
+		t.Errorf("exit %d %s%s", code, out, errw)
+	}
+	if !maps.Equal(before, graphBytes(t, folder)) {
+		t.Error("the graph changed")
+	}
+}
+
 func TestAcceptDuringAMergeSaysToFinishItAndStagesNothing(t *testing.T) {
 	folder := proposedProject(t)
 	proposal := nodeByPath(t, folder, "zero").ID
@@ -125,7 +140,7 @@ func TestAcceptDuringAMergeSaysToFinishItAndStagesNothing(t *testing.T) {
 	gitIn(t, folder, "commit", "-qm", "theirs")
 	gitIn(t, folder, "checkout", "-q", "-")
 	gitIn(t, folder, "merge", "-q", "--no-ff", "--no-commit", "other")
-	notCommitted(t, folder, proposal, "a merge is in progress")
+	acceptRefused(t, folder, proposal, "a merge is in progress")
 	if staged := gitIn(t, folder, "diff", "--cached", "--name-only"); strings.TrimSpace(staged) != "theirs.txt" {
 		t.Errorf("staged: %s", staged)
 	}

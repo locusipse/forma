@@ -400,7 +400,8 @@ func queueWords(state etui.State, info centurion.Info) (string, string) {
 	}
 	for _, m := range result.Moved {
 		if m.Status == arch.StatusAnswered {
-			lines = append(lines, "An answer is kept on its question and is in no spec: only a decision binds what is built.")
+			lines = append(lines, "An answer is kept on its question and is in no spec: only a decision binds what is built; "+
+				"the forma:steer skill writes one.")
 			break
 		}
 	}
@@ -518,6 +519,14 @@ func whatNext(folder string, left []string) []string {
 			lines = append(lines, fmt.Sprintf("Gaps that keep the design from being green: %d. No forma command closes one: "+
 				"the forma:gap-check skill proposes edits. To list them: %s", n, formaRun("green "+at)))
 		}
+		// In a project's folder the specs are committed, and none a person wrote is
+		// written over. Beside code, forma spec has the folder to itself.
+		write, ok := formaRun("spec "+at), ""
+		if _, inProject, err := projectFolderOf(folder); err == nil && inProject {
+			write = formaRun("spec --commit " + at)
+		} else {
+			ok = ". It replaces the Markdown files of generated/specs: move one of your own out first"
+		}
 		unwritten := 0
 		for _, spec := range missing.Specs {
 			if !slices.Contains(left, spec.Path) {
@@ -525,12 +534,12 @@ func whatNext(folder string, left []string) []string {
 			}
 		}
 		if unwritten > 0 {
-			lines = append(lines, fmt.Sprintf("Specs that are missing or stale. To write them: %s", formaRun("spec "+at)))
+			lines = append(lines, "Specs that are missing or stale. To write them: "+write+ok)
 		}
 	}
 	if len(left) > 0 {
 		lines = append(lines, "Left as it is, because forma did not write what it holds: "+strings.Join(left, ", ")+". "+
-			formaRun("spec "+at)+" writes over it.")
+			"Move it out of generated/specs to keep it; then "+formaRun("spec --commit "+at)+" writes what is missing.")
 	}
 	if err == nil && green.Green && changes == 0 {
 		lines = append(lines, "The design is green: nothing in it is open.")

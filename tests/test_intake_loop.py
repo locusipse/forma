@@ -302,18 +302,24 @@ exec '%s' "$@"
 
         self.approved_and_not_committed("forma was stopped before it ended", spoil)
 
-    def test_in_a_project_folder_a_merge_after_the_gate_is_reported_with_what_to_do(self):
-        def spoil():
-            self.git(self.project, "checkout", "-qb", "other")
-            (self.project / "theirs.txt").write_text("x", encoding="utf-8")
-            self.git(self.project, "add", "theirs.txt")
-            self.git(self.project, "commit", "-qm", "theirs")
-            self.git(self.project, "checkout", "-q", "-")
-            self.git(self.project, "merge", "-q", "--no-ff", "--no-commit", "other")
-
-        _, proposal = self.approved_and_not_committed("a merge is in progress", spoil)
+    def test_in_a_project_folder_nothing_is_applied_while_a_merge_is_in_progress(self):
+        self.in_a_project_folder()
+        self.waits("approval-1")
+        self.git(self.project, "checkout", "-qb", "other")
+        (self.project / "theirs.txt").write_text("x", encoding="utf-8")
+        self.git(self.project, "add", "theirs.txt")
+        self.git(self.project, "commit", "-qm", "theirs")
+        self.git(self.project, "checkout", "-q", "-")
+        self.git(self.project, "merge", "-q", "--no-ff", "--no-commit", "other")
+        self.say("approve", "approval-1")
+        change, = self.done()["change_sets"]
+        # git could not commit it, so the change is not applied; it is kept, with what to do.
+        self.assertEqual("open", change["status"], change)
+        for words in ("a merge is in progress", "forma record %s accepted" % change["proposal"]):
+            self.assertIn(words, change["error"])
+        self.assertEqual("theirs.txt", self.git(self.project, "diff", "--cached", "--name-only").strip())
         self.git(self.project, "commit", "-qm", "merged")
-        self.accept_again(proposal)
+        self.accept_again(change["proposal"])
 
     def test_in_a_project_folder_an_unlisted_file_at_the_start_is_named_before_a_model_turn(self):
         self.in_a_project_folder()
