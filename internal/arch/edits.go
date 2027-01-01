@@ -444,7 +444,6 @@ func dropMember(raw []byte, key string) ([]byte, error) {
 // the change does not touch, is an error.
 func MarkItems(base, changed *Graph, labels Labels, said []Statement, text string) ([]Item, []Span, error) {
 	lines := DropLines(text)
-	used := make([]bool, len(lines))
 	type place struct{ node, part string }
 	by := map[place]Statement{}
 	hit := map[place]bool{}
@@ -468,13 +467,17 @@ func MarkItems(base, changed *Graph, labels Labels, said []Statement, text strin
 			return nil, nil, bad("it is stated twice: give the one passage that says most")
 		}
 		by[p] = s
-		for l := s.First; l <= s.Last; l++ {
-			used[l-1] = true
-		}
 	}
 	items, err := itemsOf(base, changed)
 	if err != nil {
 		return nil, nil, err
+	}
+	// The checks that each key loses. The part of one names the key alone.
+	removed := map[place]int{}
+	for _, it := range items {
+		if it.Check && it.Does == OpRemove {
+			removed[place{it.Node, it.Part}]++
+		}
 	}
 	for i := range items {
 		it := &items[i]
@@ -482,8 +485,14 @@ func MarkItems(base, changed *Graph, labels Labels, said []Statement, text strin
 		key, _, _ := strings.Cut(it.Part, "[")
 		for _, part := range []string{it.Part, key} {
 			if s, ok := by[place{it.Node, part}]; ok {
-				it.Mark, it.First, it.Last, it.Words = Stated, s.First, s.Last, s.Words
 				hit[place{it.Node, part}] = true
+				// A check is what a build is judged by, and only a statement on
+				// that entry states it: one on a whole key would call stated
+				// whatever the model put under it.
+				if it.Check && (part != it.Part || removed[place{it.Node, part}] > 1) {
+					continue
+				}
+				it.Mark, it.First, it.Last, it.Words = Stated, s.First, s.Last, s.Words
 				break
 			}
 		}
@@ -497,7 +506,7 @@ func MarkItems(base, changed *Graph, labels Labels, said []Statement, text strin
 			return nil, nil, fmt.Errorf("statement %d: the edits do not change %q of %s: %w", i+1, s.Part, s.Node, ErrChange)
 		}
 	}
-	return items, unplacedLines(lines, used), nil
+	return items, Unplaced(text, items), nil
 }
 
 // Unplaced lists the lines of a drop that no stated item names.
@@ -628,7 +637,7 @@ func partsOf(n *Node) ([]field, error) {
 func compareParts(g *Graph, n *Node, key string, was, now json.RawMessage) []Item {
 	item := func(part, does string, v json.RawMessage) Item {
 		return Item{Node: n.ID, Name: n.Path, Part: part, Does: does, Value: g.say(key, v),
-			Check: does != OpRemove && isCheck(key, v)}
+			Check: isCheck(key, v)}
 	}
 	var before, after []json.RawMessage
 	_ = json.Unmarshal(was, &before)

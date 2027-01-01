@@ -1705,7 +1705,8 @@ marked:
 
 An item that a build can be held to, an accept line, an invariant or an exposed
 term with a promise or a budget, has `check` set, and `unchecked` names the nodes
-the edits add that have none (`no-evals`).
+the edits add, or leave, with none (`no-evals`). A statement on a whole key
+states no check: one on its entry does.
 
 The marks are in the report and not in the nodes. Lines of the drop that no
 statement names are listed on it as `unplaced`.

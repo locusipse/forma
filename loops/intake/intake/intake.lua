@@ -29,6 +29,10 @@ local MAX_REQUEST_BYTES = 150000
 -- A gate's text is at most 16 KiB.
 local MAX_GATE_BYTES = 15000
 local MAX_ITEM_BYTES = 400
+-- A check is shown whole or not at all, and one longer than this is not.
+local MAX_CHECK_BYTES = 1500
+-- The names of the nodes with no check.
+local MAX_NAMES_BYTES = 1000
 
 local function forma(key, argv, stdin)
   table.insert(argv, 1, "forma")
@@ -245,30 +249,33 @@ local function summary_of(drop, made)
     questions[QUESTION].asks .. " Approving applies all of it. Rejecting applies none, keeps your reason with it and makes the drop new again.",
   }
 
-  local rows, stated = {}, 0
-  -- The checks come first, whatever is cut: a build is held to them. Among them and among the rest, what was made up
-  -- comes first: it is what a person has to judge.
+  -- The checks are apart: a build is held to them, and they have the room first. Among them and among the rest, what
+  -- was made up comes first: it is what a person has to judge.
+  local rows, check_rows, long, stated = {}, {}, 0, 0
   local function part_rows(checks, mark, title, tag)
     for _, item in ipairs(made.report.items or {}) do
       if (item.check == true) == checks and item.mark == mark then
         if title ~= nil then
           rows[#rows + 1], title = title, nil
         end
-        local row = cut(one_line("- " .. tag .. VERB[item.does] .. " " .. item.name .. " " .. item.part .. ": " .. item.value),
-          MAX_ITEM_BYTES)
+        local row = one_line("- " .. tag .. VERB[item.does] .. " " .. item.name .. " " .. item.part .. ": " .. item.value)
+        local whole = #row <= MAX_CHECK_BYTES
+        if not checks then
+          row = cut(row, MAX_ITEM_BYTES)
+        end
         if mark == "stated" then
           -- Cut on its own, so that a long part never hides the words it is judged by.
           row = row .. "\n  " .. lines_of(item) .. ": \"" .. cut(one_line(item.words), MAX_ITEM_BYTES) .. "\""
           stated = stated + 1
         end
-        rows[#rows + 1] = row
+        if not checks then
+          rows[#rows + 1] = row
+        elseif whole then
+          check_rows[#check_rows + 1] = row
+        else
+          long = long + 1
+        end
       end
-    end
-  end
-  for _, item in ipairs(made.report.items or {}) do
-    if item.check then
-      rows[#rows + 1] = "\nChecks, what a build is held to:"
-      break
     end
   end
   part_rows(true, "inferred", nil, "[inferred] ")
@@ -285,12 +292,42 @@ local function summary_of(drop, made)
   head[#head + 1] = "Parts: " .. stated .. " stated in the drop, " .. #(made.report.items or {}) - stated .. " inferred."
   local unchecked = made.report.unchecked or {}
   if #unchecked > 0 then
-    head[#head + 1] = "No check yet on: " .. cut(one_line(table.concat(unchecked, ", ")), 1000) .. ". To give one, reject "
+    -- Cut between names, and the rest counted.
+    local names, named, bytes = {}, 0, 0
+    for _, name in ipairs(unchecked) do
+      bytes = bytes + #name + 2
+      if bytes > MAX_NAMES_BYTES and named > 0 then
+        break
+      end
+      named = named + 1
+      names[named] = name
+    end
+    local more = named < #unchecked and ", and " .. #unchecked - named .. " more" or ""
+    head[#head + 1] = "No check yet on: " .. one_line(table.concat(names, ", ")) .. more .. ". To give one, reject "
       .. "with a note that says what must hold and run forma intake again; or approve, and the forma:gap-check skill "
       .. "proposes one."
   end
 
   local room = MAX_GATE_BYTES - #table.concat(head, "\n") - #table.concat(foot, "\n") - 100
+  -- The checks take their room first. A line is kept for what is said of those that are left out.
+  local checks, shown_checks = {}, 0
+  local total = #check_rows + long
+  local whole_difference = word(input.forma) .. " query " .. word(input.project) .. " record " .. made.id
+  if total > 0 then
+    room = room - #whole_difference - 120
+    for _, row in ipairs(check_rows) do
+      if #row + 1 > room then
+        break
+      end
+      room = room - #row - 1
+      shown_checks = shown_checks + 1
+      checks[shown_checks] = row
+    end
+    if shown_checks < total then
+      head[#head + 1] = total - shown_checks .. " of the " .. total .. " checks are not shown here. All of them, whole: "
+        .. whole_difference
+    end
+  end
   -- Before the fields, what each node is. It takes the room that the fields leave, or a quarter when they do not fit.
   local needed = 0
   for _, row in ipairs(rows) do
@@ -319,6 +356,12 @@ local function summary_of(drop, made)
   end
   if listed < #short then
     add(left_out(#short - listed))
+  end
+  if shown_checks > 0 then
+    head[#head + 1] = "\nChecks, what a build is held to:"
+    for _, row in ipairs(checks) do
+      head[#head + 1] = row
+    end
   end
   local shown = 0
   for _, row in ipairs(rows) do
