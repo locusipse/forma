@@ -68,6 +68,9 @@ type Item struct {
 	First int    `json:"first,omitempty"`
 	Last  int    `json:"last,omitempty"`
 	Words string `json:"words,omitempty"`
+	// Check is set on a part that a build can be held to: an accept line, an
+	// invariant, or what is exposed with a promise or a budget.
+	Check bool `json:"check,omitempty"`
 }
 
 // A Span is some lines of a drop, from 1.
@@ -441,7 +444,6 @@ func dropMember(raw []byte, key string) ([]byte, error) {
 // the change does not touch, is an error.
 func MarkItems(base, changed *Graph, labels Labels, said []Statement, text string) ([]Item, []Span, error) {
 	lines := DropLines(text)
-	used := make([]bool, len(lines))
 	type place struct{ node, part string }
 	by := map[place]Statement{}
 	hit := map[place]bool{}
@@ -465,13 +467,17 @@ func MarkItems(base, changed *Graph, labels Labels, said []Statement, text strin
 			return nil, nil, bad("it is stated twice: give the one passage that says most")
 		}
 		by[p] = s
-		for l := s.First; l <= s.Last; l++ {
-			used[l-1] = true
-		}
 	}
 	items, err := itemsOf(base, changed)
 	if err != nil {
 		return nil, nil, err
+	}
+	// How many parts the change makes of each key. The part of a removed check
+	// names the key alone.
+	ofKey := map[place]int{}
+	for _, it := range items {
+		key, _, _ := strings.Cut(it.Part, "[")
+		ofKey[place{it.Node, key}]++
 	}
 	for i := range items {
 		it := &items[i]
@@ -479,8 +485,16 @@ func MarkItems(base, changed *Graph, labels Labels, said []Statement, text strin
 		key, _, _ := strings.Cut(it.Part, "[")
 		for _, part := range []string{it.Part, key} {
 			if s, ok := by[place{it.Node, part}]; ok {
-				it.Mark, it.First, it.Last, it.Words = Stated, s.First, s.Last, s.Words
 				hit[place{it.Node, part}] = true
+				// A check is what a build is judged by, and only a statement on
+				// that entry states it: one on a whole key would call stated
+				// whatever the model put under it. A removal has no entry to name,
+				// and its key states it only where it is all that happens there:
+				// else the words may be of what comes in its place.
+				if it.Check && (part != it.Part || it.Does == OpRemove && ofKey[place{it.Node, part}] > 1) {
+					continue
+				}
+				it.Mark, it.First, it.Last, it.Words = Stated, s.First, s.Last, s.Words
 				break
 			}
 		}
@@ -494,7 +508,7 @@ func MarkItems(base, changed *Graph, labels Labels, said []Statement, text strin
 			return nil, nil, fmt.Errorf("statement %d: the edits do not change %q of %s: %w", i+1, s.Part, s.Node, ErrChange)
 		}
 	}
-	return items, unplacedLines(lines, used), nil
+	return items, Unplaced(text, items), nil
 }
 
 // Unplaced lists the lines of a drop that no stated item names.
@@ -624,7 +638,8 @@ func partsOf(n *Node) ([]field, error) {
 // their own.
 func compareParts(g *Graph, n *Node, key string, was, now json.RawMessage) []Item {
 	item := func(part, does string, v json.RawMessage) Item {
-		return Item{Node: n.ID, Name: n.Path, Part: part, Does: does, Value: g.say(key, v)}
+		return Item{Node: n.ID, Name: n.Path, Part: part, Does: does, Value: g.say(key, v),
+			Check: isCheck(key, v)}
 	}
 	var before, after []json.RawMessage
 	_ = json.Unmarshal(was, &before)
@@ -659,6 +674,18 @@ func compareParts(g *Graph, n *Node, key string, was, now json.RawMessage) []Ite
 		}
 	}
 	return out
+}
+
+// isCheck reports whether an entry of a key is something to hold a build to.
+func isCheck(key string, raw json.RawMessage) bool {
+	switch key {
+	case "accept", "invariants":
+		return true
+	case "exposes":
+		var x Exposure
+		return json.Unmarshal(raw, &x) == nil && (x.Promise != "" || x.Budget != nil)
+	}
+	return false
 }
 
 // plain is a value in one spelling, whatever its spacing and the order of its

@@ -530,6 +530,13 @@ func whatNext(folder string, left []string) []string {
 			lines = append(lines, fmt.Sprintf("Gaps that keep the design from being green: %d. No forma command closes one: "+
 				"the forma:gap-check skill proposes edits. To list them: %s", n, formaRun("green "+at)))
 		}
+		if parts := uncheckedParts(missing.Gaps); len(parts) > 0 {
+			const most = 10
+			if len(parts) > most {
+				parts = append(parts[:most:most], fmt.Sprintf("and %d more", len(parts)-most))
+			}
+			lines = append(lines, "Parts with no check: "+strings.Join(parts, ", ")+". The forma:gap-check skill proposes them.")
+		}
 		// In a project's folder the specs are committed, and none a person wrote is
 		// written over. Beside code, forma spec has the folder to itself.
 		write, ok := formaRun("spec "+at), ""
@@ -574,3 +581,20 @@ func whatNext(folder string, left []string) []string {
 }
 
 var errNoLimit = errors.New("--max-cost is from 0.05 to 50")
+
+// uncheckedParts are the names of the nodes that no-evals gaps are about, as the
+// gaps' messages give them.
+func uncheckedParts(gaps []greenGap) []string {
+	var names []string
+	for _, gap := range gaps {
+		if gap.Code != "no-evals" {
+			continue
+		}
+		if quoted, err := strconv.QuotedPrefix(gap.Message); err == nil {
+			if name, err := strconv.Unquote(quoted); err == nil {
+				names = append(names, name)
+			}
+		}
+	}
+	return names
+}

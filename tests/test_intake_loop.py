@@ -431,6 +431,26 @@ exec "$FORMA" "$@"
         self.assertEqual(1, len(proposals))
         return proposals.pop()
 
+    def test_the_gate_shows_each_check_and_names_the_nodes_with_none(self):
+        added = [{"op": "add", "node": "@ledger", "manifest": {
+            "kind": "library", "name": "ledger", "parent": "=music", "intent": "Keeps the count."}}]
+        replies = {"after-the-meeting": {moment: {**reply, "edits": reply["edits"] + added}
+                                         for moment, reply in SAVED["after-the-meeting"].items()}}
+        self.start("two-systems", replies)
+        summary = self.waits("approval-1")
+        checks = summary.split("\nChecks, what a build is held to:\n", 1)[1].split("\n\n", 1)[0].split("\n")
+        # What the drop does not say comes first, and each says which it is. A stated one has its words.
+        self.assertTrue(checks[0].startswith("- [inferred] "), checks)
+        self.assertTrue(any(line.startswith("- [stated] Adds evenings.calendar invariants[1]: ") for line in checks), checks)
+        self.assertIn('  line 6: "the calendar shows who said no at once"', checks)
+        self.assertTrue(any("look-before-buying accept[0]" in line for line in checks), checks)
+        self.assertIn("\nNo check yet on: music.ledger. ", summary)
+        for words in ("reject with a note", "forma:gap-check"):
+            self.assertIn(words, summary.split("\nNo check yet on: ", 1)[1].split("\n", 1)[0])
+        # The note is the person's to give: no turn is taken for it by itself. This drop has two, its first reply and
+        # the one that mends it.
+        self.assertEqual(2, len(self.tasks()))
+
     def test_an_approved_change_set_is_applied_whole(self):
         self.start("two-systems")
         summary = self.waits("approval-1")
@@ -662,7 +682,7 @@ exec "$FORMA" "$@"
         self.assertLess(short, summary.index("Inferred, not in the drop:"))
         for words in ("- Adds system counter: Takes money at the counter.", "- Adds library counter.book: Keeps every sale."):
             self.assertIn(words, summary[short:summary.index("Inferred, not in the drop:")])
-        for words in ("- Adds counter.book intent: Keeps every sale.", "- Adds counter.book exposes[0]: ", "Stated in the drop:"):
+        for words in ("- Adds counter.book intent: Keeps every sale.", "- [inferred] Adds counter.book exposes[0]: ", "Stated in the drop:"):
             self.assertIn(words, summary)
         self.assertNotIn("Not shown here", summary)
         self.say("approve", "approval-1")
@@ -802,6 +822,56 @@ fi
         self.assertIn("\n  2: and it rains\n", summary)
         self.say("reject", "approval-1", "--reason", "Too much.")
         self.done()
+
+    def library(self, number, **more):
+        name = "part%03d" % number
+        return {"op": "add", "node": "@" + name, "manifest": {
+            "kind": "library", "name": name, "parent": "=machines", "intent": "Part %d." % number, **more}}
+
+    def test_a_cut_gate_keeps_its_checks_whole_and_says_how_many_it_leaves_out(self):
+        rules = ["Rule %d of part %d holds: %s the end." % (r, n, "x" * 220) for n in range(20) for r in range(3)]
+        edits = [self.library(n, invariants=rules[3 * n:3 * n + 3]) for n in range(20)]
+        long = {"name": "long-one", "given": ["g" * 900], "when": ["w" * 900], "then": ["the part that is judged"]}
+        edits.append({"op": "add", "node": "@after", "manifest": {
+            "kind": "feature", "name": "after", "parent": "=machines", "audience": "product", "intent": "Later.", "accept": [long]}})
+        self.start_with([("long", "is it so\n")], {"long": {"first": {
+            "name": "many", "text": "Many.", "undo": "cheap", "edits": edits, "statements": []}}})
+        summary = self.waits("approval-1")
+        shown = re.findall(r"\n- \[inferred\] Adds machines\.part\d+ invariants\[\d\]: [^\n]*", summary)
+        self.assertTrue(0 < len(shown) < 60, summary)
+        for row in shown:
+            self.assertTrue(row.endswith("x the end."), row)
+        # The accept line is shown whole or not at all.
+        self.assertNotIn("given g", summary)
+        self.assertIn("\n%d of the 61 checks are not shown here. All of them, whole: " % (61 - len(shown)), summary)
+        self.assertRegex(summary, r"All of them, whole: \S+ query \S+ record PROP-")
+        # The checks have the room first.
+        self.assertLessEqual(summary.count("\n- Adds library "), 2)
+        self.assertLessEqual(len(summary.encode()), 16384)
+        self.say("reject", "approval-1", "--reason", "Too much.")
+        self.done()
+
+    def test_the_names_of_many_nodes_with_no_check_end_with_a_count(self):
+        edits = [self.library(n) for n in range(140)]
+        self.start_with([("long", "is it so\n")], {"long": {"first": {
+            "name": "many", "text": "Many.", "undo": "cheap", "edits": edits, "statements": []}}})
+        line = self.waits("approval-1").split("\nNo check yet on: ", 1)[1].split("\n", 1)[0]
+        named = re.findall(r"machines\.part\d\d\d\b", line)
+        self.assertIn(", and %d more. To give one" % (140 - len(named)), line)
+        self.assertNotIn("[cut]", line)
+        self.say("reject", "approval-1", "--reason", "Too much.")
+        self.done()
+
+    def test_a_check_that_is_taken_away_stands_among_the_checks(self):
+        replies = {"after-the-meeting": {moment: {**reply, "edits": reply["edits"] + [
+            {"op": "change", "node": "=evenings", "manifest": {"exposes": [{"names": ["next-evening"]}]}}]}
+            for moment, reply in SAVED["after-the-meeting"].items()}}
+        self.start("two-systems", replies)
+        summary = self.waits("approval-1")
+        checks = summary.split("\nChecks, what a build is held to:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("- [inferred] Removes evenings exposes: next-evening: Every singer can see when the next rehearsal is.",
+                      checks)
+        self.assertIn("\nNo check yet on: evenings. ", summary)
 
     def test_a_gate_says_how_many_nodes_its_short_list_leaves_out(self):
         many = question("n00", 1, "is it so")

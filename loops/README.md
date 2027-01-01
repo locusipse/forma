@@ -183,9 +183,11 @@ makes one change set of each for you to accept or send back:
    words, marks each part stated or inferred and adds the result to the graph as
    an open proposal. What it refuses goes back to the model once.
 5. It stops at an approval gate (`approval-1` and so on). The gate shows what the
-   change costs to undo, a line for each node it touches, the lines it did not use,
-   what was inferred and what was stated, with the words, and the command that shows the whole difference from any
-   folder. Each gate of intake says what the run has spent.
+   change costs to undo, a line for each node it touches, then its checks (accept
+   lines, invariants and promises), the lines it did not use, what was inferred and
+   what was stated, with the words, and the command that shows the whole difference
+   from any folder. A check the drop does not say is marked `[inferred]`. A node it
+   adds with no check is named. Each gate of intake says what the run has spent.
 6. Approved, `forma record` applies the whole change. Rejected, nothing is
    applied, your reason is kept on the proposal and the drop is `new` again: the
    next run reads the reason.
@@ -195,7 +197,7 @@ as `forma green` finds it, with the command that closes each thing: `forma
 queue` for the open questions, `forma spec` (in a project folder, `forma spec
 --commit`) for specs that are missing or stale.
 No command closes a mechanical gap: `forma green` lists them and the gap-check
-skill proposes edits. Then it says where the design is.
+skill proposes edits. The nodes with no check are named. Then it says where the design is.
 
 In a [Forma project folder](../docs/guides/projects.md) step 6 also commits the
 change, under your git name and email. A step has an empty home, so they are

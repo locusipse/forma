@@ -37,6 +37,8 @@ type changeReport struct {
 	// Of a change set made from edits:
 	Edits string      `json:"edits,omitempty"` // their hash
 	Items []arch.Item `json:"items,omitempty"` // every part the edits touch, stated or inferred
+	// Unchecked are the nodes the edits add or leave with nothing to check them by.
+	Unchecked []string `json:"unchecked,omitempty"`
 
 	// Of a change set that extract made: what it adds, to answer the same when
 	// its apply is run again.
@@ -189,6 +191,19 @@ func keepChange(dir string, base, changed impact.Graph, change arch.ChangeSet, f
 	}
 	report.Forma, report.Version = "change-report", 1
 	report.Lint, report.Impact = lintCounts{Warnings: warningsOf(settled.G)}, rep
+	if report.Edits != "" {
+		var added []string
+		for _, n := range rep.Nodes.Added {
+			added = append(added, n.ID)
+		}
+		report.Unchecked = settled.G.Unchecked(added)
+		// And the nodes that lose the last check they had.
+		for _, n := range rep.Nodes.Changed {
+			if id := []string{n.ID}; len(base.G.Unchecked(id)) == 0 {
+				report.Unchecked = append(report.Unchecked, settled.G.Unchecked(id)...)
+			}
+		}
+	}
 	if change.Report, err = json.MarshalIndent(report, "", "  "); err != nil {
 		return fail(errw, err)
 	}

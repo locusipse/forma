@@ -213,19 +213,41 @@ func (g *Graph) gaps(n *Node) []diag.Problem {
 	}
 	var problems []diag.Problem
 	m := n.Manifest
-	evals := len(m.Accept) > 0 || len(m.Invariants) > 0
-	for _, ex := range m.Exposes {
-		if ex.Budget != nil || ex.Promise != "" {
-			evals = true
-		}
-	}
-	if !evals {
+	if !hasCheck(n) {
 		problems = append(problems, g.warn(n, "no-evals", "%q has no accept, invariant, budget or promise", n.Path))
 	}
 	if fam, _ := FamilyOf(n.Kind); fam == FamilyArchitecture && n.Kind != "system" && m.Pattern == nil {
 		problems = append(problems, g.warn(n, "no-pattern", "%q follows no pattern", n.Path))
 	}
 	return problems
+}
+
+// hasCheck reports whether a node has an accept line, an invariant, or a budget
+// or promise on what it exposes.
+func hasCheck(n *Node) bool {
+	m := n.Manifest
+	for _, ex := range m.Exposes {
+		if ex.Budget != nil || ex.Promise != "" {
+			return true
+		}
+	}
+	return len(m.Accept) > 0 || len(m.Invariants) > 0
+}
+
+// Unchecked are the dotted names of the nodes among these IDs that are built and
+// have nothing to hold the build to.
+func (g *Graph) Unchecked(ids []string) []string {
+	var names []string
+	for _, id := range ids {
+		if n := g.byID[id]; n != nil {
+			for _, p := range g.gaps(n) {
+				if p.Code == "no-evals" {
+					names = append(names, n.Path)
+				}
+			}
+		}
+	}
+	return names
 }
 
 // warn is a warning at the start of a node's manifest. It carries the text

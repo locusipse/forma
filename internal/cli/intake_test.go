@@ -2,9 +2,11 @@ package cli
 
 import (
 	"encoding/json"
+	"github.com/locusipse/forma/internal/arch"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -360,5 +362,163 @@ func TestProposeEditsSaysWhatItReplacesAndAnswers(t *testing.T) {
 	set["statements"] = []any{}
 	if code, _, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", dir); code != ExitOK {
 		t.Errorf("a removal with empty fields: %s", errw)
+	}
+}
+
+// A change set says which of its parts are checks, and which nodes it adds with
+// none: no accept, invariant, budget or promise.
+func TestProposeEditsNamesTheChecksAndTheNodesWithNone(t *testing.T) {
+	dir, set := drafted(t)
+	engine := idOf(t, dir, "engine")
+	set["edits"] = append(set["edits"].([]any),
+		edit{"op": "add", "node": "@bare", "manifest": edit{"kind": "library", "name": "bare", "parent": engine, "intent": "Bare."}},
+		edit{"op": "add", "node": "@kept", "manifest": edit{"kind": "library", "name": "kept", "parent": engine, "intent": "Kept.",
+			"invariants": []any{"Nothing is lost."},
+			"exposes":    []any{edit{"names": []any{"count"}, "promise": "The count is right."}, edit{"names": []any{"open"}}}}})
+	code, out, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", "--json", dir)
+	if code != ExitOK {
+		t.Fatalf("exit %d %s", code, errw)
+	}
+	var a proposed
+	if err := json.Unmarshal([]byte(out), &a); err != nil {
+		t.Fatal(err)
+	}
+	var checks []string
+	for _, it := range a.Report.Items {
+		if it.Check {
+			checks = append(checks, it.Name+" "+it.Part)
+		}
+	}
+	slices.Sort(checks)
+	want := []string{"engine.kept exposes[0]", "engine.kept invariants[0]", "engine.math.vector invariants[0]"}
+	if !slices.Equal(checks, want) {
+		t.Errorf("checks: %q", checks)
+	}
+	// A decision and a question need none.
+	if !slices.Equal(a.Report.Unchecked, []string{"engine.bare"}) {
+		t.Errorf("unchecked: %q", a.Report.Unchecked)
+	}
+}
+
+// A check is stated only by a statement on that entry: one on the whole key
+// would call stated whatever the model put under it.
+func TestAStatementOnAWholeKeyStatesNoCheck(t *testing.T) {
+	dir, set := drafted(t)
+	engine := idOf(t, dir, "engine")
+	set["edits"] = append(set["edits"].([]any),
+		edit{"op": "add", "node": "@kept", "manifest": edit{"kind": "library", "name": "kept", "parent": engine, "intent": "Kept.",
+			"invariants": []any{"Every sale is kept.", "Refunds need two people.", "An answer takes 5 ms."},
+			"exposes":    []any{edit{"names": []any{"count"}, "promise": "The count is right."}}}},
+		edit{"op": "add", "node": "@one", "manifest": edit{"kind": "library", "name": "one", "parent": engine, "intent": "One.",
+			"invariants": []any{"Nothing is lost.", "Nothing is doubled."}}})
+	set["statements"] = append(set["statements"].([]any),
+		edit{"node": "@kept", "part": "invariants", "first": 1, "last": 1, "words": "zero"},
+		edit{"node": "@kept", "part": "exposes", "first": 1, "last": 1, "words": "zero"},
+		edit{"node": "@one", "part": "invariants[1]", "first": 1, "last": 1, "words": "zero"})
+	marks := proposedMarks(t, dir, set)
+	want := map[string]string{
+		"engine.kept invariants[0]": "inferred", "engine.kept invariants[1]": "inferred", "engine.kept invariants[2]": "inferred",
+		"engine.kept exposes[0]":   "inferred",
+		"engine.one invariants[0]": "inferred", "engine.one invariants[1]": "stated",
+	}
+	for part, mark := range want {
+		if marks[part] != mark {
+			t.Errorf("%s is %q, not %s", part, marks[part], mark)
+		}
+	}
+}
+
+func proposedMarks(t *testing.T, dir string, set map[string]any) map[string]string {
+	t.Helper()
+	code, out, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", "--json", dir)
+	if code != ExitOK {
+		t.Fatalf("exit %d %s", code, errw)
+	}
+	var a proposed
+	if err := json.Unmarshal([]byte(out), &a); err != nil {
+		t.Fatal(err)
+	}
+	marks := map[string]string{}
+	for _, it := range a.Report.Items {
+		marks[it.Name+" "+it.Part] = it.Mark
+	}
+	return marks
+}
+
+// A check that is taken away is a check of the change, and a node that loses
+// its last one has none.
+func TestProposeEditsShowsARemovedCheck(t *testing.T) {
+	dir := t.TempDir()
+	graph := testutil.WriteGraph(t, filepath.Join(dir, "graph"), testutil.System("app"), testutil.Lib("gone", "app"), testutil.Lib("less", "app"))
+	dropped(t, "--name", "talk", dir, writeText(t, "talk.md", "drop the rule\n"))
+	set := map[string]any{"graph": readIntake(t, dir)["graph"], "name": "fewer", "text": "Fewer rules.", "undo": "cheap",
+		"edits": []any{
+			edit{"op": "change", "node": graph.ID("gone"), "manifest": edit{"invariants": nil, "exposes": []any{edit{"names": []any{"api"}}}}},
+			edit{"op": "change", "node": graph.ID("less"), "manifest": edit{"invariants": nil}},
+		},
+		"statements": []any{edit{"node": graph.ID("less"), "part": "invariants", "first": 1, "last": 1, "words": "drop the rule"}}}
+	code, out, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", "--json", dir)
+	if code != ExitOK {
+		t.Fatalf("exit %d %s", code, errw)
+	}
+	var a proposed
+	if err := json.Unmarshal([]byte(out), &a); err != nil {
+		t.Fatal(err)
+	}
+	var removed []string
+	for _, it := range a.Report.Items {
+		if it.Check && it.Does == "remove" {
+			removed = append(removed, it.Mark+" "+it.Name+" "+it.Part)
+		}
+	}
+	slices.Sort(removed)
+	// The one entry that a key loses can be stated by the key.
+	want := []string{"inferred app.gone exposes", "inferred app.gone invariants", "stated app.less invariants"}
+	if !slices.Equal(removed, want) {
+		t.Errorf("removed: %q", removed)
+	}
+	if !slices.Equal(a.Report.Unchecked, []string{"app.gone"}) {
+		t.Errorf("unchecked: %q", a.Report.Unchecked)
+	}
+	// The command a gate names shows every check whole.
+	shown := string(mustRun(t, "query", dir, "record", a.ID))
+	var record struct {
+		Records []struct {
+			Change struct {
+				Report changeReport `json:"report"`
+			} `json:"change"`
+		} `json:"records"`
+	}
+	if err := json.Unmarshal([]byte(shown), &record); err != nil || len(record.Records) != 1 {
+		t.Fatal(err, shown)
+	}
+	if !slices.ContainsFunc(record.Records[0].Change.Report.Items, func(it arch.Item) bool {
+		return it.Check && it.Does == "remove" && it.Name == "app.less" && it.Value == "x"
+	}) {
+		t.Error(shown)
+	}
+}
+
+// A key states a removal only where the removal is all that happens to it: in a
+// replacement the words are about what comes, not about what goes.
+func TestAStatementOnAKeyStatesNoRemovalOfAReplacement(t *testing.T) {
+	dir := t.TempDir()
+	graph := testutil.WriteGraph(t, filepath.Join(dir, "graph"), testutil.System("app"), testutil.Lib("rule", "app"), testutil.Lib("term", "app"))
+	dropped(t, "--name", "talk", dir, writeText(t, "talk.md", "Refunds need two people.\n"))
+	words := "Refunds need two people."
+	set := map[string]any{"graph": readIntake(t, dir)["graph"], "name": "refunds", "text": "Refunds.", "undo": "cheap",
+		"edits": []any{
+			edit{"op": "change", "node": graph.ID("rule"), "manifest": edit{"invariants": []any{words}}},
+			edit{"op": "change", "node": graph.ID("term"), "manifest": edit{"exposes": []any{edit{"names": []any{"api"}}}}},
+		},
+		"statements": []any{
+			edit{"node": graph.ID("rule"), "part": "invariants", "first": 1, "last": 1, "words": words},
+			edit{"node": graph.ID("term"), "part": "exposes", "first": 1, "last": 1, "words": words},
+		}}
+	marks := proposedMarks(t, dir, set)
+	for _, part := range []string{"app.rule invariants", "app.term exposes"} {
+		if marks[part] != "inferred" {
+			t.Errorf("the removal of %s is %q", part, marks[part])
+		}
 	}
 }
