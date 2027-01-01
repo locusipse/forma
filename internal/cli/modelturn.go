@@ -5,6 +5,7 @@ package cli
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/locusipse/forma/internal/centurion"
 )
@@ -45,6 +46,8 @@ func (f turnFacts) why() string {
 		return "the turn reached its limit of cost"
 	case outcome == "invalid_output", outcome == "completed":
 		return "the model's replies could not be used"
+	case outcome == "lost":
+		return "the turn was lost: the run stopped before its answer came back"
 	}
 	return "the turn did not finish"
 }
@@ -58,6 +61,18 @@ func (f turnFacts) next() string {
 		return "Check that Claude Code is signed in and answers, then run the command again."
 	}
 	return "Run the command again."
+}
+
+// nextWith is next where a command goes on from here: it says that one and no
+// other.
+func (f turnFacts) nextWith(command string) string {
+	if command == "" {
+		return f.next()
+	}
+	if check, ok := strings.CutSuffix(f.next(), ", then run the command again."); ok {
+		return check + ". " + command
+	}
+	return command
 }
 
 // costLine says what a run cost. most is the run's limit, or 0 where the result

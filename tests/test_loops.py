@@ -9,6 +9,9 @@ import io
 import json
 from pathlib import Path
 import re
+import os
+import signal
+import time
 import shutil
 import sqlite3
 import subprocess
@@ -18,7 +21,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import LOOPS, ROOT, SKILLS, Runs, WithCenturion, beside, record_of, tree  # noqa: E402
+from loop_runs import LOOPS, ROOT, SKILLS, Runs, WithCenturion, as_a_person, beside, record_of, tree  # noqa: E402
 from evals import backlog, cases, grade, tools  # noqa: E402
 import offline  # noqa: E402
 
@@ -426,7 +429,7 @@ class Loop(Runs):
 
     def decide(self, number, answer):
         reason = ["--reason", "Not now."] if answer == "reject" else []
-        ran = self.centurion("gate", answer, self.run_id, "--gate", "approval-%d" % number, "--local", *reason)
+        ran = self.centurion("gate", answer, self.run_id, "--gate", "approval-%d" % number, *self.local, *reason)
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
 
     def settled(self, ident, status, **answer):
@@ -512,6 +515,134 @@ class Loop(Runs):
         self.assertEqual([[ids["skip-when-wet"], ids["no-forecast"]], [ids["water-by-photo"]]],
                          [[r["id"] for r in g["records"]] for g in result["groups"]])
 
+    def in_a_project_folder(self, wrapper=None):
+        """The graph of proposals as a project folder, with the person's identity in their git configuration alone."""
+        self.install(record.PROPOSALS, wrapper=wrapper)
+        as_a_person(self.env)
+        self.env["FORMA_HOME"] = str(self.tmp / "forma-home")
+        code = self.tmp / "code"
+        code.mkdir()
+        self.git(code, "init", "-q")
+        subprocess.run([str(self.forma), "project", "new", "--name", "garden", str(code)], env=self.env, check=True,
+                       capture_output=True)
+        folder, = (self.tmp / "forma-home/projects").iterdir()
+        shutil.rmtree(folder / "graph")
+        shutil.copytree(self.project / "graph", folder / "graph")
+        self.git(folder, "add", "-A")
+        self.git(folder, "commit", "-q", "-m", "a graph")
+        self.project, self.before, self.database = folder, tree(folder), self.tmp / "folder.db"
+        ran = subprocess.run([str(self.forma), "intake", "--start-input", str(folder)], env=self.env, capture_output=True,
+                             text=True, timeout=60)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        read = json.loads(ran.stdout)
+        self.input = json.dumps({"project": read["project"], "forma": str(self.forma), "git": read["git"]})
+
+    def git(self, folder, *args):
+        return subprocess.run(["git", "-C", str(folder), *args], env=self.env, check=True, capture_output=True, text=True).stdout
+
+    def test_in_a_project_folder_each_answer_is_committed_and_the_specs_are_written(self):
+        self.in_a_project_folder()
+        self.at_gate(1)
+        self.decide(1, "approve")
+        self.at_gate(2)
+        self.decide(2, "approve")
+        result = self.result()
+        self.assertEqual(([], [], []), (result["not_committed"], result["specs_left"], result["failed"]))
+        self.assertEqual("", self.git(self.project, "status", "--porcelain", "--", "graph", "generated"))
+        subjects = self.git(self.project, "log", "--format=%an %s").splitlines()
+        self.assertEqual("Ada Person Specs: written from the graph", subjects[0])
+        for said in ("Accepted: skip-when-wet", "Answered: no-forecast", "Rejected: water-by-photo"):
+            self.assertTrue(any(s.startswith("Ada Person ") and s.endswith(said.split(": ")[1]) for s in subjects), said)
+        self.assertTrue(list((self.project / "generated/specs").glob("*.md")))
+
+    def serve_daemon(self):
+        """A daemon of this test's own on its database, which the test may kill."""
+        daemon = subprocess.Popen([self.program, "--database", str(self.database), "serve"], env=self.env, cwd=self.tmp,
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        def end():
+            if daemon.poll() is None:
+                daemon.kill()
+                daemon.wait()
+        self.addCleanup(end)
+        self.reach, self.local = "join", ()
+        deadline = time.monotonic() + 60
+        while self.centurion("serve", "status").returncode and time.monotonic() < deadline:
+            self.assertIsNone(daemon.poll(), "the daemon ended")
+            time.sleep(0.1)
+        return daemon
+
+    def killed_in_the_first_move(self, done_first):
+        """Run a queue of a project folder under a daemon that is killed while it moves the first record, after
+        done_first of the command has been done, and go on under a new daemon. The result."""
+        marker = self.tmp / "cut"
+        self.in_a_project_folder(wrapper="""case "$*" in "record --commit"*) if ! [ -e '%s' ]; then
+  %s >/dev/null 2>&1; echo $$ >'%s.new'; mv '%s.new' '%s'; exec sleep 120; fi;; esac
+exec "$FORMA" "$@"
+""" % (marker, done_first, marker, marker, marker))
+        daemon = self.serve_daemon()
+        self.at_gate(1)
+        self.decide(1, "approve")
+        deadline = time.monotonic() + 60
+        while not marker.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertTrue(marker.exists(), "no record was moved")
+        daemon.kill()
+        daemon.wait()
+        os.kill(int(marker.read_text()), signal.SIGKILL)  # the step's own process, which this test's daemon started
+        self.serve_daemon()
+        self.at_gate(2)
+        self.decide(2, "approve")
+        return self.result()
+
+    def all_committed(self, result):
+        self.assertEqual(([], [], []), (result["not_committed"], result["failed"], result["changed"]))
+        self.assertEqual(3, len(result["moved"]))
+        self.assertEqual("", self.git(self.project, "status", "--porcelain", "--", "graph", "generated"))
+        self.assertTrue(list((self.project / "generated/specs").glob("*.md")))
+
+    def test_a_daemon_killed_after_a_moves_commit_loses_nothing(self):
+        self.all_committed(self.killed_in_the_first_move('"$FORMA" "$@"'))
+
+    def test_a_daemon_killed_between_a_move_and_its_commit_is_mended(self):
+        # The move alone, as the command makes it before it commits.
+        self.all_committed(self.killed_in_the_first_move(
+            'for a; do shift; [ "$a" = --commit ] || set -- "$@" "$a"; done; "$FORMA" "$@"'))
+
+    def test_in_a_project_folder_a_move_that_is_not_committed_is_asked_for_again(self):
+        """forma ends between the first move and its commit: the queue asks once more, as intake does."""
+        marker = self.tmp / "cut"
+        self.in_a_project_folder(wrapper="""case "$*" in "record --commit"*) if ! [ -e '%s' ]; then : >'%s'
+  for a; do shift; [ "$a" = --commit ] || set -- "$@" "$a"; done; "$FORMA" "$@" >/dev/null; exit 1; fi;; esac
+exec "$FORMA" "$@"
+""" % (marker, marker))
+        self.at_gate(1)
+        self.decide(1, "approve")
+        self.at_gate(2)
+        self.decide(2, "approve")
+        self.all_committed(self.result())
+
+    def test_in_a_project_folder_an_answer_refused_by_a_merge_is_kept_for_the_command_to_give(self):
+        self.in_a_project_folder()
+        self.at_gate(1)
+        head = self.git(self.project, "rev-parse", "HEAD")
+        (self.project / ".git/MERGE_HEAD").write_text(head, encoding="utf-8")
+        self.decide(1, "approve")
+        self.at_gate(2)
+        self.decide(2, "reject")
+        result = self.result()
+        self.assertEqual([], result["moved"])
+        self.assertTrue(result["failed"])
+        (self.project / ".git/MERGE_HEAD").unlink()
+        for failed in result["failed"]:
+            # What the command's words name: no new queue, and no turn paid again.
+            answer = ["--answer", failed["choice"]] if "choice" in failed else []
+            ran = subprocess.run([str(self.forma), "record", "--commit", "--if-hash", failed["hash"], *answer,
+                                  str(self.project), failed["id"], failed["status"]], env=self.env, cwd=self.tmp,
+                                 capture_output=True, text=True)
+            self.assertEqual(0, ran.returncode, ran.stderr)
+        self.assertEqual("", self.git(self.project, "status", "--porcelain", "--", "graph"))
+
     def test_two_bad_replies_end_the_run_before_any_gate(self):
         self.install(record.PROPOSALS)
         ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}
@@ -525,8 +656,15 @@ class Loop(Runs):
         run = self.go_on()
         self.assertEqual("failed", run["status"], run)
         self.assertIn("two replies could not be used", json.dumps(run))
+        self.in_words(run)
         self.assertEqual([], json.loads(self.centurion("gate", "list", run["id"]).stdout)["gates"])
         self.assertEqual(set(), self.changed_nodes())
+
+    def in_words(self, run):
+        """What the run ends with is a sentence: no JSON object of a child is in it."""
+        message = run["error"]["message"]
+        for sign in ('{"', '"code"', "phase-0"):
+            self.assertNotIn(sign, message)
 
     def step(self, bundle, key, records, change, decisions=()):
         """One of the two model steps alone, on these records, answered from changed replies."""
@@ -700,6 +838,7 @@ class Loop(Runs):
         run = self.go_on()
         self.assertEqual("failed", run["status"], run)
         self.assertIn("it leaves out " + ident, json.dumps(run))
+        self.in_words(run)
         self.assertEqual([], json.loads(self.centurion("gate", "list", run["id"]).stdout)["gates"])
         self.assertEqual(set(), self.changed_nodes())
 

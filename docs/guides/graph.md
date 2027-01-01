@@ -132,7 +132,7 @@ as `{"ref", "superseded"}`; citing a decision that is superseded needs
 `"superseded": true` on the cite, or the citation is an `uncited-supersede`
 error. A record's status moves only with `forma record`, which writes that one
 value in `node.json` and leaves every other byte
-([below](#forma-record---by-ref---answer-option---notes-text---if-hash-hash-dir-ref-status)).
+([below](#forma-record---by-ref---answer-option---notes-text---if-hash-hash---commit-dir-ref-status)).
 
 Every node but a record may carry `"status": "parked"`. A parked node is left
 out of the build plan and of the projections, and it stays in the graph: a
@@ -1275,7 +1275,7 @@ its `requires` lines, however many lines name that unit, and a feature that
 requires no unit makes no change. A decision, a proposal and a question are
 not built.
 
-### `forma spec [dir]`
+### `forma spec [--commit [--json] [--git <json>]] [dir]`
 
 Writes `generated/specs/<dotted-name>.md` for every unit, such as
 `generated/specs/lending.loans.md`, and prints how many it wrote and how many
@@ -1284,6 +1284,17 @@ changed. A file whose bytes would not change is left alone. It removes the
 node that was renamed or deleted, and lists them; other files there stay. The
 same graph gives the same bytes: a spec holds no time and no hash of the graph,
 so a change to the graph changes only the specs it is about.
+
+`--commit`, for the graph of a [project folder](projects.md), also commits the
+specs, and writes over nothing a person wrote: a spec is written or removed only
+where it is missing, or holds what the program made of the graph as it stood
+at one of the last commits of the graph, or at the commit that last set the file.
+Any other is left as it is and named, and so is a spec of which you staged a
+version and did not commit it. Specs are made from the committed design alone:
+while edits of the graph that no commit holds would change them, it writes none,
+names what is not committed and exits 1. So it does while a merge, a cherry-pick
+or a revert is in progress. `--json` answers with `written`, `removed`, `left`
+and, when it made one, `commit`. Intake and queue run it in a project folder.
 
 A spec holds, in this order:
 
@@ -1349,7 +1360,8 @@ Says whether a cluster, a node and all under it (for a feature, the units it
 lands on too), is ready to be built from:
 
 - `forma query gaps` finds nothing on its nodes. A gap in a file that belongs to
-  no node counts for every cluster;
+  no node counts for every cluster. `no-pattern` does not count: no library of
+  patterns is built yet, so no node can be given one from it;
 - no open question or proposal is about one of its nodes, or written in one;
 - the spec of every unit in it is there and is what `forma spec` would write now.
 
@@ -1534,10 +1546,10 @@ zero-length: open (graph/Q-01a2a4d0-77a1-7e02-9b1c-2f5d0c9be114)
 The question is a new node folder under the product, as a drop and a proposal
 are. No other node changes. It is listed by `forma query queue` and
 `forma query record`, `forma green` is not green for a node it is about, and
-[`forma record --answer`](#forma-record---by-ref---answer-option---notes-text---if-hash-hash-dir-ref-status) answers it. It
+[`forma record --answer`](#forma-record---by-ref---answer-option---notes-text---if-hash-hash---commit-dir-ref-status) answers it. It
 makes no unit stale. The spec of a unit it is about, and of the units under
 such a node, lists it under Not decided, so that spec is stale until
-[`forma spec`](#forma-spec-dir) runs; one written while the question is open is
+[`forma spec`](#forma-spec---commit---json---git-json-dir) runs; one written while the question is open is
 stale again once it is answered. No question is part of the
 [graph's hash](#forma-results-dir-file), so results loaded before one is asked or
 answered stay current. The command does not commit, in a project folder either.
@@ -1700,7 +1712,7 @@ states. It also refuses when the graph is no longer the one the edits were made
 for. With `--json` a refusal is `{"refused": "edits" | "graph-changed", "why": "..."}`.
 The same edits given again answer with the proposal they made.
 
-### `forma record [--by <ref>] [--answer <option>] [--notes <text>] [--if-hash <hash>] [dir] <ref> <status>`
+### `forma record [--by <ref>] [--answer <option>] [--notes <text>] [--if-hash <hash>] [--commit] [dir] <ref> <status>`
 
 Moves a record to another status by rewriting its `status` in its
 `node.json`. `ref` is a name or an ID ending, as `forma id` takes. The moves are
@@ -1726,9 +1738,10 @@ Every other byte of the file stays as it was: the status is the one value
 rewritten, in quotes, beside the `supersededBy`, `answer` or `notes` that `--by`,
 `--answer` or `--notes` adds. After the write the program reads the
 graph again, and if the move left it with errors it puts the old file back and
-says so. It does not commit: the person commits. The one exception is an
-accepted change in a [project folder](projects.md#commits-in-a-project-folder),
-which Forma commits itself.
+says so. It does not commit: the person commits. The exceptions are in a
+[project folder](projects.md#commits-in-a-project-folder): an accepted change,
+which Forma commits itself, and a move with `--commit`, which commits the
+record's own files and no other.
 
 A decision that becomes `superseded` needs a `supersededBy`, which lint
 requires. `--by <ref>` names the decision that replaces it. Records that cite
@@ -1755,9 +1768,10 @@ In a project folder, accepting a change set also commits it: the files of the
 change and the proposal's own, each named, whatever an ignore file says of them,
 and no other file. An edit of your own that was not committed in one of those
 files goes into that commit; `git show` shows it. The `processed` status of the
-drop is not committed. When git fails after the change is applied, the command
-exits non-zero and says `applied and not committed`; a merge, cherry-pick or
-revert in progress is such a failure. Run it again once git works. On a proposal
+drop is not committed. While a merge, a cherry-pick or a revert is in progress,
+no record is moved and committed: nothing changes. When git fails after the
+change is applied, the command exits non-zero and says `applied and not
+committed`. Run it again once git works. On a proposal
 that is accepted already it goes by the content the change recorded for each
 file: what the last commit holds is done, and what only the disk holds is
 committed. If any file is neither, for example because you edited it since or a

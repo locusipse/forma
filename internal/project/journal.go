@@ -23,6 +23,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/locusipse/forma/internal/atomicfile"
@@ -145,6 +146,9 @@ func wayOut(dir, why string) error {
 		"if a git command was killed there, remove %s; else put the files as you want them, commit them, then delete %s",
 		ErrCutShort, dir, why, filepath.Join(dir, ".git", "index.lock"), filepath.Join(dir, filepath.FromSlash(journalPath)))
 }
+
+// NoLink fails when a part of the path of a file in a folder is a link.
+func NoLink(dir, file string) error { return noLink(dir, file) }
 
 // noLink fails when a file of the folder, or a folder it is in, is a link: it
 // would be written somewhere else.
@@ -632,21 +636,49 @@ func Head(dir string) string {
 // FilesAtHead are the files under a path of a project folder as the last commit
 // holds them, by their paths in the folder.
 func FilesAtHead(dir, under string) (map[string][]byte, error) {
-	out := map[string][]byte{}
 	if !hasCommit(dir) {
-		return out, nil
+		return map[string][]byte{}, nil
 	}
-	list, err := quietGit(dir, "ls-tree", "-r", "-z", "--name-only", "HEAD", "--", under)
+	return FilesAt(dir, "HEAD", under)
+}
+
+// FilesAt are the files under a path of a project folder as a commit holds them.
+// One git process reads them all.
+func FilesAt(dir, commit, under string) (map[string][]byte, error) {
+	list, err := quietGit(dir, "ls-tree", "-r", "-z", commit, "--", under)
 	if err != nil {
 		return nil, err
 	}
-	for _, file := range strings.Split(list, "\x00") {
-		if file == "" {
-			continue
+	var files []string
+	var wanted strings.Builder
+	for _, entry := range strings.Split(list, "\x00") {
+		// mode, type and hash, a tab, the name
+		about, file, found := strings.Cut(entry, "\t")
+		if fields := strings.Fields(about); found && len(fields) == 3 {
+			files = append(files, file)
+			wanted.WriteString(fields[2] + "\n")
 		}
-		if out[file], err = headContent(dir, file); err != nil {
-			return nil, err
+	}
+	// not git(), which trims the line ends of what it reads
+	cmd := GitCommand(dir, "cat-file", "--batch")
+	cmd.Stdin = strings.NewReader(wanted.String())
+	read, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("git in %s: read %s of %s: %w", dir, under, commit, err)
+	}
+	// Each answer is a line, "hash type size", the content and a line end.
+	out := map[string][]byte{}
+	for _, file := range files {
+		head, rest, found := bytes.Cut(read, []byte("\n"))
+		fields := strings.Fields(string(head))
+		size := -1
+		if found && len(fields) == 3 {
+			size, _ = strconv.Atoi(fields[2])
 		}
+		if size < 0 || size >= len(rest) {
+			return nil, fmt.Errorf("git in %s: read %s of %s: %s", dir, file, commit, head)
+		}
+		out[file], read = rest[:size:size], rest[size+1:]
 	}
 	return out, nil
 }

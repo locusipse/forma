@@ -42,6 +42,14 @@ them for one person to decide:
    `rejected`. When you
    reject it, its records stay open.
 
+In a [Forma project folder](../docs/guides/projects.md) each move is a commit,
+under your git name and email, which `forma queue` reads when you start the run,
+and the specs that the answers changed are written and committed at the end
+(`forma spec --commit`). A move that was cut off, or that ended before its commit,
+is asked for again, and what is left is committed. A move that `forma` refuses,
+for example while a merge is in progress, is named at the end with the `forma
+record --commit` command that gives the answer you approved, without a new queue.
+
 The loop decides nothing. No record changes status before the gate of its
 group is approved. A record is not moved if it, the intent of a node it is about
 or a decision that binds it changed after it was briefed: `forma record --if-hash` checks that and
@@ -108,6 +116,8 @@ gate against a shorter deadline:
 ```sh
 centurion delivery start forma/queue --input '{"project": "<folder>", "forma": "<program>"}'
 ```
+A run started like this, with no `git` in its input, commits nothing.
+
 
 ### Limits
 
@@ -180,13 +190,19 @@ makes one change set of each for you to accept or send back:
    applied, your reason is kept on the proposal and the drop is `new` again: the
    next run reads the reason.
 
-When it ends, the command says how many questions of the graph are open, the
-`forma queue` command that takes them and where the design is.
+When it ends, and when a queue ends, the command says what is open in the graph,
+as `forma green` finds it, with the command that closes each thing: `forma
+queue` for the open questions, `forma spec` (in a project folder, `forma spec
+--commit`) for specs that are missing or stale.
+No command closes a mechanical gap: `forma green` lists them and the gap-check
+skill proposes edits. Then it says where the design is.
 
 In a [Forma project folder](../docs/guides/projects.md) step 6 also commits the
 change, under your git name and email. A step has an empty home, so they are
 read when you start the run, by `forma intake`. The step that runs `git` takes
-`PATH` and `TMPDIR` from Centurion's daemon. A run in a project folder that could
+`PATH` and `TMPDIR` from Centurion's daemon. At the end the run writes the specs
+that are missing or stale and commits them (`forma spec --commit`); one that
+holds what you wrote is left and named. A run in a project folder that could
 not commit, with no `git` on that `PATH` or no identity in its input, ends with
 `cannot_commit` before any model turn. A graph beside its code needs neither.
 
@@ -195,7 +211,9 @@ holds the files of the change and of the proposal, whatever an ignore file says
 of them, and no other file, so a `.DS_Store` is left where it is. **An edit of
 your own that you had not committed, in a file the change also touches, goes into
 that commit**: look with `git show`, or commit your edits before you approve. The
-drop's `processed` status stays uncommitted.
+drop's `processed` status is committed with the accepted change, where that is
+all that changed in the drop's manifest. A change set you send back is committed
+too, as `rejected`, with your reason.
 
 A file that the graph does not allow, such as an unlisted file in a node's
 folder, stops the loop however git sees it: the run or the change set names it.
@@ -204,8 +222,9 @@ change you have approved. A change that no longer fits the graph stays open:
 mend that, or `forma record <proposal> rejected`, and the drop can be drafted
 again.
 
-When git fails after you approve, for example on a lock file or a merge in
-progress, the change set reads `applied_not_committed` with an `error`, and the
+While a merge, a cherry-pick or a revert is in progress, an approved change is
+not applied: the change set stays `open`, with what to do. When git fails after
+you approve, for example on a lock file, the change set reads `applied_not_committed` with an `error`, and the
 result's `not_committed` lists it: the change is in your graph and no commit
 holds it. Mend what git says, then run `forma record <proposal> accepted`, which
 commits what is left.

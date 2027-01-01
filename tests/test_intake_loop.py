@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -138,10 +139,10 @@ class Loop(Runs):
         self.install(source)
         self.answer_with(replies)
 
-    def in_a_project_folder(self, person=True):
+    def in_a_project_folder(self, person=True, wrapper=None):
         """Start as `start` does, with the graph moved into a project folder. The person's identity is in their git
         configuration alone, and their input is what `forma intake --start-input` prints."""
-        self.start("two-systems")
+        self.start("two-systems", wrapper=wrapper)
         as_a_person(self.env)
         self.env["FORMA_HOME"] = str(self.tmp / "forma-home")
         code = self.tmp / "code"
@@ -162,6 +163,9 @@ class Loop(Runs):
                              text=True, timeout=60)
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
         read = json.loads(ran.stdout)
+        # A wrapper stands in forma's place: the input names the program that answered, so name the wrapper.
+        if wrapper:
+            read["forma"] = str(self.forma)
         self.assertEqual((str(folder), str(self.forma)), (read["project"], read["forma"]))
         # The name and the email, and no path of the person's ignore file.
         self.assertEqual([None], [who.get("ignore") for who in json.loads(read["git"]).values()], read)
@@ -185,8 +189,12 @@ class Loop(Runs):
         change, = self.done()["change_sets"]
         self.assertEqual("accepted", change["status"], change)
         self.assertEqual("accepted", self.manifest(change["proposal"])["status"])
-        self.assertEqual(PERSON + " / " + PERSON + " / Accept: copies-and-late-no\n",
-                         self.git(self.project, "log", "-1", "--format=%an <%ae> / %cn <%ce> / %s"))
+        who = PERSON + " / " + PERSON + " / "
+        self.assertEqual(who + "Specs: written from the graph\n" + who + "Accept: copies-and-late-no\n",
+                         self.git(self.project, "log", "-2", "--format=%an <%ae> / %cn <%ce> / %s"))
+        # The specs a build reads are there and committed.
+        self.assertTrue(list((self.project / "generated/specs").glob("*.md")))
+        self.assertEqual("", self.git(self.project, "status", "--porcelain", "--", "graph", "generated"))
         self.lints()
 
     def ignores(self, *patterns):
@@ -297,18 +305,59 @@ exec '%s' "$@"
 
         self.approved_and_not_committed("forma was stopped before it ended", spoil)
 
-    def test_in_a_project_folder_a_merge_after_the_gate_is_reported_with_what_to_do(self):
-        def spoil():
-            self.git(self.project, "checkout", "-qb", "other")
-            (self.project / "theirs.txt").write_text("x", encoding="utf-8")
-            self.git(self.project, "add", "theirs.txt")
-            self.git(self.project, "commit", "-qm", "theirs")
-            self.git(self.project, "checkout", "-q", "-")
-            self.git(self.project, "merge", "-q", "--no-ff", "--no-commit", "other")
-
-        _, proposal = self.approved_and_not_committed("a merge is in progress", spoil)
+    def test_in_a_project_folder_nothing_is_applied_while_a_merge_is_in_progress(self):
+        self.in_a_project_folder()
+        self.waits("approval-1")
+        self.git(self.project, "checkout", "-qb", "other")
+        (self.project / "theirs.txt").write_text("x", encoding="utf-8")
+        self.git(self.project, "add", "theirs.txt")
+        self.git(self.project, "commit", "-qm", "theirs")
+        self.git(self.project, "checkout", "-q", "-")
+        self.git(self.project, "merge", "-q", "--no-ff", "--no-commit", "other")
+        self.say("approve", "approval-1")
+        change, = self.done()["change_sets"]
+        # git could not commit it, so the change is not applied; it is kept, with what to do.
+        self.assertEqual("open", change["status"], change)
+        for words in ("a merge is in progress", "forma record %s accepted" % change["proposal"]):
+            self.assertIn(words, change["error"])
+        self.assertEqual("theirs.txt", self.git(self.project, "diff", "--cached", "--name-only").strip())
         self.git(self.project, "commit", "-qm", "merged")
-        self.accept_again(proposal)
+        self.accept_again(change["proposal"])
+
+    def sent_back_and_committed(self):
+        self.waits("approval-1")
+        self.say("reject", "approval-1", "--reason", "Keep the paper for now.")
+        result = self.done()
+        change, = result["change_sets"]
+        self.assertEqual(("rejected", []), (change["status"], result["not_committed"]), result)
+        self.assertNotIn("error", change)
+        proposal = self.project / "graph" / change["proposal"]
+        self.assertIn(change["proposal"], self.git(self.project, "log", "--format=", "--name-only"))
+        self.assertIn('"rejected"', (proposal / "node.json").read_text(encoding="utf-8"))
+        self.assertEqual("", self.git(self.project, "status", "--porcelain", "--", "graph"))
+
+    def test_in_a_project_folder_a_change_set_that_is_sent_back_is_committed(self):
+        self.in_a_project_folder()
+        self.sent_back_and_committed()
+
+    def test_in_a_project_folder_a_rejection_that_ended_before_its_commit_is_committed(self):
+        marker = self.tmp / "cut"
+        self.in_a_project_folder(wrapper="""case "$1 $*" in "record "*" rejected") if ! [ -e '%s' ]; then : >'%s'
+  for a; do shift; [ "$a" = --commit ] || set -- "$@" "$a"; done; "$FORMA" "$@" >/dev/null; exit 1; fi;; esac
+exec "$FORMA" "$@"
+""" % (marker, marker))
+        self.sent_back_and_committed()
+        self.assertTrue(marker.exists())
+
+    def test_in_a_project_folder_a_rejection_that_a_merge_refuses_keeps_the_reason_in_its_command(self):
+        self.in_a_project_folder()
+        self.waits("approval-1")
+        (self.project / ".git/MERGE_HEAD").write_text(self.git(self.project, "rev-parse", "HEAD"), encoding="utf-8")
+        self.say("reject", "approval-1", "--reason", "Keep the paper's list.")
+        change, = self.done()["change_sets"]
+        self.assertEqual("open", change["status"], change)
+        self.assertIn("forma record --commit --notes 'Keep the paper'\\''s list.' %s rejected" % change["proposal"],
+                      change["error"])
 
     def test_in_a_project_folder_an_unlisted_file_at_the_start_is_named_before_a_model_turn(self):
         self.in_a_project_folder()
@@ -495,7 +544,7 @@ exec '%s' "$@"
         self.lints()
         # The drop is processed, so another run has none to work.
         self.assertEqual({"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 0, "unknown_usd": 0,
-                          "max_cost_usd": 10, "project": str(self.project)},
+                          "max_cost_usd": 10, "project": str(self.project), "specs_left": []},
                          {k: v for k, v in self.done("again").items() if k != "skill_sha256"})
         self.assertEqual(2, len(self.prompts()))
 
@@ -544,6 +593,36 @@ exec '%s' "$@"
         self.assertEqual((4, 4), (result["cost_usd"], result["unknown_usd"]))
         self.assertEqual("the draft ended failed: two turns gave nothing usable; the last: invalid_output (invalid_stdout)",
                          result["left"][0]["why"])
+
+    def lose_a_turn(self):
+        """Start the run, and end it while its first model turn is out, as a crash of the machine does."""
+        marker, host = self.tmp / "asked", self.tmp / "slow-claude"
+        host.write_text("#!/bin/sh\n[ \"$1\" = --version ] && { echo '2.1.339 (Claude Code)'; exit 0; }\n"
+                        "cat >/dev/null\n: > '%s'\nexec sleep 5\n" % marker, encoding="utf-8")
+        host.chmod(0o755)
+        self.env["CENTURION_CLAUDE"] = str(host)
+        running = subprocess.Popen([self.program, "--database", str(self.database), "--daemon", "never", "delivery",
+                                    "start", self.bundle, "--input", self.start_input(), "--key", "run", "--wait",
+                                    "--local", "--timeout", "60"], env=self.env, cwd=self.tmp, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        deadline = time.monotonic() + 60
+        while not marker.exists() and running.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.05)
+        running.kill()
+        running.wait()
+        self.assertTrue(marker.exists(), "no turn was asked")
+        time.sleep(6)  # the stand-in ends by itself
+
+    def test_a_turn_lost_with_its_run_is_counted_at_its_own_limit_and_said_in_words(self):
+        self.start_with([("a", "is it so\n")], {})
+        self.lose_a_turn()
+        result = self.done()
+        self.assertEqual("lost", result["model_failed"]["outcome"], result)
+        # The one turn that was out may have cost its own limit, and the draft's other turn was never asked.
+        self.assertEqual((2, 2), (result["cost_usd"], result["unknown_usd"]), result)
+        why = result["left"][0]["why"]
+        self.assertIn("a model turn was lost", why)
+        self.assertNotIn("attempts", why)
 
     def test_the_command_a_gate_gives_for_the_whole_difference_runs_from_any_folder(self):
         self.start("two-systems")

@@ -7,7 +7,7 @@
   "engine_version": "lua-5.5-v11",
   "input_contract": {
     "schema_version": 1,
-    "additional_properties": false,
+    "additional_properties": true,
     "required": {
       "project": "string",
       "forma": "string"
@@ -20,6 +20,9 @@
       "limits": {
         "worktree": { "from_input": "project" },
         "programs": [{ "from_input": "forma" }],
+        "env": {
+          "pass": ["PATH", "TMPDIR"]
+        },
         "max_deadline_ms": 60000,
         "max_output_bytes": 4194304
       }
@@ -103,6 +106,14 @@
     {
       "id": "group-*.record-*.check",
       "kind": "exec"
+    },
+    {
+      "id": "group-*.record-*.commit",
+      "kind": "exec"
+    },
+    {
+      "id": "specs",
+      "kind": "exec"
     }
   ],
   "gates": [
@@ -115,8 +126,8 @@
   ],
   "children": ["forma/queue-brief@1", "forma/queue-group@1"],
   "effects": {
-    "writes": ["the status and answer of the records of an approved group", "the gates and their answers in Centurion's store"],
-    "never": ["move a record of a group that was not approved", "commit or push"]
+    "writes": ["the status and answer of the records of an approved group, and in a project folder a commit of each", "in a project folder, the specs that are missing or stale, and their commit", "the gates and their answers in Centurion's store"],
+    "never": ["move a record of a group that was not approved", "write over a spec that holds what a person wrote", "push"]
   },
   "slots": []
 }

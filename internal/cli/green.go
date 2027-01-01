@@ -31,6 +31,7 @@ type greenReport struct {
 	Green      bool         `json:"green"`
 	Missing    greenMissing `json:"missing"`
 	JudgedGaps string       `json:"judged_gaps"` // "not checked"
+	inProject  bool         // the graph is that of a project folder
 }
 
 type greenNode struct {
@@ -89,9 +90,21 @@ func runGreen(args []string, out, errw io.Writer) int {
 		fs.Usage()
 		return ExitUsage
 	}
-	p, err := openGraphProject(root)
+	report, err := greenOf(root, ref)
 	if err != nil {
 		return fail(errw, err)
+	}
+	_, report.inProject, _ = projectFolderOf(root)
+	return report.write(ref, *asJSON, out, errw)
+}
+
+// greenOf says what keeps a node of the graph at root, or with no ref the whole
+// graph, from being green. A graph with lint errors is answered by them alone.
+func greenOf(root, ref string) (greenReport, error) {
+	none := greenReport{}
+	p, err := openGraphProject(root)
+	if err != nil {
+		return none, err
 	}
 	report := greenReport{Forma: "green", Version: 1, JudgedGaps: "not checked",
 		Missing: greenMissing{Errors: []string{}, Gaps: []greenGap{}, Records: []greenNode{}, Specs: []greenSpec{}}}
@@ -104,14 +117,14 @@ func runGreen(args []string, out, errw io.Writer) int {
 			fmt.Fprintln(&said, problem)
 		}
 		report.Missing.Errors = strings.Split(strings.TrimSpace(said.String()), "\n")
-		return report.write(ref, *asJSON, out, errw)
+		return report, nil
 	case err != nil:
-		return fail(errw, err)
+		return none, err
 	}
 	report.Graph = snap.Built
 	set, err := units.New(g, snap)
 	if err != nil {
-		return fail(errw, err)
+		return none, err
 	}
 	nodes := g.Nodes
 	var names []string
@@ -122,7 +135,7 @@ func runGreen(args []string, out, errw io.Writer) int {
 	} else {
 		n, err := g.Resolve(ref)
 		if err != nil {
-			return fail(errw, err)
+			return none, err
 		}
 		report.Node = &greenNode{n.ID, n.Path, n.Kind}
 		nodes, names = build.Cluster(n, set)
@@ -134,7 +147,9 @@ func runGreen(args []string, out, errw io.Writer) int {
 	for _, row := range snap.Gaps {
 		// A gap of a file of no node is every cluster's.
 		owner, _, _ := strings.Cut(row.File, "/")
-		if g.ByID(owner) == nil || in[owner] {
+		// No library of patterns is built, so there is none to follow: lint
+		// warns of a node without one, and it is not held against it here.
+		if row.Code != "no-pattern" && (g.ByID(owner) == nil || in[owner]) {
 			report.Missing.Gaps = append(report.Missing.Gaps, greenGap{row.File, row.Line, row.Col, row.Code, row.Msg})
 		}
 	}
@@ -147,7 +162,7 @@ func runGreen(args []string, out, errw io.Writer) int {
 	for _, name := range names {
 		state, err := specState(p.root, set, name)
 		if err != nil {
-			return fail(errw, err)
+			return none, err
 		}
 		if state != "" {
 			report.Missing.Specs = append(report.Missing.Specs, greenSpec{name, units.SpecPath(name), state})
@@ -155,7 +170,7 @@ func runGreen(args []string, out, errw io.Writer) int {
 	}
 	m := report.Missing
 	report.Green = len(m.Gaps)+len(m.Records)+len(m.Specs) == 0
-	return report.write(ref, *asJSON, out, errw)
+	return report, nil
 }
 
 func (r greenReport) write(ref string, asJSON bool, out, errw io.Writer) int {
@@ -189,8 +204,12 @@ func (r greenReport) write(ref string, asJSON bool, out, errw io.Writer) int {
 	for _, q := range r.Missing.Records {
 		fmt.Fprintf(out, "  open %s: %s\n", q.Kind, q.Name)
 	}
+	write := "forma spec"
+	if r.inProject {
+		write += " --commit" // which writes over nothing a person wrote
+	}
 	for _, s := range r.Missing.Specs {
-		fmt.Fprintf(out, "  spec %s: %s (forma spec)\n", s.State, s.Path)
+		fmt.Fprintf(out, "  spec %s: %s (%s)\n", s.State, s.Path, write)
 	}
 	fmt.Fprintln(out, judgedNote)
 	return code

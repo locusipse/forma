@@ -153,6 +153,8 @@ func runProjectStart(args []string, out, errw io.Writer) int {
 	given := false
 	set.Visit(func(f *flag.Flag) { given = given || f.Name == "max-cost" })
 	intake := intakeCommand
+	command := ""
+	intake.wentOn = &command
 	intake.ctx = stop
 	intake.told = func(run json.RawMessage, joined bool) (string, string) {
 		return tellLimit(out, run, joined, given, *maxCost)
@@ -168,7 +170,11 @@ func runProjectStart(args []string, out, errw io.Writer) int {
 		return intakeIdentity(input, folder)
 	}, intakeWords, out, errw)
 	if code == ExitProblems || code == ExitUsage || code == ExitUnavailable {
-		fmt.Fprintf(errw, "forma: %s; to go on: %s\n", keptPrompt, formaRun("intake --project "+project.ShellWord(p.Name)))
+		// The one command: that of the failure above, where it named one.
+		if command == "" {
+			command = "To go on: " + formaRun("intake --project "+project.ShellWord(p.Name))
+		}
+		fmt.Fprintf(errw, "forma: %s. %s\n", strings.ToUpper(keptPrompt[:1])+keptPrompt[1:], command)
 	}
 	return code
 }

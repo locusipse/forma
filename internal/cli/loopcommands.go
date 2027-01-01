@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"os/signal"
 	"slices"
@@ -25,6 +26,7 @@ import (
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/centurion"
 	"github.com/locusipse/forma/internal/project"
+	"github.com/locusipse/forma/internal/units"
 	"github.com/locusipse/forma/loops"
 )
 
@@ -56,6 +58,39 @@ var intakeCommand = runCommand{
 		"record":  "keeping your decision",
 	},
 	progress: "a model is working on a drop",
+	goOn:     goOnIntake,
+}
+
+// goOnIntake is the command that takes up what an intake left, with what is left
+// of its limit: what was counted for a lost turn is spent.
+func goOnIntake(info centurion.Info) string {
+	var result intakeResult
+	if !resultOf(info, &result, func(r intakeResult) bool { return r.Project != "" }) || result.MaxCost <= 0 {
+		return ""
+	}
+	command := func(limit float64) string {
+		return formaRun(fmt.Sprintf("intake --project %s --max-cost %.2f", project.ShellWord(nameOfFolder(result.Project)), limit))
+	}
+	// Whole cents, and never more than is left.
+	left := math.Floor((result.MaxCost-result.Cost)*100+1e-6) / 100
+	if left < 0.05 {
+		return fmt.Sprintf("The limit of %.2f USD is used up. To go on with a new one: %s", result.MaxCost, command(result.MaxCost))
+	}
+	return "To go on: " + command(left)
+}
+
+// nameOfFolder is the name of the project whose folder this is, else the folder.
+func nameOfFolder(folder string) string {
+	h, err := project.DefaultHome()
+	if err != nil {
+		return folder
+	}
+	known, _, err := h.List()
+	at := slices.IndexFunc(known, func(p project.Project) bool { return sameProject(p.Dir, folder) })
+	if err != nil || at < 0 {
+		return folder
+	}
+	return known[at].Name
 }
 
 // graphAt is the folder of the graph that dir holds or is.
@@ -246,7 +281,7 @@ func agreed(ctx context.Context, out io.Writer) bool {
 	return false
 }
 
-// intakeIdentity gives a run of a project folder the person's git name and
+// intakeIdentity gives a run of intake or queue on a project folder the person's git name and
 // email: a step has an empty home, and applying a change is a commit there. A
 // graph beside its code is committed by the person, so its run needs nothing.
 func intakeIdentity(input map[string]any, root string) error {
@@ -279,7 +314,9 @@ func runQueue(args []string, out, errw io.Writer) int {
 		set.Usage()
 		return ExitUsage
 	}
-	return queueCommand.run(asked, map[string]any{}, nil, queueWords, out, errw)
+	input := map[string]any{}
+	return queueCommand.run(asked, input, func(folder string) error { return intakeIdentity(input, folder) },
+		queueWords, out, errw)
 }
 
 const loopExits = "Exit codes: 0 done or left, 1 failed or stopped,\n" +
@@ -327,11 +364,16 @@ type queueResult struct {
 		ID     string `json:"id"`
 		Status string `json:"status"`
 	} `json:"moved"`
-	Left      []string `json:"left"`
-	Changed   []string `json:"changed"`
-	Failed    []struct{ ID, Error string }
+	Left    []string `json:"left"`
+	Changed []string `json:"changed"`
+	// Status, Choice and Hash are given in a project folder: what was approved.
+	Failed    []struct{ ID, Error, Status, Choice, Hash string }
 	Waiting   []string `json:"waiting"`
 	Oversized []string `json:"oversized"`
+
+	NotCommitted []string `json:"not_committed"`
+	SpecsLeft    []string `json:"specs_left"`
+	Project      string   `json:"project"` // the folder of the graph
 }
 
 func queueWords(state etui.State, info centurion.Info) (string, string) {
@@ -352,9 +394,29 @@ func queueWords(state etui.State, info centurion.Info) (string, string) {
 	count("Changed during the run, so not moved", result.Changed)
 	for _, f := range result.Failed {
 		lines = append(lines, "Not moved: "+f.ID+": "+f.Error)
+		if f.Status != "" {
+			// What was approved is given by hand, and no new queue asks a model again.
+			words := "record --commit --if-hash " + project.ShellWord(f.Hash)
+			if f.Choice != "" {
+				words += " --answer " + project.ShellWord(f.Choice)
+			}
+			lines = append(lines, "  To move it as you approved, once that is mended: "+
+				formaRun(words+" "+project.ShellWord(result.Project)+" "+project.ShellWord(f.ID)+" "+f.Status))
+		}
 	}
 	count("Waiting for another run", result.Waiting)
 	count("Too long for a run", result.Oversized)
+	for _, n := range result.NotCommitted {
+		lines = append(lines, "NOT COMMITTED: "+n)
+	}
+	for _, m := range result.Moved {
+		if m.Status == arch.StatusAnswered {
+			lines = append(lines, "An answer is kept on its question and is in no spec: only a decision binds what is built; "+
+				"the forma:steer skill writes one.")
+			break
+		}
+	}
+	lines = append(lines, whatNext(result.Project, result.SpecsLeft)...)
 	return strings.Join(lines, "\n"), ""
 }
 
@@ -366,6 +428,7 @@ type intakeResult struct {
 		Error  string `json:"error"`
 	} `json:"change_sets"`
 	NotCommitted []string `json:"not_committed"`
+	SpecsLeft    []string `json:"specs_left"`
 	Left         []struct {
 		Drop  string `json:"drop"`
 		State string `json:"state"`
@@ -410,14 +473,16 @@ func intakeWords(state etui.State, info centurion.Info) (string, string) {
 		lines = append(lines, "Waiting for another run: "+strings.Join(result.Waiting, ", "))
 	}
 	lines = append(lines, costLine(result.Cost, result.Unknown, result.MaxCost))
-	lines = append(lines, whatNext(result.Project)...)
+	lines = append(lines, whatNext(result.Project, result.SpecsLeft)...)
 	return strings.Join(lines, "\n"), ""
 }
 
-// whatNext says what waits for a person in the graph of this folder after an
-// intake, and where the design is. A result of an earlier version of the
-// workflow names no folder, and a graph that cannot be read is left out.
-func whatNext(folder string) []string {
+// whatNext says what is open in the graph of this folder after an intake or a
+// queue, with the command that closes each thing, and where the design is.
+// left are the specs the run did not write because a person had. A result of an
+// earlier version of a workflow names no folder, and a graph that cannot be
+// read is left out.
+func whatNext(folder string, left []string) []string {
 	if folder == "" {
 		return nil
 	}
@@ -429,28 +494,81 @@ func whatNext(folder string) []string {
 	if err != nil {
 		return nil
 	}
-	open := 0
+	questions, changes := 0, 0
 	for _, n := range g.Nodes {
-		if n.Kind == "question" && n.Manifest.Status == arch.StatusOpen {
-			open++
+		switch {
+		case n.Kind == "question" && n.Manifest.Status == arch.StatusOpen:
+			questions++
+		case n.Kind == "proposal" && n.Manifest.Status == arch.StatusOpen:
+			changes++
 		}
 	}
-	name, look := folder, "the folder "+dir
-	if h, err := project.DefaultHome(); err == nil {
-		known, _, err := h.List()
-		at := slices.IndexFunc(known, func(p project.Project) bool { return sameProject(p.Dir, folder) })
-		if err == nil && at >= 0 {
-			name = known[at].Name
-			look = formaRun("project open "+project.ShellWord(name)) + ", or " + look
-		}
+	name, look := nameOfFolder(folder), "the folder "+dir
+	if name != folder {
+		look = formaRun("project open "+project.ShellWord(name)) + ", or " + look
 	}
 	queue := formaRun("queue --project " + project.ShellWord(name))
+	at := project.ShellWord(folder)
 	var lines []string
 	switch {
-	case open == 1:
+	case questions == 1:
 		lines = append(lines, "1 open question in the design. To answer it: "+queue)
-	case open > 1:
-		lines = append(lines, fmt.Sprintf("%d open questions in the design. To answer them: %s", open, queue))
+	case questions > 1:
+		lines = append(lines, fmt.Sprintf("%d open questions in the design. To answer them: %s", questions, queue))
+	}
+	if changes > 0 {
+		lines = append(lines, fmt.Sprintf("Proposed changes that wait for your decision: %d. To see them: %s",
+			changes, formaRun("query record "+at)))
+	}
+	green, err := greenOf(folder, "")
+	if err == nil {
+		missing := green.Missing
+		if len(missing.Errors) > 0 {
+			lines = append(lines, "The graph has errors. To list them: "+formaRun("lint "+at))
+		}
+		if n := len(missing.Gaps); n > 0 {
+			lines = append(lines, fmt.Sprintf("Gaps that keep the design from being green: %d. No forma command closes one: "+
+				"the forma:gap-check skill proposes edits. To list them: %s", n, formaRun("green "+at)))
+		}
+		// In a project's folder the specs are committed, and none a person wrote is
+		// written over. Beside code, forma spec has the folder to itself.
+		write, ok := formaRun("spec "+at), ""
+		if _, inProject, err := projectFolderOf(folder); err == nil && inProject {
+			write = formaRun("spec --commit " + at)
+		} else {
+			ok = ". It replaces the Markdown files of generated/specs: move one of your own out first"
+		}
+		unwritten := 0
+		for _, spec := range missing.Specs {
+			if !slices.Contains(left, spec.Path) {
+				unwritten++
+			}
+		}
+		if unwritten > 0 {
+			lines = append(lines, "Specs that are missing or stale. To write them: "+write+ok)
+		}
+	}
+	if len(left) > 0 {
+		var edited, staged []string
+		versions, _ := project.StagedVersions(folder, units.SpecDir)
+		for _, file := range left {
+			if _, ok := versions[file]; ok {
+				staged = append(staged, file)
+			} else {
+				edited = append(edited, file)
+			}
+		}
+		if len(edited) > 0 {
+			lines = append(lines, "Left as it is, because forma did not write what it holds: "+strings.Join(edited, ", ")+". "+
+				"Move it out of generated/specs to keep it; then "+formaRun("spec --commit "+at)+" writes what is missing.")
+		}
+		if len(staged) > 0 {
+			lines = append(lines, "Left as it is, because a version of it is staged and not committed: "+strings.Join(staged, ", ")+
+				". Commit it, or unstage it with git restore --staged; then run "+formaRun("spec --commit "+at)+".")
+		}
+	}
+	if err == nil && green.Green && changes == 0 {
+		lines = append(lines, "The design is green: nothing in it is open.")
 	}
 	return append(lines, "The design: "+look)
 }

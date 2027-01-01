@@ -31,12 +31,13 @@ var recordMoves = arch.RecordMoves
 // answer. It commits nothing but an accepted change in a project folder. With
 // --since it moves nothing: it lists the records whose status changed since a commit.
 func runRecord(args []string, out, errw io.Writer) int {
-	fs := newFlags("record", "[--answer <option>] [--notes <text>] [--if-hash <hash>] [--git <json>] [dir] <ref> <status>\n   or: forma record --ready [--git <json>] [dir]\n   or: forma record --since <commit> [--json] [dir]", errw)
+	fs := newFlags("record", "[--answer <option>] [--notes <text>] [--if-hash <hash>] [--commit] [--git <json>] [dir] <ref> <status>\n   or: forma record --ready [--git <json>] [dir]\n   or: forma record --since <commit> [--json] [dir]", errw)
 	by := fs.String("by", "", "for a decision moved to superseded: the decision that replaces it, which the manifest then names")
 	answer := fs.String("answer", "", "for a question moved to answered: the option chosen, word for word, which the manifest then holds")
 	notes := fs.String("notes", "", "for a proposal moved to rejected: why it is sent back, which the manifest then holds")
 	ifHash := fs.String("if-hash", "", "move the record only while it has this hash, which forma query record gives")
 	users := fs.String("git", "", gitUsage)
+	commit := fs.Bool("commit", false, "for the graph of a project folder: commit the record's own files with its move; an accepted change is committed without it")
 	ready := fs.Bool("ready", false, "move nothing: fail if a change accepted in dir could not be committed there; takes no <ref> <status>")
 	since := fs.String("since", "", "list the records that changed status since this commit, as git holds the graph there; moves nothing, takes no <ref> <status>")
 	asJSON := fs.Bool("json", false, "with --since: write the rows as JSON")
@@ -98,15 +99,95 @@ func runRecord(args []string, out, errw io.Writer) int {
 		return fail(errw, err)
 	}
 	move := func() int { return moveRecord(dir, ref, status, *by, *answer, *notes, *ifHash, out, errw) }
+	// A queue asks again for a move that was cut off: a record that is where it
+	// should be is not moved, and what of it no commit holds is committed.
+	there := func(n *arch.Node) bool {
+		m := n.Manifest
+		return *by == "" && *notes == "" && m.Status == status && (*answer == "" || m.Answer == *answer)
+	}
 	folder, ok, err := projectFolderOf(root)
 	if err != nil {
 		return fail(errw, err)
 	}
 	if ok && status == arch.StatusAccepted {
 		plain := *by == "" && *answer == "" && *notes == "" && *ifHash == ""
-		return acceptInProject(folder, ref, plain, move, out, errw)
+		commitAlone := there
+		if !*commit {
+			commitAlone = nil
+		}
+		return acceptInProject(folder, ref, plain, commitAlone, move, out, errw)
+	}
+	if *commit {
+		if !ok {
+			fmt.Fprintln(errw, "forma: --commit is for the graph of a project folder")
+			return ExitUsage
+		}
+		return moveAndCommit(folder, ref, there, move, out, errw)
 	}
 	return move()
+}
+
+// moveAndCommit moves a record of the graph of a project folder and commits the
+// record's own files, its manifest and the files that lists, and nothing else.
+// Nothing is moved when git could not commit it.
+func moveAndCommit(folder, ref string, there func(*arch.Node) bool, move func() int, out, errw io.Writer) int {
+	h, err := project.DefaultHome()
+	if err != nil {
+		return fail(errw, err)
+	}
+	unlock, err := h.Lock()
+	if err != nil {
+		return fail(errw, err)
+	}
+	defer unlock()
+	g, _, err := arch.Load(filepath.Join(folder, project.GraphDir))
+	if err != nil {
+		return fail(errw, err)
+	}
+	n, err := g.Resolve(ref)
+	if err != nil {
+		return move() // which says why
+	}
+	return commitMove(folder, n, there(n), move, out, errw)
+}
+
+// commitMove is moveAndCommit for a record that is found, with the home locked.
+// One that is there already is only committed.
+func commitMove(folder string, n *arch.Node, there bool, move func() int, out, errw io.Writer) int {
+	if err := canAccept(folder); err != nil {
+		return fail(errw, err)
+	}
+	own := []string{path.Join(project.GraphDir, n.ID, arch.NodeManifestFile)}
+	for _, f := range n.Manifest.Files {
+		own = append(own, path.Join(project.GraphDir, n.ID, f.Path))
+	}
+	defer project.HoldSignals()()
+	if there {
+		dirty := false
+		for _, file := range own {
+			differs, err := project.Differs(folder, file)
+			if err != nil {
+				return fail(errw, err)
+			}
+			dirty = dirty || differs
+		}
+		if !dirty {
+			fmt.Fprintf(out, "%s is %s and committed already: nothing to commit\n", n.Path, n.Manifest.Status)
+			return ExitOK
+		}
+	} else if code := move(); code != ExitOK {
+		return code
+	}
+	status := "record"
+	if moved, _, err := arch.Load(filepath.Join(folder, project.GraphDir)); err == nil && moved.ByID(n.ID) != nil {
+		status = moved.ByID(n.ID).Manifest.Status
+	}
+	message := strings.ToUpper(status[:1]) + status[1:] + ": " + n.Name
+	if err := project.CommitFiles(folder, message, own...); err != nil {
+		return fail(errw, fmt.Errorf("%s is %s and not committed: %w; commit %s in %s", n.Path, status, err, strings.Join(own, ", "), folder))
+	}
+	fmt.Fprintf(out, "committed in %s: %s\n", folder, message)
+	return ExitOK
 }
 
 // projectFolderOf is the project folder whose graph root names, if it is one.
@@ -130,6 +211,9 @@ func canAccept(folder string) error {
 	if _, err := project.Uncommitted(folder, project.GraphDir); err != nil {
 		return err
 	}
+	if err := project.InProgress(folder); err != nil {
+		return err
+	}
 	return project.CanCommit(folder)
 }
 
@@ -137,7 +221,7 @@ func canAccept(folder string) error {
 // commits the files of its change with the proposal, and nothing else there.
 // Nothing is applied when git could not commit it. A proposal that is accepted
 // already, with no flag given, has what is left of it committed.
-func acceptInProject(folder, ref string, plain bool, move func() int, out, errw io.Writer) int {
+func acceptInProject(folder, ref string, plain bool, there func(*arch.Node) bool, move func() int, out, errw io.Writer) int {
 	h, err := project.DefaultHome()
 	if err != nil {
 		return fail(errw, err)
@@ -153,9 +237,12 @@ func acceptInProject(folder, ref string, plain bool, move func() int, out, errw 
 	}
 	n, err := g.Resolve(ref)
 	if err != nil || !n.HasChange() {
+		if there != nil && err == nil {
+			return commitMove(folder, n, there(n), move, out, errw)
+		}
 		return move() // no change is applied
 	}
-	applied := plain && n.Manifest.Status == arch.StatusAccepted
+	applied := plain && n.Manifest.Status == arch.StatusAccepted || there != nil && there(n)
 	if !applied && n.Manifest.Status != arch.StatusOpen {
 		return move()
 	}

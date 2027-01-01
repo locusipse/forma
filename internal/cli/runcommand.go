@@ -67,6 +67,10 @@ type runCommand struct {
 	// whether it was active already. It gives what the run screen says while a
 	// model works, and what is said when the screen is closed.
 	told func(input json.RawMessage, joined bool) (progress, lasts string)
+	// goOn, when set, is the command that goes on after a run whose model turn
+	// gave nothing, or "" where its result does not say; wentOn is told it.
+	goOn   func(centurion.Info) string
+	wentOn *string
 }
 
 // signals ends the context on an interrupt.
@@ -459,7 +463,14 @@ func (r runCommand) show(ctx context.Context, c *centurion.Centurion, run shownR
 			// itself, of the step that was not drawn.
 			_, info := source.End()
 			if facts := factsOf(info); facts.Failed != nil {
-				fmt.Fprintf(errw, "forma: %s failed: %s. %s\n", r.word, facts.why(), facts.next())
+				command := ""
+				if r.goOn != nil {
+					command = r.goOn(info)
+				}
+				if r.wentOn != nil {
+					*r.wentOn = command
+				}
+				fmt.Fprintf(errw, "forma: %s failed: %s. %s\n", r.word, facts.why(), facts.nextWith(command))
 				return ExitProblems
 			}
 			return ExitOK

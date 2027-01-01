@@ -4,6 +4,7 @@ Centurion (standin_centurion.py). No Centurion is needed and no model is called.
 """
 import hashlib
 import json
+import re
 import os
 from pathlib import Path
 import shutil
@@ -82,6 +83,9 @@ class Start(Project):
     def test_queue_starts_one_registration_for_whichever_project(self):
         daemon = self.serve()
         _, mine, out = self.start("queue")
+        # A project folder, where a move is a commit: the run is given the name and the email.
+        who, = json.loads(mine.pop("git")).items()
+        self.assertEqual(str(self.demo.folder), who[0])
         self.assertEqual({"project": str(self.demo.folder), "forma": self.program}, mine)
         self.assertIn("Queue waits for your answer.", out)
         _, other, _ = self.start("queue", "--project", str(self.beside))
@@ -361,7 +365,7 @@ class ModelFailed(Project):
                 ("rate_limited", None, "rate limit"),
                 ("invalid_output", "schema_unmet", "the model's replies could not be used"),
                 ("completed", None, "the model's replies could not be used"),
-                ("lost", None, "the turn did not finish"))):
+                ("lost", None, "the turn was lost"))):
             with self.subTest(outcome):
                 self.setUp()
                 ran = self.shown("intake", self.intake_result(model_failed=turn(outcome, reason)), "Cost: 3.00 USD")
@@ -384,6 +388,20 @@ class ModelFailed(Project):
         ran = self.shown("intake", self.intake_result(), "Cost: 3.00 USD of at most 3.00.", code=0)
         self.assertIn("Intake is done.", ran.stdout)
 
+    def test_an_intake_says_one_command_to_go_on_which_keeps_the_limit(self):
+        ran = self.shown("intake", self.intake_result(cost_usd=2, unknown_usd=2, max_cost_usd=5,
+                                                      project=str(self.demo.folder), model_failed=turn("lost")),
+                         "Cost: unknown, at most 2.00 USD of at most 5.00.")
+        self.assertIn("forma: intake failed: the turn was lost", ran.stderr)
+        self.assertIn("To go on: forma intake --project demo --max-cost 3.00\n", ran.stderr)
+        self.assertNotIn("the command again", ran.stderr)
+
+    def test_a_limit_that_is_used_up_is_said_to_be(self):
+        ran = self.shown("intake", self.intake_result(unknown_usd=3, project=str(self.demo.folder),
+                                                      model_failed=turn("lost")), "at most 3.00 USD")
+        self.assertIn("The limit of 3.00 USD is used up. To go on with a new one: "
+                      "forma intake --project demo --max-cost 3.00\n", ran.stderr)
+
     def test_a_started_intake_ends_with_1_and_project_start_says_how_to_go_on(self):
         daemon = self.serve()
         running = subprocess.Popen([self.demo.forma, "project", "start", "a till"], cwd=self.desk(), env=self.env,
@@ -393,12 +411,17 @@ class ModelFailed(Project):
         while not daemon.runs and running.poll() is None and time.monotonic() < deadline:
             time.sleep(0.05)
         run, = daemon.runs
-        daemon.end(run, "completed", result=self.intake_result(unknown_usd=3, model_failed=turn("invalid_output",
-                                                                                                "invalid_stdout")))
+        made = next(p for p in (self.tmp / "forma-home/projects").iterdir() if p.name == "desk")
+        daemon.end(run, "completed", result=self.intake_result(
+            cost_usd=2, unknown_usd=2, max_cost_usd=10, project=str(made),
+            model_failed=turn("invalid_output", "invalid_stdout")))
         out, errors = running.communicate(timeout=60)
         self.assertEqual(1, running.returncode, out + errors)
         self.assertIn("forma: intake failed: the model's program ended with an error", errors)
-        self.assertIn("to go on: forma intake --project desk", errors)
+        # Both lines name the one command, with what is left of the limit.
+        command = "forma intake --project desk --max-cost 8.00\n"
+        self.assertEqual(2, errors.count(command), errors)
+        self.assertNotIn("run the command again", errors)
 
     def desk(self):
         folder = self.tmp / "desk"
@@ -429,15 +452,31 @@ class ModelFailed(Project):
 class AfterIntake(Project):
     """What comes next is told when an intake ends."""
 
-    def ended(self, folder):
-        self.serve()
+    def ended(self, folder, **more):
+        if not getattr(self, "daemon", None):
+            self.serve()
         self.daemon.runs["r"] = {"bundle": "intake", "input": {}, "status": "running", "gates": [], "events": [],
                                  "result": None, "error": None, "step": None}
         self.daemon.end("r", "completed", result={"change_sets": [], "not_committed": [], "left": [], "waiting": [],
-                                                  "cost_usd": 0.1, "max_cost_usd": 3, "project": str(folder)})
+                                                  "cost_usd": 0.1, "max_cost_usd": 3, "project": str(folder), **more})
         ran = self.forma("intake", "--run", "r", cwd=self.tmp)
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
         return ran.stdout
+
+    def test_a_move_that_was_refused_is_named_with_the_command_that_keeps_the_answer(self):
+        self.serve()
+        self.daemon.runs["r"] = {"bundle": "queue", "input": {}, "status": "running", "gates": [], "events": [],
+                                 "result": None, "error": None, "step": None}
+        folder = str(self.demo.folder)
+        self.daemon.end("r", "completed", result={
+            "moved": [], "left": [], "changed": [], "waiting": [], "oversized": [], "not_committed": [],
+            "specs_left": [], "project": folder, "failed": [
+                {"id": "Q-1", "error": "a merge is in progress", "status": "answered", "choice": "a year's worth",
+                 "hash": "abc123"}]})
+        ran = self.forma("queue", "--run", "r", cwd=self.tmp)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("forma record --commit --if-hash abc123 --answer 'a year'\\''s worth' %s Q-1 answered" % folder,
+                      ran.stdout)
 
     def open_questions(self, folder):
         return sum(m["kind"] == "question" and m.get("status") == "open" for m in tools.manifests(str(folder)).values())
@@ -459,6 +498,55 @@ class AfterIntake(Project):
         self.assertIn("%d open question%s in the design. To answer %s: forma queue --project demo\n" %
                       ((count, "", "it") if count == 1 else (count, "s", "them")), said)
         self.assertIn("The design: forma project open demo, or the folder %s\n" % (folder / "graph"), said)
+
+    def test_what_keeps_the_design_from_being_green_is_said_with_the_command_that_closes_it(self):
+        folder = self.demo.folder
+        product = next(i for i, m in tools.manifests(str(folder)).items() if m["kind"] == "product")
+        self.bare_library(folder, product)
+        said = self.ended(folder)
+        self.assertIn("Specs that are missing or stale. To write them: forma spec --commit %s\n" % folder, said)
+        self.assertIn("To list them: forma green %s\n" % folder, said)
+        self.assertIn("forma:gap-check", said)
+        self.assertNotIn("The design is green", said)
+        self.demo.run("spec", str(folder))
+        self.assertNotIn("forma spec", self.ended(folder))
+
+    def bare_library(self, folder, product):
+        """A library with nothing to check it, the gap no-evals, and with no spec written."""
+        system, library = "SYS-01a27f60-0000-7000-8000-0000000000f1", "LIB-01a27f60-0000-7000-8000-0000000000f2"
+        for ident, kind, name, parent in ((system, "system", "bare", product), (library, "library", "part", system)):
+            (folder / "graph" / ident).mkdir()
+            (folder / "graph" / ident / "node.json").write_text(json.dumps(
+                {"forma": "node", "version": 1, "id": ident, "kind": kind, "name": name, "parent": parent, "files": []}))
+
+    def test_a_spec_a_person_wrote_is_named(self):
+        folder = self.demo.folder
+        mine = folder / "generated/specs/my-notes.md"
+        mine.parent.mkdir(parents=True, exist_ok=True)
+        mine.write_text("my notes\n")
+        said = self.ended(folder, specs_left=["generated/specs/my-notes.md"])
+        self.assertIn("generated/specs/my-notes.md", said)
+        # No command that is named writes over or removes the file: the person moves it first.
+        self.assertIn("Move it out of generated/specs to keep it; then forma spec --commit %s writes what is "
+                      "missing.\n" % folder, said)
+        self.assertNotIn("writes over", said)
+        for command in re.findall(r"forma spec [^\n]*?%s" % re.escape(str(folder)), said):
+            self.assertIn("--commit", command)
+
+    def test_queue_ends_with_the_same_and_says_that_an_answer_binds_no_build(self):
+        self.serve()
+        folder = self.demo.folder
+        self.daemon.runs["q"] = {"bundle": "queue", "input": {}, "status": "running", "gates": [], "events": [],
+                                 "result": None, "error": None, "step": None}
+        self.daemon.end("q", "completed", result={
+            "moved": [{"id": "Q-1", "status": "answered"}], "left": [], "changed": [], "failed": [], "waiting": [],
+            "oversized": [], "not_committed": ["x is answered and may not be committed: why"], "specs_left": [],
+            "project": str(folder)})
+        ran = self.forma("queue", "--run", "q", cwd=self.tmp)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("NOT COMMITTED: x is answered", ran.stdout)
+        self.assertIn("only a decision binds what is built; the forma:steer skill writes one.", ran.stdout)
+        self.assertIn("The design: forma project open demo", ran.stdout)
 
     def test_a_graph_beside_code_is_named_by_its_folder(self):
         said = self.ended(self.beside)
