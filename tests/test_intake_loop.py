@@ -431,6 +431,26 @@ exec "$FORMA" "$@"
         self.assertEqual(1, len(proposals))
         return proposals.pop()
 
+    def test_the_gate_shows_each_check_and_names_the_nodes_with_none(self):
+        added = [{"op": "add", "node": "@ledger", "manifest": {
+            "kind": "library", "name": "ledger", "parent": "=music", "intent": "Keeps the count."}}]
+        replies = {"after-the-meeting": {moment: {**reply, "edits": reply["edits"] + added}
+                                         for moment, reply in SAVED["after-the-meeting"].items()}}
+        self.start("two-systems", replies)
+        summary = self.waits("approval-1")
+        checks = summary.split("\nChecks, what a build is held to:\n", 1)[1].split("\n\n", 1)[0].split("\n")
+        # What the drop does not say comes first, and each says which it is. A stated one has its words.
+        self.assertTrue(checks[0].startswith("- [inferred] "), checks)
+        self.assertTrue(any(line.startswith("- [stated] Adds evenings.calendar invariants[1]: ") for line in checks), checks)
+        self.assertIn('  line 6: "the calendar shows who said no at once"', checks)
+        self.assertTrue(any("look-before-buying accept[0]" in line for line in checks), checks)
+        self.assertIn("\nNo check yet on: music.ledger. ", summary)
+        for words in ("reject with a note", "forma:gap-check"):
+            self.assertIn(words, summary.split("\nNo check yet on: ", 1)[1].split("\n", 1)[0])
+        # The note is the person's to give: no turn is taken for it by itself. This drop has two, its first reply and
+        # the one that mends it.
+        self.assertEqual(2, len(self.tasks()))
+
     def test_an_approved_change_set_is_applied_whole(self):
         self.start("two-systems")
         summary = self.waits("approval-1")
@@ -662,7 +682,7 @@ exec "$FORMA" "$@"
         self.assertLess(short, summary.index("Inferred, not in the drop:"))
         for words in ("- Adds system counter: Takes money at the counter.", "- Adds library counter.book: Keeps every sale."):
             self.assertIn(words, summary[short:summary.index("Inferred, not in the drop:")])
-        for words in ("- Adds counter.book intent: Keeps every sale.", "- Adds counter.book exposes[0]: ", "Stated in the drop:"):
+        for words in ("- Adds counter.book intent: Keeps every sale.", "- [inferred] Adds counter.book exposes[0]: ", "Stated in the drop:"):
             self.assertIn(words, summary)
         self.assertNotIn("Not shown here", summary)
         self.say("approve", "approval-1")

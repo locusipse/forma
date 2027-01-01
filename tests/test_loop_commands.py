@@ -519,6 +519,15 @@ class AfterIntake(Project):
             (folder / "graph" / ident / "node.json").write_text(json.dumps(
                 {"forma": "node", "version": 1, "id": ident, "kind": kind, "name": name, "parent": parent, "files": []}))
 
+    def test_the_parts_with_no_check_are_named(self):
+        folder = self.demo.folder
+        product = next(i for i, m in tools.manifests(str(folder)).items() if m["kind"] == "product")
+        self.bare_library(folder, product)
+        said = self.ended(folder)
+        line, = [line for line in said.split("\n") if line.strip().startswith("Parts with no check:")]
+        for words in ("bare", "bare.part", "forma:gap-check"):
+            self.assertIn(words, line)
+
     def test_a_spec_a_person_wrote_is_named(self):
         folder = self.demo.folder
         mine = folder / "generated/specs/my-notes.md"

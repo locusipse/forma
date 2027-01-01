@@ -68,6 +68,9 @@ type Item struct {
 	First int    `json:"first,omitempty"`
 	Last  int    `json:"last,omitempty"`
 	Words string `json:"words,omitempty"`
+	// Check is set on a part that a build can be held to: an accept line, an
+	// invariant, or what is exposed with a promise or a budget.
+	Check bool `json:"check,omitempty"`
 }
 
 // A Span is some lines of a drop, from 1.
@@ -624,7 +627,8 @@ func partsOf(n *Node) ([]field, error) {
 // their own.
 func compareParts(g *Graph, n *Node, key string, was, now json.RawMessage) []Item {
 	item := func(part, does string, v json.RawMessage) Item {
-		return Item{Node: n.ID, Name: n.Path, Part: part, Does: does, Value: g.say(key, v)}
+		return Item{Node: n.ID, Name: n.Path, Part: part, Does: does, Value: g.say(key, v),
+			Check: does != OpRemove && isCheck(key, v)}
 	}
 	var before, after []json.RawMessage
 	_ = json.Unmarshal(was, &before)
@@ -659,6 +663,18 @@ func compareParts(g *Graph, n *Node, key string, was, now json.RawMessage) []Ite
 		}
 	}
 	return out
+}
+
+// isCheck reports whether an entry of a key is something to hold a build to.
+func isCheck(key string, raw json.RawMessage) bool {
+	switch key {
+	case "accept", "invariants":
+		return true
+	case "exposes":
+		var x Exposure
+		return json.Unmarshal(raw, &x) == nil && (x.Promise != "" || x.Budget != nil)
+	}
+	return false
 }
 
 // plain is a value in one spelling, whatever its spacing and the order of its

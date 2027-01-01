@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -360,5 +361,40 @@ func TestProposeEditsSaysWhatItReplacesAndAnswers(t *testing.T) {
 	set["statements"] = []any{}
 	if code, _, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", dir); code != ExitOK {
 		t.Errorf("a removal with empty fields: %s", errw)
+	}
+}
+
+// A change set says which of its parts are checks, and which nodes it adds with
+// none: no accept, invariant, budget or promise.
+func TestProposeEditsNamesTheChecksAndTheNodesWithNone(t *testing.T) {
+	dir, set := drafted(t)
+	engine := idOf(t, dir, "engine")
+	set["edits"] = append(set["edits"].([]any),
+		edit{"op": "add", "node": "@bare", "manifest": edit{"kind": "library", "name": "bare", "parent": engine, "intent": "Bare."}},
+		edit{"op": "add", "node": "@kept", "manifest": edit{"kind": "library", "name": "kept", "parent": engine, "intent": "Kept.",
+			"invariants": []any{"Nothing is lost."},
+			"exposes":    []any{edit{"names": []any{"count"}, "promise": "The count is right."}, edit{"names": []any{"open"}}}}})
+	code, out, errw := run("propose", "--edits", editsFile(t, set), "--from", "talk", "--json", dir)
+	if code != ExitOK {
+		t.Fatalf("exit %d %s", code, errw)
+	}
+	var a proposed
+	if err := json.Unmarshal([]byte(out), &a); err != nil {
+		t.Fatal(err)
+	}
+	var checks []string
+	for _, it := range a.Report.Items {
+		if it.Check {
+			checks = append(checks, it.Name+" "+it.Part)
+		}
+	}
+	slices.Sort(checks)
+	want := []string{"engine.kept exposes[0]", "engine.kept invariants[0]", "engine.math.vector invariants[0]"}
+	if !slices.Equal(checks, want) {
+		t.Errorf("checks: %q", checks)
+	}
+	// A decision and a question need none.
+	if !slices.Equal(a.Report.Unchecked, []string{"engine.bare"}) {
+		t.Errorf("unchecked: %q", a.Report.Unchecked)
 	}
 }

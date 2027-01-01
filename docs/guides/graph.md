@@ -1703,6 +1703,10 @@ marked:
   words, which the program looks for in those lines;
 - `inferred` otherwise.
 
+An item that a build can be held to, an accept line, an invariant or an exposed
+term with a promise or a budget, has `check` set, and `unchecked` names the nodes
+the edits add that have none (`no-evals`).
+
 The marks are in the report and not in the nodes. Lines of the drop that no
 statement names are listed on it as `unplaced`.
 

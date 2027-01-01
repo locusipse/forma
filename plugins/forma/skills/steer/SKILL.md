@@ -118,6 +118,14 @@ Read the drop as a whole, then place what it says:
   the old one superseded.
 - Fill in what a node needs to be usable, such as the `accept` of a feature.
   The author is shown which parts the drop did not state.
+- Give every node you add, a record or an `outside` node apart, a check: an
+  `accept` entry on a feature, else an entry of `invariants` or a `promise` on
+  what it exposes. A check is something an observer could see hold or fail.
+  Take it from the drop's own words where they say it, and give it a statement.
+  Where they say none, write the check you judge is meant and give it no
+  statement: the author is shown it as inferred and decides. Never write a check
+  that only says the node's name, title or intent over again: leave the node
+  without one instead, and the program names it to the author.
 - Leave out what has no place in the graph. The program lists the lines that no
   statement names, and the author reads them.
 

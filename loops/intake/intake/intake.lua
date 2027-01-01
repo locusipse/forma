@@ -246,23 +246,15 @@ local function summary_of(drop, made)
   }
 
   local rows, stated = {}, 0
-  local spans = made.unplaced or {}
-  if #spans > 0 then
-    rows[#rows + 1] = "\nLines of the drop it did not use:"
-    for _, span in ipairs(spans) do
-      rows[#rows + 1] = cut(quoted(drop, span), MAX_ITEM_BYTES)
-    end
-  end
-  -- What was made up comes first: it is what a person has to judge.
-  for _, mark in ipairs({ "inferred", "stated" }) do
-    local first = true
+  -- The checks come first, whatever is cut: a build is held to them. Among them and among the rest, what was made up
+  -- comes first: it is what a person has to judge.
+  local function part_rows(checks, mark, title, tag)
     for _, item in ipairs(made.report.items or {}) do
-      if item.mark == mark then
-        if first then
-          rows[#rows + 1] = mark == "inferred" and "\nInferred, not in the drop:" or "\nStated in the drop:"
-          first = false
+      if (item.check == true) == checks and item.mark == mark then
+        if title ~= nil then
+          rows[#rows + 1], title = title, nil
         end
-        local row = cut(one_line("- " .. VERB[item.does] .. " " .. item.name .. " " .. item.part .. ": " .. item.value),
+        local row = cut(one_line("- " .. tag .. VERB[item.does] .. " " .. item.name .. " " .. item.part .. ": " .. item.value),
           MAX_ITEM_BYTES)
         if mark == "stated" then
           -- Cut on its own, so that a long part never hides the words it is judged by.
@@ -273,7 +265,30 @@ local function summary_of(drop, made)
       end
     end
   end
+  for _, item in ipairs(made.report.items or {}) do
+    if item.check then
+      rows[#rows + 1] = "\nChecks, what a build is held to:"
+      break
+    end
+  end
+  part_rows(true, "inferred", nil, "[inferred] ")
+  part_rows(true, "stated", nil, "[stated] ")
+  local spans = made.unplaced or {}
+  if #spans > 0 then
+    rows[#rows + 1] = "\nLines of the drop it did not use:"
+    for _, span in ipairs(spans) do
+      rows[#rows + 1] = cut(quoted(drop, span), MAX_ITEM_BYTES)
+    end
+  end
+  part_rows(false, "inferred", "\nInferred, not in the drop:", "")
+  part_rows(false, "stated", "\nStated in the drop:", "")
   head[#head + 1] = "Parts: " .. stated .. " stated in the drop, " .. #(made.report.items or {}) - stated .. " inferred."
+  local unchecked = made.report.unchecked or {}
+  if #unchecked > 0 then
+    head[#head + 1] = "No check yet on: " .. cut(one_line(table.concat(unchecked, ", ")), 1000) .. ". To give one, reject "
+      .. "with a note that says what must hold and run forma intake again; or approve, and the forma:gap-check skill "
+      .. "proposes one."
+  end
 
   local room = MAX_GATE_BYTES - #table.concat(head, "\n") - #table.concat(foot, "\n") - 100
   -- Before the fields, what each node is. It takes the room that the fields leave, or a quarter when they do not fit.
