@@ -82,6 +82,9 @@ class Start(Project):
     def test_queue_starts_one_registration_for_whichever_project(self):
         daemon = self.serve()
         _, mine, out = self.start("queue")
+        # A project folder, where a move is a commit: the run is given the name and the email.
+        who, = json.loads(mine.pop("git")).items()
+        self.assertEqual(str(self.demo.folder), who[0])
         self.assertEqual({"project": str(self.demo.folder), "forma": self.program}, mine)
         self.assertIn("Queue waits for your answer.", out)
         _, other, _ = self.start("queue", "--project", str(self.beside))
@@ -429,12 +432,13 @@ class ModelFailed(Project):
 class AfterIntake(Project):
     """What comes next is told when an intake ends."""
 
-    def ended(self, folder):
-        self.serve()
+    def ended(self, folder, **more):
+        if not getattr(self, "daemon", None):
+            self.serve()
         self.daemon.runs["r"] = {"bundle": "intake", "input": {}, "status": "running", "gates": [], "events": [],
                                  "result": None, "error": None, "step": None}
         self.daemon.end("r", "completed", result={"change_sets": [], "not_committed": [], "left": [], "waiting": [],
-                                                  "cost_usd": 0.1, "max_cost_usd": 3, "project": str(folder)})
+                                                  "cost_usd": 0.1, "max_cost_usd": 3, "project": str(folder), **more})
         ran = self.forma("intake", "--run", "r", cwd=self.tmp)
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
         return ran.stdout
@@ -459,6 +463,46 @@ class AfterIntake(Project):
         self.assertIn("%d open question%s in the design. To answer %s: forma queue --project demo\n" %
                       ((count, "", "it") if count == 1 else (count, "s", "them")), said)
         self.assertIn("The design: forma project open demo, or the folder %s\n" % (folder / "graph"), said)
+
+    def test_what_keeps_the_design_from_being_green_is_said_with_the_command_that_closes_it(self):
+        folder = self.demo.folder
+        product = next(i for i, m in tools.manifests(str(folder)).items() if m["kind"] == "product")
+        self.bare_library(folder, product)
+        said = self.ended(folder)
+        self.assertIn("Specs that are missing or stale. To write them: forma spec %s\n" % folder, said)
+        self.assertIn("To list them: forma green %s\n" % folder, said)
+        self.assertIn("forma:gap-check", said)
+        self.assertNotIn("The design is green", said)
+        self.demo.run("spec", str(folder))
+        self.assertNotIn("forma spec", self.ended(folder))
+
+    def bare_library(self, folder, product):
+        """A library with nothing to check it, the gap no-evals, and with no spec written."""
+        system, library = "SYS-01a27f60-0000-7000-8000-0000000000f1", "LIB-01a27f60-0000-7000-8000-0000000000f2"
+        for ident, kind, name, parent in ((system, "system", "bare", product), (library, "library", "part", system)):
+            (folder / "graph" / ident).mkdir()
+            (folder / "graph" / ident / "node.json").write_text(json.dumps(
+                {"forma": "node", "version": 1, "id": ident, "kind": kind, "name": name, "parent": parent, "files": []}))
+
+    def test_a_spec_a_person_wrote_is_named(self):
+        said = self.ended(self.demo.folder, specs_left=["generated/specs/mine.md"])
+        self.assertIn("generated/specs/mine.md", said)
+        self.assertIn("writes over it", said)
+
+    def test_queue_ends_with_the_same_and_says_that_an_answer_binds_no_build(self):
+        self.serve()
+        folder = self.demo.folder
+        self.daemon.runs["q"] = {"bundle": "queue", "input": {}, "status": "running", "gates": [], "events": [],
+                                 "result": None, "error": None, "step": None}
+        self.daemon.end("q", "completed", result={
+            "moved": [{"id": "Q-1", "status": "answered"}], "left": [], "changed": [], "failed": [], "waiting": [],
+            "oversized": [], "not_committed": ["x is answered and may not be committed: why"], "specs_left": [],
+            "project": str(folder)})
+        ran = self.forma("queue", "--run", "q", cwd=self.tmp)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("NOT COMMITTED: x is answered", ran.stdout)
+        self.assertIn("only a decision binds what is built", ran.stdout)
+        self.assertIn("The design: forma project open demo", ran.stdout)
 
     def test_a_graph_beside_code_is_named_by_its_folder(self):
         said = self.ended(self.beside)

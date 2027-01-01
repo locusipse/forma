@@ -187,8 +187,11 @@ makes one change set of each for you to accept or send back:
    applied, your reason is kept on the proposal and the drop is `new` again: the
    next run reads the reason.
 
-When it ends, the command says how many questions of the graph are open, the
-`forma queue` command that takes them and where the design is.
+When it ends, and when a queue ends, the command says what is open in the graph,
+as `forma green` finds it, with the command that closes each thing: `forma
+queue` for the open questions, `forma spec` for specs that are missing or stale.
+No command closes a mechanical gap: `forma green` lists them and the gap-check
+skill proposes edits. Then it says where the design is.
 
 In a [Forma project folder](../docs/guides/projects.md) step 6 also commits the
 change, under your git name and email. A step has an empty home, so they are

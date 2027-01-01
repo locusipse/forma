@@ -334,6 +334,10 @@ type queueResult struct {
 	Failed    []struct{ ID, Error string }
 	Waiting   []string `json:"waiting"`
 	Oversized []string `json:"oversized"`
+
+	NotCommitted []string `json:"not_committed"`
+	SpecsLeft    []string `json:"specs_left"`
+	Project      string   `json:"project"` // the folder of the graph
 }
 
 func queueWords(state etui.State, info centurion.Info) (string, string) {
@@ -357,6 +361,16 @@ func queueWords(state etui.State, info centurion.Info) (string, string) {
 	}
 	count("Waiting for another run", result.Waiting)
 	count("Too long for a run", result.Oversized)
+	for _, n := range result.NotCommitted {
+		lines = append(lines, "NOT COMMITTED: "+n)
+	}
+	for _, m := range result.Moved {
+		if m.Status == arch.StatusAnswered {
+			lines = append(lines, "An answer is kept on its question and is in no spec: only a decision binds what is built.")
+			break
+		}
+	}
+	lines = append(lines, whatNext(result.Project, result.SpecsLeft)...)
 	return strings.Join(lines, "\n"), ""
 }
 
@@ -368,6 +382,7 @@ type intakeResult struct {
 		Error  string `json:"error"`
 	} `json:"change_sets"`
 	NotCommitted []string `json:"not_committed"`
+	SpecsLeft    []string `json:"specs_left"`
 	Left         []struct {
 		Drop  string `json:"drop"`
 		State string `json:"state"`
@@ -412,14 +427,16 @@ func intakeWords(state etui.State, info centurion.Info) (string, string) {
 		lines = append(lines, "Waiting for another run: "+strings.Join(result.Waiting, ", "))
 	}
 	lines = append(lines, costLine(result.Cost, result.Unknown, result.MaxCost))
-	lines = append(lines, whatNext(result.Project)...)
+	lines = append(lines, whatNext(result.Project, result.SpecsLeft)...)
 	return strings.Join(lines, "\n"), ""
 }
 
-// whatNext says what waits for a person in the graph of this folder after an
-// intake, and where the design is. A result of an earlier version of the
-// workflow names no folder, and a graph that cannot be read is left out.
-func whatNext(folder string) []string {
+// whatNext says what is open in the graph of this folder after an intake or a
+// queue, with the command that closes each thing, and where the design is.
+// left are the specs the run did not write because a person had. A result of an
+// earlier version of a workflow names no folder, and a graph that cannot be
+// read is left out.
+func whatNext(folder string, left []string) []string {
 	if folder == "" {
 		return nil
 	}
@@ -431,10 +448,13 @@ func whatNext(folder string) []string {
 	if err != nil {
 		return nil
 	}
-	open := 0
+	questions, changes := 0, 0
 	for _, n := range g.Nodes {
-		if n.Kind == "question" && n.Manifest.Status == arch.StatusOpen {
-			open++
+		switch {
+		case n.Kind == "question" && n.Manifest.Status == arch.StatusOpen:
+			questions++
+		case n.Kind == "proposal" && n.Manifest.Status == arch.StatusOpen:
+			changes++
 		}
 	}
 	name, look := folder, "the folder "+dir
@@ -447,12 +467,44 @@ func whatNext(folder string) []string {
 		}
 	}
 	queue := formaRun("queue --project " + project.ShellWord(name))
+	at := project.ShellWord(folder)
 	var lines []string
 	switch {
-	case open == 1:
+	case questions == 1:
 		lines = append(lines, "1 open question in the design. To answer it: "+queue)
-	case open > 1:
-		lines = append(lines, fmt.Sprintf("%d open questions in the design. To answer them: %s", open, queue))
+	case questions > 1:
+		lines = append(lines, fmt.Sprintf("%d open questions in the design. To answer them: %s", questions, queue))
+	}
+	if changes > 0 {
+		lines = append(lines, fmt.Sprintf("Proposed changes that wait for your decision: %d. To see them: %s",
+			changes, formaRun("query record "+at)))
+	}
+	green, err := greenOf(folder, "")
+	if err == nil {
+		missing := green.Missing
+		if len(missing.Errors) > 0 {
+			lines = append(lines, "The graph has errors. To list them: "+formaRun("lint "+at))
+		}
+		if n := len(missing.Gaps); n > 0 {
+			lines = append(lines, fmt.Sprintf("Gaps that keep the design from being green: %d. No forma command closes one: "+
+				"the forma:gap-check skill proposes edits. To list them: %s", n, formaRun("green "+at)))
+		}
+		unwritten := 0
+		for _, spec := range missing.Specs {
+			if !slices.Contains(left, spec.Path) {
+				unwritten++
+			}
+		}
+		if unwritten > 0 {
+			lines = append(lines, fmt.Sprintf("Specs that are missing or stale. To write them: %s", formaRun("spec "+at)))
+		}
+	}
+	if len(left) > 0 {
+		lines = append(lines, "Left as it is, because forma did not write what it holds: "+strings.Join(left, ", ")+". "+
+			formaRun("spec "+at)+" writes over it.")
+	}
+	if err == nil && green.Green && changes == 0 {
+		lines = append(lines, "The design is green: nothing in it is open.")
 	}
 	return append(lines, "The design: "+look)
 }
