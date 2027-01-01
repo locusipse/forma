@@ -147,7 +147,9 @@ func greenOf(root, ref string) (greenReport, error) {
 	for _, row := range snap.Gaps {
 		// A gap of a file of no node is every cluster's.
 		owner, _, _ := strings.Cut(row.File, "/")
-		if g.ByID(owner) == nil || in[owner] {
+		// No library of patterns is built, so there is none to follow: lint
+		// warns of a node without one, and it is not held against it here.
+		if row.Code != "no-pattern" && (g.ByID(owner) == nil || in[owner]) {
 			report.Missing.Gaps = append(report.Missing.Gaps, greenGap{row.File, row.Line, row.Col, row.Code, row.Msg})
 		}
 	}

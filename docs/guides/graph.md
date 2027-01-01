@@ -1360,7 +1360,8 @@ Says whether a cluster, a node and all under it (for a feature, the units it
 lands on too), is ready to be built from:
 
 - `forma query gaps` finds nothing on its nodes. A gap in a file that belongs to
-  no node counts for every cluster;
+  no node counts for every cluster. `no-pattern` does not count: no library of
+  patterns is built yet, so no node can be given one from it;
 - no open question or proposal is about one of its nodes, or written in one;
 - the spec of every unit in it is there and is what `forma spec` would write now.
 

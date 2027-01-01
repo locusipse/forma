@@ -106,3 +106,19 @@ func TestGreenOfTheWholeGraph(t *testing.T) {
 		t.Fatalf("the node: %+v", f.Node)
 	}
 }
+
+// No library of patterns is built, so no node can be given one: a node that
+// follows none is still warned of and does not keep the design from being green.
+func TestGreenDoesNotCountANodeWithNoPattern(t *testing.T) {
+	p, _ := designProject(t)
+	const id = "LIB-01a27f54-f150-72c9-a144-000000000006"
+	addDesignNode(t, p, id, "library", "plain", `,"invariants":["It is plain."]`)
+	replaceIn(t, filepath.Join(p.Dir, "graph", id, "node.json"), `,"pattern":{"name":"plain","version":"1"}`, "")
+	mustRun(t, "spec", p.Dir)
+	if out := mustRun(t, "lint", p.Dir); !strings.Contains(out, "no-pattern") {
+		t.Fatalf("lint: %s", out)
+	}
+	if code, out, _ := run("green", p.Dir, "plain"); code != ExitOK {
+		t.Fatalf("%d %s", code, out)
+	}
+}
