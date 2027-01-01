@@ -1706,10 +1706,12 @@ marked:
 An item that a build can be held to, an accept line, an invariant or an exposed
 term with a promise or a budget, has `check` set, and `unchecked` names the nodes
 the edits add, or leave, with none (`no-evals`). A statement on a whole key
-states no check: one on its entry does.
+states no check: one on its entry does. A removed check has no entry to name, so
+a key states it only where that removal is all the change does to the key.
 
 The marks are in the report and not in the nodes. Lines of the drop that no
-statement names are listed on it as `unplaced`.
+stated part names are listed on it as `unplaced`, also a line that only a
+statement names which states nothing.
 
 It refuses what `forma propose` refuses, words that are not in their lines, a
 statement about a part that did not change, and a new decision that no passage

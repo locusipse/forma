@@ -498,3 +498,27 @@ func TestProposeEditsShowsARemovedCheck(t *testing.T) {
 		t.Error(shown)
 	}
 }
+
+// A key states a removal only where the removal is all that happens to it: in a
+// replacement the words are about what comes, not about what goes.
+func TestAStatementOnAKeyStatesNoRemovalOfAReplacement(t *testing.T) {
+	dir := t.TempDir()
+	graph := testutil.WriteGraph(t, filepath.Join(dir, "graph"), testutil.System("app"), testutil.Lib("rule", "app"), testutil.Lib("term", "app"))
+	dropped(t, "--name", "talk", dir, writeText(t, "talk.md", "Refunds need two people.\n"))
+	words := "Refunds need two people."
+	set := map[string]any{"graph": readIntake(t, dir)["graph"], "name": "refunds", "text": "Refunds.", "undo": "cheap",
+		"edits": []any{
+			edit{"op": "change", "node": graph.ID("rule"), "manifest": edit{"invariants": []any{words}}},
+			edit{"op": "change", "node": graph.ID("term"), "manifest": edit{"exposes": []any{edit{"names": []any{"api"}}}}},
+		},
+		"statements": []any{
+			edit{"node": graph.ID("rule"), "part": "invariants", "first": 1, "last": 1, "words": words},
+			edit{"node": graph.ID("term"), "part": "exposes", "first": 1, "last": 1, "words": words},
+		}}
+	marks := proposedMarks(t, dir, set)
+	for _, part := range []string{"app.rule invariants", "app.term exposes"} {
+		if marks[part] != "inferred" {
+			t.Errorf("the removal of %s is %q", part, marks[part])
+		}
+	}
+}

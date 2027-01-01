@@ -472,12 +472,12 @@ func MarkItems(base, changed *Graph, labels Labels, said []Statement, text strin
 	if err != nil {
 		return nil, nil, err
 	}
-	// The checks that each key loses. The part of one names the key alone.
-	removed := map[place]int{}
+	// How many parts the change makes of each key. The part of a removed check
+	// names the key alone.
+	ofKey := map[place]int{}
 	for _, it := range items {
-		if it.Check && it.Does == OpRemove {
-			removed[place{it.Node, it.Part}]++
-		}
+		key, _, _ := strings.Cut(it.Part, "[")
+		ofKey[place{it.Node, key}]++
 	}
 	for i := range items {
 		it := &items[i]
@@ -488,8 +488,10 @@ func MarkItems(base, changed *Graph, labels Labels, said []Statement, text strin
 				hit[place{it.Node, part}] = true
 				// A check is what a build is judged by, and only a statement on
 				// that entry states it: one on a whole key would call stated
-				// whatever the model put under it.
-				if it.Check && (part != it.Part || removed[place{it.Node, part}] > 1) {
+				// whatever the model put under it. A removal has no entry to name,
+				// and its key states it only where it is all that happens there:
+				// else the words may be of what comes in its place.
+				if it.Check && (part != it.Part || it.Does == OpRemove && ofKey[place{it.Node, part}] > 1) {
 					continue
 				}
 				it.Mark, it.First, it.Last, it.Words = Stated, s.First, s.Last, s.Words
