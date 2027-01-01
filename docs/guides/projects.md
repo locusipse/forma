@@ -573,7 +573,9 @@ holds only the product node.
 Forma commits what it writes there: creating a project is one commit, and
 adding a repository, setting the version,
 [adding a link and moving a record](#commits) and accepting a proposal with a
-change are each another. A commit holds only the files Forma wrote, and for an
+change are each another, as are `forma record --commit`, by which a queue moves a
+record, and [`forma spec --commit`](graph.md#forma-spec---commit---json---git-json-dir).
+A commit holds only the files Forma wrote, and for an
 accepted change the proposal too, and the drop it was made from when the one
 thing changed in it is that proposing marked it `processed`. Other edits in the
 folder, staged or not, stay as they are. Recording a
