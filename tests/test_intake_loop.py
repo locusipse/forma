@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -548,6 +549,36 @@ exec '%s' "$@"
         self.assertEqual((4, 4), (result["cost_usd"], result["unknown_usd"]))
         self.assertEqual("the draft ended failed: two turns gave nothing usable; the last: invalid_output (invalid_stdout)",
                          result["left"][0]["why"])
+
+    def lose_a_turn(self):
+        """Start the run, and end it while its first model turn is out, as a crash of the machine does."""
+        marker, host = self.tmp / "asked", self.tmp / "slow-claude"
+        host.write_text("#!/bin/sh\n[ \"$1\" = --version ] && { echo '2.1.339 (Claude Code)'; exit 0; }\n"
+                        "cat >/dev/null\n: > '%s'\nexec sleep 5\n" % marker, encoding="utf-8")
+        host.chmod(0o755)
+        self.env["CENTURION_CLAUDE"] = str(host)
+        running = subprocess.Popen([self.program, "--database", str(self.database), "--daemon", "never", "delivery",
+                                    "start", self.bundle, "--input", self.start_input(), "--key", "run", "--wait",
+                                    "--local", "--timeout", "60"], env=self.env, cwd=self.tmp, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        deadline = time.monotonic() + 60
+        while not marker.exists() and running.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.05)
+        running.kill()
+        running.wait()
+        self.assertTrue(marker.exists(), "no turn was asked")
+        time.sleep(6)  # the stand-in ends by itself
+
+    def test_a_turn_lost_with_its_run_is_counted_at_its_own_limit_and_said_in_words(self):
+        self.start_with([("a", "is it so\n")], {})
+        self.lose_a_turn()
+        result = self.done()
+        self.assertEqual("lost", result["model_failed"]["outcome"], result)
+        # The one turn that was out may have cost its own limit, and the draft's other turn was never asked.
+        self.assertEqual((2, 2), (result["cost_usd"], result["unknown_usd"]), result)
+        why = result["left"][0]["why"]
+        self.assertIn("a model turn was lost", why)
+        self.assertNotIn("attempts", why)
 
     def test_the_command_a_gate_gives_for_the_whole_difference_runs_from_any_folder(self):
         self.start("two-systems")

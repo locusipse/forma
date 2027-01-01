@@ -565,8 +565,15 @@ class Loop(Runs):
         run = self.go_on()
         self.assertEqual("failed", run["status"], run)
         self.assertIn("two replies could not be used", json.dumps(run))
+        self.in_words(run)
         self.assertEqual([], json.loads(self.centurion("gate", "list", run["id"]).stdout)["gates"])
         self.assertEqual(set(), self.changed_nodes())
+
+    def in_words(self, run):
+        """What the run ends with is a sentence: no JSON object of a child is in it."""
+        message = run["error"]["message"]
+        for sign in ('{"', '"code"', "phase-0"):
+            self.assertNotIn(sign, message)
 
     def step(self, bundle, key, records, change, decisions=()):
         """One of the two model steps alone, on these records, answered from changed replies."""
@@ -740,6 +747,7 @@ class Loop(Runs):
         run = self.go_on()
         self.assertEqual("failed", run["status"], run)
         self.assertIn("it leaves out " + ident, json.dumps(run))
+        self.in_words(run)
         self.assertEqual([], json.loads(self.centurion("gate", "list", run["id"]).stdout)["gates"])
         self.assertEqual(set(), self.changed_nodes())
 

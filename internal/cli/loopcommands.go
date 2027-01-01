@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"os/signal"
 	"slices"
@@ -56,6 +57,39 @@ var intakeCommand = runCommand{
 		"record":  "keeping your decision",
 	},
 	progress: "a model is working on a drop",
+	goOn:     goOnIntake,
+}
+
+// goOnIntake is the command that takes up what an intake left, with what is left
+// of its limit: what was counted for a lost turn is spent.
+func goOnIntake(info centurion.Info) string {
+	var result intakeResult
+	if !resultOf(info, &result, func(r intakeResult) bool { return r.Project != "" }) || result.MaxCost <= 0 {
+		return ""
+	}
+	command := func(limit float64) string {
+		return formaRun(fmt.Sprintf("intake --project %s --max-cost %.2f", project.ShellWord(nameOfFolder(result.Project)), limit))
+	}
+	// Whole cents, and never more than is left.
+	left := math.Floor((result.MaxCost-result.Cost)*100+1e-6) / 100
+	if left < 0.05 {
+		return fmt.Sprintf("The limit of %.2f USD is used up. To go on with a new one: %s", result.MaxCost, command(result.MaxCost))
+	}
+	return "To go on: " + command(left)
+}
+
+// nameOfFolder is the name of the project whose folder this is, else the folder.
+func nameOfFolder(folder string) string {
+	h, err := project.DefaultHome()
+	if err != nil {
+		return folder
+	}
+	known, _, err := h.List()
+	at := slices.IndexFunc(known, func(p project.Project) bool { return sameProject(p.Dir, folder) })
+	if err != nil || at < 0 {
+		return folder
+	}
+	return known[at].Name
 }
 
 // graphAt is the folder of the graph that dir holds or is.
@@ -457,14 +491,9 @@ func whatNext(folder string, left []string) []string {
 			changes++
 		}
 	}
-	name, look := folder, "the folder "+dir
-	if h, err := project.DefaultHome(); err == nil {
-		known, _, err := h.List()
-		at := slices.IndexFunc(known, func(p project.Project) bool { return sameProject(p.Dir, folder) })
-		if err == nil && at >= 0 {
-			name = known[at].Name
-			look = formaRun("project open "+project.ShellWord(name)) + ", or " + look
-		}
+	name, look := nameOfFolder(folder), "the folder "+dir
+	if name != folder {
+		look = formaRun("project open "+project.ShellWord(name)) + ", or " + look
 	}
 	queue := formaRun("queue --project " + project.ShellWord(name))
 	at := project.ShellWord(folder)

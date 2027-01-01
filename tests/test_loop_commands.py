@@ -364,7 +364,7 @@ class ModelFailed(Project):
                 ("rate_limited", None, "rate limit"),
                 ("invalid_output", "schema_unmet", "the model's replies could not be used"),
                 ("completed", None, "the model's replies could not be used"),
-                ("lost", None, "the turn did not finish"))):
+                ("lost", None, "the turn was lost"))):
             with self.subTest(outcome):
                 self.setUp()
                 ran = self.shown("intake", self.intake_result(model_failed=turn(outcome, reason)), "Cost: 3.00 USD")
@@ -387,6 +387,20 @@ class ModelFailed(Project):
         ran = self.shown("intake", self.intake_result(), "Cost: 3.00 USD of at most 3.00.", code=0)
         self.assertIn("Intake is done.", ran.stdout)
 
+    def test_an_intake_says_one_command_to_go_on_which_keeps_the_limit(self):
+        ran = self.shown("intake", self.intake_result(cost_usd=2, unknown_usd=2, max_cost_usd=5,
+                                                      project=str(self.demo.folder), model_failed=turn("lost")),
+                         "Cost: unknown, at most 2.00 USD of at most 5.00.")
+        self.assertIn("forma: intake failed: the turn was lost", ran.stderr)
+        self.assertIn("To go on: forma intake --project demo --max-cost 3.00\n", ran.stderr)
+        self.assertNotIn("the command again", ran.stderr)
+
+    def test_a_limit_that_is_used_up_is_said_to_be(self):
+        ran = self.shown("intake", self.intake_result(unknown_usd=3, project=str(self.demo.folder),
+                                                      model_failed=turn("lost")), "at most 3.00 USD")
+        self.assertIn("The limit of 3.00 USD is used up. To go on with a new one: "
+                      "forma intake --project demo --max-cost 3.00\n", ran.stderr)
+
     def test_a_started_intake_ends_with_1_and_project_start_says_how_to_go_on(self):
         daemon = self.serve()
         running = subprocess.Popen([self.demo.forma, "project", "start", "a till"], cwd=self.desk(), env=self.env,
@@ -396,12 +410,17 @@ class ModelFailed(Project):
         while not daemon.runs and running.poll() is None and time.monotonic() < deadline:
             time.sleep(0.05)
         run, = daemon.runs
-        daemon.end(run, "completed", result=self.intake_result(unknown_usd=3, model_failed=turn("invalid_output",
-                                                                                                "invalid_stdout")))
+        made = next(p for p in (self.tmp / "forma-home/projects").iterdir() if p.name == "desk")
+        daemon.end(run, "completed", result=self.intake_result(
+            cost_usd=2, unknown_usd=2, max_cost_usd=10, project=str(made),
+            model_failed=turn("invalid_output", "invalid_stdout")))
         out, errors = running.communicate(timeout=60)
         self.assertEqual(1, running.returncode, out + errors)
         self.assertIn("forma: intake failed: the model's program ended with an error", errors)
-        self.assertIn("to go on: forma intake --project desk", errors)
+        # Both lines name the one command, with what is left of the limit.
+        command = "forma intake --project desk --max-cost 8.00\n"
+        self.assertEqual(2, errors.count(command), errors)
+        self.assertNotIn("run the command again", errors)
 
     def desk(self):
         folder = self.tmp / "desk"

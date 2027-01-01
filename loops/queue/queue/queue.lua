@@ -39,6 +39,16 @@ local function said(ran)
   return ran.stderr.text ~= "" and ran.stderr.text or "exit " .. tostring(ran.exit_status)
 end
 
+-- What a child run that failed said, which is a JSON object, as words.
+local function in_words(body)
+  local why = tostring(body)
+  local failure = string.sub(why, 1, 1) == "{" and json.decode(why) or {}
+  if type(failure.cause) == "table" and regex.find(tostring(failure.cause.message), "attempts are used up") ~= nil then
+    return "a model turn was lost: the run stopped before its answer came back, and it is not asked again by itself"
+  end
+  return type(failure.message) == "string" and failure.message or why
+end
+
 -- The records of `forma query record` and the decisions they name, or nil and what forma said.
 local function read_records(key, argv)
   local ran = forma(key, argv)
@@ -216,7 +226,7 @@ local briefs = {}
 for _, item in ipairs(items) do
   local status, body = workflow.child_result("briefs", item.key)
   if status ~= "completed" then
-    return wf.fail("brief_failed", "the briefs of " .. item.key .. " ended " .. status .. ": " .. tostring(body))
+    return wf.fail("brief_failed", "the briefs of " .. item.key .. " ended " .. status .. ": " .. in_words(body))
   end
   local done = json.decode(body)
   for _, each in ipairs(done.briefs) do

@@ -17,7 +17,7 @@ local QUESTIONS = "the steer skill's questions.json"
 -- The files the steer skill refers to, as `forma skill show` names them.
 local REFERENCES = { { "author" }, { "steer", "references/graph-format.md" } }
 -- A draft's run has two model turns of at most 2 USD each, and is not started on less than one turn can use.
-local DRAFT_BUDGET, LEAST_BUDGET = 4, 0.05
+local TURN_BUDGET, DRAFT_BUDGET, LEAST_BUDGET = 2, 4, 0.05
 local QUESTION = "accept-edits"
 local MAX_DROPS = 10
 -- How often one drop may be drafted: once, again with answers, and again after the program refused it.
@@ -407,13 +407,20 @@ local function draft(key, read, answers, refused, earlier)
     local why = tostring(body)
     local failure = string.sub(why, 1, 1) == "{" and json.decode(why) or {}
     -- A run whose cost is not known is taken to have cost all it was allowed.
+    why = failure.message or why
+    local key = type(failure.key) == "string" and failure.key or ""
+    local cause = type(failure.cause) == "table" and tostring(failure.cause.message) or ""
     if type(failure.cost_usd) == "number" then
       cost, unknown = cost + failure.cost_usd, unknown + (failure.unknown_usd or 0)
     else
-      cost, unknown = cost + budget, unknown + budget
+      -- The draft's first turn was out and nothing came after it: it may have cost its own limit and no more.
+      local lost = regex.find(key, [[turn-1$]]) ~= nil and math.min(TURN_BUDGET, budget) or budget
+      cost, unknown = cost + lost, unknown + lost
     end
     model_failed = failure.turn or { outcome = "lost" }
-    why = failure.message or why
+    if regex.find(cause, "attempts are used up") ~= nil then
+      why = "a model turn was lost: the run stopped before its answer came back, and it is not asked again by itself"
+    end
     return nil, "the draft ended " .. status .. ": " .. why
   end
   local done = json.decode(body)
