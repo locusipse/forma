@@ -548,7 +548,20 @@ for at, drop in ipairs(drops) do
   end
 end
 
+-- A build reads the specs: those that are missing or stale are written and committed, in a project folder. Not where
+-- a change could not be committed, which the person mends first.
+local specs_left = {}
+if users ~= nil and #not_committed == 0 then
+  local ran = forma("specs", as_the_person({ "spec", "--commit", "--json" }))
+  if ran.passed and not ran.stdout.truncated then
+    specs_left = json.decode(ran.stdout.text).left
+  else
+    not_committed[#not_committed + 1] = "the specs are not written: " .. said(ran)
+  end
+end
+
 return workflow.complete(json.encode({
+  specs_left = json.array(specs_left),
   project = input.project,
   change_sets = json.array(done),
   not_committed = not_committed,

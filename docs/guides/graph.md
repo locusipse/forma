@@ -132,7 +132,7 @@ as `{"ref", "superseded"}`; citing a decision that is superseded needs
 `"superseded": true` on the cite, or the citation is an `uncited-supersede`
 error. A record's status moves only with `forma record`, which writes that one
 value in `node.json` and leaves every other byte
-([below](#forma-record---by-ref---answer-option---notes-text---if-hash-hash-dir-ref-status)).
+([below](#forma-record---by-ref---answer-option---notes-text---if-hash-hash---commit-dir-ref-status)).
 
 Every node but a record may carry `"status": "parked"`. A parked node is left
 out of the build plan and of the projections, and it stays in the graph: a
@@ -1275,7 +1275,7 @@ its `requires` lines, however many lines name that unit, and a feature that
 requires no unit makes no change. A decision, a proposal and a question are
 not built.
 
-### `forma spec [dir]`
+### `forma spec [--commit [--json] [--git <json>]] [dir]`
 
 Writes `generated/specs/<dotted-name>.md` for every unit, such as
 `generated/specs/lending.loans.md`, and prints how many it wrote and how many
@@ -1284,6 +1284,13 @@ changed. A file whose bytes would not change is left alone. It removes the
 node that was renamed or deleted, and lists them; other files there stay. The
 same graph gives the same bytes: a spec holds no time and no hash of the graph,
 so a change to the graph changes only the specs it is about.
+
+`--commit`, for the graph of a [project folder](projects.md), also commits the
+specs, and writes over nothing a person wrote: a spec is written or removed only
+where it is missing, or holds what the program made of the graph as it stood
+when a commit last set the file, with no edit since. Any other is left as it is
+and named. `--json` answers with `written`, `removed`, `left` and, when it made
+one, `commit`. Intake and queue run it in a project folder.
 
 A spec holds, in this order:
 
@@ -1534,10 +1541,10 @@ zero-length: open (graph/Q-01a2a4d0-77a1-7e02-9b1c-2f5d0c9be114)
 The question is a new node folder under the product, as a drop and a proposal
 are. No other node changes. It is listed by `forma query queue` and
 `forma query record`, `forma green` is not green for a node it is about, and
-[`forma record --answer`](#forma-record---by-ref---answer-option---notes-text---if-hash-hash-dir-ref-status) answers it. It
+[`forma record --answer`](#forma-record---by-ref---answer-option---notes-text---if-hash-hash---commit-dir-ref-status) answers it. It
 makes no unit stale. The spec of a unit it is about, and of the units under
 such a node, lists it under Not decided, so that spec is stale until
-[`forma spec`](#forma-spec-dir) runs; one written while the question is open is
+[`forma spec`](#forma-spec---commit---json---git-json-dir) runs; one written while the question is open is
 stale again once it is answered. No question is part of the
 [graph's hash](#forma-results-dir-file), so results loaded before one is asked or
 answered stay current. The command does not commit, in a project folder either.
@@ -1700,7 +1707,7 @@ states. It also refuses when the graph is no longer the one the edits were made
 for. With `--json` a refusal is `{"refused": "edits" | "graph-changed", "why": "..."}`.
 The same edits given again answer with the proposal they made.
 
-### `forma record [--by <ref>] [--answer <option>] [--notes <text>] [--if-hash <hash>] [dir] <ref> <status>`
+### `forma record [--by <ref>] [--answer <option>] [--notes <text>] [--if-hash <hash>] [--commit] [dir] <ref> <status>`
 
 Moves a record to another status by rewriting its `status` in its
 `node.json`. `ref` is a name or an ID ending, as `forma id` takes. The moves are
@@ -1726,9 +1733,10 @@ Every other byte of the file stays as it was: the status is the one value
 rewritten, in quotes, beside the `supersededBy`, `answer` or `notes` that `--by`,
 `--answer` or `--notes` adds. After the write the program reads the
 graph again, and if the move left it with errors it puts the old file back and
-says so. It does not commit: the person commits. The one exception is an
-accepted change in a [project folder](projects.md#commits-in-a-project-folder),
-which Forma commits itself.
+says so. It does not commit: the person commits. The exceptions are in a
+[project folder](projects.md#commits-in-a-project-folder): an accepted change,
+which Forma commits itself, and a move with `--commit`, which commits the
+record's own files and no other.
 
 A decision that becomes `superseded` needs a `supersededBy`, which lint
 requires. `--by <ref>` names the decision that replaces it. Records that cite

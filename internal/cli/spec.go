@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -18,6 +19,11 @@ import (
 // not. dir is the project folder, where generated/ is written.
 func unitProject(command string, args []string, what string, errw io.Writer) (p graphProject, set *units.Set, hash string, code int, ok bool) {
 	fs := newFlags(command, "[dir]", errw)
+	return specUnits(fs, args, what, errw)
+}
+
+// specUnits is unitProject for a command with flags of its own, set in fs.
+func specUnits(fs *flag.FlagSet, args []string, what string, errw io.Writer) (p graphProject, set *units.Set, hash string, code int, ok bool) {
 	pos, code, ok := parse(fs, args)
 	if !ok {
 		return p, nil, "", code, false
@@ -52,11 +58,25 @@ func unitProject(command string, args []string, what string, errw io.Writer) (p 
 
 // runUnitSpecs writes the level four spec of every unit of the graph into
 // generated/specs/ of the project, and removes the spec files there that no
-// unit owns.
+// unit owns. With --commit it writes and commits only over what it wrote.
 func runUnitSpecs(args []string, out, errw io.Writer) int {
-	p, set, _, code, ok := unitProject("spec", args, "the specs are", errw)
+	fs := newFlags("spec", "[--commit [--json] [--git <json>]] [dir]", errw)
+	commit := fs.Bool("commit", false, "for a project folder: commit the specs written, and leave every spec that holds what this program did not write")
+	asJSON := fs.Bool("json", false, "with --commit: write the answer as JSON")
+	users := fs.String("git", "", gitUsage)
+	p, set, _, code, ok := specUnits(fs, args, "the specs are", errw)
 	if !ok {
 		return code
+	}
+	if *commit {
+		if err := gitUsers(*users); err != nil {
+			return fail(errw, err)
+		}
+		return commitSpecs(p.root, set, *asJSON, out, errw)
+	}
+	if *asJSON || *users != "" {
+		fmt.Fprintln(errw, "forma: --json and --git go with --commit")
+		return ExitUsage
 	}
 	dir := filepath.Join(p.root, filepath.FromSlash(units.SpecDir))
 	changed, removed, err := writeSpecs(p.root, set)

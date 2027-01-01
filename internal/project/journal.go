@@ -632,11 +632,16 @@ func Head(dir string) string {
 // FilesAtHead are the files under a path of a project folder as the last commit
 // holds them, by their paths in the folder.
 func FilesAtHead(dir, under string) (map[string][]byte, error) {
-	out := map[string][]byte{}
 	if !hasCommit(dir) {
-		return out, nil
+		return map[string][]byte{}, nil
 	}
-	list, err := quietGit(dir, "ls-tree", "-r", "-z", "--name-only", "HEAD", "--", under)
+	return FilesAt(dir, "HEAD", under)
+}
+
+// FilesAt are the files under a path of a project folder as a commit holds them.
+func FilesAt(dir, commit, under string) (map[string][]byte, error) {
+	out := map[string][]byte{}
+	list, err := quietGit(dir, "ls-tree", "-r", "-z", "--name-only", commit, "--", under)
 	if err != nil {
 		return nil, err
 	}
@@ -644,8 +649,9 @@ func FilesAtHead(dir, under string) (map[string][]byte, error) {
 		if file == "" {
 			continue
 		}
-		if out[file], err = headContent(dir, file); err != nil {
-			return nil, err
+		// not git(), which trims the line ends of what it reads
+		if out[file], err = GitCommand(dir, "cat-file", "blob", commit+":"+file).Output(); err != nil {
+			return nil, fmt.Errorf("git in %s: read %s of %s: %w", dir, file, commit, err)
 		}
 	}
 	return out, nil

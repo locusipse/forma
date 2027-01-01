@@ -18,7 +18,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loop_runs import LOOPS, ROOT, SKILLS, Runs, WithCenturion, beside, record_of, tree  # noqa: E402
+from loop_runs import LOOPS, ROOT, SKILLS, Runs, WithCenturion, as_a_person, beside, record_of, tree  # noqa: E402
 from evals import backlog, cases, grade, tools  # noqa: E402
 import offline  # noqa: E402
 
@@ -511,6 +511,46 @@ class Loop(Runs):
                          sorted(result["briefs"], key=lambda b: b["id"]))
         self.assertEqual([[ids["skip-when-wet"], ids["no-forecast"]], [ids["water-by-photo"]]],
                          [[r["id"] for r in g["records"]] for g in result["groups"]])
+
+    def in_a_project_folder(self):
+        """The graph of proposals as a project folder, with the person's identity in their git configuration alone."""
+        self.install(record.PROPOSALS)
+        as_a_person(self.env)
+        self.env["FORMA_HOME"] = str(self.tmp / "forma-home")
+        code = self.tmp / "code"
+        code.mkdir()
+        self.git(code, "init", "-q")
+        subprocess.run([str(self.forma), "project", "new", "--name", "garden", str(code)], env=self.env, check=True,
+                       capture_output=True)
+        folder, = (self.tmp / "forma-home/projects").iterdir()
+        shutil.rmtree(folder / "graph")
+        shutil.copytree(self.project / "graph", folder / "graph")
+        self.git(folder, "add", "-A")
+        self.git(folder, "commit", "-q", "-m", "a graph")
+        self.project, self.before, self.database = folder, tree(folder), self.tmp / "folder.db"
+        ran = subprocess.run([str(self.forma), "intake", "--start-input", str(folder)], env=self.env, capture_output=True,
+                             text=True, timeout=60)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        read = json.loads(ran.stdout)
+        self.input = json.dumps({k: read[k] for k in ("project", "forma", "git")})
+
+    def git(self, folder, *args):
+        return subprocess.run(["git", "-C", str(folder), *args], env=self.env, check=True, capture_output=True, text=True).stdout
+
+    def test_in_a_project_folder_each_answer_is_committed_and_the_specs_are_written(self):
+        self.in_a_project_folder()
+        self.at_gate(1)
+        self.decide(1, "approve")
+        self.at_gate(2)
+        self.decide(2, "approve")
+        result = self.result()
+        self.assertEqual(([], [], []), (result["not_committed"], result["specs_left"], result["failed"]))
+        self.assertEqual("", self.git(self.project, "status", "--porcelain", "--", "graph", "generated"))
+        subjects = self.git(self.project, "log", "--format=%an %s").splitlines()
+        self.assertEqual("Ada Person Specs: written from the graph", subjects[0])
+        for said in ("Accepted: skip-when-wet", "Answered: no-forecast", "Rejected: water-by-photo"):
+            self.assertTrue(any(s.startswith("Ada Person ") and s.endswith(said.split(": ")[1]) for s in subjects), said)
+        self.assertTrue(list((self.project / "generated/specs").glob("*.md")))
 
     def test_two_bad_replies_end_the_run_before_any_gate(self):
         self.install(record.PROPOSALS)

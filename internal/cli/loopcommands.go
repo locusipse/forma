@@ -246,7 +246,7 @@ func agreed(ctx context.Context, out io.Writer) bool {
 	return false
 }
 
-// intakeIdentity gives a run of a project folder the person's git name and
+// intakeIdentity gives a run of intake or queue on a project folder the person's git name and
 // email: a step has an empty home, and applying a change is a commit there. A
 // graph beside its code is committed by the person, so its run needs nothing.
 func intakeIdentity(input map[string]any, root string) error {
@@ -279,7 +279,9 @@ func runQueue(args []string, out, errw io.Writer) int {
 		set.Usage()
 		return ExitUsage
 	}
-	return queueCommand.run(asked, map[string]any{}, nil, queueWords, out, errw)
+	input := map[string]any{}
+	return queueCommand.run(asked, input, func(folder string) error { return intakeIdentity(input, folder) },
+		queueWords, out, errw)
 }
 
 const loopExits = "Exit codes: 0 done or left, 1 failed or stopped,\n" +

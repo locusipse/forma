@@ -169,3 +169,12 @@ func CommitFiles(dir, message string, files ...string) error {
 // HoldSignals keeps an interrupt from stopping the program between a write of
 // another package and its commit, until the function it returns is called.
 func HoldSignals() (release func()) { return holdSignals() }
+
+// LastCommitOf is the last commit that changed a file or folder, "" when none
+// did.
+func LastCommitOf(dir, path string) (string, error) {
+	if !hasCommit(dir) {
+		return "", nil
+	}
+	return quietGit(dir, "--literal-pathspecs", "log", "-1", "--format=%H", "--no-renames", "HEAD", "--", path)
+}

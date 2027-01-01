@@ -132,6 +132,10 @@
     {
       "id": "drop-*.record.check",
       "kind": "exec"
+    },
+    {
+      "id": "specs",
+      "kind": "exec"
     }
   ],
   "gates": [
@@ -150,8 +154,8 @@
   ],
   "children": ["forma/intake-draft@1"],
   "effects": {
-    "writes": ["an open proposal and the status of a drop in the project's graph", "the change set of an approved proposal, with a commit of it in a Forma project folder", "the gates and their answers in Centurion's store"],
-    "never": ["apply a change set that no gate approved", "push"]
+    "writes": ["an open proposal and the status of a drop in the project's graph", "the change set of an approved proposal, with a commit of it in a Forma project folder", "in a Forma project folder, the specs that are missing or stale, and their commit", "the gates and their answers in Centurion's store"],
+    "never": ["apply a change set that no gate approved", "write over a spec that holds what a person wrote", "push"]
   },
   "slots": []
 }

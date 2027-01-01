@@ -25,6 +25,11 @@ local REPLY_DECISION_BYTES = 50
 local MAX_GATE_RECORD_BYTES = 12500
 local REJECT_PROPOSAL = "Reject the proposal."
 
+-- The person's git settings, which a run of a project folder has: there a move is a commit, and a step has an empty
+-- home. A graph beside its code is committed by the person, and its run has none.
+local input = json.decode(workflow.input())
+local users = input.git
+
 local function forma(key, argv)
   table.insert(argv, 1, "forma")
   return json.decode(workflow.activity(key, "centurion.check@1", json.encode({ name = key, argv = json.array(argv) })))
@@ -283,6 +288,8 @@ end
 -- A record that cannot be moved is reported and the run goes on, so one failure does not cost the answers of the others.
 wf.phase("Decide")
 local moved, left, changed, failed = {}, {}, {}, {}
+-- What the program wrote and could not commit, and the specs it left because a person wrote them.
+local not_committed, specs_left = {}, {}
 for at, group in ipairs(grouped.groups) do
   local approved, answer = wf.gate(question.gate .. "-" .. at, summary_of(group, at, #grouped.groups))
   group.gate, group.approved = answer.key, approved
@@ -300,10 +307,18 @@ for at, group in ipairs(grouped.groups) do
         table.insert(argv, 2, "--answer")
         table.insert(argv, 3, member.choice)
       end
+      if users ~= nil then
+        for at_word, each in ipairs({ "--commit", "--git", users }) do
+          table.insert(argv, 1 + at_word, each)
+        end
+      end
       local ran = forma(key, argv)
       local outcome = ran.passed and "moved" or outcome_of(key .. ".check", record, target, member.choice)
       if outcome == "moved" then
         moved[#moved + 1] = { id = member.id, status = target, choice = member.choice }
+        if users ~= nil and not ran.passed then
+          not_committed[#not_committed + 1] = record.name .. " is " .. target .. " and may not be committed: " .. said(ran)
+        end
       elseif outcome == "changed" then
         changed[#changed + 1] = member.id
       else
@@ -313,7 +328,20 @@ for at, group in ipairs(grouped.groups) do
   end
 end
 
+-- A build reads the specs, and an answer changes them: those that are missing or stale are written and committed.
+if users ~= nil and #moved > 0 and #not_committed == 0 then
+  local ran = forma("specs", { "spec", "--commit", "--json", "--git", users })
+  if ran.passed and not ran.stdout.truncated then
+    specs_left = json.decode(ran.stdout.text).left
+  else
+    not_committed[#not_committed + 1] = "the specs are not written: " .. said(ran)
+  end
+end
+
 return workflow.complete(json.encode({
+  project = input.project,
+  not_committed = json.array(not_committed),
+  specs_left = json.array(specs_left),
   briefs = json.array(briefs),
   groups = json.array(grouped.groups),
   moved = json.array(moved),

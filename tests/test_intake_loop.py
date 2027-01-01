@@ -185,8 +185,12 @@ class Loop(Runs):
         change, = self.done()["change_sets"]
         self.assertEqual("accepted", change["status"], change)
         self.assertEqual("accepted", self.manifest(change["proposal"])["status"])
-        self.assertEqual(PERSON + " / " + PERSON + " / Accept: copies-and-late-no\n",
-                         self.git(self.project, "log", "-1", "--format=%an <%ae> / %cn <%ce> / %s"))
+        who = PERSON + " / " + PERSON + " / "
+        self.assertEqual(who + "Specs: written from the graph\n" + who + "Accept: copies-and-late-no\n",
+                         self.git(self.project, "log", "-2", "--format=%an <%ae> / %cn <%ce> / %s"))
+        # The specs a build reads are there and committed.
+        self.assertTrue(list((self.project / "generated/specs").glob("*.md")))
+        self.assertEqual("", self.git(self.project, "status", "--porcelain", "--", "graph", "generated"))
         self.lints()
 
     def ignores(self, *patterns):
@@ -495,7 +499,7 @@ exec '%s' "$@"
         self.lints()
         # The drop is processed, so another run has none to work.
         self.assertEqual({"change_sets": [], "not_committed": [], "left": [], "waiting": [], "cost_usd": 0, "unknown_usd": 0,
-                          "max_cost_usd": 10, "project": str(self.project)},
+                          "max_cost_usd": 10, "project": str(self.project), "specs_left": []},
                          {k: v for k, v in self.done("again").items() if k != "skill_sha256"})
         self.assertEqual(2, len(self.prompts()))
 

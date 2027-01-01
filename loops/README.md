@@ -42,6 +42,11 @@ them for one person to decide:
    `rejected`. When you
    reject it, its records stay open.
 
+In a [Forma project folder](../docs/guides/projects.md) each move is a commit,
+under your git name and email, which `forma queue` reads when you start the run,
+and the specs that the answers changed are written and committed at the end
+(`forma spec --commit`).
+
 The loop decides nothing. No record changes status before the gate of its
 group is approved. A record is not moved if it, the intent of a node it is about
 or a decision that binds it changed after it was briefed: `forma record --if-hash` checks that and
@@ -108,6 +113,8 @@ gate against a shorter deadline:
 ```sh
 centurion delivery start forma/queue --input '{"project": "<folder>", "forma": "<program>"}'
 ```
+A run started like this, with no `git` in its input, commits nothing.
+
 
 ### Limits
 
@@ -186,7 +193,9 @@ When it ends, the command says how many questions of the graph are open, the
 In a [Forma project folder](../docs/guides/projects.md) step 6 also commits the
 change, under your git name and email. A step has an empty home, so they are
 read when you start the run, by `forma intake`. The step that runs `git` takes
-`PATH` and `TMPDIR` from Centurion's daemon. A run in a project folder that could
+`PATH` and `TMPDIR` from Centurion's daemon. At the end the run writes the specs
+that are missing or stale and commits them (`forma spec --commit`); one that
+holds what you wrote is left and named. A run in a project folder that could
 not commit, with no `git` on that `PATH` or no identity in its input, ends with
 `cannot_commit` before any model turn. A graph beside its code needs neither.
 
