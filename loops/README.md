@@ -211,7 +211,9 @@ holds the files of the change and of the proposal, whatever an ignore file says
 of them, and no other file, so a `.DS_Store` is left where it is. **An edit of
 your own that you had not committed, in a file the change also touches, goes into
 that commit**: look with `git show`, or commit your edits before you approve. The
-drop's `processed` status stays uncommitted.
+drop's `processed` status is committed with the accepted change, where that is
+all that changed in the drop's manifest. A change set you send back is committed
+too, as `rejected`, with your reason.
 
 A file that the graph does not allow, such as an unlisted file in a node's
 folder, stops the loop however git sees it: the run or the change set names it.

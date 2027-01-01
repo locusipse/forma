@@ -139,10 +139,10 @@ class Loop(Runs):
         self.install(source)
         self.answer_with(replies)
 
-    def in_a_project_folder(self, person=True):
+    def in_a_project_folder(self, person=True, wrapper=None):
         """Start as `start` does, with the graph moved into a project folder. The person's identity is in their git
         configuration alone, and their input is what `forma intake --start-input` prints."""
-        self.start("two-systems")
+        self.start("two-systems", wrapper=wrapper)
         as_a_person(self.env)
         self.env["FORMA_HOME"] = str(self.tmp / "forma-home")
         code = self.tmp / "code"
@@ -163,6 +163,9 @@ class Loop(Runs):
                              text=True, timeout=60)
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
         read = json.loads(ran.stdout)
+        # A wrapper stands in forma's place: the input names the program that answered, so name the wrapper.
+        if wrapper:
+            read["forma"] = str(self.forma)
         self.assertEqual((str(folder), str(self.forma)), (read["project"], read["forma"]))
         # The name and the email, and no path of the person's ignore file.
         self.assertEqual([None], [who.get("ignore") for who in json.loads(read["git"]).values()], read)
@@ -320,6 +323,41 @@ exec '%s' "$@"
         self.assertEqual("theirs.txt", self.git(self.project, "diff", "--cached", "--name-only").strip())
         self.git(self.project, "commit", "-qm", "merged")
         self.accept_again(change["proposal"])
+
+    def sent_back_and_committed(self):
+        self.waits("approval-1")
+        self.say("reject", "approval-1", "--reason", "Keep the paper for now.")
+        result = self.done()
+        change, = result["change_sets"]
+        self.assertEqual(("rejected", []), (change["status"], result["not_committed"]), result)
+        self.assertNotIn("error", change)
+        proposal = self.project / "graph" / change["proposal"]
+        self.assertIn(change["proposal"], self.git(self.project, "log", "--format=", "--name-only"))
+        self.assertIn('"rejected"', (proposal / "node.json").read_text(encoding="utf-8"))
+        self.assertEqual("", self.git(self.project, "status", "--porcelain", "--", "graph"))
+
+    def test_in_a_project_folder_a_change_set_that_is_sent_back_is_committed(self):
+        self.in_a_project_folder()
+        self.sent_back_and_committed()
+
+    def test_in_a_project_folder_a_rejection_that_ended_before_its_commit_is_committed(self):
+        marker = self.tmp / "cut"
+        self.in_a_project_folder(wrapper="""case "$1 $*" in "record "*" rejected") if ! [ -e '%s' ]; then : >'%s'
+  for a; do shift; [ "$a" = --commit ] || set -- "$@" "$a"; done; "$FORMA" "$@" >/dev/null; exit 1; fi;; esac
+exec "$FORMA" "$@"
+""" % (marker, marker))
+        self.sent_back_and_committed()
+        self.assertTrue(marker.exists())
+
+    def test_in_a_project_folder_a_rejection_that_a_merge_refuses_keeps_the_reason_in_its_command(self):
+        self.in_a_project_folder()
+        self.waits("approval-1")
+        (self.project / ".git/MERGE_HEAD").write_text(self.git(self.project, "rev-parse", "HEAD"), encoding="utf-8")
+        self.say("reject", "approval-1", "--reason", "Keep the paper's list.")
+        change, = self.done()["change_sets"]
+        self.assertEqual("open", change["status"], change)
+        self.assertIn("forma record --commit --notes 'Keep the paper'\\''s list.' %s rejected" % change["proposal"],
+                      change["error"])
 
     def test_in_a_project_folder_an_unlisted_file_at_the_start_is_named_before_a_model_turn(self):
         self.in_a_project_folder()

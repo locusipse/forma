@@ -490,16 +490,23 @@ local function holds(text, words)
 end
 
 -- Moves the proposal, or says what forma said. The runner repeats a command that a crash cut off, and forma refuses a
--- move it already made, so a refusal can mean that the proposal is where it should be. In a project folder an accepted
--- change is also committed there: asked again, forma commits what is left of it, or says why not, and the second result
--- is then true.
+-- move it already made, so a refusal can mean that the proposal is where it should be. In a project folder the move is
+-- also committed there: an accepted change always is, and a rejected one is asked to be. Asked again, forma commits what
+-- is left, or says why not, and the second result is then true.
 local function move(key, id, target, notes)
-  local argv = { "record", id, target }
-  if notes ~= nil and notes ~= "" then
-    table.insert(argv, 2, "--notes")
-    table.insert(argv, 3, notes)
+  local commits = users ~= nil and target == "rejected"
+  local function record(reason)
+    local argv = { "record", id, target }
+    if commits then
+      table.insert(argv, 2, "--commit")
+    end
+    if reason ~= nil and reason ~= "" then
+      table.insert(argv, 2, "--notes")
+      table.insert(argv, 3, reason)
+    end
+    return as_the_person(argv)
   end
-  local ran = forma(key, as_the_person(argv))
+  local ran = forma(key, record(notes))
   if ran.passed then
     return nil
   end
@@ -507,18 +514,19 @@ local function move(key, id, target, notes)
   if now == nil or now.records[1].status ~= target then
     return said(ran)
   end
-  if target ~= "accepted" then
+  if target ~= "accepted" and not commits then
     return nil
   end
-  local again = forma(key .. ".commit", as_the_person({ "record", id, target }))
+  local again = forma(key .. ".commit", record(nil))
   -- A graph beside its code has no commit to make, and no move leaves "accepted" there.
   if again.passed or holds(said(again), "which no move leaves") then
     return nil
   end
   local why = said(again)
   if again.stderr.text == "" then
-    why = "the change is applied and is not committed: " .. why .. ". Run forma record " .. id
-      .. " accepted in the project's folder."
+    why = (commits and "the change set is rejected" or "the change is applied") .. " and is not committed: " .. why
+      .. ". Run forma record "
+      .. (commits and "--commit " or "") .. id .. " " .. target .. " in the project's folder."
   end
   return why, true
 end
@@ -538,19 +546,30 @@ for at, drop in ipairs(drops) do
   else
     local approved, answer = gate(questions[QUESTION].gate, summary_of(more, made))
     local target = approved and "accepted" or "rejected"
-    local failed, applied = move("drop-" .. at .. ".record", made.id, target, not approved and answer.reason or nil)
+    local reason = not approved and answer.reason or nil
+    local failed, uncommitted = move("drop-" .. at .. ".record", made.id, target, reason)
+    local applied = approved and uncommitted
     if failed ~= nil and approved and not applied then
       failed = failed .. "The proposal is kept. Mend this, then run forma record " .. made.id
         .. " accepted in the project's folder; or run forma record " .. made.id
         .. " rejected there, and the drop can be drafted again."
+    elseif failed ~= nil and not approved and not uncommitted and users ~= nil then
+      -- What the person gave as the reason is in the command, so that it is not lost.
+      local notes = reason ~= nil and reason ~= "" and "--notes " .. word(reason) .. " " or ""
+      failed = failed .. "The proposal is kept. Mend this, then run forma record --commit " .. notes .. made.id
+        .. " rejected in the project's folder."
     end
     if applied then
       not_committed[#not_committed + 1] = made.name .. " is applied to the graph and not committed: see its error, then run "
         .. "forma record " .. made.id .. " accepted in the project's folder."
+    elseif uncommitted then
+      not_committed[#not_committed + 1] = made.name .. " is rejected and not committed: see its error, then run "
+        .. "forma record --commit " .. made.id .. " rejected in the project's folder."
     end
     done[#done + 1] = {
       drop = drop.name, proposal = made.id, name = made.name, gate = answer.key,
-      status = failed == nil and target or applied and "applied_not_committed" or "open", error = failed,
+      status = (failed == nil or uncommitted and not approved) and target or applied and "applied_not_committed" or "open",
+      error = failed,
     }
   end
 end
