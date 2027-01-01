@@ -1289,11 +1289,12 @@ so a change to the graph changes only the specs it is about.
 specs, and writes over nothing a person wrote: a spec is written or removed only
 where it is missing, or holds what the program made of the graph as it stood
 at one of the last commits of the graph, or at the commit that last set the file.
-Any other is left as it is and named. Specs are made from the committed design
-alone: while edits of the graph that no commit holds would change them, it writes
-none, names what is not committed and exits 1. So it does while a merge, a
-cherry-pick or a revert is in progress. `--json` answers with `written`, `removed`, `left` and, when it made
-one, `commit`. Intake and queue run it in a project folder.
+Any other is left as it is and named, and so is a spec of which you staged a
+version and did not commit it. Specs are made from the committed design alone:
+while edits of the graph that no commit holds would change them, it writes none,
+names what is not committed and exits 1. So it does while a merge, a cherry-pick
+or a revert is in progress. `--json` answers with `written`, `removed`, `left`
+and, when it made one, `commit`. Intake and queue run it in a project folder.
 
 A spec holds, in this order:
 

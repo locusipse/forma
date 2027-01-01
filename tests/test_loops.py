@@ -622,6 +622,27 @@ exec "$FORMA" "$@"
         self.decide(2, "approve")
         self.all_committed(self.result())
 
+    def test_in_a_project_folder_an_answer_refused_by_a_merge_is_kept_for_the_command_to_give(self):
+        self.in_a_project_folder()
+        self.at_gate(1)
+        head = self.git(self.project, "rev-parse", "HEAD")
+        (self.project / ".git/MERGE_HEAD").write_text(head, encoding="utf-8")
+        self.decide(1, "approve")
+        self.at_gate(2)
+        self.decide(2, "reject")
+        result = self.result()
+        self.assertEqual([], result["moved"])
+        self.assertTrue(result["failed"])
+        (self.project / ".git/MERGE_HEAD").unlink()
+        for failed in result["failed"]:
+            # What the command's words name: no new queue, and no turn paid again.
+            answer = ["--answer", failed["choice"]] if "choice" in failed else []
+            ran = subprocess.run([str(self.forma), "record", "--commit", "--if-hash", failed["hash"], *answer,
+                                  str(self.project), failed["id"], failed["status"]], env=self.env, cwd=self.tmp,
+                                 capture_output=True, text=True)
+            self.assertEqual(0, ran.returncode, ran.stderr)
+        self.assertEqual("", self.git(self.project, "status", "--porcelain", "--", "graph"))
+
     def test_two_bad_replies_end_the_run_before_any_gate(self):
         self.install(record.PROPOSALS)
         ids = {m["name"]: i for i, m in tools.manifests(str(self.project)).items()}

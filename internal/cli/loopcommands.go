@@ -26,6 +26,7 @@ import (
 	"github.com/locusipse/forma/internal/arch"
 	"github.com/locusipse/forma/internal/centurion"
 	"github.com/locusipse/forma/internal/project"
+	"github.com/locusipse/forma/internal/units"
 	"github.com/locusipse/forma/loops"
 )
 
@@ -363,9 +364,10 @@ type queueResult struct {
 		ID     string `json:"id"`
 		Status string `json:"status"`
 	} `json:"moved"`
-	Left      []string `json:"left"`
-	Changed   []string `json:"changed"`
-	Failed    []struct{ ID, Error string }
+	Left    []string `json:"left"`
+	Changed []string `json:"changed"`
+	// Status, Choice and Hash are given in a project folder: what was approved.
+	Failed    []struct{ ID, Error, Status, Choice, Hash string }
 	Waiting   []string `json:"waiting"`
 	Oversized []string `json:"oversized"`
 
@@ -392,6 +394,15 @@ func queueWords(state etui.State, info centurion.Info) (string, string) {
 	count("Changed during the run, so not moved", result.Changed)
 	for _, f := range result.Failed {
 		lines = append(lines, "Not moved: "+f.ID+": "+f.Error)
+		if f.Status != "" {
+			// What was approved is given by hand, and no new queue asks a model again.
+			words := "record --commit --if-hash " + project.ShellWord(f.Hash)
+			if f.Choice != "" {
+				words += " --answer " + project.ShellWord(f.Choice)
+			}
+			lines = append(lines, "  To move it as you approved, once that is mended: "+
+				formaRun(words+" "+project.ShellWord(result.Project)+" "+project.ShellWord(f.ID)+" "+f.Status))
+		}
 	}
 	count("Waiting for another run", result.Waiting)
 	count("Too long for a run", result.Oversized)
@@ -538,8 +549,23 @@ func whatNext(folder string, left []string) []string {
 		}
 	}
 	if len(left) > 0 {
-		lines = append(lines, "Left as it is, because forma did not write what it holds: "+strings.Join(left, ", ")+". "+
-			"Move it out of generated/specs to keep it; then "+formaRun("spec --commit "+at)+" writes what is missing.")
+		var edited, staged []string
+		versions, _ := project.StagedVersions(folder, units.SpecDir)
+		for _, file := range left {
+			if _, ok := versions[file]; ok {
+				staged = append(staged, file)
+			} else {
+				edited = append(edited, file)
+			}
+		}
+		if len(edited) > 0 {
+			lines = append(lines, "Left as it is, because forma did not write what it holds: "+strings.Join(edited, ", ")+". "+
+				"Move it out of generated/specs to keep it; then "+formaRun("spec --commit "+at)+" writes what is missing.")
+		}
+		if len(staged) > 0 {
+			lines = append(lines, "Left as it is, because a version of it is staged and not committed: "+strings.Join(staged, ", ")+
+				". Commit it, or unstage it with git restore --staged; then run "+formaRun("spec --commit "+at)+".")
+		}
 	}
 	if err == nil && green.Green && changes == 0 {
 		lines = append(lines, "The design is green: nothing in it is open.")

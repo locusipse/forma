@@ -48,15 +48,16 @@ func (o *ownSpecs) wrote(file string, disk []byte) bool {
 	if err != nil {
 		return false
 	}
-	if set, err := project.LastCommitOf(o.folder, file); err == nil && set != "" {
-		commits = append([]string{set}, commits...)
+	holds := func(commit string) bool {
+		want, ok := o.at(commit)[file]
+		return ok && bytes.Equal(want, disk)
 	}
-	for _, commit := range commits {
-		if want, ok := o.at(commit)[file]; ok && bytes.Equal(want, disk) {
-			return true
-		}
+	if slices.ContainsFunc(commits, holds) {
+		return true
 	}
-	return false
+	// Asked last: it is a git process of each file's own.
+	set, err := project.LastCommitOf(o.folder, file)
+	return err == nil && set != "" && holds(set)
 }
 
 func (o *ownSpecs) at(commit string) map[string][]byte {
@@ -86,6 +87,19 @@ func (o *ownSpecs) uncommittedDesign(set *units.Set) error {
 	return fmt.Errorf("the specs are not written: they are made from the committed design, and edits that no commit holds "+
 		"change them. Not committed: %s. Commit what is yours in %s, then run %s",
 		strings.Join(files, ", "), o.folder, formaRun("spec --commit "+project.ShellWord(o.folder)))
+}
+
+// staged are the specs of which the index holds a version that a person made.
+func (o *ownSpecs) staged() (map[string]bool, error) {
+	versions, err := project.StagedVersions(o.folder, units.SpecDir)
+	if err != nil {
+		return nil, err
+	}
+	theirs := map[string]bool{}
+	for file, version := range versions {
+		theirs[file] = !o.wrote(file, version)
+	}
+	return theirs, nil
 }
 
 // specsAt is the specs that the graph of a commit gives, by file, or nil where
@@ -147,6 +161,12 @@ func commitSpecs(root string, set *units.Set, asJSON bool, out, errw io.Writer) 
 		fmt.Fprintln(errw, "forma:", err)
 		return ExitProblems
 	}
+	// A version that a person only staged is theirs as an edit is: a commit of
+	// the file would replace it.
+	staged, err := own.staged()
+	if err != nil {
+		return fail(errw, err)
+	}
 	defer project.HoldSignals()()
 	var commit []string
 	keep := map[string]bool{}
@@ -158,6 +178,10 @@ func commitSpecs(root string, set *units.Set, asJSON bool, out, errw io.Writer) 
 		}
 		at := filepath.Join(folder, filepath.FromSlash(file))
 		data := set.Spec(u)
+		if staged[file] {
+			a.Left = append(a.Left, file)
+			continue
+		}
 		old, err := os.ReadFile(at)
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
@@ -185,6 +209,10 @@ func commitSpecs(root string, set *units.Set, asJSON bool, out, errw io.Writer) 
 			continue
 		}
 		file := path.Join(units.SpecDir, e.Name())
+		if staged[file] {
+			a.Left = append(a.Left, file)
+			continue
+		}
 		at := filepath.Join(folder, filepath.FromSlash(file))
 		old, err := os.ReadFile(at)
 		if err != nil {
@@ -201,15 +229,11 @@ func commitSpecs(root string, set *units.Set, asJSON bool, out, errw io.Writer) 
 		commit = append(commit, file)
 	}
 	sort.Strings(commit)
-	dirty := false
-	for _, file := range slices.Clone(commit) {
-		differs, err := project.Differs(folder, file)
-		if err != nil {
-			return fail(errw, err)
-		}
-		dirty = dirty || differs
+	differing, err := project.Differing(folder, commit)
+	if err != nil {
+		return fail(errw, err)
 	}
-	if dirty {
+	if len(differing) > 0 {
 		if err := project.CommitFiles(folder, "Specs: written from the graph", commit...); err != nil {
 			return fail(errw, fmt.Errorf("the specs are written and not committed: %w; commit %s in %s", err, units.SpecDir, folder))
 		}
@@ -224,7 +248,11 @@ func commitSpecs(root string, set *units.Set, asJSON bool, out, errw io.Writer) 
 		fmt.Fprintf(out, "removed %s\n", file)
 	}
 	for _, file := range a.Left {
-		fmt.Fprintf(out, "left as it is, because forma did not write what it holds: %s\n", file)
+		why := "forma did not write what it holds"
+		if staged[file] {
+			why = "a version of it is staged and not committed (commit it, or unstage it with git restore --staged)"
+		}
+		fmt.Fprintf(out, "left as it is, because %s: %s\n", why, file)
 	}
 	fmt.Fprintf(out, "wrote %d specs, removed %d\n", len(a.Written), len(a.Removed))
 	return ExitOK

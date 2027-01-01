@@ -46,7 +46,9 @@ In a [Forma project folder](../docs/guides/projects.md) each move is a commit,
 under your git name and email, which `forma queue` reads when you start the run,
 and the specs that the answers changed are written and committed at the end
 (`forma spec --commit`). A move that was cut off, or that ended before its commit,
-is asked for again, and what is left is committed.
+is asked for again, and what is left is committed. A move that `forma` refuses,
+for example while a merge is in progress, is named at the end with the `forma
+record --commit` command that gives the answer you approved, without a new queue.
 
 The loop decides nothing. No record changes status before the gate of its
 group is approved. A record is not moved if it, the intent of a node it is about

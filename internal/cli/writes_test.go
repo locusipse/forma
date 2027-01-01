@@ -1,10 +1,15 @@
 package cli
 
 import (
+	"github.com/locusipse/forma/internal/testutil"
+
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -316,4 +321,119 @@ func TestRecordCommitAskedAgainCommitsAnAppliedChange(t *testing.T) {
 	}
 	mustRun(t, "record", "--commit", "--if-hash", "as-it-was-before", folder, proposal, "accepted")
 	mustHold(t, folder, proposal)
+}
+
+// A version of a spec that a person only staged is theirs, whatever the file on
+// disk holds: the spec is left and named, as an edited one is.
+func TestSpecCommitLeavesASpecWithAStagedVersion(t *testing.T) {
+	for _, disk := range []string{"current", "stale", "removed"} {
+		t.Run(disk, func(t *testing.T) {
+			folder, manifest, spec := specedProject(t)
+			formas, err := os.ReadFile(spec)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rel, _ := filepath.Rel(folder, spec)
+			rel = filepath.ToSlash(rel)
+			if err := os.WriteFile(spec, []byte("mine\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			gitIn(t, folder, "add", rel)
+			switch disk {
+			case "removed":
+				err = os.Remove(spec)
+			default:
+				err = os.WriteFile(spec, formas, 0o644)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if disk == "stale" {
+				setIntent(t, manifest, "Another.")
+				gitIn(t, folder, "commit", "-qm", "another", "--", "graph")
+			}
+			said := commitSpecsOf(t, folder)
+			if !slices.Contains(said.Left, rel) {
+				t.Errorf("%+v", said)
+			}
+			if got := gitIn(t, folder, "show", ":"+rel); got != "mine\n" {
+				t.Errorf("staged now: %q", got)
+			}
+			_, _, errw := run("spec", "--commit", folder)
+			out := string(mustRun(t, "spec", "--commit", folder))
+			if !strings.Contains(out, "staged") || !strings.Contains(out, rel) {
+				t.Errorf("%s%s", out, errw)
+			}
+			// Moving the file out would not do: the words say what would.
+			if said := strings.Join(whatNext(folder, []string{rel}), "\n"); !strings.Contains(said, "git restore --staged") ||
+				strings.Contains(said, "Move it out") {
+				t.Error(said)
+			}
+		})
+	}
+}
+
+func TestSpecCommitSeesANodeThatAnIgnoreFileHides(t *testing.T) {
+	folder, manifest, _ := specedProject(t)
+	testutil.Write(t, folder, map[string]string{".git/info/exclude": "graph/\n"})
+	node := filepath.Dir(manifest)
+	gitIn(t, folder, "rm", "-rq", "--cached", node[len(folder)+1:])
+	gitIn(t, folder, "commit", "-qm", "not held")
+	if code, _, errw := run("spec", "--commit", folder); code != ExitProblems || !strings.Contains(errw, "Not committed") {
+		t.Errorf("%d %s", code, errw)
+	}
+}
+
+// The git processes of spec --commit do not grow with the number of specs: a
+// step of a loop has a minute.
+func TestSpecCommitRunsGitNoMoreOftenForMoreSpecs(t *testing.T) {
+	real, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shim, log := t.TempDir(), filepath.Join(t.TempDir(), "log")
+	script := "#!/bin/sh\necho x >>'" + log + "'\nexec '" + real + "' \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(shim, "git"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	counts := func(units int) (got []int) {
+		p := newLinkPair(t)
+		folder := p.site.Dir
+		nodes := []testutil.Node{testutil.System("app")}
+		for i := range units {
+			nodes = append(nodes, testutil.Lib(fmt.Sprintf("l%d", i), "app"))
+		}
+		if err := os.RemoveAll(filepath.Join(folder, "graph")); err != nil {
+			t.Fatal(err)
+		}
+		graph := testutil.WriteGraph(t, filepath.Join(folder, "graph"), nodes...)
+		commitAll(t, p.site)
+		t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+		count := func() {
+			os.Remove(log)
+			commitSpecsOf(t, folder)
+			said, _ := os.ReadFile(log)
+			got = append(got, len(said)/2)
+		}
+		count() // the first
+		count() // nothing to do
+		setIntent(t, filepath.Join(folder, "graph", graph.ID("l0"), "node.json"), "Another.")
+		gitIn(t, folder, "commit", "-qam", "another")
+		count() // one stale
+		spec := filepath.Join(folder, "generated", "specs", "app.l1.md")
+		if err := os.WriteFile(spec, []byte("mine\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		count() // one of a person's
+		return got
+	}
+	path := os.Getenv("PATH")
+	few := counts(3)
+	t.Setenv("PATH", path)
+	many := counts(30)
+	for i := range few {
+		if many[i] > few[i]+3 {
+			t.Errorf("run %d: %d processes for 3 specs, %d for 30", i+1, few[i], many[i])
+		}
+	}
 }

@@ -463,6 +463,21 @@ class AfterIntake(Project):
         self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
         return ran.stdout
 
+    def test_a_move_that_was_refused_is_named_with_the_command_that_keeps_the_answer(self):
+        self.serve()
+        self.daemon.runs["r"] = {"bundle": "queue", "input": {}, "status": "running", "gates": [], "events": [],
+                                 "result": None, "error": None, "step": None}
+        folder = str(self.demo.folder)
+        self.daemon.end("r", "completed", result={
+            "moved": [], "left": [], "changed": [], "waiting": [], "oversized": [], "not_committed": [],
+            "specs_left": [], "project": folder, "failed": [
+                {"id": "Q-1", "error": "a merge is in progress", "status": "answered", "choice": "a year's worth",
+                 "hash": "abc123"}]})
+        ran = self.forma("queue", "--run", "r", cwd=self.tmp)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("forma record --commit --if-hash abc123 --answer 'a year'\\''s worth' %s Q-1 answered" % folder,
+                      ran.stdout)
+
     def open_questions(self, folder):
         return sum(m["kind"] == "question" and m.get("status") == "open" for m in tools.manifests(str(folder)).values())
 

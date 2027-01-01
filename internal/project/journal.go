@@ -23,6 +23,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/locusipse/forma/internal/atomicfile"
@@ -642,20 +643,42 @@ func FilesAtHead(dir, under string) (map[string][]byte, error) {
 }
 
 // FilesAt are the files under a path of a project folder as a commit holds them.
+// One git process reads them all.
 func FilesAt(dir, commit, under string) (map[string][]byte, error) {
-	out := map[string][]byte{}
-	list, err := quietGit(dir, "ls-tree", "-r", "-z", "--name-only", commit, "--", under)
+	list, err := quietGit(dir, "ls-tree", "-r", "-z", commit, "--", under)
 	if err != nil {
 		return nil, err
 	}
-	for _, file := range strings.Split(list, "\x00") {
-		if file == "" {
-			continue
+	var files []string
+	var wanted strings.Builder
+	for _, entry := range strings.Split(list, "\x00") {
+		// mode, type and hash, a tab, the name
+		about, file, found := strings.Cut(entry, "\t")
+		if fields := strings.Fields(about); found && len(fields) == 3 {
+			files = append(files, file)
+			wanted.WriteString(fields[2] + "\n")
 		}
-		// not git(), which trims the line ends of what it reads
-		if out[file], err = GitCommand(dir, "cat-file", "blob", commit+":"+file).Output(); err != nil {
-			return nil, fmt.Errorf("git in %s: read %s of %s: %w", dir, file, commit, err)
+	}
+	// not git(), which trims the line ends of what it reads
+	cmd := GitCommand(dir, "cat-file", "--batch")
+	cmd.Stdin = strings.NewReader(wanted.String())
+	read, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("git in %s: read %s of %s: %w", dir, under, commit, err)
+	}
+	// Each answer is a line, "hash type size", the content and a line end.
+	out := map[string][]byte{}
+	for _, file := range files {
+		head, rest, found := bytes.Cut(read, []byte("\n"))
+		fields := strings.Fields(string(head))
+		size := -1
+		if found && len(fields) == 3 {
+			size, _ = strconv.Atoi(fields[2])
 		}
+		if size < 0 || size >= len(rest) {
+			return nil, fmt.Errorf("git in %s: read %s of %s: %s", dir, file, commit, head)
+		}
+		out[file], read = rest[:size:size], rest[size+1:]
 	}
 	return out, nil
 }

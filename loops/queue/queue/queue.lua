@@ -343,7 +343,15 @@ for at, group in ipairs(grouped.groups) do
       elseif outcome == "changed" then
         changed[#changed + 1] = member.id
       else
-        failed[#failed + 1] = { id = member.id, error = said(ran) }
+        local refused = { id = member.id, error = said(ran) }
+        if users ~= nil then
+          -- What was approved, for the words that give it by hand.
+          refused.status, refused.hash = target, record.hash
+          if record.kind == "question" then
+            refused.choice = member.choice
+          end
+        end
+        failed[#failed + 1] = refused
       end
     end
   end
